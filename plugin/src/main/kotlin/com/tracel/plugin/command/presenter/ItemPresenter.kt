@@ -40,20 +40,18 @@ internal object ItemPresenter {
         val to = flow.to
         if (from == ItemHolder.Rollback || to == ItemHolder.Rollback) return null
         if (listOf(from, to).any { it is ItemHolder.PlacedBlock || it is ItemHolder.PlacedEntity }) return null
+        val creative = from is ItemHolder.Appeared && from.kind == SourceKind.CREATIVE
         return when (flow.kind) {
-            FlowKind.TRANSFORM_IN -> if (everything) Act("used", MINUS) else null
+            FlowKind.TRANSFORM_IN if everything -> Act("used", MINUS)
+            FlowKind.TRANSFORM_IN -> null
             FlowKind.TRANSFORM_OUT -> Act("crafted", PLUS)
-            FlowKind.MINT -> if (isPlayer(to) && from is ItemHolder.Appeared && from.kind == SourceKind.CREATIVE) Act(
-                "conjured",
-                PLUS
-            ) else if (isPlayer(to)) Act("received", PLUS)
-            else if (isContainer(to) && from is ItemHolder.Appeared && from.kind == SourceKind.CREATIVE) Act("put", PLUS, to)
-            else null
-
-            FlowKind.BURN -> if (isPlayer(from)) Act("lost", MINUS) else if (everything) Act(
-                "destroyed",
-                MINUS
-            ) else null
+            FlowKind.MINT if isPlayer(to) && creative -> Act("conjured", PLUS)
+            FlowKind.MINT if isPlayer(to) -> Act("received", PLUS)
+            FlowKind.MINT if isContainer(to) && creative -> Act("put", PLUS, to)
+            FlowKind.MINT -> null
+            FlowKind.BURN if isPlayer(from) -> Act("lost", MINUS)
+            FlowKind.BURN if everything -> Act("destroyed", MINUS)
+            FlowKind.BURN -> null
 
             FlowKind.MOVE -> when {
                 to is ItemHolder.Dropped -> Act("dropped", MINUS)

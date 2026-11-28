@@ -406,11 +406,10 @@ class CoreProtectTranslator(
         val quantity = Quantity(row.amount.toLong())
         val player = actor.by as? HolderId.Player
         return when (row.action) {
-            ADDED -> if (player != null) Flow(item, quantity, player, chest, FlowKind.MOVE)
-            else Flow(item, quantity, HolderId.Source(SourceKind.UNATTRIBUTED), chest, FlowKind.MINT)
-
-            REMOVED -> if (player != null) Flow(item, quantity, chest, player, FlowKind.MOVE)
-            else Flow(item, quantity, chest, HolderId.Sink(SinkKind.UNATTRIBUTED), FlowKind.BURN)
+            ADDED if player != null -> Flow(item, quantity, player, chest, FlowKind.MOVE)
+            ADDED -> Flow(item, quantity, HolderId.Source(SourceKind.UNATTRIBUTED), chest, FlowKind.MINT)
+            REMOVED if player != null -> Flow(item, quantity, chest, player, FlowKind.MOVE)
+            REMOVED -> Flow(item, quantity, chest, HolderId.Sink(SinkKind.UNATTRIBUTED), FlowKind.BURN)
 
             else -> null
         }
@@ -501,6 +500,7 @@ class CoreProtectTranslator(
 
     private companion object {
         const val CENTER = 0.5
+        const val KEPT_UUID = 7
 
         @Unstable
         const val WATERLOGGED = "waterlogged=true"
@@ -513,8 +513,6 @@ class CoreProtectTranslator(
 
         @Unstable
         const val SHULKER = "shulker_box"
-
-        const val KEPT_UUID = 7
 
         @Unstable
         const val DEFAULT_SPAWN = "pig"

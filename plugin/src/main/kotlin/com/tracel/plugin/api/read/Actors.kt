@@ -43,16 +43,16 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
         val players = HashSet<UUID>()
         fun note(actor: Actor?) {
             when (actor) {
-                is Actor.Entity -> if (askedEntities.add(actor.uuid)) entities += actor.uuid
-                is Actor.Player -> if (askedPlayers.add(actor.uuid)) players += actor.uuid
+                is Actor.Entity if askedEntities.add(actor.uuid) -> entities += actor.uuid
+                is Actor.Player if askedPlayers.add(actor.uuid) -> players += actor.uuid
                 else -> Unit
             }
         }
 
         fun note(holder: ItemHolder) {
             when (holder) {
-                is ItemHolder.Entity -> if (askedEntities.add(holder.uuid)) entities += holder.uuid
-                is ItemHolder.Player -> if (!holder.stash && askedPlayers.add(holder.uuid)) players += holder.uuid
+                is ItemHolder.Entity if askedEntities.add(holder.uuid) -> entities += holder.uuid
+                is ItemHolder.Player if !holder.stash && askedPlayers.add(holder.uuid) -> players += holder.uuid
                 else -> Unit
             }
         }

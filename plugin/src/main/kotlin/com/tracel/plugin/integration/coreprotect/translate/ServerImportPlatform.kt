@@ -201,7 +201,7 @@ object ServerImportPlatform : ImportPlatform {
                 (info.getOrNull(VILLAGER_EXPERIENCE) as? Int)?.let { mob.villagerExperience = it }
             }
 
-            is Zombie -> if (info.getOrNull(0) == true) mob.setBaby()
+            is Zombie if info.getOrNull(0) == true -> mob.setBaby()
             else -> Unit
         }
     }
