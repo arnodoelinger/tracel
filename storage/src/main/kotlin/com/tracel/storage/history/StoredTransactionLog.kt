@@ -68,7 +68,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             check(!writer.holds(seq) && filing.keys.none { chrono.holds(this, Tile(it), Lane.ITEMS, seq) }) {
                 "transaction ${transaction.id} already appended — the log is append-only"
             }
-            for ((tile, indexes) in filing) {
+            for ([tile, indexes] in filing) {
                 for (i in indexes) {
                     val flow = flows[i]
                     writer.addFlow(
@@ -121,7 +121,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
     override suspend fun lotsAtAll(seqs: List<Seq>): Map<Seq, List<FlowLot>> = storage.read {
         val loaded = loadLots(this, LongArray(seqs.size) { seqs[it].raw })
         val out = HashMap<Seq, List<FlowLot>>(loaded.size)
-        for ((seq, lots) in loaded) out[Seq(seq)] = lots
+        for ([seq, lots] in loaded) out[Seq(seq)] = lots
         out
     }
 
@@ -130,7 +130,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         val found = transactionsOfViews(unit, chrono.holding(unit, Lane.ITEMS, seqs), withLots = true)
         val wanted = seqs.toHashSet()
         val out = HashMap<Long, List<FlowLot>>()
-        for ((seq, txn) in found) if (seq in wanted && txn.lots.isNotEmpty()) out[seq] = txn.lots
+        for ([seq, txn] in found) if (seq in wanted && txn.lots.isNotEmpty()) out[seq] = txn.lots
         return out
     }
 
@@ -234,7 +234,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         views: List<Pair<Tile, CapsuleView>>,
         withLots: Boolean
     ): Map<Long, Transaction> =
-        transactionsOf(unit, views.map { (tile, view) -> tile to view.rows() }, withLots)
+        transactionsOf(unit, views.map { [tile, view] -> tile to view.rows() }, withLots)
 
     /**
      * Every transaction in [parts], once, however many tiles it was filed in. Flows come back in index order.
@@ -262,8 +262,8 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
                 bySeq.getOrPut(seq) { ArrayList() } += rows to r
             }
         }
-        for ((tile, rows) in parts) take(tile, rows)
-        for ((home, seqs) in away) {
+        for ([tile, rows] in parts) take(tile, rows)
+        for ([home, seqs] in away) {
             val wanted = seqs.filterTo(HashSet()) { it !in atHome }
             if (wanted.isEmpty()) continue
             val lowest = wanted.min()
@@ -281,12 +281,12 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         fun holder(id: Int): HolderId = holders.getOrPut(id) { interning.resolveHolder(unit, id) }
         val items = HashMap<Int, ItemKey>()
         val out = LinkedHashMap<Long, Transaction>()
-        for ((seq, refs) in bySeq) {
-            refs.sortBy { (rows, r) -> rows.aux!![1][r] }
-            val (first, f) = refs[0]
+        for ([seq, refs] in bySeq) {
+            refs.sortBy { [rows, r] -> rows.aux!![1][r] }
+            val [first, f] = refs[0]
             val flows = ArrayList<Flow>(refs.size)
             val lots = ArrayList<FlowLot>()
-            for ((rows, r) in refs) {
+            for ([rows, r] in refs) {
                 val index = rows.aux!![1][r]
                 flows += Flow(
                     items.getOrPut(rows.before[r]) { interning.resolveItemKey(unit, rows.before[r]) },
@@ -336,7 +336,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
     ): Boolean {
         val touched = ArrayList<HolderId?>(1 + txn.flows.size * 2)
         touched += txn.causedBy
-        for ((_, _, source, destination) in txn.flows) {
+        for ([_, _, source, destination] in txn.flows) {
             touched += source
             touched += destination
         }

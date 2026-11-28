@@ -70,8 +70,8 @@ internal class SetupWizard(private val services: TracelServices, private val sta
             player,
             "setup.purge.title",
             body(player, "setup.purge.explain") +
-                    PURGE_KINDS.map { (key, _, icon) -> entry(player, icon, "setup.purge.$key.about") },
-            PURGE_KINDS.map { (key, category, _) ->
+                    PURGE_KINDS.map { [key, _, icon] -> entry(player, icon, "setup.purge.$key.about") },
+            PURGE_KINDS.map { [key, category, _] ->
                 choice(
                     player, "keep_$key", "setup.purge.$key.label",
                     SetupChoices.KEEP_CHOICES.map { it.toString() to "setup.purge.option.$it" },
@@ -80,7 +80,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
             },
         ),
         DialogType.notice(button(player, "setup.button.continue") { view, p ->
-            for ((key, category, _) in PURGE_KINDS) {
+            for ([key, category, _] in PURGE_KINDS) {
                 choices.keepMonths[category] = view.getText("keep_$key")?.toIntOrNull()
                     ?.takeIf { it in SetupChoices.KEEP_CHOICES }
                     ?: SetupChoices.FOREVER
@@ -230,7 +230,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
     ): DialogInput = DialogInput.singleOption(
         key,
         text(player, label),
-        entries.map { (id, name) ->
+        entries.map { [id, name] ->
             SingleOptionDialogInput.OptionEntry.create(id, text(player, name), id == selected)
         },
     ).width(WIDTH).build()
@@ -279,7 +279,7 @@ internal class SetupChoices {
     var events: Boolean = true
     var entityDamage: Boolean = true
 
-    companion object {
+    companion {
         const val FOREVER = 0
         const val YEAR_MONTHS = 12
         const val DAYS_PER_MONTH = 30
@@ -302,8 +302,8 @@ internal class SetupState(dataFolder: Path) {
 
     private val marker = dataFolder.resolve(MARKER)
 
-    private companion object {
-        const val MARKER = "setup.pending"
+    companion {
+        private const val MARKER = "setup.pending"
     }
 
     /** Marks a fresh install as waiting for its setup. */
@@ -345,7 +345,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     val keep = PurgeCategory.entries.associateWith { category ->
         choices.keepMonths.getValue(category).takeIf { it > SetupChoices.FOREVER }?.let { SetupChoices.days(it) }
     }
-    for ((category, days) in keep) {
+    for ([category, days] in keep) {
         ConfigEdit.set(file, "purge", "keep-${category.name.lowercase()}", days?.let { "\"${it}d\"" } ?: "\"forever\"")
     }
     ConfigEdit.set(file, "rollback", "entity-restore-limit", choices.entityLimit?.toString() ?: "\"unlimited\"")
@@ -362,7 +362,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     val purge = AutoPurgeSettings(
         enabled = purging,
         intervalMillis = PURGE_EVERY_MILLIS,
-        keep = keep.mapValues { (_, days) -> days?.let { it * PURGE_EVERY_MILLIS } },
+        keep = keep.mapValues { [_, days] -> days?.let { it * PURGE_EVERY_MILLIS } },
     )
     services.purgeSettings = purge
     services.autoPurge?.cancel()

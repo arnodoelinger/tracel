@@ -38,10 +38,10 @@ public fun physicalDeltasForUndo(
             }
 
             is InvolutionStep.Remake -> {
-                for ((_, itemKey, quantity) in step.inputs) add(step.product.holder, itemKey, -quantity.raw)
+                for ([_, itemKey, quantity] in step.inputs) add(step.product.holder, itemKey, -quantity.raw)
                 // Back to the holders the unmake took the pieces off, which for a split output
                 // need not be the one the ingredients came from.
-                for ((_, quantity, holder) in step.outputs) add(holder, step.product.itemKey, quantity.raw)
+                for ([_, quantity, holder] in step.outputs) add(holder, step.product.itemKey, quantity.raw)
             }
         }
     }

@@ -200,7 +200,7 @@ class CoreProtectDatabase private constructor(
                 .use { rows -> if (rows.next()) read(rows).takeUnless { rows.wasNull() } else null }
         }
 
-    companion object {
+    companion {
         private const val FNV_OFFSET = -0x340d631b7bdddcdbL
         private const val FNV_PRIME = 0x100000001b3L
         private const val BUSY_TIMEOUT_MILLIS = 15_000

@@ -20,7 +20,7 @@ internal fun Block.settleLeaves() {
     queue += this to start
     var budget = MAX_LEAF_SETTLE
     while (queue.isNotEmpty() && budget-- > 0) {
-        val (cell, distance) = queue.removeFirst()
+        val [cell, distance] = queue.removeFirst()
         for (face in LEAF_FACES) {
             val next = cell.getRelative(face)
             val leaves = next.blockData as? Leaves ?: continue

@@ -38,7 +38,7 @@ class BlockDrop {
     /** Believed stock, filled after the storage hop; the window is already open. */
     fun credit(token: Long, believed: Map<ItemKey, Long>) {
         val release = releases[token] ?: return
-        for ((itemKey, quantity) in believed) release.remaining[itemKey] = quantity
+        for ([itemKey, quantity] in believed) release.remaining[itemKey] = quantity
     }
 
     /**
@@ -54,8 +54,8 @@ class BlockDrop {
     fun nearestToken(world: World, x: Double, y: Double, z: Double): Long? {
         val radiusSq = MATCH_RADIUS * MATCH_RADIUS
         return releases.entries
-            .filter { (_, release) -> release.world == world.uid && distanceSq(release, x, y, z) <= radiusSq }
-            .minByOrNull { (_, release) -> distanceSq(release, x, y, z) }
+            .filter { [_, release] -> release.world == world.uid && distanceSq(release, x, y, z) <= radiusSq }
+            .minByOrNull { [_, release] -> distanceSq(release, x, y, z) }
             ?.key
     }
 
@@ -102,7 +102,7 @@ class BlockDrop {
         return dx * dx + dy * dy + dz * dz
     }
 
-    private companion object {
-        const val MATCH_RADIUS = 1.5
+    companion {
+        private const val MATCH_RADIUS = 1.5
     }
 }

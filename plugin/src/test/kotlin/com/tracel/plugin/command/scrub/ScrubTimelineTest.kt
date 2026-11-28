@@ -128,7 +128,7 @@ class ScrubTimelineTest {
 
     @Test
     fun `positions pack and come back, negative ones too`() {
-        for ((x, y, z) in listOf(Triple(0, 0, 0), Triple(-1, -64, -1), Triple(29_999_999, 319, -29_999_999))) {
+        for ([x, y, z] in listOf(Triple(0, 0, 0), Triple(-1, -64, -1), Triple(29_999_999, 319, -29_999_999))) {
             val pos = Packed.of(x, y, z)
             assertEquals(Triple(x, y, z), Triple(Packed.x(pos), Packed.y(pos), Packed.z(pos)))
             val chunk = Packed.chunkOf(pos)

@@ -83,7 +83,7 @@ public class RollbackExecutor(
                 end++
             }
             val moved = HashMap<LotId, Quantity>()
-            for ((route, lots) in routes) moved += ledger.moveExactAll(route.first, route.second, lots)
+            for ([route, lots] in routes) moved += ledger.moveExactAll(route.first, route.second, lots)
 
             for (index in i until end) {
                 when (val done = steps[index]) {
@@ -104,7 +104,7 @@ public class RollbackExecutor(
                             expectHeld(lot, quantity, done.holder, done.quantities[k])
                             sent.merge(uniform ?: target.destinationFor(plan, lot), quantity, Long::plus)
                         }
-                        for ((to, quantity) in sent) flows += Flow(
+                        for ([to, quantity] in sent) flows += Flow(
                             itemKey,
                             Quantity(quantity),
                             done.holder,
@@ -162,7 +162,7 @@ public class RollbackExecutor(
                         if (ledger.currentHolderOf(lot) != escrow) continue
                         byDestination.getOrPut(target.destinationFor(plan, lot)) { ArrayList() } += lot
                     }
-                    for ((destination, lots) in byDestination) {
+                    for ([destination, lots] in byDestination) {
                         val sent = ledger.moveExactAll(escrow, destination, lots).values.sumOf { it.raw }
                         moved.merge(destination to itemKey, sent, Long::plus)
                     }
@@ -186,7 +186,7 @@ public class RollbackExecutor(
 
             if (moved.isNotEmpty()) {
                 val flows =
-                    moved.map { (to, quantity) -> Flow(to.second, Quantity(quantity), escrow, to.first, FlowKind.MOVE) }
+                    moved.map { [to, quantity] -> Flow(to.second, Quantity(quantity), escrow, to.first, FlowKind.MOVE) }
                 log.append(
                     Transaction(
                         txn,
@@ -293,7 +293,7 @@ public class RollbackExecutor(
         is RollbackStep.Unmake -> null
     }
 
-    public companion object {
+    companion {
         public const val MAX_FLOWS_PER_TRANSACTION: Int = 8192
     }
 }

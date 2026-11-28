@@ -49,7 +49,7 @@ internal fun suggestQuantity(
 /** Presets built from [values] such as `5b` or `10m`, each described by its own unit. */
 internal fun presetsOf(values: List<String>, units: List<QuantityUnit>): List<Pair<String, Component>> =
     values.mapNotNull { value ->
-        val (amount, suffix) = PRESET.matchEntire(value)?.destructured ?: return@mapNotNull null
+        val [amount, suffix] = PRESET.matchEntire(value)?.destructured ?: return@mapNotNull null
         val unit = units.firstOrNull { it.suffix == suffix } ?: return@mapNotNull null
         value to unit.describe(amount.toLong())
     }

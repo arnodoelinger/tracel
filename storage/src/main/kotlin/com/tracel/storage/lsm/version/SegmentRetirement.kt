@@ -63,7 +63,7 @@ internal class SegmentRetirement(private val disk: Disk) {
 
         val files = segments.iterator()
         while (files.hasNext()) {
-            val (reader, at) = files.next()
+            val [reader, at] = files.next()
             if (oldest < at || published < at) continue
             reader.closeQuietly()
             runCatching { disk.delete(reader.path) }
@@ -72,7 +72,7 @@ internal class SegmentRetirement(private val disk: Disk) {
 
         val skipLists = tables.iterator()
         while (skipLists.hasNext()) {
-            val (table, at) = skipLists.next()
+            val [table, at] = skipLists.next()
             if (oldest < at) continue
             table.closeQuietly()
             skipLists.remove()
@@ -81,8 +81,8 @@ internal class SegmentRetirement(private val disk: Disk) {
 
     /** Lets go of everything, readers or not. Shutdown, when nobody is left to be reading. */
     fun closeAll() {
-        segments.forEach { (reader, _) -> reader.closeQuietly() }
-        tables.forEach { (table, _) -> table.closeQuietly() }
+        segments.forEach { [reader, _] -> reader.closeQuietly() }
+        tables.forEach { [table, _] -> table.closeQuietly() }
         segments.clear()
         tables.clear()
     }

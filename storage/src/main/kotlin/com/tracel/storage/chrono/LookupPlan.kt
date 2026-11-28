@@ -57,12 +57,12 @@ internal class LookupPlan private constructor(
 
     private fun mergeTiles(found: List<Found>): List<Found> {
         if (found.size < 2) return found
-        return found.groupBy { it.tile.packed }.map { (packed, parts) ->
+        return found.groupBy { it.tile.packed }.map { [packed, parts] ->
             if (parts.size == 1) parts[0] else Found(Tile(packed), Rows.concat(parts.map { it.rows }).sorted())
         }
     }
 
-    companion object {
+    companion {
         fun of(unit: StorageUnit, interning: Interning, filter: LookupFilter): LookupPlan? {
             val ids = interning.idsFor(unit, filter)
             if (ids.matchesNothing) return null

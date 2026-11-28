@@ -12,7 +12,7 @@ internal enum class HangingEntity(val id: String, val dropsWhenBlockReturns: Boo
     PAINTING("painting", dropsWhenBlockReturns = true),
     LEASH_KNOT("leash_knot");
 
-    companion object {
+    companion {
         val ids: Set<String> = entries.mapTo(HashSet()) { it.id }
         val knockedOffIds: Set<String> = entries.filter { it.dropsWhenBlockReturns }.mapTo(HashSet()) { it.id }
     }

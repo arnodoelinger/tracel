@@ -90,7 +90,7 @@ fun TracelServices.releaseAsTrackedDrops(
                 physical?.map { stack -> stack to stack.toItemKey() }
             val release: Map<ItemKey, Long> = if (keyed == null) believed else {
                 val totals = mutableMapOf<ItemKey, Long>()
-                for ((stack, itemKey) in keyed) totals[itemKey] = (totals[itemKey] ?: 0L) + stack.amount
+                for ([stack, itemKey] in keyed) totals[itemKey] = (totals[itemKey] ?: 0L) + stack.amount
                 totals
             }
             if (release.isNotEmpty()) {
@@ -102,11 +102,11 @@ fun TracelServices.releaseAsTrackedDrops(
                     }
                     // Folia: wait out the blast tick or spawned UUIDs die and rollback compensates
                     awaitRegionTicks(region, 2)
-                    if (keyed != null) keyed.map { (stack, itemKey) -> dropTracked(stack, itemKey, world, at) }
-                    else believed.flatMap { (itemKey, qty) -> spawnAsRelease(itemKey, qty, world, at) }
+                    if (keyed != null) keyed.map { [stack, itemKey] -> dropTracked(stack, itemKey, world, at) }
+                    else believed.flatMap { [itemKey, qty] -> spawnAsRelease(itemKey, qty, world, at) }
                 }
                 val flows = releaseFlows(holder, believed, release, spawned)
-                val (mints, rest) = flows.partition { it.kind == FlowKind.MINT }
+                val [mints, rest] = flows.partition { it.kind == FlowKind.MINT }
                 atomically {
                     if (mints.isNotEmpty()) capturing.capture.recordDirect(mints, epochMillis - 1, CauseKind.NATURAL, null, where)
                     if (rest.isNotEmpty()) capturing.capture.recordDirect(rest, epochMillis, cause, causedBy, where)
@@ -169,7 +169,7 @@ private suspend fun TracelServices.mintUnseen(
     where: BlockPos,
 ) {
     val leaving = LinkedHashMap<ItemKey, Long>()
-    for ((holder1, itemKey, delta1) in deltas) {
+    for ([holder1, itemKey, delta1] in deltas) {
         if (holder1 != holder || delta1 >= 0L) continue
         leaving.merge(itemKey, -delta1, Long::plus)
     }
@@ -177,12 +177,12 @@ private suspend fun TracelServices.mintUnseen(
 
     val believed = storage.ledger.totalsAt(holder).mapValues { it.value.raw }
     val shortfall = LinkedHashMap<ItemKey, Long>()
-    for ((itemKey, amount) in leaving) {
+    for ([itemKey, amount] in leaving) {
         val missing = amount - (believed[itemKey] ?: 0L)
         if (missing > 0L) shortfall[itemKey] = missing
     }
     if (shortfall.isEmpty()) return
 
-    for ((itemKey, amount) in shortfall) capturing.differ.adjust(holder, itemKey, amount)
+    for ([itemKey, amount] in shortfall) capturing.differ.adjust(holder, itemKey, amount)
     capturing.capture.recordDirect(worldgenMintFlows(shortfall, holder), epochMillis - 1, CauseKind.NATURAL, null, where)
 }

@@ -228,7 +228,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
     }
 
     private fun <T : Any> line(type: CustomEventType<T>, text: String): Component? {
-        val (version, payload) = EventText.split(text) ?: return null
+        val [version, payload] = EventText.split(text) ?: return null
         return type.decode(version, payload)?.let(type::line)
     }
 
@@ -240,7 +240,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         null
     }
 
-    companion object {
+    companion {
         val live: Extensions = Extensions()
 
         fun unknown(kind: String): String = "unknown $kind"

@@ -11,7 +11,7 @@ import com.tracel.model.transaction.Transaction
  */
 internal fun Transaction.mintedStraightThrough(): Map<HolderId, HolderId> {
     var mintedInto: MutableMap<Pair<HolderId, ItemKey>, HolderId>? = null
-    for ((itemKey, _, source, into, kind) in flows) {
+    for ([itemKey, _, source, into, kind] in flows) {
         if (kind != FlowKind.MINT) continue
         if (into !is HolderId.Entity) continue
         if (source !is HolderId.Source) continue

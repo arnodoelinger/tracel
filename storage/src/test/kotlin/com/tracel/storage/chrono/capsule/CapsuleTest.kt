@@ -119,7 +119,7 @@ class CapsuleTest {
 
     @Test
     fun `tiles and cells pack and unpack`() {
-        for ((w, x, z) in listOf(
+        for ([w, x, z] in listOf(
             Triple(0, 0, 0),
             Triple(5, -1, -1),
             Triple(1 shl 19, 2_000_000, -2_000_000),

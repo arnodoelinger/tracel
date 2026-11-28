@@ -13,7 +13,7 @@ internal enum class BubbleMaker(override val material: Material?, val drag: Bool
     SOUL_SAND(Material.SOUL_SAND, drag = false),
     MAGMA_BLOCK(Material.MAGMA_BLOCK, drag = true);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
 
         fun dragOf(material: Material): Boolean? = entries.firstOrNull { it.material == material }?.drag

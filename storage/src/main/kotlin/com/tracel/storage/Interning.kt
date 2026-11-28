@@ -104,8 +104,8 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
             return (hash xor (hash ushr 16)) and (SLOTS - 1)
         }
 
-        private companion object {
-            const val SLOTS = 256
+        companion {
+            private const val SLOTS = 256
         }
     }
 
@@ -152,7 +152,7 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
         val toReal = if (current != null) provisionalToReal else retiredToReal
         toReal[id]?.let { return it }
         val value = current ?: retiredValues[id] ?: return 0
-        val (real, table) = when (value) {
+        val [real, table] = when (value) {
             is HolderId -> holders.intern(unit, value) to holders
             is ItemKey -> itemKeys.intern(unit, value) to itemKeys
             is WorldId -> worlds.intern(unit, value) to worlds
@@ -232,15 +232,15 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
         unit.put(Tag.ACTOR_KIND[id], Scalar.int(internEntityType(unit, kind)))
     }
 
-    private companion object {
-        const val DEFAULT_CACHE_SIZE = 262_144L
-        const val ITEM_KEY_CACHE = 16_384L
-        const val WORLD_CACHE = 256L
-        const val BLOCK_DATA_CACHE = 65_536L
-        const val ENTITY_TYPE_CACHE = 512L
+    companion {
+        private const val DEFAULT_CACHE_SIZE = 262_144L
+        private const val ITEM_KEY_CACHE = 16_384L
+        private const val WORLD_CACHE = 256L
+        private const val BLOCK_DATA_CACHE = 65_536L
+        private const val ENTITY_TYPE_CACHE = 512L
 
-        const val PROVISIONAL_LIMIT = 65_536
-        const val PROVISIONAL_COMPACT_AT = 4_096
+        private const val PROVISIONAL_LIMIT = 65_536
+        private const val PROVISIONAL_COMPACT_AT = 4_096
     }
 }
 
@@ -354,10 +354,10 @@ private class Interned<T : Any>(
         byId.put(id, value)
     }
 
-    private companion object {
-        fun <K : Any, V : Any> bounded(size: Long): Cache<K, V> =
+    companion {
+        private fun <K : Any, V : Any> bounded(size: Long): Cache<K, V> =
             Caffeine.newBuilder().maximumSize(size).executor(Runnable::run).build()
 
-        const val COUNTER_BASE = 0x7000_0000
+        private const val COUNTER_BASE = 0x7000_0000
     }
 }

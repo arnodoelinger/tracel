@@ -17,7 +17,7 @@ internal interface LegacyRegistry {
     /** The registry key this constant stood for. */
     val key: String get() = "minecraft:${name.lowercase()}"
 
-    companion object {
+    companion {
         val STAND_INS: Map<String, Class<*>> = mapOf(
             "org.bukkit.attribute.Attribute" to LegacyAttribute::class.java,
             $$"org.bukkit.entity.Villager$Profession" to LegacyVillagerProfession::class.java,

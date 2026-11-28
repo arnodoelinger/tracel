@@ -80,7 +80,7 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
 
         // Grid is part of the player snapshot (cursor too)
         val totals = player.inventory.toItemTotals().mergedWith(matrix).withCursor(player)
-        val ingredients = consumed.map { (key, qty) -> Ingredient(playerHolder, key, Quantity(qty)) }
+        val ingredients = consumed.map { [key, qty] -> Ingredient(playerHolder, key, Quantity(qty)) }
         val epochMillis = System.currentTimeMillis()
 
         // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
@@ -160,7 +160,7 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
             val after = (block.getState(false) as? Container)?.inventory?.toItemTotals().orEmpty()
             val consumed = before.lostRelativeTo(after)
             if (consumed.isEmpty()) return@later
-            val ingredients = consumed.map { (key, qty) -> Ingredient(holder, key, Quantity(qty)) }
+            val ingredients = consumed.map { [key, qty] -> Ingredient(holder, key, Quantity(qty)) }
             val product = Product(holder, productKey, Quantity(productQty))
             owing {
                 try {

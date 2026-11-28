@@ -46,7 +46,7 @@ internal suspend fun MaterialRestorer.restoreDeltas(
     // One spill sink across region threads; recorded once at the end
     val sink = ConcurrentLinkedQueue<Spill>()
     val work = deltas
-        .mapValues { (_, itemDeltas) -> itemDeltas.filterValues { it != 0L } }
+        .mapValues { [_, itemDeltas] -> itemDeltas.filterValues { it != 0L } }
         .filterValues { it.isNotEmpty() }
     val forms = formsFor(work)
 
@@ -66,7 +66,7 @@ internal suspend fun MaterialRestorer.restoreDeltas(
     // a duplicate, and every rollback and undo after it compounds it.
     val takes = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
     val gives = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
-    for ((holder, itemDeltas) in work) {
+    for ([holder, itemDeltas] in work) {
         val out = itemDeltas.filterValues { it < 0L }
         val into = itemDeltas.filterValues { it > 0L }
         if (out.isNotEmpty()) takes[holder] = out
@@ -77,7 +77,7 @@ internal suspend fun MaterialRestorer.restoreDeltas(
     val unfunded = withholdUnfunded(gives, short)
     val gaveIn = fanOut(
         unfunded.funded, job, gone, respawnAt, census, forms, sink, settled, asOf, worn,
-        failedEarly = tookOut.mapNotNullTo(HashSet()) { (holder, result) ->
+        failedEarly = tookOut.mapNotNullTo(HashSet()) { [holder, result] ->
             holder.takeIf { holder !is HolderId.ItemEntity && result is ApplyResult.Failed }
         },
     )
@@ -85,7 +85,7 @@ internal suspend fun MaterialRestorer.restoreDeltas(
 
     val failures = mutableMapOf<HolderId, String>()
     val queued = mutableMapOf<HolderId, String>()
-    for ((holder, result) in outcomes) {
+    for ([holder, result] in outcomes) {
         when (result) {
             is ApplyResult.Failed -> failures[holder] = result.reason
             is ApplyResult.Queued -> queued[holder] = result.note
@@ -93,17 +93,17 @@ internal suspend fun MaterialRestorer.restoreDeltas(
         }
     }
 
-    for ((holder, cut) in unfunded.withheld) {
-        val what = cut.entries.joinToString(", ") { (key, amount) -> "${key.material} x$amount" }
+    for ([holder, cut] in unfunded.withheld) {
+        val what = cut.entries.joinToString(", ") { [key, amount] -> "${key.material} x$amount" }
         failures.merge(holder, "$what was not handed out: the matching take could not be made") { a, b -> "$a; $b" }
     }
     if (short.isNotEmpty()) {
         logger.log(
             Level.WARNING,
-            "Rollback ${job.raw}: " + short.entries.joinToString(", ") { (key, amount) -> "$amount ${key.material}" } +
+            "Rollback ${job.raw}: " + short.entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" } +
                     " could not be taken, so as much was not handed out." +
                     if (unfunded.unspent.isEmpty()) "" else " " +
-                            unfunded.unspent.entries.joinToString(", ") { (key, amount) -> "$amount ${key.material}" } +
+                            unfunded.unspent.entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" } +
                             " found nothing to hold back, so the world now has a spare.",
         )
     }
@@ -136,7 +136,7 @@ private suspend fun MaterialRestorer.fanOut(
     val ground = LinkedHashMap<HolderId.ItemEntity, Map<ItemKey, Long>>()
     val cargo = LinkedHashMap<HolderId.Entity, Map<ItemKey, Long>>()
     val rest = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
-    for ((holder, nonZero) in work) {
+    for ([holder, nonZero] in work) {
         when (holder) {
             is HolderId.ItemEntity -> ground[holder] = nonZero
             is HolderId.Entity -> cargo[holder] = nonZero
@@ -187,13 +187,13 @@ private suspend fun MaterialRestorer.fanOut(
                         )
                     }
                 }
-                val each = suspend { group.map { (holder, nonZero) -> one(holder, nonZero) } }
+                val each = suspend { group.map { [holder, nonZero] -> one(holder, nonZero) } }
 
                 suspend fun inTurns(world: World?, at: HolderId.Block): List<Pair<HolderId, ApplyResult>> {
                     if (world == null) return each()
                     return services.governor.throttled(world, at.x shr 4, at.z shr 4) { throttle ->
                         val out = ArrayList<Pair<HolderId, ApplyResult>>(group.size)
-                        for ((holder, nonZero) in group) {
+                        for ([holder, nonZero] in group) {
                             throttle.yieldIfSpent()
                             val cell = when (holder) {
                                 is HolderId.Block -> holder
@@ -221,7 +221,7 @@ private suspend fun MaterialRestorer.fanOut(
             }
         }
         val holders = others.awaitAll().flatten() + cargoJob.await()
-        settled?.complete(holders.mapNotNullTo(HashSet(failedEarly)) { (holder, result) -> holder.takeIf { result is ApplyResult.Failed } })
+        settled?.complete(holders.mapNotNullTo(HashSet(failedEarly)) { [holder, result] -> holder.takeIf { result is ApplyResult.Failed } })
         holders + items.await()
     }
 }

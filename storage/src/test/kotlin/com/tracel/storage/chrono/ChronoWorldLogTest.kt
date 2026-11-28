@@ -146,7 +146,7 @@ class ChronoWorldLogTest {
             val real = edits.filter { it.before != it.after }
             assertEquals(real.size, written)
             val order = PlaceOrder.of(real.size, { real[it].at.x }, { real[it].at.y }, { real[it].at.z })
-            for ((i, e) in order.map { real[it] }.withIndex()) {
+            for ([i, e] in order.map { real[it] }.withIndex()) {
                 this.written += WorldChange(
                     Seq(base + i),
                     ActionKind.BLOCK_BREAK,
@@ -277,7 +277,7 @@ class ChronoWorldLogTest {
     private suspend fun assertLog(stack: Stack, written: List<WorldChange>, label: String) {
         val newest = written.sortedByDescending { it.seq.raw }
         val since = millis0 + (written.maxOf { it.epochMillis } - millis0) / 2
-        for ((i, filter) in filters(since).withIndex()) {
+        for ([i, filter] in filters(since).withIndex()) {
             val want = newest.filter { admits(filter, it) }.drop(filter.offset).take(filter.limit)
             assertEquals(want, stack.worldLog.query(filter), "$label: query $i, $filter")
             if (filter.offset != 0 || filter.limit != Int.MAX_VALUE) continue

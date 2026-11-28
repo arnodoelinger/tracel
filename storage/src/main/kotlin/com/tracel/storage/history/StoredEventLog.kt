@@ -88,8 +88,8 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 keep += f to i
             }
         }
-        keep.sortWith(compareByDescending<Pair<Found, Int>> { (f, i) -> f.rows.millis[i] }.thenByDescending { (f, i) -> f.rows.seq[i] })
-        keep.drop(filter.offset).take(filter.limit).map { (f, i) -> decode(this, f.tile, f.rows, i) }
+        keep.sortWith(compareByDescending<Pair<Found, Int>> { [f, i] -> f.rows.millis[i] }.thenByDescending { [f, i] -> f.rows.seq[i] })
+        keep.drop(filter.offset).take(filter.limit).map { [f, i] -> decode(this, f.tile, f.rows, i) }
     }
 
     private fun decode(unit: StorageUnit, tile: Tile, rows: Rows, i: Int): ActorEvent {

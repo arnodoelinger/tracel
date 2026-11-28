@@ -18,7 +18,7 @@ internal suspend fun StructureRestorer.surfaceSpotNear(world: World, from: Locat
     var bestScore = Double.MAX_VALUE
     for (chunkX in ((cx - SURFACE_RADIUS) shr 4)..((cx + SURFACE_RADIUS) shr 4))
         for (chunkZ in ((cz - SURFACE_RADIUS) shr 4)..((cz + SURFACE_RADIUS) shr 4)) {
-            val (spot, score) = inChunk(world, chunkX shl 4, from.blockY, chunkZ shl 4) {
+            val [spot, score] = inChunk(world, chunkX shl 4, from.blockY, chunkZ shl 4) {
                 if (!world.isChunkLoaded(chunkX, chunkZ)) return@inChunk null to Double.MAX_VALUE
                 var near: Location? = null
                 var nearScore = Double.MAX_VALUE
@@ -52,7 +52,7 @@ private suspend fun StructureRestorer.spotBetween(world: World, from: Location, 
     var bestScore = Double.MAX_VALUE
     for (chunkX in ((cx - SEARCH_RADIUS) shr 4)..((cx + SEARCH_RADIUS) shr 4))
         for (chunkZ in ((cz - SEARCH_RADIUS) shr 4)..((cz + SEARCH_RADIUS) shr 4)) {
-            val (spot, score) = inChunk(world, chunkX shl 4, cy, chunkZ shl 4) {
+            val [spot, score] = inChunk(world, chunkX shl 4, cy, chunkZ shl 4) {
                 if (!world.isChunkLoaded(chunkX, chunkZ)) null to Double.MAX_VALUE
                 else searchChunk(world, from, chunkX, chunkZ, lowest, highest)
             }

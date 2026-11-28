@@ -132,7 +132,7 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
         }
     }
 
-    companion object {
+    companion {
         const val FLAG_EXTRAS: Int = 1
 
         fun of(bytes: ByteArray): Capsule = Capsule(MemorySegment.ofArray(bytes))

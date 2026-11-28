@@ -32,7 +32,7 @@ import java.util.logging.Level
  * Claims the queue before touching the inventory, so a failed write can requeue instead of losing the claim.
  */
 suspend fun MaterialRestorer.deliverPending(player: Player): RestorationReport {
-    val (claimed, wear) = services.atomically {
+    val [claimed, wear] = services.atomically {
         services.storage.pendingDeliveries.claimFor(player.uniqueId) to services.storage.pendingWear.claimFor(player.uniqueId)
     }
     if (claimed.isEmpty()) return RestorationReport(emptyMap())
@@ -51,7 +51,7 @@ suspend fun MaterialRestorer.deliverPending(player: Player): RestorationReport {
             val moves = Moves()
             val enderMoves = Moves()
             val worn = wornStacks(player, wear)
-            for ((_, itemKey, delta, _, stash) in claimed.sortedBy { it.delta > 0L }) {
+            for ([_, itemKey, delta, _, stash] in claimed.sortedBy { it.delta > 0L }) {
                 if (Experience.isExperience(itemKey)) {
                     player.shiftExperience(delta, moves)
                 } else if (stash) {
@@ -121,9 +121,9 @@ internal suspend fun MaterialRestorer.requeue(
     runCatching {
         services.atomically {
             services.storage.pendingWear.keepAll(player, wear)
-            for ((owed, entries) in claimed.groupBy { it.job to it.stash }) {
+            for ([owed, entries] in claimed.groupBy { it.job to it.stash }) {
                 val deltas = LinkedHashMap<ItemKey, Long>()
-                for ((_, itemKey, delta) in entries) deltas.merge(itemKey, delta, Long::plus)
+                for ([_, itemKey, delta] in entries) deltas.merge(itemKey, delta, Long::plus)
                 services.storage.pendingDeliveries.enqueueAll(player, deltas, owed.first, now, owed.second)
             }
         }
@@ -135,7 +135,7 @@ internal suspend fun MaterialRestorer.requeue(
 private fun MaterialRestorer.wornStacks(player: Player, wear: Map<ItemKey, List<ByteArray>>): WornStacks? {
     if (wear.isEmpty()) return null
     val worn = WornStacks()
-    for ((itemKey, kept) in wear) {
+    for ([itemKey, kept] in wear) {
         for (bytes in kept) {
             try {
                 worn.took(itemKey, ItemStack.deserializeBytes(bytes))

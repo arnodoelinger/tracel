@@ -10,7 +10,7 @@ public fun interface NameMatcher {
     /** Whether the [stored] name is the one [wanted] asks for. */
     public fun matches(stored: String, wanted: String): Boolean
 
-    public companion object {
+    companion {
         public val Exact: NameMatcher = NameMatcher { stored, wanted -> stored.equals(wanted, ignoreCase = true) }
     }
 }

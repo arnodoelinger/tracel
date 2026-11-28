@@ -95,7 +95,7 @@ class LotLedgerTest {
         val handed = world.ledger.drain(chest, diamond, listOf(first to 3L, second to 3L), world.nextTxn())
 
         assertEquals(listOf(first, second), handed.map { it.first })
-        assertEquals(listOf(3L, 3L), handed.map { (_, portions) -> portions.sumOf { it.quantity.raw } })
+        assertEquals(listOf(3L, 3L), handed.map { [_, portions] -> portions.sumOf { it.quantity.raw } })
         assertEquals(oldest.id, handed[0].second.first().lotId, "FIFO: the first destination gets the oldest lot")
         assertTrue(handed[1].second.none { it.lotId == oldest.id }, "and the second cannot be given it again")
         assertNull(world.ledger.totalAt(chest, diamond), "the source is left empty")

@@ -325,7 +325,7 @@ class CaptureRing(
 
     // endregion
 
-    companion object {
+    companion {
         const val REJECTED = -1L
         const val MAX_DELTAS = 4095
         const val OVERFLOW_FACTOR = 16

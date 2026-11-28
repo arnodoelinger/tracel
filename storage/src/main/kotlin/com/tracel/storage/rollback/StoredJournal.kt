@@ -45,7 +45,7 @@ class StoredJournal(private val storage: TracelStorage, private val kind: Byte) 
     private fun untilOf(first: Int, value: MemorySegment): Int =
         if (value.byteSize() == 0L) first + 1 else Scalar.asInt(value)
 
-    companion object {
+    companion {
         fun forRollback(storage: TracelStorage): StoredJournal = StoredJournal(storage, Keys.PROGRESS_ROLLBACK)
 
         fun forInvolution(storage: TracelStorage): StoredJournal = StoredJournal(storage, Keys.PROGRESS_INVOLUTION)

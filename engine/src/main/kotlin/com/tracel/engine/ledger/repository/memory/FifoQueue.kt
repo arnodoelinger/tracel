@@ -144,7 +144,7 @@ internal class FifoQueue {
         byLot.remove(node.entry.lot.id)
     }
 
-    companion object {
+    companion {
         fun from(list: PersistentList<AccountLot>?): FifoQueue {
             val queue = FifoQueue()
             if (list != null) for (entry in list) queue.put(entry)

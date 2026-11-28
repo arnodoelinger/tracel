@@ -85,8 +85,8 @@ class IntIndex(expected: Int = 16) {
         }
     }
 
-    private companion object {
-        fun tableSize(expected: Int): Int = Integer.highestOneBit(maxOf(expected, 4) * 2 - 1) shl 1
+    companion {
+        private fun tableSize(expected: Int): Int = Integer.highestOneBit(maxOf(expected, 4) * 2 - 1) shl 1
     }
 }
 

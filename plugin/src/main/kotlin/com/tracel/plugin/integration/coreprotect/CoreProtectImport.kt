@@ -62,14 +62,14 @@ class CoreProtectImport(
             if (rows.isEmpty()) break
             val records = translator.translate(rows)
             val marks = stream.marks
-            for ((mob, kind) in translator.newMobs()) foreign.noteKind(mob, kind)
+            for ([mob, kind] in translator.newMobs()) foreign.noteKind(mob, kind)
             slice { foreign.append(source, marks, records) }
             progress(total - stream.left, total)
         }
         ImportOutcome(outlook, translator.tally, stopped, System.currentTimeMillis() - started)
     }
 
-    private companion object {
-        const val BATCH_ROWS = 4_000
+    companion {
+        private const val BATCH_ROWS = 4_000
     }
 }

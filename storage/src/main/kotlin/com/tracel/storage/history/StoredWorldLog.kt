@@ -35,7 +35,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     override suspend fun append(change: WorldChange) {
         storage.write {
             val worldId = interning.internWorld(this, change.at.world)
-            val (_, x, y, z) = change.at
+            val [_, x, y, z] = change.at
             val tile = Tile.at(worldId, x, z)
             val cell = Cell.of(x, y, z).packed
             val actor = change.causedBy?.let { interning.internHolder(this, it) } ?: 0
@@ -89,7 +89,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
             val actor = edits.causedBy?.let { interning.internHolder(this, it) } ?: 0
             val kind = ChronoKinds.of(edits.cause, edits.action)
             val order = PlaceOrder.of(real.size, { real[it].at.x }, { real[it].at.y }, { real[it].at.z })
-            for ((i, at) in order.withIndex()) {
+            for ([i, at] in order.withIndex()) {
                 val edit = real[at]
                 val (world, x, y, z) = edit.at
                 writer.add(
@@ -118,7 +118,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
             val kind = ChronoKinds.of(raw.cause, raw.action)
             val c = raw.coordinates
             val order = PlaceOrder.of(n, { c[it * 3] }, { c[it * 3 + 1] }, { c[it * 3 + 2] })
-            for ((i, at) in order.withIndex()) {
+            for ([i, at] in order.withIndex()) {
                 val x = c[at * 3]
                 val y = c[at * 3 + 1]
                 val z = c[at * 3 + 2]

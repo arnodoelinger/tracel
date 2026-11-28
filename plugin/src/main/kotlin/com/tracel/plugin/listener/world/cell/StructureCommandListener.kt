@@ -161,10 +161,10 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
 
     private fun bodyOf(message: String): String? = if (message.startsWith("/")) message.substring(1) else message
 
-    private companion object {
-        const val POS_TOKENS = 3
-        val EXECUTE_RUN = Regex("^(minecraft:)?execute\\b.*?\\brun\\s+", RegexOption.IGNORE_CASE)
-        val EXECUTE_MOVES = Regex("\\b(at|positioned|align|anchored|facing|rotated)\\b", RegexOption.IGNORE_CASE)
-        val EXECUTE_ELSEWHERE = Regex("\\bin\\s+\\S+", RegexOption.IGNORE_CASE)
+    companion {
+        private const val POS_TOKENS = 3
+        private val EXECUTE_RUN = Regex("^(minecraft:)?execute\\b.*?\\brun\\s+", RegexOption.IGNORE_CASE)
+        private val EXECUTE_MOVES = Regex("\\b(at|positioned|align|anchored|facing|rotated)\\b", RegexOption.IGNORE_CASE)
+        private val EXECUTE_ELSEWHERE = Regex("\\bin\\s+\\S+", RegexOption.IGNORE_CASE)
     }
 }

@@ -10,8 +10,8 @@ class GroundWhereabouts(private val store: GroundPositions) {
     private val recent = EntityWhereabouts(capacity = KEPT_IN_MEMORY)
     private val pending = ConcurrentHashMap<HolderId.ItemEntity, HolderId.Block>()
 
-    private companion object {
-        const val KEPT_IN_MEMORY = 50_000
+    companion {
+        private const val KEPT_IN_MEMORY = 50_000
     }
 
     /** Remember a position directly. */

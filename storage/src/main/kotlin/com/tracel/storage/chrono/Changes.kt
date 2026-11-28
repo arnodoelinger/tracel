@@ -27,7 +27,7 @@ internal class Changes(private val interning: Interning, private val unit: Stora
         val seqs = LongArray(total)
         val refs = LongArray(total)
         var n = 0
-        for ((fi, f) in found.withIndex()) {
+        for ([fi, f] in found.withIndex()) {
             val rows = f.second.rows
             for (r in 0 until rows.size) {
                 seqs[n] = rows.seq[r]
@@ -41,7 +41,7 @@ internal class Changes(private val interning: Interning, private val unit: Stora
         val out = ArrayList<WorldChange>(to - from)
         for (k in from until to) {
             val ref = refs[order[n - 1 - k]]
-            val (lane, f) = found[(ref ushr 32).toInt()]
+            val [lane, f] = found[(ref ushr 32).toInt()]
             out += change(lane, f.tile, f.rows, ref.toInt())
         }
         return out

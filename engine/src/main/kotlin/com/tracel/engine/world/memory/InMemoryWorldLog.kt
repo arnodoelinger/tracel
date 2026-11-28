@@ -102,7 +102,7 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
     private fun ChangeSubject.Block.matchesMaterial(material: String): Boolean =
         names.matches(before.data.value, material) || names.matches(after.data.value, material)
 
-    private companion object {
-        fun pageCapacity(limit: Int): Int = if (limit in 1..1024) limit else 8
+    companion {
+        private fun pageCapacity(limit: Int): Int = if (limit in 1..1024) limit else 8
     }
 }

@@ -11,7 +11,7 @@ fun interface SegmentClassifier {
      */
     fun categoryOf(keyTag: Int, valueFirst: Int): Int
 
-    companion object {
+    companion {
         const val STATE = 0
 
         val NONE = SegmentClassifier { _, _ -> STATE }

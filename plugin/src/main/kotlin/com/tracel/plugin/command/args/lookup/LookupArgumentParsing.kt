@@ -104,7 +104,7 @@ internal fun parseLookupArgs(args: List<String>, nowMillis: Long, here: FlagHere
 
 /** Where the sender of a command line stands, for the flags addons add. */
 internal class FlagHere(val world: UUID?, val player: UUID?) {
-    companion object {
+    companion {
         val NOWHERE = FlagHere(null, null)
     }
 }

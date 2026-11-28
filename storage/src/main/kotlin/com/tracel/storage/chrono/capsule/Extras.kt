@@ -10,7 +10,7 @@ internal class Extras(
     val after: Array<ByteArray?>?,
     val breaks: Array<ByteArray?>?,
 ) {
-    companion object {
+    companion {
         val NONE = Extras(null, null, null, null)
     }
 }

@@ -85,7 +85,7 @@ internal class Highlights(private val plugin: Plugin) {
         player.sendMultiBlockChange(real(ghost))
     }
 
-    private companion object {
-        const val HALF_TICKS = 20L
+    companion {
+        private const val HALF_TICKS = 20L
     }
 }

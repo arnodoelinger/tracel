@@ -20,7 +20,7 @@ class EntityCapsuleTest {
         repeat(n) {
             seq += 1 + random.nextInt(3)
             millis += random.nextLong(0, 2000)
-            val (high, low) = if (random.nextInt(3) == 0) regulars[random.nextInt(4)] else random.nextLong() to random.nextLong()
+            val [high, low] = if (random.nextInt(3) == 0) regulars[random.nextInt(4)] else random.nextLong() to random.nextLong()
             val spawn = random.nextBoolean()
             val shape = if (random.nextInt(4) == 0) null else ByteArray(random.nextInt(1, 90)) { it.toByte() }
             b.addEntity(

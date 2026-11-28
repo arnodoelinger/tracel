@@ -8,7 +8,7 @@ fun interface IdTest {
     /** Whether this test admits the given ID. */
     fun admits(id: Int): Boolean
 
-    companion object {
+    companion {
         val ANY: IdTest = IdTest { true }
 
         fun of(ids: Collection<Int>): IdTest {
@@ -46,7 +46,7 @@ class Box(
         minY == Int.MIN_VALUE && maxY == Int.MAX_VALUE &&
                 tile.originX >= minX && tile.originX + 15 <= maxX && tile.originZ >= minZ && tile.originZ + 15 <= maxZ
 
-    companion object {
+    companion {
         val EVERYWHERE: Box = Box()
     }
 }
@@ -66,7 +66,7 @@ class Sieve(
     /** The same sieve, letting through only what [actor] did as well. */
     fun onlyBy(actor: Int): Sieve = Sieve(since, until, actors and IdTest { it == actor }, kinds, states, box)
 
-    companion object {
+    companion {
         val ALL: Sieve = Sieve()
     }
 }

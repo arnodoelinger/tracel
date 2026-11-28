@@ -50,7 +50,7 @@ private class Wanted(val before: Long?, val world: Int?, val player: Int?) {
                 (world == null || world == worldId) &&
                 (player == null || player == causedBy)
 
-    companion object {
+    companion {
         const val MISSING = -1
     }
 }

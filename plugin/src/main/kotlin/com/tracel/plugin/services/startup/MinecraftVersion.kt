@@ -10,7 +10,7 @@ import org.bukkit.plugin.Plugin
  *
  * Patch versions are covered automatically.
  */
-val SUPPORTED_VERSIONS: List<MinecraftVersion> = SUPPORTED.map { (major, minor) -> MinecraftVersion(major, minor) }
+val SUPPORTED_VERSIONS: List<MinecraftVersion> = SUPPORTED.map { [major, minor] -> MinecraftVersion(major, minor) }
 
 /** Minecraft version checker. */
 data class MinecraftVersion(val major: Int, val minor: Int) : Comparable<MinecraftVersion> {
@@ -19,7 +19,7 @@ data class MinecraftVersion(val major: Int, val minor: Int) : Comparable<Minecra
 
     override fun toString(): String = "$major.$minor"
 
-    companion object {
+    companion {
         val oldest get() = SUPPORTED_VERSIONS.min()
         val newest get() = SUPPORTED_VERSIONS.max()
 

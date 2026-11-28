@@ -254,8 +254,8 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
         }
     }
 
-    private companion object {
-        const val DISPENSE_CLAIM_DELAY_TICKS = 4L
-        const val RECENT_MS = 5_000L
+    companion {
+        private const val DISPENSE_CLAIM_DELAY_TICKS = 4L
+        private const val RECENT_MS = 5_000L
     }
 }

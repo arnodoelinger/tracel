@@ -8,10 +8,10 @@ import org.junit.jupiter.api.Test
 class EntityKindsTest {
     private fun withhold(drops: MutableList<Pair<String, Int>>, cargo: List<Pair<String, Int>>) {
         val owed = HashMap<String, Long>()
-        for ((key, amount) in cargo) owed.merge(key, amount.toLong(), Long::plus)
+        for ([key, amount] in cargo) owed.merge(key, amount.toLong(), Long::plus)
         val it = drops.listIterator()
         while (it.hasNext()) {
-            val (key, amount) = it.next()
+            val [key, amount] = it.next()
             val left = owed[key] ?: continue
             if (left <= 0L) continue
             if (amount <= left) {

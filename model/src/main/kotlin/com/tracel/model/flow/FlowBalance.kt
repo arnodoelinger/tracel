@@ -12,7 +12,7 @@ public fun List<Flow>.isBalanced(): Boolean =
 /** Net change per holder for one item key's worth of flows. */
 public fun List<Flow>.netDeltaByHolder(): Map<HolderId, Long> {
     val net = LinkedHashMap<HolderId, Long>()
-    for ((_, quantity, source, destination) in this) {
+    for ([_, quantity, source, destination] in this) {
         net.merge(source, -quantity.raw, Long::plus)
         net.merge(destination, quantity.raw, Long::plus)
     }

@@ -22,7 +22,7 @@ internal enum class HazardBlock(override val material: Material?) : GameMaterial
     // Newer than the oldest supported version
     SULFUR_SPIKE(materialNamed("sulfur_spike"));
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

@@ -19,7 +19,7 @@ internal fun giveInto(
 
     if (inventory.hasSlotsWithRoles()) {
         var roleLeft = amount
-        for ((slot, _, quantity) in preferredSlots) {
+        for ([slot, _, quantity] in preferredSlots) {
             if (roleLeft <= 0L) break
             val take = minOf(roleLeft, quantity)
             if (take <= 0L) continue
@@ -40,7 +40,7 @@ internal fun giveInto(
     }
 
     var remaining = amount
-    for ((slot, _, quantity) in preferredSlots) {
+    for ([slot, _, quantity] in preferredSlots) {
         if (remaining <= 0L) break
         val take = minOf(remaining, quantity)
         if (take <= 0L) continue

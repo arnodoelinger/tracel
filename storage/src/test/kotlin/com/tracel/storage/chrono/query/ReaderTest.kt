@@ -27,7 +27,7 @@ class ReaderTest {
         val tiles = listOf(Tile.of(1, 12, -4), Tile.of(1, 13, -4), Tile.of(2, 0, 0), Tile.of(1, -900, 77))
         val all = ArrayList<Row>()
         var injected = 0
-        for ((i, tile) in tiles.withIndex()) {
+        for ([i, tile] in tiles.withIndex()) {
             val world = Worldlike(seed * 31 + i, tile, breakRate = 0.01, startSeq = (i + 1) * 1_000_000_000L)
             val rows = world.open(n = 1500 + random.nextInt(1500)).rows()
             injected += world.injectedBreaks
@@ -66,7 +66,7 @@ class ReaderTest {
             b.add(r.seq, r.millis, r.cell, r.actor, r.kind, r.before, r.after)
             if (b.size >= 60 + random.nextInt(240)) seal(r.tile, b)
         }
-        for ((tile, b) in open.toMap()) seal(tile, b)
+        for ([tile, b] in open.toMap()) seal(tile, b)
         assertTrue(source.size > 10, "the fixture should seal plenty, sealed ${source.size}")
         return Fixture(ChronoReader(source), all, tiles, injected)
     }
@@ -95,7 +95,7 @@ class ReaderTest {
                     states = IdTest.of(listOf(100, 107))
                 ),
             )
-            for ((i, sieve) in sieves.withIndex()) {
+            for ([i, sieve] in sieves.withIndex()) {
                 val got = f.reader.select(f.tiles, sieve).flatMap { it.rows.list(it.tile) }.map(::key)
                     .sortedBy { it.toString() }
                 val want = f.rows.filter { r ->
@@ -126,8 +126,8 @@ class ReaderTest {
     fun `history of a cell is its rows, newest last, capped`() {
         val f = fixture(3)
         val byCell = f.rows.groupBy { it.tile to it.cell }
-        for ((tc, rows) in byCell.entries.sortedByDescending { it.value.size }.take(25)) {
-            val (tile, cell) = tc
+        for ([tc, rows] in byCell.entries.sortedByDescending { it.value.size }.take(25)) {
+            val [tile, cell] = tc
             val got = f.reader.history(tile, Cell(cell), limit = 7).list(tile).map(::key)
             val want = rows.sortedBy { it.seq }.takeLast(7).map(::key)
             assertEquals(want, got, "history of ${Cell(cell)}")
@@ -157,7 +157,7 @@ class ReaderTest {
                 }.toSet()
                 val want = f.rows.filter { it.millis >= since && box.contains(it.tile, Cell(it.cell)) }
                     .groupBy { it.tile to it.cell }
-                    .map { (k, rs) -> Triple(k, rs.minBy { it.seq }.before, rs.maxBy { it.seq }.after) }
+                    .map { [k, rs] -> Triple(k, rs.minBy { it.seq }.before, rs.maxBy { it.seq }.after) }
                     .toSet()
                 assertEquals(want, got, "rewind to $q of ${f.rows.size}, shuffled $shuffle")
             }

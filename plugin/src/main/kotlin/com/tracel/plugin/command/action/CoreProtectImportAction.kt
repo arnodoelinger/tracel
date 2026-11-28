@@ -5,7 +5,7 @@ import com.tracel.api.admin.MigrationOutcome
 import com.tracel.api.admin.MigrationOutlook
 import com.tracel.api.admin.MigrationSource
 import com.tracel.api.result.Res
-import com.tracel.plugin.command.action.ExportAction.Companion.records
+import com.tracel.plugin.command.action.ExportAction.records
 import com.tracel.plugin.command.action.support.describe
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.text.confirmFooter
@@ -110,7 +110,7 @@ class CoreProtectImportAction(private val services: TracelServices) {
             Component.empty(),
             tr("common.label.database", "file" to location.toString()),
         )
-        outlook.span?.let { (oldest, newest) ->
+        outlook.span?.let { [oldest, newest] ->
             records("common.label.records", oldest.toEpochMilli(), newest.toEpochMilli(), locale)?.let { lines += it }
         }
         lines += tr("common.label.rows", "rows" to count(left, locale))
@@ -156,8 +156,8 @@ class CoreProtectImportAction(private val services: TracelServices) {
 
     private fun localeOf(sender: CommandSender): Locale = (sender as? Player)?.locale() ?: Locale.ENGLISH
 
-    private companion object {
-        const val PROGRESS_EVERY_MILLIS = 5_000L
-        const val PERCENT = 100
+    companion {
+        private const val PROGRESS_EVERY_MILLIS = 5_000L
+        private const val PERCENT = 100
     }
 }

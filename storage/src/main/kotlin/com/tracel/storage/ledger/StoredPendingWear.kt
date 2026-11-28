@@ -25,11 +25,11 @@ class StoredPendingWear(storage: TracelStorage, counters: StoredCounters) : Pend
     private val queue = ClaimQueue(storage, Tag.PENDING_WEAR, KeyCodec.uuid, Stack, counters::nextPendingDeliveryId)
 
     override suspend fun keepAll(player: UUID, stacks: Map<ItemKey, List<ByteArray>>) =
-        queue.addAll(player, stacks.flatMap { (itemKey, kept) -> kept.map { itemKey to it } })
+        queue.addAll(player, stacks.flatMap { [itemKey, kept] -> kept.map { itemKey to it } })
 
     override suspend fun claimFor(player: UUID): Map<ItemKey, List<ByteArray>> {
         val out = LinkedHashMap<ItemKey, MutableList<ByteArray>>()
-        for ((_, stack) in queue.claim(player)) out.getOrPut(stack.first, ::ArrayList) += stack.second
+        for ([_, stack] in queue.claim(player)) out.getOrPut(stack.first, ::ArrayList) += stack.second
         return out
     }
 

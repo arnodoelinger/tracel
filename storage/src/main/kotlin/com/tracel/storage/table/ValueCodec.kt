@@ -14,7 +14,7 @@ interface ValueCodec<V> {
 
     fun read(storage: TracelStorage, unit: StorageUnit, value: MemorySegment): V?
 
-    companion object {
+    companion {
         val none: ValueCodec<Unit> = object : ValueCodec<Unit> {
             private val empty = ByteArray(0)
 

@@ -38,7 +38,7 @@ class PendingWearTest {
     fun `a stack kept later comes after, keys and players apart`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val wear = StoredPendingWear(stack.storage, stack.counters)
-            val (steve, alex) = UUID(0, 1) to UUID(0, 2)
+            val [steve, alex] = UUID(0, 1) to UUID(0, 2)
             wear.keepAll(steve, mapOf(pickaxe to listOf(byteArrayOf(1))))
             wear.keepAll(steve, mapOf(pickaxe to listOf(byteArrayOf(2)), diamond to listOf(byteArrayOf(3))))
             wear.keepAll(alex, mapOf(pickaxe to listOf(byteArrayOf(4))))

@@ -190,7 +190,7 @@ internal open class TracelRollbacks(
     }
 
     private suspend fun blocked(outcome: Blocked): RollbackError.Blocked {
-        val holds = outcome.conflicts.values.groupingBy { it }.eachCount().map { (job, lots) ->
+        val holds = outcome.conflicts.values.groupingBy { it }.eachCount().map { [job, lots] ->
             val owner = services.atomically { services.storage.jobs.find(job) }?.by
             RollbackError.Blocked.Hold(RollbackJobId(job.raw), ActorHolders.actor(owner, ModelCause.UNKNOWN), lots)
         }

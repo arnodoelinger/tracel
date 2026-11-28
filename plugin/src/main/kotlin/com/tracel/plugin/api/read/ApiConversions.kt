@@ -88,7 +88,7 @@ internal object ApiConversions {
     fun region(area: LookupArea): LookupRegion? = when (area) {
         is LookupArea.Around -> {
             val r = area.radius
-            val (minY, maxY) = if (area.anyHeight) ANY_HEIGHT else (area.center.y - r) to (area.center.y + r)
+            val [minY, maxY] = if (area.anyHeight) ANY_HEIGHT else (area.center.y - r) to (area.center.y + r)
             box(
                 area.world,
                 area.center.x - r, minY, area.center.z - r,
@@ -96,7 +96,7 @@ internal object ApiConversions {
             )
         }
         is LookupArea.Cube -> {
-            val (minY, maxY) = if (area.anyHeight) ANY_HEIGHT else area.minY to area.maxY
+            val [minY, maxY] = if (area.anyHeight) ANY_HEIGHT else area.minY to area.maxY
             box(area.world, area.minX, minY, area.minZ, area.maxX, maxY, area.maxZ)
         }
         is LookupArea.Chunks -> {

@@ -57,16 +57,16 @@ internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<
                 val at = group.first().value
                 val world = worldOf(at.world) ?: return@async emptyList()
                 val chunks = group.mapTo(HashSet()) { (it.value.x shr 4) to (it.value.z shr 4) }
-                chunks.map { (cx, cz) -> async { world.getChunkAtAsync(cx, cz).awaitOrNull() } }.awaitAll()
+                chunks.map { [cx, cz] -> async { world.getChunkAtAsync(cx, cz).awaitOrNull() } }.awaitAll()
                 withContext(services.schedulers.region(at)) {
-                    for ((cx, cz) in chunks) runCatching { world.getChunkAt(cx, cz).entities }
-                    group.filter { (holder, _) -> Bukkit.getEntity((holder as HolderId.ItemEntity).uuid).isGroundPile() }
+                    for ([cx, cz] in chunks) runCatching { world.getChunkAt(cx, cz).entities }
+                    group.filter { [holder, _] -> Bukkit.getEntity((holder as HolderId.ItemEntity).uuid).isGroundPile() }
                         .map { it.key }
                 }
             }
         }.awaitAll().flatten()
     }
-    for ((holder, _) in hinted) if (holder !in found) gone += holder
+    for ([holder, _] in hinted) if (holder !in found) gone += holder
     return gone
 }
 

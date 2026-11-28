@@ -63,7 +63,7 @@ internal class StoredPlacements(
             slots += KeyReader.u32(cursor.key(), 5) to KeyReader.u64(cursor.key(), 9)
         }
         val out = ArrayList<AccountLot>()
-        for ((holderId, tail) in slots) {
+        for ([holderId, tail] in slots) {
             val slot = get(Tag.PACK_AT[holderId, itemKeyId, tail]) ?: continue
             val pack = packs.decode(holderId, itemKeyId, slot)
             val holder = interning.resolveHolder(this, holderId)
@@ -331,7 +331,7 @@ internal class StoredPlacements(
         fun fifo(): LongArray = fifo.toLongArray()
     }
 
-    private companion object {
-        const val NO_PACK = Long.MIN_VALUE
+    companion {
+        private const val NO_PACK = Long.MIN_VALUE
     }
 }

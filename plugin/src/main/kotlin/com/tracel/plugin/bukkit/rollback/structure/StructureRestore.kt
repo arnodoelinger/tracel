@@ -140,7 +140,7 @@ internal suspend fun StructureRestorer.restoreSteps(
                 }.awaitAll()
             }
         } finally {
-            for ((world, key) in ticketed) {
+            for ([world, key] in ticketed) {
                 runCatching { world.removePluginChunkTicket(chunkKeyX(key), chunkKeyZ(key), services.plugin) }
             }
         }

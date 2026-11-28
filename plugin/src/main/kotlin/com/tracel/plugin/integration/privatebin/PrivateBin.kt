@@ -60,19 +60,19 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
         }
     }
 
-    internal companion object {
-        const val KEY_BYTES = 32
-        const val IV_BYTES = 16
-        const val SALT_BYTES = 8
-        const val ITERATIONS = 100_000
+    companion {
+        internal const val KEY_BYTES = 32
+        internal const val IV_BYTES = 16
+        internal const val SALT_BYTES = 8
+        internal const val ITERATIONS = 100_000
 
-        val EXPIRE_NAME = Regex("[a-z0-9_]+")
+        internal val EXPIRE_NAME = Regex("[a-z0-9_]+")
 
         private const val ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
         /** AES-256-GCM with a 128-bit tag, which `Java` appends to the text as the browser expects. */
-        fun encrypt(plain: ByteArray, key: ByteArray, iv: ByteArray, salt: ByteArray, aad: ByteArray): ByteArray {
+        internal fun encrypt(plain: ByteArray, key: ByteArray, iv: ByteArray, salt: ByteArray, aad: ByteArray): ByteArray {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(pbkdf2(key, salt), "AES"), GCMParameterSpec(128, iv))
             cipher.updateAAD(aad)
@@ -80,7 +80,7 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
         }
 
         /** PBKDF2-HMAC-SHA256, one 32-byte block; written out because the JDK's wants characters and the key is bytes. */
-        fun pbkdf2(password: ByteArray, salt: ByteArray): ByteArray {
+        internal fun pbkdf2(password: ByteArray, salt: ByteArray): ByteArray {
             val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(password, "HmacSHA256")) }
             var u = mac.doFinal(salt + byteArrayOf(0, 0, 0, 1))
             val out = u.copyOf()
@@ -92,13 +92,13 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
         }
 
         /** Bitcoin-style base58, leading zero bytes kept as `1`: how the key sits in a link. */
-        fun base58(bytes: ByteArray): String {
+        internal fun base58(bytes: ByteArray): String {
             val zeros = bytes.takeWhile { it.toInt() == 0 }.size
             var number = BigInteger(1, bytes)
             val out = StringBuilder()
             val base = BigInteger.valueOf(58)
             while (number.signum() > 0) {
-                val (div, rem) = number.divideAndRemainder(base)
+                val [div, rem] = number.divideAndRemainder(base)
                 out.append(ALPHABET[rem.toInt()])
                 number = div
             }

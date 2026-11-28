@@ -6,7 +6,7 @@ import com.tracel.model.world.block.BlockShape
 internal class Standing : LinkedHashMap<Long, BlockShape>(1 shl 12, LOAD_FACTOR, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, BlockShape>?): Boolean = size > REMEMBERED
 
-    companion object {
+    companion {
         private const val REMEMBERED = 200_000
         private const val LOAD_FACTOR = 0.75f
     }

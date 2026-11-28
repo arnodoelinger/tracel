@@ -132,7 +132,7 @@ class LsmEngine(
             SegmentFileFormat.open(Manifest.segmentPath(directory, meta.id), meta, blocks, disk)
         }
         val recovered = replayWals(directory, disk, manifest, config, segmentWriter)
-        recovered.damaged?.let { (path, damage) ->
+        recovered.damaged?.let { [path, damage] ->
             logger.severe(
                 "Write-ahead log ${path.fileName} is damaged ${damage.at} bytes into ${damage.size} and intact " +
                         "frames follow, so more went wrong than a write cut short. Started from everything before " +
@@ -774,12 +774,12 @@ class LsmEngine(
 
     // endregion
 
-    private companion object {
-        val EMPTY_KEY = ByteArray(0)
+    companion {
+        private val EMPTY_KEY = ByteArray(0)
 
-        const val FLUSH_WAIT_MILLIS = 2000L
-        const val HEAL_MAX_MILLIS = 30_000L
-        const val FLUSH_POLL_MILLIS = 25
-        const val SHUTDOWN_WAIT_SECONDS = 30L
+        private const val FLUSH_WAIT_MILLIS = 2000L
+        private const val HEAL_MAX_MILLIS = 30_000L
+        private const val FLUSH_POLL_MILLIS = 25
+        private const val SHUTDOWN_WAIT_SECONDS = 30L
     }
 }

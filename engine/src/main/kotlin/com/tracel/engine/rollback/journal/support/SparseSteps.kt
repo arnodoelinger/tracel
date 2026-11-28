@@ -41,7 +41,7 @@ internal class SparseSteps(
     }
 
     override fun indexOf(element: RollbackStep): Int {
-        for ((seen, step) in this.withIndex()) {
+        for ([seen, step] in this.withIndex()) {
             if (step == element) return seen
         }
         return -1
@@ -49,7 +49,7 @@ internal class SparseSteps(
 
     override fun lastIndexOf(element: RollbackStep): Int {
         var last = -1
-        for ((seen, step) in this.withIndex()) {
+        for ([seen, step] in this.withIndex()) {
             if (step == element) last = seen
         }
         return last

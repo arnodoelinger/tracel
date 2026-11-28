@@ -55,7 +55,7 @@ class InvolutionJobCoordinatorTest {
 
     @Test
     fun `a second undo of the same job is reported and moves nothing`() = runTest {
-        val (world, _, job) = rolledBack()
+        val [world, _, job] = rolledBack()
         val coordinator = world.involutionCoordinator()
         assertInstanceOf(InvolutionOutcome.Undone::class.java, coordinator.undo(job))
         val census = world.census(diamond)
@@ -69,7 +69,7 @@ class InvolutionJobCoordinatorTest {
 
     @Test
     fun `undo is blocked while another job leases the same lots, and touches nothing`() = runTest {
-        val (world, _, job) = rolledBack()
+        val [world, _, job] = rolledBack()
         world.leases.acquire(RollbackJobId(2), world.jobs.find(job)!!.plan.touchedLots)
 
         assertInstanceOf(InvolutionOutcome.Blocked::class.java, world.involutionCoordinator().undo(job))
@@ -82,7 +82,7 @@ class InvolutionJobCoordinatorTest {
         val stepCount = probe.world.undo(probe.job).steps.size
 
         for (crashAt in 0 until stepCount) {
-            val (world, _, job) = rolledBack()
+            val [world, _, job] = rolledBack()
             val journal = InMemoryJournal()
 
             val crash = runCatching { world.involutionCoordinator(journal).undo(job, CrashPoint.before(crashAt)) }

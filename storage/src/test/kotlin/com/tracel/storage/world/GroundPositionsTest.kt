@@ -38,7 +38,7 @@ class GroundPositionsTest {
 
             positions.putAll(batch)
 
-            for ((pile, at) in batch) assertEquals(at, positions.get(pile), "$pile")
+            for ([pile, at] in batch) assertEquals(at, positions.get(pile), "$pile")
         }
     }
 

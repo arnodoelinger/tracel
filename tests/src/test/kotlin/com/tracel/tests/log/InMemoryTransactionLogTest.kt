@@ -190,7 +190,7 @@ class InMemoryTransactionLogTest {
         val steve = player(1)
         val ruby = ItemKey("minecraft:paper", ContentHash("ab12"))
         val paper = ItemKey("minecraft:paper")
-        for ((n, key) in listOf(ruby, paper).withIndex()) {
+        for ([n, key] in listOf(ruby, paper).withIndex()) {
             log.append(
                 Transaction(
                     TxnId(n + 1L), Seq(n + 1L), 1_000L + n, CauseKind.PLAYER_ACTION, steve,

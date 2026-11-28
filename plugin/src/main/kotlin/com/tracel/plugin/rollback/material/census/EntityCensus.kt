@@ -9,7 +9,7 @@ class EntityCensus(
     val missing: Set<UUID>,
     val trackerNeeded: Set<UUID>,
 ) {
-    companion object {
+    companion {
         val EMPTY = EntityCensus(emptyMap(), emptySet(), emptySet())
     }
 }

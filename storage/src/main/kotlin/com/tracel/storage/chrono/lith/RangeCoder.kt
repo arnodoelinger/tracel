@@ -84,7 +84,7 @@ internal abstract class Coder(slots: Int) {
         return if (negative == 1) -magnitude - 1 else magnitude
     }
 
-    companion object {
+    companion {
         const val EG: Int = 256
         const val SIGNED: Int = EG + 1
 
@@ -157,8 +157,8 @@ internal class Encoder(slots: Int) : Coder(slots) {
         out[size++] = b.toByte()
     }
 
-    private companion object {
-        const val TOP = 1L shl 24
+    companion {
+        private const val TOP = 1L shl 24
     }
 }
 
@@ -210,7 +210,7 @@ internal class Decoder(slots: Int, private val seg: MemorySegment, private var a
 
     private fun next(): Int = if (at < end) seg.get(ValueLayout.JAVA_BYTE, at++).toInt() and 0xFF else 0
 
-    private companion object {
-        const val TOP = 1L shl 24
+    companion {
+        private const val TOP = 1L shl 24
     }
 }

@@ -49,8 +49,8 @@ internal class FluidFreeze {
 
     private val stirred = ConcurrentHashMap.newKeySet<BlockPos>()
 
-    private companion object {
-        val NEIGHBORS = intArrayOf(1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1)
+    companion {
+        private val NEIGHBORS = intArrayOf(1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1)
     }
 
     /** Whether a running job holds the cell. Any thread; free when nothing is held. */
@@ -144,6 +144,6 @@ internal class FluidFreeze {
             val at = step.at
             byWorld.getOrPut(at.world) { LongHashSet(steps.size) } += packCell(at.x, at.y, at.z)
         }
-        return byWorld.map { (world, cells) -> Cells(world, cells) }
+        return byWorld.map { [world, cells] -> Cells(world, cells) }
     }
 }

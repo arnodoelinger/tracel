@@ -56,17 +56,17 @@ internal object ItemRows {
         }
         if (causedBy != null && flows > 0 && causedBy !in byTile) byTile[causedBy] = IntArrayList(1).also { it.add(0) }
         val out = LinkedHashMap<Long, IntArray>(byTile.size)
-        for ((tile, list) in byTile) out[tile] = list.toArray()
+        for ([tile, list] in byTile) out[tile] = list.toArray()
         return out
     }
 
     fun lotsByFlow(lots: List<FlowLot>, flows: Int): Array<ByteArray?> {
         val out = arrayOfNulls<ByteArray>(flows)
         if (lots.isEmpty()) return out
-        for ((flow, group) in lots.groupBy { it.flowIndex }) {
+        for ([flow, group] in lots.groupBy { it.flowIndex }) {
             if (flow !in 0 until flows) continue
             val sink = ByteWriter(16)
-            for ((_, lotId, quantity) in group) {
+            for ([_, lotId, quantity] in group) {
                 sink.varint(lotId.raw)
                 sink.signed(quantity.raw)
             }

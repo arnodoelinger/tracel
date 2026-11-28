@@ -50,12 +50,12 @@ suspend fun purgeAll(storage: TracelStorage): PurgeSummary {
             if (used != null && used < StoredCounters.SEQ_BASE) {
                 val importKey = Tag.COUNTER[StoredCounters.IMPORT_SEQ]
                 val imported = unit.get(importKey)?.let(Scalar::asLong) ?: 1L
-                kept.removeAll { (key, _) -> key.contentEquals(seqKey) || key.contentEquals(importKey) }
+                kept.removeAll { [key, _] -> key.contentEquals(seqKey) || key.contentEquals(importKey) }
                 kept += seqKey to Scalar.long(StoredCounters.SEQ_BASE)
                 kept += importKey to Scalar.long(maxOf(imported, used))
             }
         }
-        storage.engine.wipe(MutationBatch().apply { for ((key, value) in kept) put(key, value) })
+        storage.engine.wipe(MutationBatch().apply { for ([key, value] in kept) put(key, value) })
         storage.reloadInterning()
         PurgeSummary(
             total - kept.size,

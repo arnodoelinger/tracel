@@ -53,7 +53,7 @@ private val SPAN_PARTS = listOf(
 internal fun spanOf(text: String): Component? {
     var left = parseDuration(text) ?: return null
     val parts = ArrayList<Component>()
-    for ((millis, noun) in SPAN_PARTS) {
+    for ([millis, noun] in SPAN_PARTS) {
         val n = left / millis
         left %= millis
         if (n > 0) parts += span(n, noun)

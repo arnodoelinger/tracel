@@ -112,7 +112,7 @@ class WriteAheadLog private constructor(
         payload = grown
     }
 
-    companion object {
+    companion {
         private const val HEADER_BYTES = 16
         private const val INITIAL_PAYLOAD = 1 shl 16
 

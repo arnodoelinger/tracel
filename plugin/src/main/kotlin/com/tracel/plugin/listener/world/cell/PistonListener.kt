@@ -48,8 +48,8 @@ class PistonListener(services: TracelServices) : TracelListener(services) {
         later(piston.location) {
             owing {
                 services.atomically {
-                    for ((from, to) in moves) services.storage.repo.relocate(from, to)
-                    for ((from, to) in placed) services.storage.repo.relocate(from, to)
+                    for ([from, to] in moves) services.storage.repo.relocate(from, to)
+                    for ([from, to] in placed) services.storage.repo.relocate(from, to)
                 }
             }
         }

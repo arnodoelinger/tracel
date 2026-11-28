@@ -100,7 +100,7 @@ public class ObservesProcessor(
             .beginControlFlow("return when (listener)")
             .apply {
                 val byOwner = handlers.groupBy { it.owner.qualifiedName!!.asString() }.toSortedMap()
-                for ((owner, group) in byOwner) {
+                for ([owner, group] in byOwner) {
                     beginControlFlow("is %T ->", ClassName.bestGuess(owner))
                     for (h in group.sortedBy { it.function.simpleName.asString() }) {
                         h.function.containingFile?.let(::addOriginatingKSFile)

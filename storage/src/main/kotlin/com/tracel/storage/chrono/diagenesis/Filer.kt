@@ -96,13 +96,13 @@ internal class Filer(private val interning: Interning) {
 
     private fun waiting(unit: StorageUnit, tile: Tile, rows: Rows): Voids {
         if (rows.size == 0) return Voids.NONE
-        val (lo, hi) = span(rows)
+        val [lo, hi] = span(rows)
         return Voids.of(unit, tile, lo, hi)
     }
 
     private fun forgetWaiting(unit: StorageUnit, tile: Tile, rows: Rows) {
         if (rows.size == 0) return
-        val (lo, hi) = span(rows)
+        val [lo, hi] = span(rows)
         Voids.forget(unit, tile, lo, hi)
     }
 

@@ -18,7 +18,7 @@ internal object PurgeSuggest : SuggestionProvider<CommandSourceStack> {
 
     /** Suggests a list of completions. */
     fun suggest(line: String, lists: SuggestLists, known: List<String> = emptyList()): List<Suggestion> {
-        val (previous, current) = splitTrailing(line)
+        val [previous, current] = splitTrailing(line)
         return when (previous.lastOrNull()?.lowercase()) {
             PurgeArgument.CATEGORY -> categories(current)
             PurgeArgument.OLDER -> spans(current)
@@ -74,9 +74,9 @@ internal object PurgeSuggest : SuggestionProvider<CommandSourceStack> {
     private fun spans(current: String): List<Suggestion> {
         if (current.isNotEmpty() && current.all { it.isDigit() }) {
             val amount = current.toLongOrNull() ?: return emptyList()
-            return UNITS.map { (unit, noun) -> Suggestion("$current$unit", ago(amount, noun), tail = unit) }
+            return UNITS.map { [unit, noun] -> Suggestion("$current$unit", ago(amount, noun), tail = unit) }
         }
-        val names = SPANS.map { (amount, noun) -> "${amount}${noun.first()}" to ago(amount, noun) }
+        val names = SPANS.map { [amount, noun] -> "${amount}${noun.first()}" to ago(amount, noun) }
         val byName = names.toMap()
         return rank(names.map { it.first }, current).map { Suggestion(it, byName[it]) }
     }

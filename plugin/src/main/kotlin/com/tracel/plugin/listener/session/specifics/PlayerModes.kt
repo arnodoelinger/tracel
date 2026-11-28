@@ -27,7 +27,7 @@ internal class PlayerModes(private val writes: ActorWrites, private val facts: A
         writes.submit { facts.noteMode(uuid, code(mode), millis) }
     }
 
-    companion object {
+    companion {
         fun code(mode: GameMode): Int = when (mode) {
             GameMode.SURVIVAL -> 0
             GameMode.CREATIVE -> 1

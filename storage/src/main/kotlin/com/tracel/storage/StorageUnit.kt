@@ -145,7 +145,7 @@ class StorageUnit(
         snapshot.close()
     }
 
-    companion object {
+    companion {
         fun open(engine: KeyValueEngine): StorageUnit = StorageUnit(engine.snapshot(), MutationBatch())
     }
 }

@@ -53,12 +53,12 @@ internal suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResul
     // as the ledger will: folded noise mints leave the books too, not only the world
     val bookDeltas = if (noise.isEmpty()) undoDeltas else materialHalf.deltasForUndo(materialSteps, emptySet())
     val holding = services.leftHolding(takeAwayAll, bookDeltas)
-    val (staying, takeAway) = takeAwayAll.partition { it.cargoHolders()?.second in holding }
+    val [staying, takeAway] = takeAwayAll.partition { it.cargoHolders()?.second in holding }
 
     // A placed hull the ledger cannot give its item back to (the player used it since) stays gone: bringing it back
     // beside the item would be a copy
     val itemBack = materialSteps.mapNotNullTo(HashSet()) { (it as? InvolutionStep.Return)?.to }
-    val (putBack, unbacked) = record.destroy.map { it.inverse() }.partition { step ->
+    val [putBack, unbacked] = record.destroy.map { it.inverse() }.partition { step ->
         val placed = when (step) {
             is StructureStep.SpawnEntity -> HolderId.PlacedEntity(step.entity)
             is StructureStep.SetBlock ->
@@ -136,7 +136,7 @@ private suspend fun RollbackComposer.undoFrozen(
     val undoLedgerCargoFor = emptiedByLedger(undoDeltas)
 
     // The ledger does not wait on the world: put-back and the books run side by side, like a forward apply
-    val (restored, undone) = coroutineScope {
+    val [restored, undone] = coroutineScope {
         val putting = async {
             structureHalf.restore(putBack, StructurePass(force = true, keepCargoFor = undoKeepCargoFor))
         }

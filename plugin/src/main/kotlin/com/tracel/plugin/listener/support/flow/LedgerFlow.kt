@@ -37,7 +37,7 @@ internal fun flowsFor(
     }
 
     val burns = available.filterValues { it > 0L }
-        .map { (itemKey, left) -> Flow(itemKey, Quantity(left), holder, DESTROYED_SINK, FlowKind.BURN) }
+        .map { [itemKey, left] -> Flow(itemKey, Quantity(left), holder, DESTROYED_SINK, FlowKind.BURN) }
 
     return mints + moves + burns
 }
@@ -52,12 +52,12 @@ internal fun releaseFlows(
     release: Map<ItemKey, Long>,
     spawned: List<InventoryDelta>,
 ): List<Flow> {
-    val mints = release.mapNotNull { (itemKey, qty) ->
+    val mints = release.mapNotNull { [itemKey, qty] ->
         val have = believed[itemKey] ?: 0L
         if (qty <= have) null else Flow(itemKey, Quantity(qty - have), WORLDGEN_SOURCE, holder, FlowKind.MINT)
     }
     val moves = spawned.map { Flow(it.itemKey, Quantity(it.delta), holder, it.holder, FlowKind.MOVE) }
-    val burns = believed.mapNotNull { (itemKey, have) ->
+    val burns = believed.mapNotNull { [itemKey, have] ->
         val qty = release[itemKey] ?: 0L
         if (have <= qty) null else Flow(itemKey, Quantity(have - qty), holder, DESTROYED_SINK, FlowKind.BURN)
     }
@@ -68,7 +68,7 @@ internal fun releaseFlows(
 internal fun worldgenMintFlows(
     totals: Map<ItemKey, Long>,
     into: HolderId,
-): List<Flow> = totals.map { (itemKey, amount) ->
+): List<Flow> = totals.map { [itemKey, amount] ->
     Flow(itemKey, Quantity(amount), WORLDGEN_SOURCE, into, FlowKind.MINT)
 }
 
@@ -81,7 +81,7 @@ internal fun destroyedFlows(
     believed: Map<ItemKey, Long>,
     present: Map<ItemKey, Long>,
 ): List<Flow> {
-    val mints = present.mapNotNull { (itemKey, qty) ->
+    val mints = present.mapNotNull { [itemKey, qty] ->
         val have = believed[itemKey] ?: 0L
         if (qty <= have) null else Flow(itemKey, Quantity(qty - have), WORLDGEN_SOURCE, holder, FlowKind.MINT)
     }

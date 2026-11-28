@@ -59,7 +59,7 @@ class StoredRolledBack(private val storage: TracelStorage) : RolledBack {
         if (seqs.isEmpty()) return emptyMap()
         return storage.read {
             val out = Long2LongOpenHashMap().apply { defaultReturnValue(Long.MIN_VALUE) }
-            for ((bucket, asked) in seqs.groupBy(RolledSet::bucketOf)) {
+            for ([bucket, asked] in seqs.groupBy(RolledSet::bucketOf)) {
                 eachRow(Tag.ROLLED_SET[bucket]) { cursor ->
                     val value = cursor.value()
                     val millis = RolledSet.millis(value)
@@ -73,7 +73,7 @@ class StoredRolledBack(private val storage: TracelStorage) : RolledBack {
         }
     }
 
-    private companion object {
-        const val CHUNK = 1_000
+    companion {
+        private const val CHUNK = 1_000
     }
 }

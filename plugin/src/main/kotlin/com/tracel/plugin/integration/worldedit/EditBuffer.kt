@@ -41,10 +41,10 @@ internal class EditBuffer(private val world: WorldId) {
         return grouped
     }
 
-    internal companion object {
+    companion {
 
         /** @return what kind of change this edit represents. */
-        fun actionOf(edit: BlockEdit): ActionKind = when {
+        internal fun actionOf(edit: BlockEdit): ActionKind = when {
             edit.before.isAirLike -> ActionKind.BLOCK_PLACE
             edit.after.isAirLike -> ActionKind.BLOCK_BREAK
             else -> ActionKind.BLOCK_CHANGE

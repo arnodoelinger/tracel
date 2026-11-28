@@ -45,11 +45,11 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
         val pinned = ArrayList<Triple<World, Int, Int>>()
         var budget = MAX_WARM_CHUNKS
         coroutineScope {
-            for ((id, group) in byWorld) {
+            for ([id, group] in byWorld) {
                 val world = worldOf(id) ?: continue
                 val chunks = group.mapTo(LinkedHashSet()) { (it.at.x shr 4) to (it.at.z shr 4) }.take(budget)
                 budget -= chunks.size
-                chunks.map { (cx, cz) ->
+                chunks.map { [cx, cz] ->
                     async {
                         val loaded = world.getChunkAtAsync(cx, cz).awaitOrNull() != null
                         if (loaded && runCatching { world.addPluginChunkTicket(cx, cz, services.plugin) }.getOrDefault(
@@ -70,7 +70,7 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
         try {
             delay(HOLD_MILLIS.milliseconds)
         } finally {
-            for ((world, cx, cz) in pinned) runCatching { world.removePluginChunkTicket(cx, cz, services.plugin) }
+            for ([world, cx, cz] in pinned) runCatching { world.removePluginChunkTicket(cx, cz, services.plugin) }
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -84,7 +84,7 @@ private suspend fun readPass(
     steps: List<StructureStep>,
     byWorld: Map<WorldId, List<StructureStep>>,
 ) = coroutineScope {
-    for ((id, group) in byWorld) {
+    for ([id, group] in byWorld) {
         val world = worldOf(id) ?: continue
         val anchor = group.first().at
         launch {

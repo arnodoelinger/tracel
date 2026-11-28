@@ -131,7 +131,7 @@ internal class LookupSearch(
         }
     }
 
-    companion object {
+    companion {
         const val PAGE: Int = LookupPresenter.LOOKUP_PAGE
 
         private const val GAP_MILLIS = MILLIS_PER_MINUTE

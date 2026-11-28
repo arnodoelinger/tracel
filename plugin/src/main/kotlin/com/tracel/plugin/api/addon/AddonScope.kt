@@ -53,7 +53,7 @@ internal interface AddonWrites {
         at: BlockPlace?,
     ): Res<Unit, WriteError>
 
-    companion object {
+    companion {
         val NONE: AddonWrites = object : AddonWrites {
             override fun recorder(addon: String, owned: Owned): AddonRecorder = error("No recorder here.")
 
@@ -146,7 +146,7 @@ internal class AddonScope(
             val guarded = GuardedEvent(type, guard)
             owned.own(extensions.events.put(name.toString(), guarded))
             owned.own(extensions.reversibles.put(name.toString(), BoundReversible(guard) { undone, step, text ->
-                val (version, payload) = EventText.split(text) ?: return@BoundReversible false
+                val [version, payload] = EventText.split(text) ?: return@BoundReversible false
                 val value = type.decode(version, payload) ?: return@BoundReversible false
                 if (undone) how.undo(step, value) else how.redo(step, value)
                 true
@@ -187,7 +187,7 @@ internal class AddonScope(
 
         override fun read(record: EventRecord): T? {
             if (record.kind != EventKind.CUSTOM || record.name != name) return null
-            val (version, payload) = EventText.split(record.text.orEmpty()) ?: return null
+            val [version, payload] = EventText.split(record.text.orEmpty()) ?: return null
             return runCatching { type.decode(version, payload) }.getOrNull()
         }
     }

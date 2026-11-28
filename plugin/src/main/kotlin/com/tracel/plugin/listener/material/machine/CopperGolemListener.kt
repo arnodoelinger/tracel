@@ -88,7 +88,7 @@ class CopperGolemListener(services: TracelServices) : TracelListener(services) {
         return totals
     }
 
-    private companion object {
-        const val VISIT_MS = 20_000L
+    companion {
+        private const val VISIT_MS = 20_000L
     }
 }

@@ -20,7 +20,7 @@ internal fun parseWithPresets(
     now: Long,
     here: FlagHere = FlagHere.NOWHERE,
 ): ParsedLookupArgs {
-    val (refs, typed) = tokens.partition { it.startsWith("@") && it.length > 1 }
+    val [refs, typed] = tokens.partition { it.startsWith("@") && it.length > 1 }
     var result = parseLookupArgs(typed, now, here)
     for (ref in refs) {
         val preset = store?.find(ref.substring(1), owner)

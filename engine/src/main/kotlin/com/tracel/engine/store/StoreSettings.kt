@@ -20,7 +20,7 @@ public data class StoreSettings(
     public val sync: StoreSync = StoreSync.EveryBatch,
     public val ringSlots: Int = DEFAULT_RING_SLOTS,
 ) {
-    public companion object {
+    companion {
         public const val DEFAULT_RING_SLOTS: Int = 1 shl 16
         public const val MIN_MEMTABLE_BYTES: Long = 1L shl 20
         public const val MIN_PENDING_FLUSHES: Int = 1

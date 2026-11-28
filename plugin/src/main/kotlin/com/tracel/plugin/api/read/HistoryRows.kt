@@ -121,7 +121,7 @@ internal class HistoryRows(
         return sources
     }
 
-    private companion object {
-        const val PAGE = 2_000
+    companion {
+        private const val PAGE = 2_000
     }
 }

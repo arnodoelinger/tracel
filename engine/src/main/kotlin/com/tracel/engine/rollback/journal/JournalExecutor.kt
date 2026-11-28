@@ -146,8 +146,8 @@ public class JournalExecutor(
         }
     }
 
-    private companion object {
-        const val DEFAULT_BATCH_SIZE = 4096
+    companion {
+        private const val DEFAULT_BATCH_SIZE = 4096
 
         private fun pendingSlice(
             steps: List<RollbackStep>,

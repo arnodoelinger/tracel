@@ -117,7 +117,7 @@ internal class SegmentMergeWriter(
         return config.classifier.categoryOf(tag, first)
     }
 
-    private companion object {
-        val EMPTY = ByteArray(0)
+    companion {
+        private val EMPTY = ByteArray(0)
     }
 }

@@ -30,7 +30,7 @@ internal class OutsideReconciler(
     suspend fun reconcile(pending: List<OutsideStep>) {
         if (pending.isEmpty()) return
         val taken = takenOf(pending.map { it.seq })
-        for ((seq, kind, text, undone1, generation1, job) in pending) {
+        for ([seq, kind, text, undone1, generation1, job] in pending) {
             val undone = seq in taken
             if (undone == undone1) continue
             val bound = reversible(kind) ?: continue

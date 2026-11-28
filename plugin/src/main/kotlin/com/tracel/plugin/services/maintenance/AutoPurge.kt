@@ -19,7 +19,7 @@ private const val FIRST_RUN_DELAY_MILLIS = 5L * MILLIS_PER_MINUTE
 /** Every `interval`, deletes what is older than `keep-*` for each category, for as long as the plugin lives. */
 internal fun startAutoPurge(plugin: TracelPlugin, services: TracelServices, settings: AutoPurgeSettings): Job? {
     if (!settings.enabled) return null
-    val keep = settings.keep.mapNotNull { (category, millis) -> millis?.let { category to it } }
+    val keep = settings.keep.mapNotNull { [category, millis] -> millis?.let { category to it } }
     if (keep.isEmpty()) {
         plugin.logger.warning("Automatic purge is on, but every keep-* is \"forever\". Nothing to do.")
         return null
@@ -45,7 +45,7 @@ private suspend fun sweep(plugin: TracelPlugin, services: TracelServices, keep: 
         val now = System.currentTimeMillis()
         var records = 0L
         var bytes = 0L
-        for ((category, millis) in keep) {
+        for ([category, millis] in keep) {
             val spec = PurgeSpec(setOf(category), PurgeFilter(now - millis), wholeWindowsOnly = true)
             val report = services.storage.store.purgeSome(spec) { slice -> services.purgeGate.slice(slice = slice) }
             records += report.matched

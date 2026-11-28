@@ -48,7 +48,7 @@ internal fun replayWals(
     // would put their writes on top of a gap. The newest stops wherever it stops: what follows its damage cannot be
     // applied either way, so refusing to start saves nothing and leaves the server down.
     var damaged: Pair<Path, WalDamage>? = null
-    for ((index, id) in manifest.walIds.withIndex()) {
+    for ([index, id] in manifest.walIds.withIndex()) {
         val path = Manifest.walPath(directory, id)
         val newest = index == manifest.walIds.lastIndex
         val replayed = WriteAheadLog.replay(path, disk, manifest.lastSequence) { seq, key, value ->

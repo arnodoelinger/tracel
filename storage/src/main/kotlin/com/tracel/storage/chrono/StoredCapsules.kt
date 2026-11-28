@@ -95,7 +95,7 @@ internal class StoredCapsules(
         var stopped = false
         capsules { tile, capsule ->
             while (f < fragments.size && fragments[f].second.lastSeq > capsule.lastSeq) {
-                val (ft, fc) = fragments[f++]
+                val [ft, fc] = fragments[f++]
                 if (!visit(ft, fc)) {
                     stopped = true
                     return@capsules false
@@ -110,7 +110,7 @@ internal class StoredCapsules(
         }
         if (stopped) return
         while (f < fragments.size) {
-            val (ft, fc) = fragments[f++]
+            val [ft, fc] = fragments[f++]
             if (!visit(ft, fc)) return
         }
     }

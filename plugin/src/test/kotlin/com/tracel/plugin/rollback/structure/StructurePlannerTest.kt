@@ -61,7 +61,7 @@ class StructurePlannerTest {
     @Test
     fun `a sponge is removed as the wet sponge it has become, and its lake comes back`() {
         val drank = BlockPos(world, 11, 70, -3)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 block(1, AIR, sponge),
                 block(2, sponge, wetSponge),
@@ -83,7 +83,7 @@ class StructurePlannerTest {
 
     @Test
     fun `a sponge older than the window is dried, not taken away`() {
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(
             listOf(block(1, sponge, wetSponge))
         )
 
@@ -101,7 +101,7 @@ class StructurePlannerTest {
             block(1, stone, AIR),
         )
 
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(emptyList<StructureStep>(), destroy)
         val step = create.single() as StructureStep.SetBlock
@@ -112,7 +112,7 @@ class StructurePlannerTest {
     @Test
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     fun `a block placed inside the window is removed, and removal waits for the destroy phase`() {
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(listOf(block(1, AIR, cobble)))
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(block(1, AIR, cobble)))
 
         assertEquals(emptyList<StructureStep>(), create)
         val step = destroy.single() as StructureStep.SetBlock
@@ -122,7 +122,7 @@ class StructurePlannerTest {
 
     @Test
     fun `a broken container is restored in the create phase, so the ledger has somewhere to deliver`() {
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(listOf(block(1, chest, AIR)))
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(block(1, chest, AIR)))
 
         assertTrue(destroy.isEmpty())
         assertEquals(chest, (create.single() as StructureStep.SetBlock).target)
@@ -132,7 +132,7 @@ class StructurePlannerTest {
     fun `a coordinate that ended up where it started needs no step at all`() {
         val changes = listOf(block(2, cobble, stone), block(1, stone, cobble))
 
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertTrue(create.isEmpty() && destroy.isEmpty(), "nothing to undo when nothing net changed")
     }
@@ -142,7 +142,7 @@ class StructurePlannerTest {
         val there = BlockPos(world, 11, 70, -3)
         val changes = listOf(block(2, stone, AIR, there), block(1, cobble, AIR))
 
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(setOf(here, there), create.map { it.at }.toSet())
     }
@@ -150,7 +150,7 @@ class StructurePlannerTest {
     @Test
     fun `an entity destroyed inside the window is spawned back`() {
         val uuid = UUID(5, 5)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, boat(), null)))
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, boat(), null)))
 
         assertTrue(destroy.isEmpty())
         val step = create.single() as StructureStep.SpawnEntity
@@ -167,7 +167,7 @@ class StructurePlannerTest {
             ),
             block(1, AIR, chest),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty() && destroy.isEmpty(), "ten days ago the chest was not there")
     }
 
@@ -180,7 +180,7 @@ class StructurePlannerTest {
             ),
             block(1, AIR, redstone),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty() && destroy.isEmpty())
         assertEquals(setOf(here), StructurePlanner(VanillaWorldRules).cellsEmptyToEmpty(changes))
     }
@@ -196,7 +196,7 @@ class StructurePlannerTest {
             ChangeSubject.Block(AIR, fire),
         )
         for (order in listOf(listOf(airToFire, sandToFire), listOf(sandToFire, airToFire))) {
-            val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(order)
+            val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(order)
             assertTrue(destroy.isEmpty(), "putting fire out to air drops the sand")
             val step = create.single() as StructureStep.SetBlock
             assertEquals(sand, step.target, "before the blast it was sand")
@@ -213,7 +213,7 @@ class StructurePlannerTest {
             ),
             block(1, AIR, tnt),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty())
         assertTrue(destroy.isEmpty())
     }
@@ -226,7 +226,7 @@ class StructurePlannerTest {
                 ChangeSubject.Block(tnt, AIR),
             ),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(destroy.isEmpty())
         assertEquals(tnt, (create.single() as StructureStep.SetBlock).target)
     }
@@ -245,7 +245,7 @@ class StructurePlannerTest {
                 ChangeSubject.Entity(uuid, hull.type, null, hull),
             ),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(destroy.isEmpty())
         assertTrue(create.isEmpty(), "it did not exist when the window opened; the ledger hands its item back")
     }
@@ -266,7 +266,7 @@ class StructurePlannerTest {
             ),
             block(1, grass, AIR),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(destroy.isEmpty())
         val step = create.single() as StructureStep.SetBlock
         assertEquals(grass, step.target, "the window opened on grass and no frame")
@@ -284,7 +284,7 @@ class StructurePlannerTest {
             ),
             block(1, grass, AIR),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertTrue(destroy.isEmpty())
         assertEquals(2, create.size, "the grass and the sheep both come back")
@@ -296,7 +296,7 @@ class StructurePlannerTest {
     fun `a painting hung in the window is taken down in the create phase, before the blocks return`() {
         val painting = UUID(31, 31)
         val shape = EntityShape(EntityTypeKey("minecraft:painting"), 10.5, 70.0, -3.5)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 WorldChange(
                     Seq(1), ActionKind.ENTITY_SPAWN, CauseKind.PLAYER_ACTION, steve, 1, here,
@@ -318,7 +318,7 @@ class StructurePlannerTest {
     fun `an item frame stays in the destroy phase, behind the withdrawal that empties it`() {
         val frame = UUID(32, 32)
         val shape = EntityShape(EntityTypeKey("minecraft:item_frame"), 10.5, 70.0, -3.5)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 WorldChange(
                     Seq(1), ActionKind.ENTITY_SPAWN, CauseKind.PLAYER_ACTION, steve, 1, here,
@@ -348,7 +348,7 @@ class StructurePlannerTest {
                 ChangeSubject.Entity(knot, knotShape.type, null, knotShape),
             ),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(1, create.size)
         assertTrue(create.any { it is StructureStep.SpawnEntity && it.shape == loose })
@@ -361,7 +361,7 @@ class StructurePlannerTest {
         val knot = UUID(24, 24)
         val loose = EntityShape(EntityTypeKey("minecraft:cow"), 10.5, 70.0, -3.5)
         val tied = loose.copy(extras = EntityExtras.Leashed(knot, null))
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 WorldChange(
                     Seq(1), ActionKind.ENTITY_CHANGE, CauseKind.PLAYER_ACTION, steve, 1, here,
@@ -380,7 +380,7 @@ class StructurePlannerTest {
         val knot = UUID(42, 42)
         val loose = EntityShape(EntityTypeKey("minecraft:mooshroom"), 10.5, 70.0, -3.5)
         val tied = loose.copy(extras = EntityExtras.Leashed(knot, null))
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 WorldChange(
                     Seq(1), ActionKind.ENTITY_CHANGE, CauseKind.PLAYER_ACTION, steve, 1, here,
@@ -403,7 +403,7 @@ class StructurePlannerTest {
     fun `undoing a resurrection still takes the entity away`() {
         val uuid = UUID(43, 43)
         val sheep = EntityShape(EntityTypeKey("minecraft:sheep"), 10.5, 70.0, -3.5)
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(
             listOf(
                 WorldChange(
                     Seq(1), ActionKind.ENTITY_REMOVE, CauseKind.PLAYER_ACTION, steve, 1, here,
@@ -424,8 +424,8 @@ class StructurePlannerTest {
         fun pig(id: Long): Pair<UUID, EntityShape> =
             UUID(id, id) to EntityShape(EntityTypeKey("minecraft:pig"), 10.5, 70.0, -3.5)
 
-        val (first, firstShape) = pig(32)
-        val (second, secondShape) = pig(33)
+        val [first, firstShape] = pig(32)
+        val [second, secondShape] = pig(33)
         val seated = { it: EntityShape -> it.copy(extras = EntityExtras.Riding(boat, null)) }
         val changes = listOf(
             WorldChange(
@@ -441,7 +441,7 @@ class StructurePlannerTest {
                 ChangeSubject.Entity(second, secondShape.type, seated(secondShape), secondShape),
             ),
         )
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         val spawns = create.filterIsInstance<StructureStep.SpawnEntity>()
         assertEquals(3, spawns.size, "the boat and both riders")
@@ -466,7 +466,7 @@ class StructurePlannerTest {
                 ChangeSubject.Entity(uuid, hull.type, null, hull),
             ),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty() && destroy.isEmpty(), "punching it is not an explosion")
     }
 
@@ -484,14 +484,14 @@ class StructurePlannerTest {
                 ChangeSubject.Entity(uuid, hull.type, null, hull),
             ),
         )
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty() && destroy.isEmpty())
     }
 
     @Test
     fun `an entity spawned inside the window is taken away, carrying the shape an undo needs`() {
         val uuid = UUID(6, 6)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, null, boat())))
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, null, boat())))
 
         assertTrue(create.isEmpty())
         val step = destroy.single() as StructureStep.RemoveEntity
@@ -502,7 +502,7 @@ class StructurePlannerTest {
     fun `a falling block spawned in the window is removed in create, so undo respawns it after the block is gone`() {
         val uuid = UUID(8, 8)
         val falling = EntityShape(EntityTypeKey("minecraft:falling_block"), 10.5, 70.0, -3.5)
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, null, falling)))
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, null, falling)))
 
         assertTrue(destroy.isEmpty(), "destroying it last would drop the gravel as an item")
         val step = create.single() as StructureStep.RemoveEntity
@@ -544,7 +544,7 @@ class StructurePlannerTest {
             }
         }
 
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(emptyList<StructureStep>(), destroy)
         assertEquals(3, create.size)

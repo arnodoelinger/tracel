@@ -10,7 +10,7 @@ internal enum class FluidBlock(override val material: Material?, val id: String,
     LAVA(Material.LAVA, "lava", pours = true),
     BUBBLE_COLUMN(Material.BUBBLE_COLUMN, "bubble_column", pours = false);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
         val ids: Set<String> = entries.mapTo(HashSet()) { it.id }
         val pouring: Set<Material> = materialsOf(entries.filter { it.pours })

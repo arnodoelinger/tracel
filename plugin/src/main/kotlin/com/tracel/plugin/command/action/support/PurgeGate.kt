@@ -8,9 +8,9 @@ import kotlin.time.Duration.Companion.milliseconds
 class PurgeGate(private val rollbackRunning: () -> Boolean) {
     private val slicing = AtomicBoolean(false)
 
-    private companion object {
-        const val POLL_MILLIS = 500L
-        const val SLICE_POLL_MILLIS = 10L
+    companion {
+        private const val POLL_MILLIS = 500L
+        private const val SLICE_POLL_MILLIS = 10L
     }
 
     /** Waits until no rollback is running, calling [onWait] once if it has to wait at all. */

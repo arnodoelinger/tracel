@@ -14,7 +14,7 @@ import com.tracel.model.rollback.RollbackJobId
  * them to say "undo that" is! [undoable] is what makes the second one possible.
  */
 public interface RollbackJobRepository {
-    public companion object {
+    companion {
         public const val UNDO_DEPTH: Int = 20
     }
 

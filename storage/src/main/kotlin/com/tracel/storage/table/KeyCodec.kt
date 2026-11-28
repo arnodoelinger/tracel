@@ -22,7 +22,7 @@ interface KeyCodec<K> {
 
     fun read(storage: TracelStorage, unit: StorageUnit, tag: Tag, cursor: EngineCursor): K
 
-    companion object {
+    companion {
         inline fun <reified H : HolderId> holder(): KeyCodec<H> = object : KeyCodec<H> {
             override fun intern(storage: TracelStorage, unit: StorageUnit, key: H): Array<Any> =
                 arrayOf(storage.interning.internHolder(unit, key))

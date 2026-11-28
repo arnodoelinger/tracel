@@ -22,7 +22,7 @@ data class SegmentMetadata(
 
     override fun hashCode(): Int = id.hashCode() * 31 + level
 
-    companion object {
+    companion {
         const val NO_WINDOW = Long.MIN_VALUE
     }
 }

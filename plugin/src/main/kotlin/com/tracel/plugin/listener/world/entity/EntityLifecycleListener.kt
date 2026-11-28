@@ -126,16 +126,16 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val world = at.world?.uid ?: return null
         val now = System.currentTimeMillis()
         return uses.entries
-            .filter { (_, use) -> use.world == world && now - use.at <= USE_MS }
-            .map { (player, use) ->
+            .filter { [_, use] -> use.world == world && now - use.at <= USE_MS }
+            .map { [player, use] ->
                 val dx = use.x - at.x
                 val dy = use.y - at.y
                 val dz = use.z - at.z
                 player to dx * dx + dy * dy + dz * dz
             }
-            .filter { (_, distance) -> distance <= USE_RADIUS_SQUARED }
-            .minByOrNull { (_, distance) -> distance }
-            ?.let { (player, _) -> HolderId.Player(player) }
+            .filter { [_, distance] -> distance <= USE_RADIUS_SQUARED }
+            .minByOrNull { [_, distance] -> distance }
+            ?.let { [player, _] -> HolderId.Player(player) }
     }
 
     private fun markMadeBy(entity: Entity, by: HolderId?) {

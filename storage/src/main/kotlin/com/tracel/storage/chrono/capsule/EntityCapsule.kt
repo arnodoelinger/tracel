@@ -70,7 +70,7 @@ class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
         }
     }
 
-    companion object {
+    companion {
         fun of(bytes: ByteArray): EntityCapsule = EntityCapsule(MemorySegment.ofArray(bytes))
     }
 }

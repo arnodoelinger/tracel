@@ -62,8 +62,8 @@ public class InvolutionExecutor(
 
                 is InvolutionStep.Retract -> debit(step.from, step.itemKey, step.quantity.raw)
                 is InvolutionStep.Remake -> {
-                    for ((_, itemKey, quantity) in step.inputs) debit(step.product.holder, itemKey, quantity.raw)
-                    for ((_, quantity, holder) in step.outputs) books.add(holder, step.product.itemKey, quantity.raw)
+                    for ([_, itemKey, quantity] in step.inputs) debit(step.product.holder, itemKey, quantity.raw)
+                    for ([_, quantity, holder] in step.outputs) books.add(holder, step.product.itemKey, quantity.raw)
                 }
             }
         }

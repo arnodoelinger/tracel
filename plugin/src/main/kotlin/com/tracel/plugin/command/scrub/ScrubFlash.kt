@@ -61,7 +61,7 @@ internal class ScrubFlash(
     private fun fade(drawn: List<Pair<BlockDisplay, Outline.Line>>) {
         if (closed) return
         val packets = ArrayList<Any>(drawn.size)
-        for ((display, line) in drawn) {
+        for ([display, line] in drawn) {
             display.interpolationDelay = 0
             display.interpolationDuration = FADE_TICKS.toInt()
             display.transformation = beam(line, 0f)
@@ -94,11 +94,11 @@ internal class ScrubFlash(
         return Transformation(Vector3f(shift, shift, shift), Quaternionf(), size, Quaternionf())
     }
 
-    private companion object {
-        val COLOR = Material.WHITE_CONCRETE
+    companion {
+        private val COLOR = Material.WHITE_CONCRETE
 
-        const val THICKNESS = 0.05f
-        const val HOLD_TICKS = 8L
-        const val FADE_TICKS = 12L
+        private const val THICKNESS = 0.05f
+        private const val HOLD_TICKS = 8L
+        private const val FADE_TICKS = 12L
     }
 }

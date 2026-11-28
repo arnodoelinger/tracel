@@ -98,10 +98,10 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val cubes = HashSet<Triple<Int, Int, Int>>()
         val capture = services.capturing.worldCapture
         for (b in blocks) cubes += Triple(b.x shr 4, b.y shr 4, b.z shr 4)
-        cubes.removeIf { (cx, cy, cz) -> !capture.wantsEmpty(world, epochMillis, cx shl 4, cy shl 4, cz shl 4) }
+        cubes.removeIf { [cx, cy, cz] -> !capture.wantsEmpty(world, epochMillis, cx shl 4, cy shl 4, cz shl 4) }
         if (cubes.isEmpty()) return
         val snapshots = HashMap<Pair<Int, Int>, ChunkSnapshot>()
-        for ((cx, _, cz) in cubes) {
+        for ([cx, _, cz] in cubes) {
             val key = cx to cz
             if (key in snapshots) continue
             if (!Bukkit.isOwnedByCurrentRegion(bukkitWorld, cx, cz) || !bukkitWorld.isChunkLoaded(cx, cz)) continue
@@ -114,7 +114,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val ticket = services.capturing.pendingCaptures.owed()
         services.scope.launch {
             val out = ArrayList<EmptyCells>(cubes.size)
-            for ((cx, cy, cz) in cubes) {
+            for ([cx, cy, cz] in cubes) {
                 val snapshot = snapshots[cx to cz] ?: continue
                 val bits = LongArray(EmptyCells.CELLS / 64)
                 for (i in 0 until EmptyCells.CELLS) {
@@ -181,7 +181,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val epochMillis = System.currentTimeMillis()
         val readNanos = System.nanoTime()
         val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape()) }
-        for ((_, group) in snapshots.groupBy { it.second.regionKey() }) {
+        for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
             val world = group.first().second.world
             val ticket = services.capturing.pendingCaptures.owed()
             Bukkit.getRegionScheduler().runDelayed(services.plugin, group.first().first.location, {
@@ -192,7 +192,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                         causedBy,
                         world,
                         group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readNanos) }
-                            .map { (block, at, shape) ->
+                            .map { [block, at, shape] ->
                                 BlockEdit(at, shape, block.toShape())
                             }.filter(keep),
                         epochMillis,
@@ -232,12 +232,12 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                     flows.remove(key, fresh)
                     for (pos in fresh.cells.keys) pending.remove(pos, fresh)
                     val byWhom = LinkedHashMap<Pair<CauseKind, HolderId?>, MutableList<BlockEdit>>()
-                    for ((pos, cell) in fresh.cells) {
+                    for ([pos, cell] in fresh.cells) {
                         if (services.listeners.selfManagedWorld.wroteSince(pos, cell.readNanos)) continue
                         byWhom.getOrPut(cell.cause to cell.causedBy) { ArrayList() } +=
                             BlockEdit(pos, cell.shape, cell.block.toShape())
                     }
-                    for ((who, changed) in byWhom) {
+                    for ([who, changed] in byWhom) {
                         edits(ActionKind.BLOCK_CHANGE, who.first, who.second, fresh.world, changed, fresh.epochMillis)
                     }
                 } finally {

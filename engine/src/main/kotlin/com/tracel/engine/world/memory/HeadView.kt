@@ -65,7 +65,7 @@ internal class HeadView(
         copy.value?.let { return it }
         val n = size
         val out = ArrayList<WorldChange>(n)
-        for ((i, change) in newestFirst.values.withIndex()) {
+        for ([i, change] in newestFirst.values.withIndex()) {
             if (i == n) break
             out.add(change)
         }

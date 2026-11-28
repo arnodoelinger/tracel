@@ -79,7 +79,7 @@ class LithCapsuleTest {
             val order = PlaceOrder.of(cells.size, { cells[it].first }, { cells[it].second }, { cells[it].third })
             val actor = 100 + random.nextInt(4)
             for (at in order) {
-                val (x, y, z) = cells[at]
+                val [x, y, z] = cells[at]
                 val cell = Cell.of(x, y, z).packed
                 val before = world[cell] ?: (1 + random.nextInt(0, 3))
                 out.add(seq++, millis, cell, actor, 0x11, before, 0)
@@ -203,7 +203,7 @@ class LithCapsuleTest {
         val byTile = LinkedHashMap<Tile, RowsBuilder>()
         var seq = 10_000L
         for (at in order) {
-            val (x, y, z) = list[at]
+            val [x, y, z] = list[at]
             byTile.getOrPut(Tile.at(1, x, z)) { RowsBuilder() }.add(seq++, 5_000L, Cell.of(x, y, z).packed, 77, 0x11, 1 + ((x + z) and 1), 0)
         }
         return byTile.mapValues { it.value.rows() }
@@ -211,13 +211,13 @@ class LithCapsuleTest {
 
     @Test
     fun `a blast walked along its own rays comes back exactly and much smaller`() {
-        for ((seed, power) in listOf(1 to 4f, 2 to 12f, 3 to 40f)) {
+        for ([seed, power] in listOf(1 to 4f, 2 to 12f, 3 to 40f)) {
             val cx = 8.3 + seed; val cy = 58.6; val cz = -3.7
             val tiles = blast(seed, cx, cy, cz, power)
             val bursts = Bursts { if (it == 5_000L) listOf(Burst(cx, cy, cz), Burst(cx + 90, cy, cz)) else emptyList() }
             var plain = 0L
             var rayed = 0L
-            for ((tile, rows) in tiles) {
+            for ([tile, rows] in tiles) {
                 val without = LithCapsule.encode(rows, 0)
                 val with = LithCapsule.encode(rows, 0, tile = tile, bursts = bursts)
                 plain += without.size
@@ -241,7 +241,7 @@ class LithCapsuleTest {
         var rayed = 0L
         var mapped = 0L
         var wrong = 0L
-        for ((tile, rows) in tiles) {
+        for ([tile, rows] in tiles) {
             val plain = LithCapsule.encode(rows, 0, tile = tile, bursts = bursts)
             val right = voidsOf(tile, rows, 5_000L)
             val withMaps = LithCapsule.encode(rows, 0, tile = tile, bursts = bursts, voids = right)

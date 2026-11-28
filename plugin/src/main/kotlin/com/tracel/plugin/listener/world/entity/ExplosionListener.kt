@@ -88,7 +88,7 @@ class ExplosionListener(services: TracelServices) : TracelListener(services) {
         shape.emptyAround(WorldId(blocks.first().world.uid), epochMillis, blocks)
 
         // TNT in the crater primes, unless a plugin cancels the prime and it stays: read it a tick later
-        val (tnt, broken) = blocks.partition { it.type == Material.TNT }
+        val [tnt, broken] = blocks.partition { it.type == Material.TNT }
         shape.edits(
             action = ActionKind.BLOCK_BREAK,
             cause = CauseKind.EXPLOSION,

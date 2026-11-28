@@ -282,7 +282,7 @@ class CoreProtectImportTest {
             )
 
             val box = HolderId.Block(overworld, 1, 64, 0)
-            val (blown, placed) = store.transactions.query(LookupFilter(holders = setOf(box)))
+            val [blown, placed] = store.transactions.query(LookupFilter(holders = setOf(box)))
             assertEquals(
                 mapOf("DIAMOND" to 8L, "DIRT" to 2L),
                 placed.flows.associate { it.itemKey.material to it.quantity.raw })
@@ -344,7 +344,7 @@ class CoreProtectImportTest {
             val chest = HolderId.Block(overworld, 1, 64, 0)
             val moved = store.transactions.query(LookupFilter(holders = setOf(chest)))
             assertEquals(3, moved.size)
-            val (hopper, took, put) = moved
+            val [hopper, took, put] = moved
             assertEquals(player to chest, put.flows.single().let { it.source to it.destination })
             assertEquals(5L, put.flows.single().quantity.raw)
             assertEquals(chest to player, took.flows.single().let { it.source to it.destination })
@@ -451,8 +451,8 @@ class CoreProtectImportTest {
         }
     }
 
-    private companion object {
-        val SCHEMA = listOf(
+    companion {
+        private val SCHEMA = listOf(
             "CREATE TABLE co_block (time INTEGER, user INTEGER, wid INTEGER, x INTEGER, y INTEGER, z INTEGER, type INTEGER, " +
                     "data INTEGER, meta BLOB, blockdata BLOB, action INTEGER, rolled_back INTEGER)",
             "CREATE TABLE co_chat (time INTEGER, user INTEGER, wid INTEGER, x INTEGER, y INTEGER, z INTEGER, message TEXT)",

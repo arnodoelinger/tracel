@@ -76,7 +76,7 @@ internal suspend fun RollbackComposer.planMaterial(
 
     // The mint half of a move the differ split: it goes out with the burn it belongs to
     val paired = pairedGapMints(txns) { txn -> txn.lots.ifEmpty { extraLots?.get(txn.seq).orEmpty() } }
-    for ((lot, dest) in paired) byRoot[lot] = dest
+    for ([lot, dest] in paired) byRoot[lot] = dest
 
     // Current holders of roots; log does not say where lots sit now
     if (byRoot.isNotEmpty()) {
@@ -88,7 +88,7 @@ internal suspend fun RollbackComposer.planMaterial(
         while (frontier.isNotEmpty()) {
             val into = services.storage.repo.edgesIntoAll(frontier.filter { seenLots.add(it) })
             val next = ArrayList<LotId>()
-            for ((child, edges) in into) {
+            for ([child, edges] in into) {
                 val split = edges.filterIsInstance<LotEdge.Split>().firstOrNull() ?: continue
                 parentOf[child] = split.parent
                 if (split.parent !in seenLots) next += split.parent
@@ -153,8 +153,8 @@ internal suspend fun RollbackComposer.planMaterial(
  */
 internal fun censusCandidates(txns: List<Transaction>): Set<HolderId> {
     val out = HashSet<HolderId>()
-    for ((_, _, _, _, _, flows) in txns) {
-        for ((_, _, source, destination) in flows) {
+    for ([_, _, _, _, _, flows] in txns) {
+        for ([_, _, source, destination] in flows) {
             if (source.namedByEntity()) out += source
             if (destination.namedByEntity()) out += destination
         }

@@ -70,7 +70,7 @@ internal object EquipmentAsCargo : CargoSurface {
         @Suppress("UNCHECKED_CAST")
         val stand = saved as? Map<EquipmentSlot, ItemStack> ?: return
         val equipment = (entity as ArmorStand).equipment
-        for ((slot, stack) in stand) runCatching { equipment.setItem(slot, stack) }
+        for ([slot, stack] in stand) runCatching { equipment.setItem(slot, stack) }
     }
 
     override fun resync(entity: Entity, plugin: Plugin) {
@@ -147,7 +147,7 @@ internal object MobEquipmentCargo : CargoSurface {
         @Suppress("UNCHECKED_CAST")
         val slots = saved as? Map<EquipmentSlot, ItemStack> ?: return
         val mob = entity as Mob
-        for ((slot, stack) in slots) runCatching { mob.equipment.setItem(slot, stack) }
+        for ([slot, stack] in slots) runCatching { mob.equipment.setItem(slot, stack) }
     }
 }
 

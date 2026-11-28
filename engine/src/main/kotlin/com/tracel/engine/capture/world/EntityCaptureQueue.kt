@@ -123,11 +123,11 @@ public class EntityCaptureQueue(
         )
     }
 
-    private companion object {
-        const val DEFAULT_CAPACITY = 1 shl 14
-        const val DEFAULT_MAX_BATCH = 512
-        const val DROP_REPORT_EVERY = 1_000L
-        const val WAIT_RETRY_MILLIS = 1_000L
-        val logger: Logger = Logger.getLogger("EntityCaptureQueue")
+    companion {
+        private const val DEFAULT_CAPACITY = 1 shl 14
+        private const val DEFAULT_MAX_BATCH = 512
+        private const val DROP_REPORT_EVERY = 1_000L
+        private const val WAIT_RETRY_MILLIS = 1_000L
+        private val logger: Logger = Logger.getLogger("EntityCaptureQueue")
     }
 }

@@ -22,7 +22,7 @@ internal fun MaterialRestorer.spillGives(
     sink: MutableCollection<Spill>,
 ) {
     val moves = Moves()
-    for ((itemKey, delta) in deltas) {
+    for ([itemKey, delta] in deltas) {
         if (delta <= 0L) continue
         val template = stackFor(itemKey, 1, forms[itemKey]) ?: continue
         for (stack in stacksOf(delta, template)) moves.overflow += itemKey to stack

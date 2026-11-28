@@ -9,7 +9,7 @@ internal enum class FireBlock(override val material: Material?) : GameMaterial {
     FIRE(Material.FIRE),
     SOUL_FIRE(Material.SOUL_FIRE);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

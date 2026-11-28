@@ -33,7 +33,7 @@ class PowerCutDisk(
 
     init {
         directories += image.directories
-        for ((path, bytes) in image.files) {
+        for ([path, bytes] in image.files) {
             val inode = Inode(bytes.copyOf(), bytes.size, bytes.size)
             names[path] = inode
             landed.getOrPut(path.parent) { HashMap() }[path] = inode
@@ -213,7 +213,7 @@ class PowerCutDisk(
     }
 
     class Image(val files: Map<Path, ByteArray>, val directories: Set<Path>, val note: String) {
-        companion object {
+        companion {
             val EMPTY = Image(emptyMap(), emptySet(), "a new disk")
         }
     }
@@ -268,7 +268,7 @@ class PowerCutDisk(
     }
 
     private fun landDirectory(directory: Path) {
-        landed[directory] = names.filterTo(HashMap()) { (path, _) -> path.parent == directory }
+        landed[directory] = names.filterTo(HashMap()) { [path, _] -> path.parent == directory }
         pending.remove(directory)
     }
 
@@ -283,7 +283,7 @@ class PowerCutDisk(
             val kept = random.nextInt(ops.size + 1)
             if (ops.isNotEmpty()) notes += "${directory.fileName}/ kept $kept of ${ops.size} name changes"
             for (op in ops.take(kept)) op.applyTo(entries)
-            for ((path, inode) in entries) {
+            for ([path, inode] in entries) {
                 val bytes = survivors.getOrPut(inode) { survivor(inode, loss) }
                 if (bytes.size != inode.size) notes += "${path.fileName} ${bytes.size} of ${inode.size} bytes"
                 files[path] = bytes
@@ -327,8 +327,8 @@ class PowerCutDisk(
 
     // endregion
 
-    private companion object {
-        const val PAGE = 4096
-        const val TRAIL = 24
+    companion {
+        private const val PAGE = 4096
+        private const val TRAIL = 24
     }
 }

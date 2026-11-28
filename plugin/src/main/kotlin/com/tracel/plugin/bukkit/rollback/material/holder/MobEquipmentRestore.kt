@@ -17,7 +17,7 @@ internal fun MaterialRestorer.applyMobEquipment(
     moves: Moves
 ) {
     val equipment = mob.equipment
-    for ((itemKey, delta) in deltas.entries.sortedBy { it.value > 0L }) {
+    for ([itemKey, delta] in deltas.entries.sortedBy { it.value > 0L }) {
         if (delta < 0L) {
             var left = -delta
             for (slot in EquipmentSlot.entries) {

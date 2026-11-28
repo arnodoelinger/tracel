@@ -23,7 +23,7 @@ internal fun MaterialRestorer.applyBookshelf(
     val block = shelf.block
     val snap = block.getState(true) as? ChiseledBookshelf ?: shelf
     val inv = snap.snapshotInventory
-    for ((itemKey, delta) in deltas) {
+    for ([itemKey, delta] in deltas) {
         val template = stackFor(itemKey, 1, forms[itemKey])
         if (template == null) {
             moves.problem("${itemKey.material} is not an item this server can build")

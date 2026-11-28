@@ -14,7 +14,7 @@ internal fun RollbackTarget.awayFromEntitiesGone(gone: Set<UUID>): RollbackTarge
     if (gone.isEmpty() || this !is RollbackTarget.PerRoot) return this
     var changed = false
     val next = HashMap<LotId, HolderId>(byRoot.size)
-    for ((lot, dest) in byRoot) {
+    for ([lot, dest] in byRoot) {
         val uuid = (dest as? HolderId.Entity)?.uuid ?: (dest as? HolderId.PlacedEntity)?.uuid
         if (uuid != null && uuid in gone) {
             next[lot] = HolderId.Source(SourceKind.UNATTRIBUTED)

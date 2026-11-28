@@ -20,7 +20,7 @@ class LiveEntitiesTest {
     fun `false forgets`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val live = StoredLiveEntities(stack.storage)
-            val (a, b) = UUID(0L, 1L) to UUID(0L, 2L)
+            val [a, b] = UUID(0L, 1L) to UUID(0L, 2L)
             live.putAll(mapOf(a to true, b to true))
             live.putAll(mapOf(a to false))
 

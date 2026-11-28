@@ -8,7 +8,7 @@ import com.tracel.model.world.packPair
  */
 @JvmInline
 internal value class AccountKey(val raw: Long) {
-    companion object {
+    companion {
         fun pack(holder: Int, item: Int): AccountKey =
             AccountKey(packPair(holder, item))
     }

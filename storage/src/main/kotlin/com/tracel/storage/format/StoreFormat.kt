@@ -84,7 +84,7 @@ object StoreFormat {
         migrations: List<Migration> = MIGRATIONS,
     ): FormatOutcome {
         val engine = storage.engine
-        val (stored, empty) = StorageUnit.open(engine).use { unit ->
+        val [stored, empty] = StorageUnit.open(engine).use { unit ->
             unit.get(Tag.META[0])?.let(::decode) to !unit.scan(ByteArray(0)).use { it.next() }
         }
 

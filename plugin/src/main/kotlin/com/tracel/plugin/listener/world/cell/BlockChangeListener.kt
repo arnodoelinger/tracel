@@ -50,7 +50,7 @@ private const val FLUID_RADIUS = 8
 /** World-shape edits listener. */
 @Unstable
 class BlockChangeListener(services: TracelServices) : TracelListener(services) {
-    companion object {}
+    companion {}
 
     @Observes
     fun onPlace(event: BlockPlaceEvent) {

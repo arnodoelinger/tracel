@@ -74,7 +74,7 @@ internal suspend fun MaterialRestorer.rewearSteps(steps: List<InvolutionStep>, a
         when (step) {
             is InvolutionStep.Return -> ends += WearEnd(step.lotId, step.lotId, step.to, fresh = false)
             is InvolutionStep.Remake -> {
-                for ((lotId, _, holder) in step.outputs) ends += WearEnd(lotId, lotId, holder, fresh = true)
+                for ([lotId, _, holder] in step.outputs) ends += WearEnd(lotId, lotId, holder, fresh = true)
                 for ((lotId) in step.inputs) leaving += lotId
             }
 

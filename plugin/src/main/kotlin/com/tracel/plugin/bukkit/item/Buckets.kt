@@ -11,7 +11,7 @@ internal enum class LifelessBucket(override val material: Material?) : GameMater
     MILK_BUCKET(Material.MILK_BUCKET),
     POWDER_SNOW_BUCKET(Material.POWDER_SNOW_BUCKET);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

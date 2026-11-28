@@ -34,9 +34,9 @@ import kotlinx.coroutines.launch
 
 /** `/tracel player <name>`: what a player did, on one screen. */
 internal class PlayerAction(private val services: TracelServices) {
-    private companion object {
-        const val DEFAULT_WINDOW = MILLIS_PER_DAY
-        const val PAGE = 2_000
+    companion {
+        private const val DEFAULT_WINDOW = MILLIS_PER_DAY
+        private const val PAGE = 2_000
     }
 
     fun execute(sender: CommandSender, name: String, parsed: ParsedLookupArgs) {

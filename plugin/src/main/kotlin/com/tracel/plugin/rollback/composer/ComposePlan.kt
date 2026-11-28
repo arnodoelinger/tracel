@@ -46,7 +46,7 @@ internal suspend fun RollbackComposer.planRollback(
 
     val flushed = flushedFully()
 
-    val (matchedChanges, matchedTxns) = if (!structure && !material) {
+    val [matchedChanges, matchedTxns] = if (!structure && !material) {
         emptyList<WorldChange>() to emptyList()
     } else {
         services.storage.worldLog.queryTogether(
@@ -61,7 +61,7 @@ internal suspend fun RollbackComposer.planRollback(
     val importedBelow = services.storage.foreign.importedBelow()
 
     // Nothing imported is the usual case, and then there is nothing to cut out of a few million rows
-    val (changes, txns, imported) = if (importedBelow <= 0L) Triple(matchedChanges, matchedTxns, 0) else {
+    val [changes, txns, imported] = if (importedBelow <= 0L) Triple(matchedChanges, matchedTxns, 0) else {
         val keptChanges = matchedChanges.filter { it.seq.raw >= importedBelow }
         val keptTxns = matchedTxns.filter { it.seq.raw >= importedBelow }
         Triple(

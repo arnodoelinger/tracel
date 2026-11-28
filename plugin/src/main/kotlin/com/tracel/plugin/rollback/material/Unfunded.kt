@@ -9,11 +9,11 @@ internal fun shortfallOf(
     results: List<Pair<HolderId, ApplyResult>>,
 ): Map<ItemKey, Long> {
     val out = LinkedHashMap<ItemKey, Long>()
-    for ((holder, result) in results) {
+    for ([holder, result] in results) {
         val failed = result as? ApplyResult.Failed ?: continue
         val asked = takes[holder] ?: continue
         val short = failed.short ?: asked.mapValues { -it.value }
-        for ((key, amount) in short) {
+        for ([key, amount] in short) {
             val owed = -(asked[key] ?: continue)
             if (amount > 0L) out.merge(key, minOf(amount, owed), Long::plus)
         }
@@ -45,14 +45,14 @@ internal fun withholdUnfunded(gives: Map<HolderId, Map<ItemKey, Long>>, short: M
         is HolderId.Player -> 4
         else -> 5
     }
-    for ((holder, itemDeltas) in gives.entries.sortedBy { order(it.key) }) {
+    for ([holder, itemDeltas] in gives.entries.sortedBy { order(it.key) }) {
         if (order(holder) == 5) {
             funded[holder] = itemDeltas
             continue
         }
         val kept = LinkedHashMap<ItemKey, Long>()
         val cut = LinkedHashMap<ItemKey, Long>()
-        for ((key, amount) in itemDeltas) {
+        for ([key, amount] in itemDeltas) {
             val owed = left[key] ?: 0L
             val take = minOf(owed, amount)
             if (take > 0L) {

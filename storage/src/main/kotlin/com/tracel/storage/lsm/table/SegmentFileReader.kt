@@ -192,7 +192,7 @@ class SegmentFileReader internal constructor(
             return bytes
         }
 
-        companion object {
+        companion {
             private const val INITIAL = 1 shl 16
             private val local = ThreadLocal.withInitial { Scratch() }
 
@@ -200,8 +200,8 @@ class SegmentFileReader internal constructor(
         }
     }
 
-    private companion object {
-        val EMPTY_BLOCK = ByteArray(0)
+    companion {
+        private val EMPTY_BLOCK = ByteArray(0)
     }
 }
 

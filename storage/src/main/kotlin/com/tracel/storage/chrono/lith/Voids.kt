@@ -45,7 +45,7 @@ class Voids(val maps: List<VoidMap>) {
 
     private fun key(millis: Long, cubeY: Int): Long = millis * 4099 + cubeY
 
-    companion object {
+    companion {
         val NONE: Voids = Voids(emptyList())
 
         private const val BYTES = 4096 / 8

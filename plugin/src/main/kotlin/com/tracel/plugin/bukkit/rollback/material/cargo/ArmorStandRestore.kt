@@ -21,7 +21,7 @@ internal fun MaterialRestorer.applyArmorStand(
     worn: WornStacks? = null,
 ) {
     val eq = stand.equipment
-    for ((itemKey, delta) in deltas) {
+    for ([itemKey, delta] in deltas) {
         val real = if (delta > 0 && WornStacks.wears(itemKey)) worn?.next(itemKey) else null
         val template = real?.clone()?.apply { amount = 1 } ?: stackFor(itemKey, 1, forms[itemKey])
         if (template == null) {

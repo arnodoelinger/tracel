@@ -131,7 +131,7 @@ internal fun StructureRestorer.applyTile(
 /** Re-seat [saved] after the tile rewrite. */
 internal fun StructureRestorer.carryOver(block: Block, saved: List<ItemStack?>) {
     val slots = block.cargoSlots() ?: return
-    for ((slot, stack) in saved.withIndex()) {
+    for ([slot, stack] in saved.withIndex()) {
         if (slot >= slots.size) break
         if (stack != null && !stack.isEmpty) slots.set(slot, stack)
     }

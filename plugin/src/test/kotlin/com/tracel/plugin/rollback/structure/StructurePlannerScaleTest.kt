@@ -67,8 +67,8 @@ class StructurePlannerScaleTest {
         }
         changes.shuffle(random)
 
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
-        val (wantCreate, wantDestroy) = reference(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [wantCreate, wantDestroy] = reference(changes)
 
         assertEquals(wantCreate.size, create.size, "no cell planned twice")
         assertEquals(wantDestroy.size, destroy.size, "no cell planned twice")
@@ -89,7 +89,7 @@ class StructurePlannerScaleTest {
             change(4, farther, stone, AIR),
         )
 
-        val (create, destroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertTrue(destroy.isEmpty(), "the far cell was air at both ends of the window")
         assertEquals(listOf(StructureStep.SetBlock(farther, stone, AIR)), create)
@@ -106,7 +106,7 @@ class StructurePlannerScaleTest {
             )
         }
 
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         val targets = create.map { (it as StructureStep.SetBlock).target }
         assertEquals(50, targets.size)
@@ -123,7 +123,7 @@ class StructurePlannerScaleTest {
         }.distinct()
         val changes = cells.mapIndexed { i, at -> change(i + 1L, at, stone, AIR) }.shuffled(random)
 
-        val (create, _) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [create, _] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         val order = compareBy<BlockPos>({ it.x shr 4 }, { it.z shr 4 }, { it.y }, { it.z and 15 }, { it.x and 15 })
         assertEquals(cells.sortedWith(order), create.map { it.at })

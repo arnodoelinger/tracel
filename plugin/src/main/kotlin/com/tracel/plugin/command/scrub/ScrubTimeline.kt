@@ -72,7 +72,7 @@ internal class ScrubTimeline(
 
     override fun close() = log.close()
 
-    companion object {
+    companion {
         const val MAX_STEPS = 1024
         const val GAP_MILLIS = 3_000L
         const val STEP_CAP = 400L
@@ -97,8 +97,8 @@ internal class ScrubTimelineBuilder(
             oldest = older.oldest
             size += older.size
             to = older.to
-            older.actors.forEach { (actor, n) -> actors.merge(actor, n, Long::plus) }
-            older.blocks.forEach { (block, n) -> blocks.merge(block, n, Long::plus) }
+            older.actors.forEach { [actor, n] -> actors.merge(actor, n, Long::plus) }
+            older.blocks.forEach { [block, n] -> blocks.merge(block, n, Long::plus) }
         }
     }
 
@@ -175,7 +175,7 @@ internal class ScrubTimelineBuilder(
     private fun closeStep() {
         if (openSize == 0L) return
         val from = log.entries
-        for ((pos, both) in open) log.append(pos, (both ushr 32).toInt(), both.toInt())
+        for ([pos, both] in open) log.append(pos, (both ushr 32).toInt(), both.toInt())
         made += Pending(openNewest, openOldest, openSize, from, log.entries, openActors, openBlocks)
         open.clear()
         openActors = HashMap()
@@ -205,7 +205,7 @@ internal class ScrubTimelineBuilder(
 
     private fun pack(before: Int, after: Int): Long = packPair(before, after)
 
-    private companion object {
-        val AIR = setOf("minecraft:air", "minecraft:cave_air", "minecraft:void_air")
+    companion {
+        private val AIR = setOf("minecraft:air", "minecraft:cave_air", "minecraft:void_air")
     }
 }

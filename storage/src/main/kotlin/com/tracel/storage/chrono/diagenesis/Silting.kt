@@ -34,7 +34,7 @@ internal class Silting(
         var rowsIn = 0
         var written = 0L
         var newest = 0L
-        for ((window, group) in byWindow) {
+        for ([window, group] in byWindow) {
             var total = group.builder.size
             var weight = group.bytes
             for (peer in capsules.filter { it.view.window == window }.sortedBy { it.size }) {

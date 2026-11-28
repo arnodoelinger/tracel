@@ -1,6 +1,6 @@
 package com.tracel.storage.ffm
 
-import com.tracel.storage.ffm.OffHeapRing.Companion.GATE_OFFSET
+import com.tracel.storage.ffm.OffHeapRing.GATE_OFFSET
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
@@ -150,7 +150,7 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
     private fun getAndAdd(segment: MemorySegment, offset: Long, delta: Long): Long =
         LONG.getAndAdd(segment, offset, delta) as Long
 
-    companion object {
+    companion {
         const val SLOT_BYTES = 32L
         const val PAYLOAD_OFFSET = 8L
         const val CLAIM_FAILED = -1L

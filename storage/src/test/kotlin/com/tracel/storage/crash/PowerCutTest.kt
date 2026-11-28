@@ -177,7 +177,7 @@ class PowerCutTest {
         private fun write(engine: LsmEngine) {
             val rows = rows(deletes = true)
             val batch = MutationBatch()
-            for ((id, value) in rows) if (value == null) batch.delete(key(id)) else batch.put(key(id), value.bytes())
+            for ([id, value] in rows) if (value == null) batch.delete(key(id)) else batch.put(key(id), value.bytes())
             batch.put(MARKER, number(batches.size + 1))
 
             val durable = random.nextInt(4) != 0
@@ -191,7 +191,7 @@ class PowerCutTest {
         private fun wipe(engine: LsmEngine): Boolean {
             val rows = rows(deletes = false)
             val keep = MutationBatch()
-            for ((id, value) in rows) keep.put(key(id), value!!.bytes())
+            for ([id, value] in rows) keep.put(key(id), value!!.bytes())
             keep.put(MARKER, number(batches.size + 1))
             batches += Batch(wipe = true, rows)
             return try {
@@ -226,7 +226,7 @@ class PowerCutTest {
             val state = TreeMap<Int, String>()
             for (batch in batches.subList(0, count)) {
                 if (batch.wipe) state.clear()
-                for ((id, value) in batch.rows) if (value == null) state.remove(id) else state[id] = value
+                for ([id, value] in batch.rows) if (value == null) state.remove(id) else state[id] = value
             }
             return state
         }
@@ -294,16 +294,16 @@ class PowerCutTest {
 
     private class Found(val marker: Int, val rows: Map<Int, String>)
 
-    private companion object {
-        const val LIVES = 10
-        const val KEYS = 300
+    companion {
+        private const val LIVES = 10
+        private const val KEYS = 300
 
-        val MARKER = byteArrayOf(0, 0, 0, 0, 0)
+        private val MARKER = byteArrayOf(0, 0, 0, 0, 0)
 
-        fun key(id: Int): ByteArray = ByteBuffer.allocate(5).put(1).putInt(id).array()
+        private fun key(id: Int): ByteArray = ByteBuffer.allocate(5).put(1).putInt(id).array()
 
-        fun number(n: Int): ByteArray = ByteBuffer.allocate(8).putLong(n.toLong()).array()
-
-        fun String.bytes(): ByteArray = toByteArray(Charsets.ISO_8859_1)
+        private fun number(n: Int): ByteArray = ByteBuffer.allocate(8).putLong(n.toLong()).array()
     }
 }
+
+private fun String.bytes(): ByteArray = toByteArray(Charsets.ISO_8859_1)

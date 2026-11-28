@@ -138,7 +138,7 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         }
     }
 
-    companion object {
+    companion {
         const val LOT = 1
         const val PLACEMENT = 2
         const val TXN = 3

@@ -108,7 +108,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         while (true) {
             val due = diagenesis.due(settings.clock(), all = true, limit = settings.diagenesis.tilesPerPass)
             if (due.isEmpty()) return
-            mergeLock.withLock { storage.write { for ((tile, lane) in due) diagenesis.silt(this, tile, lane) } }
+            mergeLock.withLock { storage.write { for ([tile, lane] in due) diagenesis.silt(this, tile, lane) } }
         }
     }
 
@@ -184,7 +184,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
             }
         }
         for (lane in lanes) {
-            for ((_, view) in StoredCapsules(unit).allFragments(lane)) {
+            for ([_, view] in StoredCapsules(unit).allFragments(lane)) {
                 if (view.lastSeq < seq) continue
                 val seqs = view.seqs()
                 val millis = view.millis()
@@ -225,7 +225,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
                 out += tile to lane.open(unit.get(ChronoKeys.capsule(tile, lane, last)) ?: continue)
             }
         }
-        for ((tile, view) in StoredCapsules(unit).allFragments(lane)) if (holdsAny(
+        for ([tile, view] in StoredCapsules(unit).allFragments(lane)) if (holdsAny(
                 view.firstSeq,
                 view.lastSeq
             )
@@ -243,7 +243,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         val now = settings.clock()
         val due = diagenesis.due(now, all = false, limit = settings.diagenesis.tilesPerPass)
         if (due.isNotEmpty()) mergeLock.withLock {
-            storage.write { for ((tile, lane) in due) diagenesis.silt(this, tile, lane) }
+            storage.write { for ([tile, lane] in due) diagenesis.silt(this, tile, lane) }
         }
         if (diagenesis.sweeping(now)) mergeLock.withLock { storage.write { diagenesis.sweep(this, now) } }
     }
@@ -264,7 +264,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         storage.whenClosing { scope.cancel() }
     }
 
-    companion object {
+    companion {
         private const val WARM_CAPSULES = 4
         private val writerKeys = Array(Lane.entries.size) { Any() }
         private val all = WeakHashMap<TracelStorage, Chrono>()

@@ -38,7 +38,7 @@ internal suspend fun MaterialRestorer.applyToPlayer(
         if (player == null || player.isDead) {
             val kept = HashMap<ItemKey, MutableList<ByteArray>>()
             if (worn != null) {
-                for ((itemKey, delta) in deltas) {
+                for ([itemKey, delta] in deltas) {
                     if (delta <= 0L || !WornStacks.wears(itemKey)) continue
                     var left = delta
                     while (left > 0L) {
@@ -56,7 +56,7 @@ internal suspend fun MaterialRestorer.applyToPlayer(
             return@withContext ApplyResult.Queued("player is offline - ${deltas.size} item key(s) queued for delivery on next login")
         }
         val moves = Moves()
-        for ((itemKey, delta) in deltas) {
+        for ([itemKey, delta] in deltas) {
             if (Experience.isExperience(itemKey)) player.shiftExperience(delta, moves)
             else applyDelta(itemKey, delta, forms[itemKey], moves, player.inventory, worn = worn)
         }

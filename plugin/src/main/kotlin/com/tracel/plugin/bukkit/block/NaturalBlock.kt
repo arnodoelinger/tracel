@@ -50,7 +50,7 @@ internal enum class NaturalBlock(override val material: Material?) : GameMateria
     // Newer than the oldest supported version
     SULFUR_SPIKE(materialNamed("sulfur_spike"));
 
-    companion object {
+    companion {
         /** Every natural block this server has. */
         val materials: Set<Material> = materialsOf(entries)
     }

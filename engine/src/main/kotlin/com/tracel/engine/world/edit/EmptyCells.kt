@@ -6,7 +6,7 @@ public class EmptyCells(public val x: Int, public val y: Int, public val z: Int,
         require(bits.size == CELLS / 64) { "a cube holds $CELLS cells, not ${bits.size * 64}." }
     }
 
-    public companion object {
+    companion {
         public const val CELLS: Int = 4096
     }
 }

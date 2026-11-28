@@ -38,7 +38,7 @@ internal suspend fun MaterialRestorer.applyToCustom(
         val before = bound.read() ?: return@withContext ApplyResult.Failed("${holder.kind} ${holder.id} is gone.")
         val slots = before.map { it?.clone() }.toMutableList()
         val moves = Moves()
-        for ((itemKey, delta) in deltas) {
+        for ([itemKey, delta] in deltas) {
             val template = stackFor(itemKey, 1, forms[itemKey])
             if (template == null) {
                 moves.problem("unknown material ${itemKey.material}.")
@@ -57,7 +57,7 @@ internal suspend fun MaterialRestorer.applyToCustom(
         if (place != null && world != null) {
             spillInRegion(holder, moves, world, Location(world, place.x + 0.5, place.y + 0.5, place.z + 0.5), sink)
         } else if (moves.overflow.isNotEmpty()) {
-            val lost = moves.overflow.joinToString { (key, stack) -> "${key.material} x${stack.amount}" }
+            val lost = moves.overflow.joinToString { [key, stack] -> "${key.material} x${stack.amount}" }
             moves.overflow.clear()
             moves.problem("no room for $lost, and it has no place to drop them.")
         }

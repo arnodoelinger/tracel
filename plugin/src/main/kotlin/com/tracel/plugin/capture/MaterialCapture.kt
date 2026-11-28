@@ -108,7 +108,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         committing("unseen stock at $holder") {
             val believed = services.storage.ledger.totalsAt(holder).mapValues { it.value.raw }
             val shortfall = LinkedHashMap<ItemKey, Long>()
-            for ((itemKey, qty) in totals) {
+            for ([itemKey, qty] in totals) {
                 val missing = qty - (believed[itemKey] ?: 0L)
                 if (missing > 0L) shortfall[itemKey] = missing
             }
@@ -171,8 +171,8 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         committing("shulker packed at $at") {
             val inside = services.storage.ledger.totalsAt(contents)
             if (inside.isEmpty()) return@committing
-            val ingredients = inside.map { (key, qty) -> Ingredient(contents, key, qty) } +
-                    services.storage.ledger.totalsAt(placed).map { (key, qty) -> Ingredient(placed, key, qty) }
+            val ingredients = inside.map { [key, qty] -> Ingredient(contents, key, qty) } +
+                    services.storage.ledger.totalsAt(placed).map { [key, qty] -> Ingredient(placed, key, qty) }
             services.capturing.capture.recordCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at)
         }
     }
@@ -299,13 +299,13 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             val totals =
                 transient ?: (inventory as? CraftingInventory)?.matrix?.toItemTotals() ?: inventory.toItemTotals()
             val merged = totalsByHolder.getOrPut(holder) { mutableMapOf() }
-            for ((key, qty) in totals) merged.merge(key, qty, Long::plus)
+            for ([key, qty] in totals) merged.merge(key, qty, Long::plus)
         }
         totalsByHolder[causedBy]?.let { mine -> totalsByHolder[causedBy] = mine.withCursor(player).toMutableMap() }
-        for ((holder, totals) in extra) {
+        for ([holder, totals] in extra) {
             if (!ledgered && holder == causedBy) continue
             val merged = totalsByHolder.getOrPut(holder) { mutableMapOf() }
-            for ((key, qty) in totals) merged.merge(key, qty, Long::plus)
+            for ([key, qty] in totals) merged.merge(key, qty, Long::plus)
         }
         foldInOpenGrid(player, causedBy, inventories, totalsByHolder)
 
@@ -314,7 +314,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
 
         val placed = totalsByHolder.keys.any { it.carriesCoordinates() }
         if (totalsByHolder.keys.all { services.capturing.differ.seeded(it) }) {
-            val deltas = totalsByHolder.entries.flatMap { (holder, totals) ->
+            val deltas = totalsByHolder.entries.flatMap { [holder, totals] ->
                 services.capturing.differ.diffIfSeeded(holder, totals).orEmpty()
             }
             if (deltas.isEmpty()) return
@@ -330,7 +330,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         }
 
         committing("$cause by $causedBy") {
-            val raw = totalsByHolder.flatMap { (holder, totals) -> services.capturing.differ.diff(holder, totals) }
+            val raw = totalsByHolder.flatMap { [holder, totals] -> services.capturing.differ.diff(holder, totals) }
             val deltas = if (anonymous) raw.map { it.copy(fromGap = true) } else raw
             if (deltas.isEmpty()) return@committing
             services.capturing.capture.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
@@ -454,9 +454,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 produced != null -> gains.singleOrNull { it.itemKey.material == produced }
                 else -> null
             }
-            val (dropped, strays) = thrown.partition { produced != null && it.itemKey.material == produced }
+            val [dropped, strays] = thrown.partition { produced != null && it.itemKey.material == produced }
             val net = LinkedHashMap<ItemKey, Long>()
-            for ((_, itemKey, delta1) in diff) net.merge(itemKey, delta1, Long::plus)
+            for ([_, itemKey, delta1] in diff) net.merge(itemKey, delta1, Long::plus)
             val flows = ArrayList<Flow>()
             for ((pile, itemKey, quantity) in strays) {
                 net.merge(itemKey, quantity, Long::plus)
@@ -469,14 +469,14 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             } else {
                 val quantity = (gain?.delta ?: 0L) + dropped.filter { it.itemKey == productKey }.sumOf { it.quantity }
                 if (gain != null) net.merge(productKey, -gain.delta, Long::plus)
-                for ((_, itemKey, quantity1) in ingredients) net.merge(itemKey, quantity1.raw, Long::plus)
+                for ([_, itemKey, quantity1] in ingredients) net.merge(itemKey, quantity1.raw, Long::plus)
                 val transaction =
                     crafted(ingredients, Product(player, productKey, Quantity(quantity)), player, at, epochMillis)
                 if (productDamage != null) {
                     val output = transaction.lots.last { it.flowIndex == ingredients.size }.lotId
                     services.storage.wear.record(WearMark(output, epochMillis, productDamage, productDamage))
                 }
-                for ((pile1, itemKey, quantity1) in dropped) {
+                for ([pile1, itemKey, quantity1] in dropped) {
                     if (itemKey == productKey) flows += Flow(
                         productKey,
                         Quantity(quantity1),
@@ -494,7 +494,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 at,
                 ::ignoranceIsPermanent
             )
-            val rest = net.filterValues { it != 0L }.map { (key, delta) -> InventoryDelta(player, key, delta) }
+            val rest = net.filterValues { it != 0L }.map { [key, delta] -> InventoryDelta(player, key, delta) }
             if (rest.isNotEmpty()) services.capturing.capture.record(
                 rest,
                 epochMillis,
@@ -519,7 +519,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         if (totals.isEmpty()) return
-        for ((key, qty) in totals) adjust(into, key, qty)
+        for ([key, qty] in totals) adjust(into, key, qty)
         direct(worldgenMintFlows(totals, into), cause, causedBy, at, epochMillis)
     }
 
@@ -651,7 +651,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         val counted = totalsByHolder[causedBy] ?: return
         if (inventories.any { it is CraftingInventory && it.toHolderId() == causedBy }) return
         val grid = runCatching { player.openInventory.topInventory as? CraftingInventory }.getOrNull() ?: return
-        for ((key, qty) in grid.matrix.toItemTotals()) counted.merge(key, qty, Long::plus)
+        for ([key, qty] in grid.matrix.toItemTotals()) counted.merge(key, qty, Long::plus)
     }
 
 }

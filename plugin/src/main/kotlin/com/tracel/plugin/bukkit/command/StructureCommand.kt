@@ -6,7 +6,7 @@ internal enum class StructureCommand(val literal: String) {
     FILL("fill"),
     CLONE("clone");
 
-    companion object {
+    companion {
         fun named(name: String?): StructureCommand? = entries.firstOrNull { it.literal == name }
     }
 }

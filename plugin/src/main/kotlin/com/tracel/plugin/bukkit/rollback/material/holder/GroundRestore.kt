@@ -36,7 +36,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     val out = ArrayList<Pair<HolderId, ApplyResult>>(work.size)
     val live = LinkedHashMap<HolderId.ItemEntity, Map<ItemKey, Long>>()
     val respawn = LinkedHashMap<HolderId.ItemEntity, Map<ItemKey, Long>>()
-    for ((holder, deltas) in work) {
+    for ([holder, deltas] in work) {
         val taking = deltas.values.all { it < 0L }
         val giving = deltas.values.all { it > 0L }
         when (holder) {
@@ -52,7 +52,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     val found = ArrayList<Located>(live.size)
     val missing = ArrayList<HolderId.ItemEntity>()
     val unknown = LinkedHashMap<HolderId.ItemEntity, Map<ItemKey, Long>>()
-    for ((holder, deltas) in live) {
+    for ([holder, deltas] in live) {
         val where = census.at[holder.uuid]
         when {
             where != null -> found += Located(holder, deltas, where)
@@ -62,7 +62,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     }
     if (unknown.isNotEmpty()) {
         val late = withContext(services.schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
-        for ((holder, deltas) in unknown) {
+        for ([holder, deltas] in unknown) {
             val where = late.at[holder.uuid]
             if (where == null) missing += holder else found += Located(holder, deltas, where)
         }
@@ -119,7 +119,7 @@ internal fun MaterialRestorer.takeGroundItem(
     val item = found as? Item ?: return ApplyResult.Failed("ground item no longer exists")
     val entry = deltas.entries.singleOrNull()
         ?: return ApplyResult.Failed("a ground item can only ever be a single-item-key Take source, got ${deltas.keys}")
-    val (itemKey, delta) = entry
+    val [itemKey, delta] = entry
     if (delta >= 0) return ApplyResult.Failed("a ground item can only ever lose material during a rollback, got a gain")
 
     // Unknown material is not "out of reach"; don't let valueOf throw into the drift catch

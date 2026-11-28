@@ -48,7 +48,7 @@ internal suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boo
             PreflightResult.Ok -> Unit
         }
 
-        val held = deltas.filter { (holder, moved) -> holder !is HolderId.Player || moved.values.any { it < 0L } }.keys
+        val held = deltas.filter { [holder, moved] -> holder !is HolderId.Player || moved.values.any { it < 0L } }.keys
         var stale: Reservation.Stale? = null
         val result = services.listeners.frozen.whileFrozen(held) { applyReserved(attempt, strict, deltas) { stale = it } }
         val fresh = stale ?: return if (result is RollbackResult.Done && left.isNotEmpty()) {

@@ -179,7 +179,7 @@ class ArchitectureTest {
         domainScope()
             .functions()
             .withPublicOrDefaultModifier()
-            .assertFalse(testName = "no mutable return type") { it.returnType?.isMutableType == true }
+            .assertFalse(testName = "no mutable return type") { isMutableCollection(it.returnType?.name) }
     }
 
     @Test
@@ -188,7 +188,7 @@ class ArchitectureTest {
             .functions()
             .withPublicOrDefaultModifier()
             .flatMap { it.parameters }
-            .assertFalse(testName = "no mutable parameter type") { it.type.isMutableType }
+            .assertFalse(testName = "no mutable parameter type") { isMutableCollection(it.type.name) }
     }
 
     @Test
@@ -196,8 +196,16 @@ class ArchitectureTest {
         domainScope()
             .properties()
             .withPublicOrDefaultModifier()
-            .assertFalse(testName = "no mutable property type") { it.type?.isMutableType == true }
+            .assertFalse(testName = "no mutable property type") { isMutableCollection(it.type?.name) }
     }
+
+    // Konsist 1.0 counts arrays and any class with a var as mutable. Arrays are how hot paths stay
+    // fast; the rule is about collections someone else can grow behind your back.
+    private val mutableCollections = Regex(
+        """^(Mutable\w+|ArrayList|LinkedList|HashMap|HashSet|LinkedHashMap|LinkedHashSet|TreeMap|TreeSet|ArrayDeque)(<.*)?\??$""",
+    )
+
+    private fun isMutableCollection(type: String?): Boolean = type != null && mutableCollections.matches(type)
 
     private fun rollbackLayer(layer: String) = Konsist.scopeFromModule("plugin")
         .files

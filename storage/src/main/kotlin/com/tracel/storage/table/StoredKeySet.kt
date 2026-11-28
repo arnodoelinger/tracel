@@ -13,7 +13,7 @@ open class StoredKeySet<K>(storage: TracelStorage, tag: Tag, keys: KeyCodec<K>) 
     override suspend fun putAll(changes: Map<K, Boolean>) {
         if (changes.isEmpty()) return
         storage.write {
-            for ((key, member) in changes) {
+            for ([key, member] in changes) {
                 if (member) put(keyOf(key), EMPTY) else delete(foundKey(key) ?: continue)
             }
         }
@@ -30,7 +30,7 @@ open class StoredKeySet<K>(storage: TracelStorage, tag: Tag, keys: KeyCodec<K>) 
         out
     }
 
-    private companion object {
-        val EMPTY = ByteArray(0)
+    companion {
+        private val EMPTY = ByteArray(0)
     }
 }

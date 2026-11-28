@@ -9,11 +9,11 @@ import java.nio.file.Path
 class VersionsConsistencyTest {
     private val oldest = Versions.Minecraft.SUPPORTED
         .minWith(compareBy({ it.first }, { it.second }))
-        .let { (major, minor) -> "$major.$minor" }
+        .let { [major, minor] -> "$major.$minor" }
 
     private val newest = Versions.Minecraft.SUPPORTED
         .maxWith(compareBy({ it.first }, { it.second }))
-        .let { (major, minor) -> "$major.$minor" }
+        .let { [major, minor] -> "$major.$minor" }
 
     private fun root(): Path = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
         .first { Files.exists(it.resolve("settings.gradle.kts")) }

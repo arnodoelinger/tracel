@@ -38,7 +38,7 @@ class RollbackAction internal constructor(
     private val services: TracelServices,
     private val highlights: Highlights? = null,
 ) {
-    companion object {
+    companion {
         const val STALE_ATTEMPTS = 3
         const val GHOST_SECONDS = 10
     }

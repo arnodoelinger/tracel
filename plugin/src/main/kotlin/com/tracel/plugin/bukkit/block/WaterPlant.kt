@@ -11,7 +11,7 @@ internal enum class WaterPlant(override val material: Material?) : GameMaterial 
     SEAGRASS(Material.SEAGRASS),
     TALL_SEAGRASS(Material.TALL_SEAGRASS);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

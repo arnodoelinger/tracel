@@ -16,9 +16,9 @@ internal suspend fun StructureRestorer.endangered(
     underfoot: Boolean,
 ): Boolean {
     for (cells in cellsByChunk(box)) {
-        val (x, y, z) = cells.first()
+        val [x, y, z] = cells.first()
         val bad = inChunk(world, x, y, z) {
-            cells.any { (cx, cy, cz) ->
+            cells.any { [cx, cy, cz] ->
                 val block = world.getBlockAt(cx, cy, cz)
                 block.type in HazardBlock.materials || blocksBody(block, box)
             }
@@ -35,12 +35,12 @@ private suspend fun StructureRestorer.hasGround(world: World, box: BoundingBox):
         for (z in floor(box.minZ).toInt()..floor(box.maxZ).toInt())
             groups.getOrPut(chunkKey(x, z)) { ArrayList() } += intArrayOf(x, z)
     for (columns in groups.values) {
-        val (x, z) = columns.first()
+        val [x, z] = columns.first()
         val grounded = inChunk(world, x, feet, z) {
             // A chunk nobody loaded is no evidence of a hole
             if (!world.isChunkLoaded(x shr 4, z shr 4)) return@inChunk true
             (0..FALL_TOLERANCE).any { dy ->
-                columns.any { (cx, cz) ->
+                columns.any { [cx, cz] ->
                     val block = world.getBlockAt(cx, feet - dy, cz)
                     block.type !in HazardBlock.materials && (block.isLiquid || !block.isPassable)
                 }

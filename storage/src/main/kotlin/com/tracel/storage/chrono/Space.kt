@@ -12,7 +12,7 @@ value class Cell(val packed: Int) {
 
     override fun toString(): String = "Cell($x, $y, $z)"
 
-    companion object {
+    companion {
         fun of(x: Int, y: Int, z: Int): Cell {
             require(y in MIN_Y..MAX_Y) { "y $y is outside what a cell holds." }
             return Cell((y shl 8) or ((z and 15) shl 4) or (x and 15))
@@ -36,7 +36,7 @@ value class Tile(val packed: Long) {
 
     override fun toString(): String = "Tile($world: $x, $z)"
 
-    companion object {
+    companion {
         const val SHIFT: Int = 4
         const val WORLD_BITS: Int = 20
         const val AXIS_BITS: Int = 22

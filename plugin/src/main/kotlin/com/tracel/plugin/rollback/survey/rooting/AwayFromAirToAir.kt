@@ -22,7 +22,7 @@ internal fun RollbackTarget.awayFromAirToAir(vanished: Set<BlockPos>): RollbackT
         is RollbackTarget.PerRoot -> {
             var changed = false
             val next = HashMap<LotId, HolderId>(byRoot.size)
-            for ((lot, dest) in byRoot) {
+            for ([lot, dest] in byRoot) {
                 val pos = dest.blockPos()
                 if (pos != null && pos in vanished) {
                     next[lot] = HolderId.Source(SourceKind.UNATTRIBUTED)

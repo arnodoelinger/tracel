@@ -69,7 +69,7 @@ internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>) {
                     val world = worldOf(anchor.world) ?: return@withContext
                     if (!world.isChunkLoaded(anchor.x shr 4, anchor.z shr 4)) return@withContext
                     services.governor.throttled(world, anchor.x shr 4, anchor.z shr 4) { throttle ->
-                        for ((_, x, y, z) in group) {
+                        for ([_, x, y, z] in group) {
                             throttle.yieldIfSpent()
                             val block = world.getBlockAt(x, y, z)
                             if (block.holdsFreeFluid()) runCatching { block.fluidTick() }

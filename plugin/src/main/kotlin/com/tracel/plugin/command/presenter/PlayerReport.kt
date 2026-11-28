@@ -33,9 +33,7 @@ internal data class PlayerReport(
     val lastAt: Long?,
     val hotspot: Hotspot?,
 ) {
-    companion object {
-        private const val TOP = 3
-
+    companion {
         /**
          * Counts [records] for [player]. They are asked for the player already; this is the tally, and it skips what the
          * player only stood next to.
@@ -75,7 +73,7 @@ internal data class PlayerReport(
             }
 
             for (record in records) {
-                val (action, at) = when (record) {
+                val [action, at] = when (record) {
                     is BlockRecord -> record.action to record.place
                     is EntityRecord -> record.action to record.place
                     else -> continue
@@ -172,16 +170,18 @@ internal data class PlayerReport(
                 hotspot = busiest?.let { Hotspot(it[2], it[1] / it[0], it[3], it[0]) },
             )
         }
-
-        private fun <T : Comparable<T>> Map<String, T>.top(): List<Pair<String, T>> =
-            entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value }
-
-        private fun String.named(): String = removePrefix("minecraft:").substringBefore('[')
-
-        private fun String.isAir(): Boolean = AirBlock.entries.any { it.id == this }
-
-        private fun ItemHolder.isStorage(): Boolean =
-            this is ItemHolder.Container || this is ItemHolder.PlacedBlock || this is ItemHolder.Entity ||
-                    this is ItemHolder.PlacedEntity
     }
 }
+
+private const val TOP = 3
+
+private fun <T : Comparable<T>> Map<String, T>.top(): List<Pair<String, T>> =
+    entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value }
+
+private fun String.named(): String = removePrefix("minecraft:").substringBefore('[')
+
+private fun String.isAir(): Boolean = AirBlock.entries.any { it.id == this }
+
+private fun ItemHolder.isStorage(): Boolean =
+    this is ItemHolder.Container || this is ItemHolder.PlacedBlock || this is ItemHolder.Entity ||
+            this is ItemHolder.PlacedEntity

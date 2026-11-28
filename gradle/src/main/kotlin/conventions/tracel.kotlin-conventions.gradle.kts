@@ -15,6 +15,8 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         freeCompilerArgs.add("-Xjsr305=strict")
         freeCompilerArgs.add("-Xcollection-literals")
+        freeCompilerArgs.add("-Xcompanion-blocks")
+        freeCompilerArgs.add("-Xname-based-destructuring=complete")
     }
 }
 

@@ -12,7 +12,7 @@ import com.tracel.model.holder.HolderId
  * a broken placed block, a destroyed block) without knowing exactly where the contents went.
  */
 public suspend fun LotLedger.releaseDeltas(holder: HolderId): List<InventoryDelta> =
-    totalsAt(holder).map { (itemKey, qty) -> InventoryDelta(holder, itemKey, -qty.raw) }
+    totalsAt(holder).map { [itemKey, qty] -> InventoryDelta(holder, itemKey, -qty.raw) }
 
 /**
  * The flows for "everything [from] had is now at [to]" — the resolved form of a capture that
@@ -23,6 +23,6 @@ public suspend fun LotLedger.releaseDeltas(holder: HolderId): List<InventoryDelt
  * names the pair and this works out the quantities on the storage thread instead.
  */
 public suspend fun LotLedger.releaseFlows(from: HolderId, to: HolderId): List<Flow> =
-    totalsAt(from).map { (itemKey, quantity) ->
+    totalsAt(from).map { [itemKey, quantity] ->
         Flow(itemKey, quantity, from, to, if (to is HolderId.Sink) FlowKind.BURN else FlowKind.MOVE)
     }

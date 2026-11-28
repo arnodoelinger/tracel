@@ -28,7 +28,7 @@ enum class DiskLevel {
     LOW,
     CRITICAL;
 
-    companion object {
+    companion {
         fun fatal(free: Long, total: Long): Boolean = total > 0L && free * 100 < total * FATAL_DISK_PERCENT
 
         fun of(free: Long, total: Long): DiskLevel = when {
@@ -54,7 +54,7 @@ enum class Health(val key: String) {
     CRITICAL_DISK("critical_disk"),
     WRITES_STOPPED("writes_stopped");
 
-    companion object {
+    companion {
         fun of(
             forwardCompatible: Boolean,
             mspt: Double?,
@@ -81,7 +81,7 @@ enum class RollbackSize(val key: String, private val below: Long) {
     LARGE("large", 1_024_000),
     HUGE("huge", 8_192_000);
 
-    companion object {
+    companion {
         fun of(records: Long): RollbackSize = entries.firstOrNull { records < it.below } ?: HUGE
     }
 }
@@ -93,7 +93,7 @@ enum class RollbackSize(val key: String, private val below: Long) {
 internal object DiskGuard {
     /** Refuses to go on if the disk [database] lives on is below the line. Run before anything is opened. */
     fun requireRoom(database: File) {
-        val (free, total) = spaceOf(database)
+        val [free, total] = spaceOf(database)
         if (DiskLevel.fatal(free, total)) throw CriticalDiskSpace(message(free, total, starting = true))
     }
 
@@ -101,7 +101,7 @@ internal object DiskGuard {
     fun start(plugin: TracelPlugin, services: TracelServices, database: File): Job = services.scope.launch {
         while (isActive) {
             delay(CHECK_MILLIS.milliseconds)
-            val (free, total) = spaceOf(database)
+            val [free, total] = spaceOf(database)
             if (!DiskLevel.fatal(free, total)) continue
             plugin.logger.severe(message(free, total, starting = false))
             killServer(plugin)
@@ -143,8 +143,8 @@ class WriteRate(
     @Synchronized
     fun perSecond(): Double? {
         if (samples.size < 2) return null
-        val (from, first) = samples.first()
-        val (to, last) = samples.last()
+        val [from, first] = samples.first()
+        val [to, last] = samples.last()
         if (to <= from) return null
         return (last - first) * 1000.0 / (to - from)
     }

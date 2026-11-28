@@ -37,7 +37,7 @@ class HashTest {
             }
         }
         assertEquals(model.size, map.size)
-        for ((k, v) in model) assertEquals(v, map[k])
+        for ([k, v] in model) assertEquals(v, map[k])
         var walked = 0
         map.forEach { k, v ->
             assertEquals(model[k], v)

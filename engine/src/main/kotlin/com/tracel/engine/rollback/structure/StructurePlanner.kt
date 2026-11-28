@@ -35,7 +35,7 @@ public class StructurePlanner(private val rules: WorldRules) {
 
         val cells = CellEnds(changes)
         val entities = HashMap<UUID, Array<WorldChange>>()
-        for ((index, change) in changes.withIndex()) {
+        for ([index, change] in changes.withIndex()) {
             when (val subject = change.subject) {
                 is ChangeSubject.Block -> cells.note(index)
                 is ChangeSubject.Entity -> {
@@ -149,8 +149,8 @@ public class StructurePlanner(private val rules: WorldRules) {
     /** Entities born and gone inside the window: the rollback leaves them gone, so nothing may be handed to them. */
     public fun entitiesBornAndGone(changes: List<WorldChange>): Set<UUID> = planAll(changes).bornAndGone
 
-    private companion object {
-        const val NEWEST = 0
-        const val OLDEST = 1
+    companion {
+        private const val NEWEST = 0
+        private const val OLDEST = 1
     }
 }

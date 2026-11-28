@@ -52,7 +52,7 @@ internal class CoreProtectMigration(
             Res.Ok(
                 MigrationOutlook(
                     outlook.left.sum(),
-                    outlook.span?.let { (oldest, newest) ->
+                    outlook.span?.let { [oldest, newest] ->
                         Instant.ofEpochMilli(oldest * MILLIS_PER_SECOND) to Instant.ofEpochMilli(newest * MILLIS_PER_SECOND)
                     },
                 ),

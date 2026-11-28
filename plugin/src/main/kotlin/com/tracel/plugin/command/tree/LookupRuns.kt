@@ -16,7 +16,7 @@ private const val NEAR_RADIUS = 16
 
 /** Runs the sender's last search again, on the page [flags] asks for. */
 internal fun refresh(sender: CommandSender, flags: List<String>, store: PresetStore, lookup: LookupAction) {
-    val (command, anchor) = lookup.last(sender) ?: return sender.send("lookup.no_search")
+    val [command, anchor] = lookup.last(sender) ?: return sender.send("lookup.no_search")
     val page =
         flags.firstNotNullOfOrNull { it.removePrefix("p:").toIntOrNull()?.takeIf { _ -> it.startsWith("p:") } } ?: 1
     val words = tokens(command)

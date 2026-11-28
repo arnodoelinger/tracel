@@ -14,9 +14,9 @@ internal class Appraiser(private val settings: DiagenesisSettings) {
         return benefit / (cost * settings.payoff)
     }
 
-    private companion object {
-        const val MAX_READ_WEIGHT = 8
-        const val URGENT_FACTOR = 4.0
-        const val KIB = 1024.0
+    companion {
+        private const val MAX_READ_WEIGHT = 8
+        private const val URGENT_FACTOR = 4.0
+        private const val KIB = 1024.0
     }
 }

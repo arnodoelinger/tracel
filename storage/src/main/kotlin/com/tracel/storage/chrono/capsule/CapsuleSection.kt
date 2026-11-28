@@ -10,7 +10,7 @@ enum class CapsuleSection {
 
     ;
 
-    companion object {
+    companion {
         val COUNT: Int = entries.size
     }
 }

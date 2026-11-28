@@ -200,11 +200,11 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
         ) { it.before != it.after }
     }
 
-    private companion object {
-        const val MAX_BUBBLE_COLUMN = 64
-        const val BUBBLE_DELAY_TICKS = 5L
-        const val LIGHTNING_REACH = 27
-        const val LIGHTNING_SETTLE_TICKS = 5L
-        const val BOLT_SEEN_MS = 5_000L
+    companion {
+        private const val MAX_BUBBLE_COLUMN = 64
+        private const val BUBBLE_DELAY_TICKS = 5L
+        private const val LIGHTNING_REACH = 27
+        private const val LIGHTNING_SETTLE_TICKS = 5L
+        private const val BOLT_SEEN_MS = 5_000L
     }
 }

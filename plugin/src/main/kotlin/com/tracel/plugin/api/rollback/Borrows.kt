@@ -44,7 +44,7 @@ internal class Borrows {
     fun heldAgainst(plugin: String, area: LookupArea): String? =
         held.firstOrNull { it.plugin != plugin && overlap(it.area, area) }?.plugin
 
-    companion object {
+    companion {
         fun within(inner: LookupArea, outer: LookupArea): Boolean {
             val a = box(inner)
             val b = box(outer)
@@ -62,12 +62,6 @@ internal class Borrows {
                     a.minY <= b.maxY && b.minY <= a.maxY &&
                     a.minZ <= b.maxZ && b.minZ <= a.maxZ
         }
-
-        private class Box(
-            val world: UUID,
-            val minX: Int, val minY: Int, val minZ: Int,
-            val maxX: Int, val maxY: Int, val maxZ: Int,
-        )
 
         private fun box(area: LookupArea): Box = when (area) {
             is LookupArea.Around -> with(area.center) {
@@ -94,4 +88,10 @@ internal class Borrows {
             )
         }
     }
+
+    private class Box(
+        val world: UUID,
+        val minX: Int, val minY: Int, val minZ: Int,
+        val maxX: Int, val maxY: Int, val maxZ: Int,
+    )
 }

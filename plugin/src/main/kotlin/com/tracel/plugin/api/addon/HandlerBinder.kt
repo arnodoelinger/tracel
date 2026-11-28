@@ -47,7 +47,7 @@ internal class HandlerBinder(
         val onUndo = findAnnotated(addon, OnUndo::class.java).map { it.first }
         val inspected = findAnnotated(addon, OnInspect::class.java).map { it.first }
 
-        recorded.forEach { (method, _) -> method.requireParameters("OnRecord", HistoryRecord::class.java) }
+        recorded.forEach { [method, _] -> method.requireParameters("OnRecord", HistoryRecord::class.java) }
         onStarted.forEach { it.requireParameters("OnRollbackStarted", RollbackJob::class.java) }
         onFinished.forEach {
             it.requireParameters("OnRollbackFinished", RollbackJob::class.java, RollbackOutcome::class.java)
@@ -60,7 +60,7 @@ internal class HandlerBinder(
 
         return AddonBinding { scope ->
             val guard = scope.guard
-            for ((method, marked) in recorded) {
+            for ([method, marked] in recorded) {
                 scope.own(records(marked.only.toSet()) { record -> guard.later(method.description) { method.call(record) } })
             }
             if (rollbacks) scope.own(extensions.rollbacks.add(object : RollbackHearer {

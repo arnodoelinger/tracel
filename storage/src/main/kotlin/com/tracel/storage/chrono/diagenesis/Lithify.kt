@@ -50,7 +50,7 @@ internal class Lithify(
         }
         var written = 0L
         val merged = HashSet<Held>()
-        for ((id, members) in groups) {
+        for ([id, members] in groups) {
             if (members.size < 2) continue
             val rows = members.sumOf { it.rows }
             if ((rows + capsuleRows - 1) / capsuleRows >= members.size) continue

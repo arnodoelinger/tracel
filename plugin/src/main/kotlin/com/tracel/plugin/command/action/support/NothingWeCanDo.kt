@@ -174,21 +174,21 @@ internal class NothingWeCanDo(private val services: TracelServices) {
         }
     }
 
-    private companion object {
-        const val MILLIS_PER_TICK = 50L
-        const val RING_OUT_MILLIS = 1000L
-        const val BEATS_PER_BAR = 4
-        const val TICKS_PER_BEAT = 10 // 120
-        const val SIXTEENTH = 0.25
+    companion {
+        private const val MILLIS_PER_TICK = 50L
+        private const val RING_OUT_MILLIS = 1000L
+        private const val BEATS_PER_BAR = 4
+        private const val TICKS_PER_BEAT = 10 // 120
+        private const val SIXTEENTH = 0.25
 
         private val SEMITONES = mapOf('C' to 0, 'D' to 2, 'E' to 4, 'F' to 5, 'G' to 7, 'A' to 9, 'B' to 11)
 
-        fun midi(name: String): Int {
+        private fun midi(name: String): Int {
             val sharp = if ('#' in name) 1 else 0
             val octave = name.last().digitToInt()
             return (octave + 1) * 12 + SEMITONES.getValue(name.first()) + sharp
         }
 
-        fun octaveAbove(name: String): String = name.dropLast(1) + (name.last().digitToInt() + 1)
+        private fun octaveAbove(name: String): String = name.dropLast(1) + (name.last().digitToInt() + 1)
     }
 }

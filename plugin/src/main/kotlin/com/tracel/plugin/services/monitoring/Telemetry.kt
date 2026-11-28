@@ -80,7 +80,7 @@ internal object Telemetry {
     /** [drain] of a drilldown chart: its slices, each with the exact values counted inside. */
     fun drainInside(chart: String): Map<String, Map<String, Int>> {
         val out = HashMap<String, HashMap<String, Int>>()
-        for ((key, n) in drain(chart)) {
+        for ([key, n] in drain(chart)) {
             val outer = key.substringBefore(DRILL)
             val inner = if (DRILL in key) key.substringAfter(DRILL) else key
             out.getOrPut(outer) { HashMap() }.merge(inner, n, Int::plus)
@@ -92,7 +92,7 @@ internal object Telemetry {
     fun drain(chart: String): Map<String, Int> {
         val keys = charts[chart] ?: return emptyMap()
         val out = HashMap<String, Int>()
-        for ((key, adder) in keys) {
+        for ([key, adder] in keys) {
             val n = adder.sumThenReset()
             if (n > 0) out[key] = n.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         }
@@ -175,7 +175,7 @@ internal object Telemetry {
             }
         }
         for (step in skipped) note("blocks skipped", step.reason)
-        for ((holder, reason) in failures) note("items: " + (holder::class.simpleName ?: "holder"), reason)
+        for ([holder, reason] in failures) note("items: " + (holder::class.simpleName ?: "holder"), reason)
     }
 
     /** A reason with what it names taken out: IDs, counts, materials. */

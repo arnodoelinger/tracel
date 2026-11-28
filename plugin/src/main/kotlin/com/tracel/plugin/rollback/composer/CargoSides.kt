@@ -11,15 +11,15 @@ import java.util.*
 /** Hulls the ledger will fill. */
 internal fun filledByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
     deltas.asSequence()
-        .filter { (_, moved) -> moved.values.any { it > 0L } }
-        .mapNotNull { (holder, _) -> (holder as? HolderId.Entity)?.uuid }
+        .filter { [_, moved] -> moved.values.any { it > 0L } }
+        .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
         .toHashSet()
 
 /** Hulls this job withdraws from. */
 internal fun emptiedByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
     deltas.asSequence()
-        .filter { (_, moved) -> moved.values.any { it < 0L } }
-        .mapNotNull { (holder, _) -> (holder as? HolderId.Entity)?.uuid }
+        .filter { [_, moved] -> moved.values.any { it < 0L } }
+        .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
         .toHashSet()
 
 /** Hulls among [uuids] the ledger still credits. */
@@ -54,15 +54,15 @@ internal suspend fun TracelServices.leftHolding(
     deltas: Map<HolderId, Map<ItemKey, Long>>,
 ): Set<HolderId> {
     val cargo = LinkedHashMap<HolderId, HolderId>()
-    for (step in steps) step.cargoHolders()?.let { (holder, placed) -> cargo[holder] = placed }
+    for (step in steps) step.cargoHolders()?.let { [holder, placed] -> cargo[holder] = placed }
     if (cargo.isEmpty()) return emptySet()
     val left = HashSet<HolderId>()
     atomically {
-        for ((holder, placed) in cargo) {
+        for ([holder, placed] in cargo) {
             val held = storage.ledger.totalsAt(holder)
             if (held.isEmpty()) continue
             val moved = deltas[holder].orEmpty()
-            if (held.any { (key, amount) -> amount.raw + (moved[key] ?: 0L) > 0L }) left += placed
+            if (held.any { [key, amount] -> amount.raw + (moved[key] ?: 0L) > 0L }) left += placed
         }
     }
     return left

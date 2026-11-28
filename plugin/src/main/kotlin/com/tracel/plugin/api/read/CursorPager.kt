@@ -33,7 +33,7 @@ internal class LogSource<T>(
         }
     }
 
-    companion object {
+    companion {
         const val WIDEST: Int = 1 shl 20
     }
 }

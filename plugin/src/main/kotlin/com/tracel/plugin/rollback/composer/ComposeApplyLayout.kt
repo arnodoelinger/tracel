@@ -50,8 +50,8 @@ internal suspend fun RollbackComposer.layoutOf(
     )
 
     // Entity cargo is HolderId.Entity. Parallel destroy vs ledger -> "entity no longer exists".
-    val (entityDestroy, rest) = composite.destroy.partition { it is StructureStep.RemoveEntity }
-    val (deferredBlocks, prompt) = rest.partition { it.at in contested }
+    val [entityDestroy, rest] = composite.destroy.partition { it is StructureStep.RemoveEntity }
+    val [deferredBlocks, prompt] = rest.partition { it.at in contested }
 
     // SetBlock into a hanging's cell pops it (vanilla drop = dupe). Wait until hangings are gone
     val hangingCells = HashSet<BlockPos>(entityDestroy.size)
@@ -60,16 +60,16 @@ internal suspend fun RollbackComposer.layoutOf(
     // Creates on contested cells too: grass-over-dispenser is a SetBlock while the ledger
     // still empties arrows. Run beside the take and it refuses, then grass never lands.
     // A cell that only receives is the opposite: the chest has to stand before it can be filled.
-    val emptying = deltas.entries.mapNotNullTo(HashSet<BlockPos>()) { (holder, keys) ->
+    val emptying = deltas.entries.mapNotNullTo(HashSet<BlockPos>()) { [holder, keys] ->
         holder.blockPos()?.takeIf { keys.values.any { it < 0L } }
     }
-    val (createFirst, createLater) = composite.create.partition {
+    val [createFirst, createLater] = composite.create.partition {
         it !is StructureStep.SetBlock || (it.at !in hangingCells && it.at !in emptying)
     }
 
     // Whatever hangs on a cell that waits has to wait with it, or it finds nothing to hang on
     val laterCells = createLater.mapTo(HashSet()) { it.at }
-    val (hangsOnLater, createNow) = createFirst.partition { step ->
+    val [hangsOnLater, createNow] = createFirst.partition { step ->
         step is StructureStep.SetBlock && !step.target.standsAlone() && step.at.neighbours().any { it in laterCells }
     }
     val deferred = entityDestroy + deferredBlocks + createLater + hangsOnLater

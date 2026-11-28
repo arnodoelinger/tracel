@@ -50,11 +50,11 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      */
     fun selectAnywhere(actor: Int?, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
         val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
-        for ((tile, piece) in gather.walk(actor, lane, sieve.since)) {
+        for ([tile, piece] in gather.walk(actor, lane, sieve.since)) {
             val rows = CapsuleScan.select(piece, tile, sieve) ?: continue
             byTile.getOrPut(tile.packed) { ArrayList() } += rows
         }
-        return byTile.map { (packed, parts) -> Found(Tile(packed), Rows.concat(parts).sorted()) }
+        return byTile.map { [packed, parts] -> Found(Tile(packed), Rows.concat(parts).sorted()) }
     }
 
     /**
@@ -133,7 +133,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         )
 
         val ends = HashMap<Pair<Long, Long>, End>()
-        for ((t, f) in found.withIndex()) {
+        for ([t, f] in found.withIndex()) {
             val rows = f.rows
             val high = rows.uuidHigh ?: continue
             val low = rows.uuidLow ?: continue
@@ -260,7 +260,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         return Gaps(tile, n, seq, millis, cell, expected, found)
     }
 
-    companion object {
+    companion {
         const val SLACK_MILLIS: Long = 5 * 60_000L
     }
 }

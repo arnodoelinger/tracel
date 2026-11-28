@@ -33,7 +33,7 @@ class BloomFilter internal constructor(
         return missing == 0L
     }
 
-    companion object {
+    companion {
         const val LANES = 8
         const val BITS_PER_KEY = 12
 

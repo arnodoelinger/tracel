@@ -89,10 +89,10 @@ internal suspend fun MaterialRestorer.applyToContainer(
         val preferredSlots = asOf?.let { layoutFor(holder, it) }
             ?.groupBy { it.itemKey }
             .orEmpty()
-        for ((itemKey, delta) in deltas) {
+        for ([itemKey, delta] in deltas) {
             applyDelta(itemKey, delta, forms[itemKey], moves, inventory, preferredSlots[itemKey].orEmpty(), worn)
         }
-        if (state is BrewingStand && deltas.any { (key, delta) -> key.material == "BLAZE_POWDER" && delta > 0L }) primeBrewingStandFuel(
+        if (state is BrewingStand && deltas.any { [key, delta] -> key.material == "BLAZE_POWDER" && delta > 0L }) primeBrewingStandFuel(
             state
         )
         spillInRegion(holder, moves, world, at, sink)
@@ -108,7 +108,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
     return withContext(services.schedulers.region(holder)) {
         val world = worldOf(holder.world) ?: return@withContext first
         val moves = Moves()
-        for ((itemKey, delta) in deltas) {
+        for ([itemKey, delta] in deltas) {
             if (delta <= 0L) continue
             var left = delta
             val carried = worn?.takeIf { WornStacks.wears(itemKey) }

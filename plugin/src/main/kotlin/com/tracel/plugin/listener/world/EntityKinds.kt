@@ -20,7 +20,7 @@ internal class EntityKinds : EntityKindSource, Listener {
     private val gone = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(1)).maximumSize(GONE_KEPT)
         .build<UUID, EntityTypeKey>()
 
-    companion object {
+    companion {
         private const val GONE_KEPT = 50_000L
 
         /** What kind of mob [type] is, as the log keeps it: `minecraft:zombie`. */

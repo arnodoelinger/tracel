@@ -105,7 +105,7 @@ internal class ChronoWriter(
             while (until < n && keys[order[until]] == tile) until++
             val group = order.copyOfRange(from, until)
             val byWindow = group.groupBy { Math.floorDiv(all.millis[it], windowMillis) }
-            for ((window, indexes) in byWindow) {
+            for ([window, indexes] in byWindow) {
                 val picked = all.pick(indexes.toIntArray())
                 val sorted = picked.sorted()
                 val bytes = lane.encode(sorted, window)
@@ -114,6 +114,6 @@ internal class ChronoWriter(
             }
             from = until
         }
-        unit.afterCommit { for ((tile, bytes) in touched) note(Tile(tile), lane, bytes) }
+        unit.afterCommit { for ([tile, bytes] in touched) note(Tile(tile), lane, bytes) }
     }
 }

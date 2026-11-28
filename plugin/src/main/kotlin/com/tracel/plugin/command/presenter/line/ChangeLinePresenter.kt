@@ -389,7 +389,7 @@ internal object ChangeLinePresenter {
     private fun setting(raw: String): Component {
         fun effect(id: String) = if (id == "none") tr("lookup.none") else NamePresenter.effect(id)
         BEACON.matchEntire(raw)?.let { found ->
-            val (primary, secondary) = found.destructured
+            val [primary, secondary] = found.destructured
             return Component.empty()
                 .append(NamePresenter.of("beacon"))
                 .append(Component.text(": "))
@@ -398,7 +398,7 @@ internal object ChangeLinePresenter {
                 .append(effect(secondary))
         }
         COMPASS.matchEntire(raw)?.let { found ->
-            val (target) = found.destructured
+            val [target] = found.destructured
             return Component.empty()
                 .append(NamePresenter.of("compass"))
                 .append(Component.text(": "))
@@ -414,7 +414,7 @@ internal object ChangeLinePresenter {
 
     private fun edit(raw: String): Pair<String, Component>? {
         FRAME.matchEntire(raw)?.let { found ->
-            val (what, item) = found.destructured
+            val [what, item] = found.destructured
             val frame = NamePresenter.entity("item_frame")
             val words = NamePresenter.pretty("item_frame")
             val component = Component.empty().append(frame).append(Component.text(": "))
@@ -422,7 +422,7 @@ internal object ChangeLinePresenter {
             return "$words: $what ${NamePresenter.pretty(item)}" to component
         }
         STAND.matchEntire(raw)?.let { found ->
-            val (slot, put, took) = found.destructured
+            val [slot, put, took] = found.destructured
             val where = tr("lookup.slot.$slot")
             val parts = buildList {
                 if (put != "none") add(tr("lookup.edit.put", "item" to NamePresenter.of(put), "slot" to where))
@@ -442,7 +442,7 @@ internal object ChangeLinePresenter {
     private class Deal(val text: String, val row: Component)
 
     private fun deal(found: MatchResult): Deal {
-        val (item, amount, price, trader) = found.destructured
+        val [item, amount, price, trader] = found.destructured
         val paid = price.split(", ").mapNotNull(PRICE::matchEntire)
         val text = buildString {
             append(NamePresenter.pretty(item)).append(" x").append(amount).append(" for ")
@@ -470,7 +470,7 @@ internal object ChangeLinePresenter {
                 cause == CauseKind.MACHINE
 
     private fun hit(found: MatchResult): Blow {
-        val (victim, projectile, damage, remaining) = found.destructured
+        val [victim, projectile, damage, remaining] = found.destructured
         val hp = if (remaining.isEmpty()) "$damage HP" else "$damage HP, $remaining left"
         val player = victim.startsWith("@")
         val name: Component = if (player) Component.text(victim.drop(1)) else NamePresenter.entity(victim)

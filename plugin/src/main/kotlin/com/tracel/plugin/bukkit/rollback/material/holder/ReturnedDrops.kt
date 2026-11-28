@@ -45,7 +45,7 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
     out += placed.entries.groupBy { it.value.regionKey() }.values.map { group ->
         async {
             withContext(services.schedulers.region(group.first().value)) {
-                group.map { (holder, at) ->
+                group.map { [holder, at] ->
                     holder to inRegion {
                         spawnReturnedDrop(
                             holder,
@@ -75,7 +75,7 @@ internal fun MaterialRestorer.spawnReturnedDrop(
     val where = BlockPos(at.world, at.x, at.y, at.z)
     val spilled = ArrayList<Spill>()
     try {
-        for ((itemKey, qty) in deltas) {
+        for ([itemKey, qty] in deltas) {
             if (qty <= 0L) continue
             if (Experience.isExperience(itemKey)) {
                 spilled += Spill(vanished, services.dropTrackedOrb(qty, itemKey, world, loc), where)

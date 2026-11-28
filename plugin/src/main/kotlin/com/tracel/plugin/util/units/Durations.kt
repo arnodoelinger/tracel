@@ -14,7 +14,7 @@ internal fun parseDuration(text: String): Long? {
     if (!DURATION.matches(text)) return null
     var total = 0L
     for (part in DURATION_PART.findAll(text)) {
-        val (amount, unit) = part.destructured
+        val [amount, unit] = part.destructured
         val n = amount.toLongOrNull() ?: return null
         val unitMillis = when (unit) {
             "ms" -> 1L

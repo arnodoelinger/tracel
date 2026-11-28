@@ -19,8 +19,8 @@ class CoreProtectStream(
     private val fetched = LongArray(SourceTable.entries.size) { after.getOrElse(it) { 0L } }
     private val taken = LongArray(SourceTable.entries.size) { after.getOrElse(it) { 0L } }
 
-    private companion object {
-        const val FETCH_ROWS = 2_000
+    companion {
+        private const val FETCH_ROWS = 2_000
     }
 
     /** The last row taken from each table so far. */

@@ -48,8 +48,8 @@ class StoredContainerSlotLog(
             val found = reader.select(listOf(tileOf(this, holder)), Sieve.ALL, Lane.CONTAINERS)
             val newest = ArrayList<Pair<Rows, Int>>()
             for (f in found) for (r in 0 until f.rows.size) if (f.rows.actor[r] == holderId) newest += f.rows to r
-            newest.sortByDescending { (rows, r) -> rows.seq[r] }
-            for ((rows, r) in newest.take(limit)) if (rows.millis[r] <= asOfMillis) return@read decode(
+            newest.sortByDescending { [rows, r] -> rows.seq[r] }
+            for ([rows, r] in newest.take(limit)) if (rows.millis[r] <= asOfMillis) return@read decode(
                 this,
                 rows.beforeExtrasAt(r)
             )

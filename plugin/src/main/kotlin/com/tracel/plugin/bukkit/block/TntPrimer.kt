@@ -13,7 +13,7 @@ internal enum class TntPrimer(override val material: Material?) : GameMaterial {
     REDSTONE_WALL_TORCH(Material.REDSTONE_WALL_TORCH),
     TRIPWIRE_HOOK(Material.TRIPWIRE_HOOK);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

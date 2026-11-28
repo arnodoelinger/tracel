@@ -258,7 +258,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
                 live -= this
             }
             try {
-                for ((action, edits) in batch) {
+                for ([action, edits] in batch) {
                     services.capturing.shape.edits(action, CauseKind.PLAYER_ACTION, by, worldId, edits, at)
                 }
             } finally {

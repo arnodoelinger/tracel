@@ -320,17 +320,17 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
         txn: TxnId,
     ): Unit = atomically {
         val output = outputs.firstOrNull()?.second?.lotId
-        for ((lotId, quantity) in inputs) {
+        for ([lotId, quantity] in inputs) {
             val taken = withdrawBack(holder, lotId, repo.lot(lotId).itemKey, quantity, txn)
             if (output == null) continue
 
             // A split piece or a FIFO stand-in went into the remade output too: without the edge it just
             // vanished, and a later rollback of its own history found it gone and put nothing back.
-            for ((piece, amount) in taken) {
+            for ([piece, amount] in taken) {
                 if (piece != lotId) repo.recordEdge(LotEdge.Transform(output, piece, amount, txn, holder))
             }
         }
-        for ((at, portion) in outputs) restore(at, portion.lotId, portion.quantity)
+        for ([at, portion] in outputs) restore(at, portion.lotId, portion.quantity)
     }
 
     /**
@@ -389,7 +389,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
         val raw = repo.totalsAt(holder)
         if (raw.isEmpty()) return emptyMap()
         val out = HashMap<ItemKey, Quantity>(raw.size)
-        for ((key, total) in raw) {
+        for ([key, total] in raw) {
             if (total > 0L) out[key] = Quantity(total)
         }
         return if (out.isEmpty()) emptyMap() else out

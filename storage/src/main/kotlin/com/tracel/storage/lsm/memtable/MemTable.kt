@@ -306,7 +306,7 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
         return 1 + (Integer.numberOfTrailingZeros(x or HEIGHT_STOP) shr 1)
     }
 
-    companion object {
+    companion {
         const val NOT_FOUND = -1L
         private const val MAX_HEIGHT = 12
 

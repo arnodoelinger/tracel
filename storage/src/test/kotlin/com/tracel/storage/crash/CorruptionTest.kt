@@ -162,7 +162,7 @@ class CorruptionTest {
 
     @Test
     fun `damage in an older log stops the start instead of leaving a gap`(@TempDir dir: Path) {
-        val (older, newer) = twoLogs(dir)
+        val [older, newer] = twoLogs(dir)
         flip(older, Files.size(older) / 5 * 2 + 20)
 
         val failure = runCatching { engine(dir).close() }.exceptionOrNull()
@@ -172,7 +172,7 @@ class CorruptionTest {
 
     @Test
     fun `a torn newest log is still just a crash when an older one is whole`(@TempDir dir: Path) {
-        val (_, newer) = twoLogs(dir)
+        val [_, newer] = twoLogs(dir)
         FileChannel.open(newer, StandardOpenOption.WRITE).use { it.truncate(Files.size(newer) - 9) }
 
         engine(dir).use { engine ->
@@ -185,7 +185,7 @@ class CorruptionTest {
 
     @Test
     fun `an older log that is torn is not a crash`(@TempDir dir: Path) {
-        val (older, _) = twoLogs(dir)
+        val [older, _] = twoLogs(dir)
         FileChannel.open(older, StandardOpenOption.WRITE).use { it.truncate(Files.size(older) - 9) }
 
         val failure = runCatching { engine(dir).close() }.exceptionOrNull()

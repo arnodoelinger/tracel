@@ -24,18 +24,18 @@ class ChronoLog(private val storage: TracelStorage, private val chrono: Chrono =
     private val warmed = ConcurrentHashMap<Long, Unit>()
 
     override suspend fun rewind(region: LookupRegion, since: Long): List<Rewound> = storage.read {
-        val (tiles, box) = LookupPlan.placeOf(this, interning, region) ?: return@read emptyList()
+        val [tiles, box] = LookupPlan.placeOf(this, interning, region) ?: return@read emptyList()
         rewound(Changes(interning, this), chrono.reader(this).rewind(tiles, since, box))
     }
 
     override suspend fun frames(region: LookupRegion, moments: List<Long>): List<List<Rewound>> = storage.read {
-        val (tiles, box) = LookupPlan.placeOf(this, interning, region) ?: return@read moments.map { emptyList() }
+        val [tiles, box] = LookupPlan.placeOf(this, interning, region) ?: return@read moments.map { emptyList() }
         val changes = Changes(interning, this)
         chrono.reader(this).frames(tiles, moments.toLongArray(), box).map { rewound(changes, it) }
     }
 
     override suspend fun unlogged(region: LookupRegion, since: Long): List<Unlogged> = storage.read {
-        val (tiles, box) = LookupPlan.placeOf(this, interning, region) ?: return@read emptyList()
+        val [tiles, box] = LookupPlan.placeOf(this, interning, region) ?: return@read emptyList()
         val changes = Changes(interning, this)
         chrono.reader(this).gaps(tiles, since, box).flatMap { g ->
             (0 until g.size).map { i ->
@@ -91,7 +91,7 @@ class ChronoLog(private val storage: TracelStorage, private val chrono: Chrono =
     private suspend fun worldIdOf(world: WorldId): Int? =
         worldIds[world] ?: storage.read { interning.findWorldId(this, world) }?.also { worldIds[world] = it }
 
-    private companion object {
-        const val WARMED_CAP = 16_384
+    companion {
+        private const val WARMED_CAP = 16_384
     }
 }

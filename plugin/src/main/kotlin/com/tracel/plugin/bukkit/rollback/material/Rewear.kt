@@ -29,7 +29,7 @@ import org.bukkit.inventory.meta.Damageable
 
 internal suspend fun MaterialRestorer.rewear(ends: List<WearEnd>, leaving: List<LotId>, asOf: Long) {
     if (ends.isEmpty()) return
-    val (rewears, produced) = services.atomically {
+    val [rewears, produced] = services.atomically {
         val keys = HashMap<LotId, ItemKey>()
         for (lot in ends.map { it.history } + leaving) {
             val itemKey = services.storage.ledger.itemKeyOf(lot)
@@ -37,7 +37,7 @@ internal suspend fun MaterialRestorer.rewear(ends: List<WearEnd>, leaving: List<
         }
         val marks = services.storage.wear.marksOf(keys.keys)
         val produced = HashMap<ItemKey, MutableSet<Int>>()
-        for ((lot, itemKey) in keys) {
+        for ([lot, itemKey] in keys) {
             val damages = produced.getOrPut(itemKey) { hashSetOf(0) }
             marks[lot]?.damageNow?.let(damages::add)
         }
@@ -53,12 +53,12 @@ internal suspend fun MaterialRestorer.rewear(ends: List<WearEnd>, leaving: List<
     val changing = rewears.groupBy { it.holder }.filterValues { group -> group.any { it.current != it.target } }
     if (changing.isEmpty()) return
     val done = coroutineScope {
-        changing.map { (holder, wanted) -> async { rewearAt(holder, wanted, produced) } }.awaitAll().flatten()
+        changing.map { [holder, wanted] -> async { rewearAt(holder, wanted, produced) } }.awaitAll().flatten()
     }
     if (done.isEmpty()) return
     val now = System.currentTimeMillis()
     services.atomically {
-        for ((rewear, before) in done) services.storage.wear.record(WearMark(rewear.lotId, now, before, rewear.target))
+        for ([rewear, before] in done) services.storage.wear.record(WearMark(rewear.lotId, now, before, rewear.target))
     }
 }
 

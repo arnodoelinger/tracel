@@ -26,11 +26,11 @@ import kotlinx.coroutines.launch
 class ImportAction(private val services: TracelServices) {
     private val phase = AtomicInteger(IDLE)
 
-    private companion object {
-        const val IDLE = 0
-        const val CHECKING = 1
-        const val STOPPING = 2
-        const val REPLACING = 3
+    companion {
+        private const val IDLE = 0
+        private const val CHECKING = 1
+        private const val STOPPING = 2
+        private const val REPLACING = 3
     }
 
     /** Shows what would be replaced, with the buttons that go on or take a backup first. */
@@ -113,7 +113,7 @@ class ImportAction(private val services: TracelServices) {
     )
 
     private fun CommandSender.fail(error: AdminError) {
-        val (why, hint) = when (error) {
+        val [why, hint] = when (error) {
             is AdminError.Denied -> tr(
                 "common.reason.denied",
                 "folder" to error.folder.toString()

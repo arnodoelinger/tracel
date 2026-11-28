@@ -12,7 +12,7 @@ public class CrashPoint private constructor(private val crashBeforeStep: Int?) {
         if (stepIndex == crashBeforeStep) throw SimulatedCrash(stepIndex)
     }
 
-    public companion object {
+    companion {
         public val None: CrashPoint = CrashPoint(null)
 
         public fun before(stepIndex: Int): CrashPoint = CrashPoint(stepIndex)

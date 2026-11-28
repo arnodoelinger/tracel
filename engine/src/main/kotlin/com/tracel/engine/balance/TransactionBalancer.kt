@@ -18,7 +18,7 @@ public class TransactionBalancer {
     public fun balance(deltas: List<InventoryDelta>): List<Flow> =
         deltas.filter { it.delta != 0L }
             .groupBy { it.itemKey }
-            .flatMap { (itemKey, sameItem) -> balanceOneItem(itemKey, sameItem) }
+            .flatMap { [itemKey, sameItem] -> balanceOneItem(itemKey, sameItem) }
 
     private fun balanceOneItem(itemKey: ItemKey, deltas: List<InventoryDelta>): List<Flow> {
         val gainList = deltas.filter { it.delta > 0 }.sortedWith(compareBy(HolderOrder) { it.holder })
@@ -46,11 +46,11 @@ public class TransactionBalancer {
             if (gain.amount > matched) gains.addFirst(gain.copy(amount = gain.amount - matched))
             if (loss.amount > matched) losses.addFirst(loss.copy(amount = loss.amount - matched))
         }
-        for ((holder, amt, fromGap) in gains) {
+        for ([holder, amt, fromGap] in gains) {
             val source = SourceKind.UNTRACKED_GAP.takeIf { fromGap } ?: SourceKind.UNATTRIBUTED
             flows += Flow(itemKey, Quantity(amt), HolderId.Source(source), holder, FlowKind.MINT)
         }
-        for ((holder, amt, fromGap) in losses) {
+        for ([holder, amt, fromGap] in losses) {
             val sink = SinkKind.UNTRACKED_GAP.takeIf { fromGap } ?: SinkKind.UNATTRIBUTED
             flows += Flow(itemKey, Quantity(amt), holder, HolderId.Sink(sink), FlowKind.BURN)
         }

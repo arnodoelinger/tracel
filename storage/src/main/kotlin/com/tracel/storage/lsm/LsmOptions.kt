@@ -31,7 +31,7 @@ data class LsmOptions(
     /** The window [millis] falls in. */
     fun windowOf(millis: Long): Long = Math.floorDiv(millis, windowMillis)
 
-    companion object {
+    companion {
         const val DAY_MILLIS: Long = 86_400_000L
     }
 }

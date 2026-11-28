@@ -66,11 +66,11 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     private val framePops = ExpiringMap<Long, FramePop>(SHEAR_DROP_MS)
     private val nextPop = AtomicLong()
 
-    private companion object {
-        const val DROP_CLAIM_DELAY_TICKS = 4L
-        const val SHEAR_DROP_MS = 1_000L
-        const val PENDING_DROP_MS = 5_000L
-        const val FRAME_POP_RADIUS = 1.5
+    companion {
+        private const val DROP_CLAIM_DELAY_TICKS = 4L
+        private const val SHEAR_DROP_MS = 1_000L
+        private const val PENDING_DROP_MS = 5_000L
+        private const val FRAME_POP_RADIUS = 1.5
     }
 
     @Observes
@@ -187,7 +187,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         if (thrower != null) {
             val playerHolder = HolderId.Player(thrower)
             // Bypass of diff(); without adjust a later click compares against a stale pre-drop snapshot
-            for ((key, amount) in stack.totalsOf(qty)) material.adjust(playerHolder, key, -amount)
+            for ([key, amount] in stack.totalsOf(qty)) material.adjust(playerHolder, key, -amount)
             movedStack(
                 CauseKind.PLAYER_ACTION,
                 playerHolder,
@@ -199,7 +199,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
                 item.location
             )
         } else {
-            for ((key, amount) in stack.totalsOf(qty)) material.single(
+            for ([key, amount] in stack.totalsOf(qty)) material.single(
                 CauseKind.NATURAL,
                 null,
                 key,
@@ -274,7 +274,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
             return
         }
 
-        for ((key, amount) in item.itemStack.totalsOf(pickedUp)) material.adjust(playerHolder, key, amount)
+        for ([key, amount] in item.itemStack.totalsOf(pickedUp)) material.adjust(playerHolder, key, amount)
         movedStack(
             CauseKind.PLAYER_ACTION,
             playerHolder,
@@ -344,7 +344,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
             val remaining = if (item.isValid) item.itemStack.amount.toLong() else 0L
             val taken = before - remaining
             if (taken <= 0L) return@later
-            for ((key, amount) in stack.totalsOf(taken)) material.adjust(destination, key, amount)
+            for ([key, amount] in stack.totalsOf(taken)) material.adjust(destination, key, amount)
             movedStack(CauseKind.HOPPER, null, stack, taken, HolderId.ItemEntity(item.uniqueId), destination)
         }
     }
@@ -448,7 +448,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
                 best = id to pop
             }
         }
-        return best?.let { (id, pop) -> framePops.remove(id); pop }
+        return best?.let { [id, pop] -> framePops.remove(id); pop }
     }
 
     // TODO: improve this
@@ -484,7 +484,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     ) {
         val where = at?.takeIf { causedBy is HolderId.Player }
             ?.let { BlockPos(WorldId(it.world.uid), it.blockX, it.blockY, it.blockZ) }
-        for ((key, amount) in stack.totalsOf(quantity)) {
+        for ([key, amount] in stack.totalsOf(quantity)) {
             material.moved(
                 cause = cause,
                 causedBy = causedBy,

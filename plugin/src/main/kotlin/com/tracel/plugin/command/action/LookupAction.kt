@@ -47,10 +47,10 @@ class LookupAction(private val services: TracelServices) {
 
     private fun key(sender: CommandSender): Any = (sender as? Player)?.uniqueId ?: sender.name
 
-    private companion object {
-        const val MAX_LINES = 50_000
+    companion {
+        private const val MAX_LINES = 50_000
 
-        val INSPECT_HIDDEN = setOf(
+        private val INSPECT_HIDDEN = setOf(
             EventKind.CHAT,
             EventKind.COMMAND,
             EventKind.JOIN,

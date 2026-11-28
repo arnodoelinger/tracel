@@ -124,7 +124,7 @@ class ExportAction(private val services: TracelServices) {
 
     private fun localeOf(sender: CommandSender): Locale = (sender as? Player)?.locale() ?: Locale.ENGLISH
 
-    companion object {
+    companion {
 
         internal fun records(key: String, oldest: Long?, newest: Long?, locale: Locale): Component? {
             if (oldest == null || newest == null) return null

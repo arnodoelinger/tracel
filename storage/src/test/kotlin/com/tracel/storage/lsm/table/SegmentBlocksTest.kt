@@ -126,7 +126,7 @@ class SegmentBlocksTest {
         fun written(version: Int): SegmentFileReader {
             val path = dir.resolve("index-v$version.seg")
             val meta = SegmentFileBuilder(path, keys.size, version = version).use { writer ->
-                for ((i, key) in keys.withIndex()) writer.add(internal(key), if (i % 11 == 0) null else ByteArray(0))
+                for ([i, key] in keys.withIndex()) writer.add(internal(key), if (i % 11 == 0) null else ByteArray(0))
                 writer.finish(1, 0)
             }
             return SegmentFileFormat.open(path, meta)

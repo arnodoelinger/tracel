@@ -130,7 +130,7 @@ public class SnapshotDiffer(
 
 private fun Map<ItemKey, Long>.merge(deltas: Map<ItemKey, Long>): Map<ItemKey, Long> {
     val merged = toMutableMap()
-    for ((key, delta) in deltas) {
+    for ([key, delta] in deltas) {
         val updated = merged.getOrDefault(key, 0L) + delta
         if (updated == 0L) merged -= key else merged[key] = updated
     }

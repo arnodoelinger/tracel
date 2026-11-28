@@ -94,7 +94,7 @@ class ItemsCapsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.ITEMS, Ca
         }
     }
 
-    companion object {
+    companion {
         fun of(bytes: ByteArray): ItemsCapsule = ItemsCapsule(MemorySegment.ofArray(bytes))
     }
 }

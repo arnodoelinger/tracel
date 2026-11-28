@@ -115,7 +115,7 @@ internal class PresetStore(
             .map { entry("server", it) }
         val personal = presets.values.filter { it.owner != null }.groupBy { it.owner!! }
             .toSortedMap(compareBy { it.toString() })
-            .flatMap { (owner, own) -> own.sortedBy { it.name }.map { entry("players.$owner", it) } }
+            .flatMap { [owner, own] -> own.sortedBy { it.name }.map { entry("players.$owner", it) } }
         return (listOf(HEADER.trimEnd()) + shared + personal + versionBlock()).joinToString("\n\n", postfix = "\n")
     }
 
@@ -129,7 +129,7 @@ internal class PresetStore(
 
     private fun key(owner: UUID?, name: String) = "${owner ?: "*"}/$name"
 
-    companion object {
+    companion {
         private val HEADER: String =
             PresetStore::class.java.getResource("/presets.toml")?.readText().orEmpty()
 

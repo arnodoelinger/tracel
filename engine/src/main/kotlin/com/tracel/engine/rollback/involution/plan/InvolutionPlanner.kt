@@ -72,13 +72,13 @@ public class InvolutionPlanner(private val repo: LotRepository) {
             val wanted = LinkedHashMap<ItemKey, Long>()
             for ((lotId, quantity) in step.inputs) wanted.merge(repo.lot(lotId).itemKey, quantity.raw, Long::plus)
 
-            if (wanted.any { (itemKey, amount) -> books.available(step.holder, itemKey) < amount }) {
+            if (wanted.any { [itemKey, amount] -> books.available(step.holder, itemKey) < amount }) {
                 null
             } else {
                 val outputs = step.outputs.map { RemakeOutput(it.lotId, repo.lot(it.lotId).quantity, it.holder) }
                 val first = repo.lot(outputs.first().lotId)
                 val whole = Quantity(outputs.sumOf { it.quantity.raw })
-                for ((itemKey, amount) in wanted) books.debit(step.holder, itemKey, amount)
+                for ([itemKey, amount] in wanted) books.debit(step.holder, itemKey, amount)
                 books.credit(step.holder, first.itemKey, whole.raw)
                 InvolutionStep.Remake(
                     outputs,

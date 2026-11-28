@@ -25,10 +25,10 @@ class StoredPendingDeliveryRepository(storage: TracelStorage, counters: StoredCo
         job: RollbackJobId,
         nowMillis: Long,
         stash: Boolean,
-    ) = queue.addAll(player, deltas.map { (itemKey, delta) -> Entry(itemKey, delta, job, nowMillis, stash) })
+    ) = queue.addAll(player, deltas.map { [itemKey, delta] -> Entry(itemKey, delta, job, nowMillis, stash) })
 
     override suspend fun claimFor(player: UUID): List<PendingDelivery> =
-        queue.claim(player).map { (id, e) -> PendingDelivery(id, e.itemKey, e.delta, e.job, e.stash) }
+        queue.claim(player).map { [id, e] -> PendingDelivery(id, e.itemKey, e.delta, e.job, e.stash) }
 
     private class Entry(
         val itemKey: ItemKey,

@@ -117,14 +117,14 @@ internal class ServiceWrites(
             val at: Long
             synchronized(this) {
                 owed = ticket ?: return
-                drained = buffers.map { (world, buffer) -> WorldId(world) to buffer.drain() }
+                drained = buffers.map { [world, buffer] -> WorldId(world) to buffer.drain() }
                 at = since
                 ticket = null
                 noted = 0
             }
             try {
-                for ((world, batch) in drained) {
-                    for ((action, edits) in batch) services.capturing.shape.edits(action, CauseKind.PLUGIN, by, world, edits, at)
+                for ([world, batch] in drained) {
+                    for ([action, edits] in batch) services.capturing.shape.edits(action, CauseKind.PLUGIN, by, world, edits, at)
                 }
             } catch (failure: Throwable) {
                 logger.log(Level.WARNING, "Addon block batch could not be written (${failure.messageOrName()}).", failure)

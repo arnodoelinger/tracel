@@ -108,7 +108,7 @@ class ItemsLaneTest {
                 limit = all
             ),
         )
-        for ((i, f) in filters.withIndex()) {
+        for ([i, f] in filters.withIndex()) {
             val want = written.filter { admits(f, it) }.sortedByDescending { it.seq.raw }.drop(f.offset).take(f.limit)
                 .map { it.copy(lots = emptyList()) }
             val got = stack.log.query(f).map { it.copy(lots = emptyList()) }

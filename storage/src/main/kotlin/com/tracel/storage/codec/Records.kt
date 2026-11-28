@@ -92,7 +92,7 @@ object ContainerSlot : Record() {
     fun layout(millis: Long, slots: List<Triple<Int, Int, Long>>) = build(row.size(slots.size)) {
         epochMillis(millis)
         count(slots.size)
-        for ((i, s) in slots.withIndex()) {
+        for ([i, s] in slots.withIndex()) {
             slot(i, s.first)
             itemKeyId(i, s.second)
             quantity(i, s.third)

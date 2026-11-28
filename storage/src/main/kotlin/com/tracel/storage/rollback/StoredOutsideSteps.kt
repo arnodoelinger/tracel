@@ -56,10 +56,10 @@ class StoredOutsideSteps(private val storage: TracelStorage) : OutsideSteps {
         out
     }
 
-    private companion object {
-        const val NO_JOB = -1L
+    companion {
+        private const val NO_JOB = -1L
 
-        fun encode(step: OutsideStep): ByteArray {
+        private fun encode(step: OutsideStep): ByteArray {
             val kind = step.kind.encodeToByteArray()
             val text = step.text.encodeToByteArray()
             return ByteBuffer.allocate(4 + kind.size + 4 + text.size + 1 + 4 + 8)
@@ -71,9 +71,9 @@ class StoredOutsideSteps(private val storage: TracelStorage) : OutsideSteps {
                 .array()
         }
 
-        fun decode(seq: Long, value: MemorySegment): OutsideStep = decode(seq, value.toArray(ValueLayout.JAVA_BYTE))
+        private fun decode(seq: Long, value: MemorySegment): OutsideStep = decode(seq, value.toArray(ValueLayout.JAVA_BYTE))
 
-        fun decode(seq: Long, value: ByteArray): OutsideStep {
+        private fun decode(seq: Long, value: ByteArray): OutsideStep {
             val buffer = ByteBuffer.wrap(value)
             val kind = ByteArray(buffer.getInt()).also(buffer::get).decodeToString()
             val text = ByteArray(buffer.getInt()).also(buffer::get).decodeToString()

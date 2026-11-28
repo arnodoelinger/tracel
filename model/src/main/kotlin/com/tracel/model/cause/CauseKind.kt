@@ -33,7 +33,7 @@ public enum class CauseKind {
     public val isNatural: Boolean get() = this in NATURAL_CAUSES
 
     /** Every cause that is the world's doing; hidden from lookups unless asked for. */
-    public companion object {
+    companion {
         public val NATURAL_CAUSES: Set<CauseKind> = setOf(
             NATURAL,
             LIGHTNING,

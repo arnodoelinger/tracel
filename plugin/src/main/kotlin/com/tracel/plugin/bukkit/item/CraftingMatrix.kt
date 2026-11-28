@@ -25,7 +25,7 @@ fun Map<ItemKey, Long>.mergedWith(other: Map<ItemKey, Long>): Map<ItemKey, Long>
     if (other.isEmpty()) return this
     if (isEmpty()) return other
     val totals = toMutableMap()
-    for ((key, quantity) in other) totals[key] = (totals[key] ?: 0L) + quantity
+    for ([key, quantity] in other) totals[key] = (totals[key] ?: 0L) + quantity
     return totals
 }
 

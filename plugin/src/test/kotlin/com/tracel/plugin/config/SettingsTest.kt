@@ -11,12 +11,12 @@ class SettingsTest {
     private val complaints = mutableListOf<String>()
 
     private fun read(vararg pairs: Pair<String, Any?>): Settings {
-        val body = pairs.joinToString("\n") { (key, value) -> "$key = ${toml(value)}" }
+        val body = pairs.joinToString("\n") { [key, value] -> "$key = ${toml(value)}" }
         return readSettings(Toml.parse(body), complain = complaints::add)
     }
 
     private fun readRollback(vararg pairs: Pair<String, Any?>): Settings {
-        val body = pairs.joinToString("\n") { (key, value) -> "$key = ${toml(value)}" }
+        val body = pairs.joinToString("\n") { [key, value] -> "$key = ${toml(value)}" }
         return readSettings(advanced = null, rollback = Toml.parse(body), complain = complaints::add)
     }
 

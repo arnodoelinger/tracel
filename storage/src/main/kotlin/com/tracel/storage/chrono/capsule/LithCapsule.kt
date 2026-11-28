@@ -127,7 +127,7 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
         return Rows(rows.size, rows.seq, rows.millis, rows.cell, rows.actor, rows.kind, rows.before, rows.after, before, after)
     }
 
-    companion object {
+    companion {
         const val VERSION: Int = 0x81
         private const val FLAG_EXTRAS = 1
         private const val FLAG_RAYS = 2

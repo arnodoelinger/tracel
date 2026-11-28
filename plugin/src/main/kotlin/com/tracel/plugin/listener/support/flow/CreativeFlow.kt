@@ -33,8 +33,8 @@ fun Player.isLedgeredHolder(): Boolean = gameMode != GameMode.SPECTATOR
  * @return what the tile gained, or nothing if it also gave something up.
  */
 fun creativeGains(before: Map<ItemKey, Long>, after: Map<ItemKey, Long>): Map<ItemKey, Long> {
-    if (before.any { (itemKey, qty) -> (after[itemKey] ?: 0L) < qty }) return emptyMap()
-    return after.mapNotNull { (itemKey, qty) ->
+    if (before.any { [itemKey, qty] -> (after[itemKey] ?: 0L) < qty }) return emptyMap()
+    return after.mapNotNull { [itemKey, qty] ->
         (qty - (before[itemKey] ?: 0L)).takeIf { it > 0L }?.let { itemKey to it }
     }.toMap()
 }

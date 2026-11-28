@@ -119,7 +119,7 @@ public class InvolutionJobCoordinator(
         }
     }
 
-    private companion object {
-        const val DEFAULT_BATCH_SIZE = 4096
+    companion {
+        private const val DEFAULT_BATCH_SIZE = 4096
     }
 }

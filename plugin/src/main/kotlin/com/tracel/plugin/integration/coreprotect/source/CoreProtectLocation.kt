@@ -24,7 +24,7 @@ sealed interface CoreProtectLocation {
         override fun toString(): String = "mysql://$host:$port/$database"
     }
 
-    companion object {
+    companion {
         const val DEFAULT_PREFIX = "co_"
     }
 }

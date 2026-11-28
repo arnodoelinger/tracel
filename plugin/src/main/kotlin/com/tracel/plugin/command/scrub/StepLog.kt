@@ -59,8 +59,8 @@ internal class StepLog : AutoCloseable {
 
     private var written = 0L
 
-    private companion object {
-        const val ENTRY = 16
-        const val BATCH = 4096
+    companion {
+        private const val ENTRY = 16
+        private const val BATCH = 4096
     }
 }

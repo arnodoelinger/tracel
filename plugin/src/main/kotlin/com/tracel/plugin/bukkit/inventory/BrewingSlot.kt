@@ -10,7 +10,7 @@ internal enum class BrewingSlot(val slots: List<Int>) {
     INGREDIENT(listOf(3)),
     FUEL(listOf(4));
 
-    companion object {
+    companion {
         fun of(material: Material): BrewingSlot = when {
             material == BREWING_FUEL -> FUEL
             material in BrewingBottle.materials -> BOTTLES
@@ -26,7 +26,7 @@ internal enum class BrewingBottle(override val material: Material?) : GameMateri
     LINGERING_POTION(Material.LINGERING_POTION),
     GLASS_BOTTLE(Material.GLASS_BOTTLE);
 
-    companion object {
+    companion {
         /** Every bottle this server has. */
         val materials: Set<Material> = materialsOf(entries)
     }

@@ -62,7 +62,7 @@ internal class AddonGuard(
 
     init {
         scope.launch {
-            for ((what, work) in calls) {
+            for ([what, work] in calls) {
                 running.set(Running(what, Thread.currentThread(), System.nanoTime()))
                 try {
                     work()

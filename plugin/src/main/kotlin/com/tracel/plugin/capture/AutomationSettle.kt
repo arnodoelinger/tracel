@@ -62,15 +62,15 @@ internal class AutomationSettle(
     }
 
     private fun settle(batch: Map<HolderId, Inventory>, cause: CauseKind) {
-        val totals = batch.mapValues { (_, inventory) -> inventory.toItemTotals() }
+        val totals = batch.mapValues { [_, inventory] -> inventory.toItemTotals() }
         val epochMillis = System.currentTimeMillis()
         if (totals.keys.all { services.capturing.differ.seeded(it) }) {
-            val deltas = totals.entries.flatMap { (holder, now) -> services.capturing.differ.diffIfSeeded(holder, now).orEmpty() }
+            val deltas = totals.entries.flatMap { [holder, now] -> services.capturing.differ.diffIfSeeded(holder, now).orEmpty() }
             capture.many(cause, null, deltas, epochMillis)
             return
         }
         commits.committing("$cause settle of ${totals.size} holders") {
-            val deltas = totals.entries.flatMap { (holder, now) -> services.capturing.differ.diff(holder, now) }
+            val deltas = totals.entries.flatMap { [holder, now] -> services.capturing.differ.diff(holder, now) }
             if (deltas.isNotEmpty()) services.capturing.capture.record(deltas, epochMillis, cause, null)
         }
     }

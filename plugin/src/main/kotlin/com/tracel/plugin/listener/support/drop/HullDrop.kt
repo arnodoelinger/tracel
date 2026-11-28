@@ -63,7 +63,7 @@ class HullDrop {
         return best?.let { Hull(it.holder, it.by) }
     }
 
-    private companion object {
-        const val MATCH_RADIUS = 2.0
+    companion {
+        private const val MATCH_RADIUS = 2.0
     }
 }

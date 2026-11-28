@@ -38,7 +38,7 @@ public data class RollbackPlan(
                 is RollbackStep.TakeRun -> add(step.holder)
                 is RollbackStep.Unmake -> {
                     add(step.holder)
-                    for ((_, holder) in step.outputs) add(holder)
+                    for ([_, holder] in step.outputs) add(holder)
                 }
 
                 is RollbackStep.Mint, is RollbackStep.Debt -> Unit

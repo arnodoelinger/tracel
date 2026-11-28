@@ -148,7 +148,7 @@ private fun anchorOf(entity: Entity, loc: Location): Location {
     val art = (entity as? Painting)?.art
     val wide = runCatching { art?.blockWidth }.getOrNull() ?: 1
     val tall = runCatching { art?.blockHeight }.getOrNull() ?: 1
-    val (x, y, z) = anchorPoint(loc.x, loc.y, loc.z, facingFromPose(loc.yaw, loc.pitch), wide, tall)
+    val [x, y, z] = anchorPoint(loc.x, loc.y, loc.z, facingFromPose(loc.yaw, loc.pitch), wide, tall)
     return Location(loc.world, x, y, z, loc.yaw, loc.pitch)
 }
 

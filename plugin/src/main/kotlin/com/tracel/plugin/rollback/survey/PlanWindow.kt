@@ -67,8 +67,8 @@ internal suspend fun RollbackComposer.withStructuralPartners(
     // One query per chunk, over the box its missing cells span, kept to exactly those cells:
     // a scope edge through a row of beds was one full query per bed.
     val extra = ArrayList<WorldChange>()
-    for ((chunk, cells) in missing.groupBy { Triple(it.world, it.x shr 4, it.z shr 4) }) {
-        val (world, cx, cz) = chunk
+    for ([chunk, cells] in missing.groupBy { Triple(it.world, it.x shr 4, it.z shr 4) }) {
+        val [world, cx, cz] = chunk
         val box = LookupRegion(
             world = world,
             minTileX = cx, maxTileX = cx,

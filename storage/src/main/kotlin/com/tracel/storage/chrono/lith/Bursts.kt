@@ -14,7 +14,7 @@ class Burst(val x: Double, val y: Double, val z: Double)
 fun interface Bursts {
     fun at(millis: Long): List<Burst>
 
-    companion object {
+    companion {
         val NONE: Bursts = Bursts { emptyList() }
 
         fun key(world: Int, millis: Long, burst: Burst): ByteArray =

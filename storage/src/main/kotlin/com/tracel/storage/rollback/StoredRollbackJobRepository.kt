@@ -24,16 +24,16 @@ import java.lang.foreign.MemorySegment
 
 /** A rollback plan, stored one step per record under `rbStep | job | index`. */
 class StoredRollbackJobRepository(private val storage: TracelStorage) : RollbackJobRepository {
-    private companion object {
-        const val CONSOLE = 0
-        const val UNOWNED = -1
-        const val STEPS_PER_RECORD = 512
-        const val BYTES_PER_RECORD = 1 shl 16
+    companion {
+        private const val CONSOLE = 0
+        private const val UNOWNED = -1
+        private const val STEPS_PER_RECORD = 512
+        private const val BYTES_PER_RECORD = 1 shl 16
 
-        const val SECTION_FROM = 2
+        private const val SECTION_FROM = 2
 
         /** Writes [parts] in runs of at most [STEPS_PER_RECORD] and [BYTES_PER_RECORD], calling [write] for each run. */
-        inline fun runs(parts: List<ByteArray>, write: (Int, ByteArray) -> Unit) {
+        private inline fun runs(parts: List<ByteArray>, write: (Int, ByteArray) -> Unit) {
             var index = 0
             var from = 0
             while (from < parts.size) {

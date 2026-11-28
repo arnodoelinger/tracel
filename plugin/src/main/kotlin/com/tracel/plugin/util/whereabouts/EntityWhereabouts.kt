@@ -11,9 +11,9 @@ class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
     private val order = if (capacity > 0) ConcurrentLinkedQueue<UUID>() else null
     private val last = ConcurrentHashMap<UUID, HolderId.Block>()
 
-    private companion object {
-        const val UNBOUNDED = 0
-        const val LAST_KEPT = 50_000
+    companion {
+        private const val UNBOUNDED = 0
+        private const val LAST_KEPT = 50_000
     }
 
     /** Remember an entity's position. */

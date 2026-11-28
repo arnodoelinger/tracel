@@ -22,7 +22,7 @@ internal class WornStacks {
 
     fun next(itemKey: ItemKey): ItemStack? = taken[itemKey]?.poll()
 
-    companion object {
+    companion {
         fun wears(itemKey: ItemKey): Boolean =
             runCatching { Material.valueOf(itemKey.material).maxDurability > 0 }.getOrDefault(false)
     }

@@ -62,7 +62,7 @@ class StructureCommandGeometryTest {
         )
     }
 
-    private companion object {
-        const val DEFAULT_LIMIT = 32_768
+    companion {
+        private const val DEFAULT_LIMIT = 32_768
     }
 }

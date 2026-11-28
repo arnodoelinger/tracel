@@ -13,7 +13,7 @@ internal enum class FluidMadeBlock(override val material: Material?) : GameMater
     ICE(Material.ICE),
     FROSTED_ICE(Material.FROSTED_ICE);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

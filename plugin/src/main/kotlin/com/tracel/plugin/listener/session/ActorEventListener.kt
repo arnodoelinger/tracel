@@ -150,7 +150,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
         val session = beaconBefore.remove(player.uniqueId) ?: return
         val after = effects(session.block)
         if (after == session.before) return
-        val (primary, secondary) = after
+        val [primary, secondary] = after
         record(
             EventKind.SET,
             player,
@@ -267,14 +267,14 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
         }
     }
 
-    private companion object {
-        val SECRET = Regex("pass(word|wd|phrase)?|\\bpin\\b|secret|token", RegexOption.IGNORE_CASE)
+    companion {
+        private val SECRET = Regex("pass(word|wd|phrase)?|\\bpin\\b|secret|token", RegexOption.IGNORE_CASE)
 
-        const val PUSH_QUIET_MILLIS = 10_000L
-        const val PUSHED_SPEED_SQ = 0.04
+        private const val PUSH_QUIET_MILLIS = 10_000L
+        private const val PUSHED_SPEED_SQ = 0.04
 
         @Suppress("REMOVAL")
-        val TELEPORTS = setOf(
+        private val TELEPORTS = setOf(
             TeleportCause.COMMAND,
             TeleportCause.ENDER_PEARL,
             TeleportCause.CHORUS_FRUIT,

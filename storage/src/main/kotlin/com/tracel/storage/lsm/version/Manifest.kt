@@ -36,7 +36,7 @@ data class Manifest(
     /** Writes this manifest to disk, atomically, of course, replacing any previous manifest. */
     fun write(directory: Path, disk: Disk) {
         var size = MAGIC.size + 4 + 8 + 8 + 4 + walIds.size * 8 + 4
-        for ((_, _, _, _, firstKey, lastKey) in segments) {
+        for ([_, _, _, _, firstKey, lastKey] in segments) {
             size += 8 + 4 + 4 + 8 + 4 + firstKey.size + 4 + lastKey.size + 4 + 8
         }
         size += 4
@@ -73,7 +73,7 @@ data class Manifest(
         disk.syncDirectory(directory)
     }
 
-    companion object {
+    companion {
         const val NAME = "tracel.index"
         const val SEGMENTS = "segments"
         const val SEGMENT_SUFFIX = ".seg"

@@ -56,7 +56,7 @@ internal abstract class AbstractRun {
         seek(buffer, length)
     }
 
-    companion object {
+    companion {
         private val BE_LONG: VarHandle =
             MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.BIG_ENDIAN)
     }

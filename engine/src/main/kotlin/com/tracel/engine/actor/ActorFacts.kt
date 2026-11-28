@@ -45,7 +45,7 @@ public class VisitTimeline(private val opened: NavigableMap<Long, Long>) {
         return visit.key.takeIf { visit.value == OPEN || millis <= visit.value + SLACK_MILLIS }
     }
 
-    public companion object {
+    companion {
         public const val OPEN: Long = Long.MAX_VALUE
         public const val SLACK_MILLIS: Long = 1_000L
     }

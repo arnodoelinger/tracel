@@ -85,7 +85,7 @@ fun Player.heldTotals(): Map<ItemKey, Long> {
     val totals = inventory.toItemTotals().withCursor(this).toMutableMap()
     openGrid()?.matrix?.forEach { it?.addTo(totals) }
     runCatching { openInventory.topInventory.transientInputs() }.getOrNull()
-        ?.forEach { (key, qty) -> totals.merge(key, qty, Long::plus) }
+        ?.forEach { [key, qty] -> totals.merge(key, qty, Long::plus) }
     return totals
 }
 

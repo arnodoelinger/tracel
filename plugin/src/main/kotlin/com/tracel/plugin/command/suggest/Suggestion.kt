@@ -99,7 +99,7 @@ internal fun SuggestionsBuilder.reply(suggestions: List<Suggestion>): Completabl
     val lastSpace = remaining.lastIndexOf(' ')
     val tokenStart = start + if (lastSpace >= 0) lastSpace + 1 else 0
     val entries = suggestions.map { suggestion ->
-        val (offset, insert) = placement(suggestion, tokenStart)
+        val [offset, insert] = placement(suggestion, tokenStart)
         val range = StringRange.between(offset, input.length)
         val tooltip = suggestion.tooltip
         BrigadierSuggestion(range, insert, tooltip?.asMessage())

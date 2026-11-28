@@ -194,7 +194,7 @@ internal class TracelAdmin(
     )
 
     private fun shown(stored: StoredReport): PurgeReport = PurgeReport(
-        stored.tallies.entries.associate { (category, tally) ->
+        stored.tallies.entries.associate { [category, tally] ->
             ApiCategory.valueOf(category.name) to ApiTally(tally.total, tally.matched, tally.rows, tally.bytes)
         },
         instant(stored.oldest),
@@ -235,7 +235,7 @@ internal class TracelAdmin(
             autoPurge = AutoPurgeStatus(
                 purge.enabled,
                 Duration.ofMillis(purge.intervalMillis),
-                purge.keep.entries.associate { (category, keep) ->
+                purge.keep.entries.associate { [category, keep] ->
                     ApiCategory.valueOf(category.name) to keep?.let(Duration::ofMillis)
                 },
                 instant(services.lastPurgeMillis),
@@ -249,8 +249,8 @@ internal class TracelAdmin(
         )
     }
 
-    private companion object {
-        val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
+    companion {
+        private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
     }
 }
 

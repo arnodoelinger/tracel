@@ -183,7 +183,7 @@ internal object WorldToCapsules {
                     val blobs = ItemRows.lotsByFlow(lots[seq].orEmpty(), flows)
                     val cell = if (world == 0) 0 else Cell.of(Txn.x[v], Txn.y[v], Txn.z[v]).packed
                     val window = Math.floorDiv(millis, WINDOW_MILLIS)
-                    for ((tile, indexes) in filing) {
+                    for ([tile, indexes] in filing) {
                         val b = builders.getOrPut(Triple(tile, Lane.ITEMS, window)) { RowsBuilder(16) }
                         for (i in indexes) {
                             b.addFlow(
@@ -380,8 +380,8 @@ internal object WorldToCapsules {
     ) {
         var batch = MutationBatch()
         var rows = 0
-        for ((key, builder) in builders) {
-            val (packed, lane, window) = key
+        for ([key, builder] in builders) {
+            val [packed, lane, window] = key
             val all = builder.rows().sorted()
             var from = 0
             while (from < all.size) {

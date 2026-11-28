@@ -88,7 +88,7 @@ class EventsLaneTest {
                 ), since = since, limit = Int.MAX_VALUE
             ),
         )
-        for ((i, f) in filters.withIndex()) {
+        for ([i, f] in filters.withIndex()) {
             val want = written.filter { admits(f, kinds, it) }
                 .sortedWith(compareByDescending<ActorEvent> { it.epochMillis }.thenByDescending { it.seq.raw })
                 .drop(f.offset).take(f.limit).map { it.copy(entity = null) }

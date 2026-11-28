@@ -46,8 +46,8 @@ public class RollbackPlanner(
 
     public val placedAndUnreachable: Int get() = placedLots.size
 
-    private companion object {
-        const val MAX_RUN = 4096
+    companion {
+        private const val MAX_RUN = 4096
     }
 
     /**
@@ -115,7 +115,7 @@ public class RollbackPlanner(
         for (root in walked.distinct().sortedByDescending { it.raw }) stack.addLast(root to root)
 
         while (stack.isNotEmpty()) {
-            val (lotId, root) = stack.removeLast()
+            val [lotId, root] = stack.removeLast()
             when (val location = resolve(lotId, depth = 0)) {
                 is ResolvedLocation.Split -> {
                     location.children.forEach { stack.addLast(it to root) }
@@ -418,10 +418,10 @@ public class RollbackPlanner(
             outer?.absorb(mine)
             return result
         }
-        for ((lot, depth) in mine.slots) resolved[lot]?.set(depth, null)
+        for ([lot, depth] in mine.slots) resolved[lot]?.set(depth, null)
         for (txn in mine.unmakes) unmakeSteps.remove(txn)
         placedLots.removeAll(mine.placed.toSet())
-        for ((out, piece) in mine.claims) sharedOut[out]?.remove(piece)
+        for ([out, piece] in mine.claims) sharedOut[out]?.remove(piece)
         return null
     }
 

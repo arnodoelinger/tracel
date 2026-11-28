@@ -145,7 +145,7 @@ class PurgeSomeTest {
 
     private suspend fun orphans(stack: Stack): List<String> = stack.storage.read {
         val live = HashSet<Long>()
-        for ((_, seq, _) in capsuled(Lane.BLOCKS, Lane.ENTITIES, Lane.ITEMS)) live += seq
+        for ([_, seq, _] in capsuled(Lane.BLOCKS, Lane.ENTITIES, Lane.ITEMS)) live += seq
         val lost = ArrayList<String>()
         for (tag in listOf(
             Tag.ACTOR,

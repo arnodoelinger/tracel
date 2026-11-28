@@ -12,7 +12,7 @@ import com.tracel.storage.codec.History
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.lsm.LsmEngine
 import com.tracel.storage.lsm.LsmOptions
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -29,7 +29,7 @@ class DiagenesisTest {
         var seq = 1_000_000L
         private val random = Random(3)
 
-        fun commit(tile: Tile, at: Long, n: Int = 1) = runBlocking {
+        suspend fun commit(tile: Tile, at: Long, n: Int = 1) {
             storage.write {
                 val writer = chrono.writer(this, Lane.BLOCKS)
                 repeat(n) {
@@ -41,7 +41,7 @@ class DiagenesisTest {
             }
         }
 
-        fun pass() = runBlocking { chrono.pass() }
+        suspend fun pass() = chrono.pass()
 
         fun count(tag: Tag): Int = StorageUnit.open(storage.engine).use { unit ->
             unit.scan(tag.prefix).use { c -> var n = 0; while (c.next()) n++; n }
@@ -59,10 +59,10 @@ class DiagenesisTest {
             }
         }
 
-        fun assertAnswers(label: String) = runBlocking {
+        suspend fun assertAnswers(label: String) {
             storage.read {
                 val reader = chrono.reader(this)
-                for ((key, want) in oracle) {
+                for ([key, want] in oracle) {
                     assertEquals(want, reader.history(key.first, Cell(key.second)).size, "$label: ${key.first} ${Cell(key.second)}")
                 }
             }
@@ -73,8 +73,8 @@ class DiagenesisTest {
         dir: Path,
         diagenesis: DiagenesisSettings = DiagenesisSettings(),
         engine: (clock: () -> Long) -> LsmOptions = { LsmOptions() },
-        block: Rig.(setClock: (Long) -> Unit) -> Unit,
-    ) {
+        block: suspend Rig.(setClock: (Long) -> Unit) -> Unit,
+    ) = runTest {
         var now = start
         TracelStorage.open(dir) { LsmEngine(it, History.configured(engine { now })) }.use { storage ->
             val chrono = Chrono.of(
@@ -91,7 +91,7 @@ class DiagenesisTest {
         repeat(40) { commit(tile, start + 1_000L * it, 25) }
         pass()
         assertEquals(0, coldOf(tile), "the day is still open")
-        runBlocking { chrono.settle() }
+        chrono.settle()
         assertEquals(capsulesOf(tile), coldOf(tile), "every capsule of the open day is cold now")
         assertTrue(count(Tag.CHRONO_FRAGMENT) == 0, "nothing waits as a fragment")
     }
@@ -140,7 +140,7 @@ class DiagenesisTest {
             commit(tile, start + 1_000, 3)
             lsm.flushNow()
             clock(start + day)
-            runBlocking { chrono.mergeAll() }
+            chrono.mergeAll()
             lsm.flushNow()
             assertEquals(0, count(Tag.CHRONO_FRAGMENT), "the merged fragments are gone")
             assertEquals(1, capsulesOf(tile))
@@ -171,7 +171,7 @@ class DiagenesisTest {
         val tile = Tile.of(1, 6, 6)
         clock(start)
         commit(tile, start, Chrono.CAPSULE_ROWS)
-        runBlocking { chrono.mergeAll() }
+        chrono.mergeAll()
         assertEquals(1, capsulesOf(tile))
         assertEquals(0, coldOf(tile), "the day is still open")
         clock(start + day)
@@ -191,7 +191,7 @@ class DiagenesisTest {
         }
         val order = PlaceOrder.of(cells.size, { cells[it].first }, { cells[it].second }, { cells[it].third })
         clock(start)
-        runBlocking {
+        run {
             storage.write {
                 val burst = Burst(cx, cy, cz)
                 put(Bursts.key(tile.world, start, burst), Bursts.value(burst))
@@ -208,7 +208,7 @@ class DiagenesisTest {
                 }
                 val writer = chrono.writer(this, Lane.BLOCKS)
                 for (at in order) {
-                    val (x, y, z) = cells[at]
+                    val [x, y, z] = cells[at]
                     seq++
                     writer.add(tile, seq, start, Cell.of(x, y, z).packed, 41, 0x11, 3, 0, null, null)
                     oracle.merge(tile to Cell.of(x, y, z).packed, 1, Int::plus)
@@ -256,7 +256,7 @@ class DiagenesisTest {
             chrono.quiet(tile)
             pass()
         }
-        runBlocking { chrono.mergeAll() }
+        chrono.mergeAll()
         val before = capsulesOf(tile)
         chrono.hint(Hint.Retire(tile.world))
         repeat(3) { pass() }

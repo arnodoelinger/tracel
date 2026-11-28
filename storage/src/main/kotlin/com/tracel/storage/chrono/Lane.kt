@@ -90,7 +90,7 @@ enum class Lane(val id: Int, val magic: Int) {
         if (isCold(like)) encodeCold(rows, window, bounds, voids = (like as? LithCapsule)?.voids ?: Voids.NONE)
         else encode(rows, window, bounds)
 
-    companion object {
+    companion {
         private val blocks = ThreadLocal.withInitial { CapsuleEncoder() }
         private val entities = ThreadLocal.withInitial { EntityCapsuleEncoder(ENTITIES.magic) }
         private val events = ThreadLocal.withInitial { EntityCapsuleEncoder(EVENTS.magic) }

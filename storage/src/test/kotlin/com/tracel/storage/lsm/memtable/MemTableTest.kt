@@ -143,7 +143,7 @@ class MemTableTest {
                     room -= needs
                     batch += key to value
                 }
-                for ((key, value) in batch) {
+                for ([key, value] in batch) {
                     assertTrue(
                         table.put(
                             key,

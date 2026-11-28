@@ -5,7 +5,7 @@ import java.lang.foreign.MemorySegment
 
 /** The two climbing columns every capsule has: sequence, and wall-clock time, both stored as gaps. */
 internal class Timeline(val seq: Parts.Gaps, val millisFirst: Long, val millis: Parts.Gaps) {
-    companion object {
+    companion {
         fun read(seg: MemorySegment, cursor: SegmentReader, rows: Int): Timeline {
             val seq = Parts.readGaps(cursor, rows)
             val millisFirst = cursor.varint()

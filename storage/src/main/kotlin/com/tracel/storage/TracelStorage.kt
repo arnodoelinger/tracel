@@ -207,7 +207,7 @@ class TracelStorage private constructor(
         companion object Key : CoroutineContext.Key<OpenUnit>
     }
 
-    companion object {
+    companion {
         const val DEFAULT_RING_SLOTS = StoreSettings.DEFAULT_RING_SLOTS
         const val MAX_READERS = 16
         private const val CLOSE_GRACE_MILLIS = 1_000L

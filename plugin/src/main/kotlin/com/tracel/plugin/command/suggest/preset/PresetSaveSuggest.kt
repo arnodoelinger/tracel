@@ -44,7 +44,7 @@ internal object PresetAddFlagsSuggest : SuggestionProvider<CommandSourceStack> {
         context: CommandContext<CommandSourceStack>,
         builder: SuggestionsBuilder,
     ): CompletableFuture<Suggestions> {
-        val (previous, current) = splitTrailing(builder.remaining)
+        val [previous, current] = splitTrailing(builder.remaining)
         return builder.reply(
             FlagSuggest.complete(
                 FlagProfile.PRESET,

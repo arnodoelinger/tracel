@@ -239,7 +239,7 @@ private suspend fun StructureRestorer.applySliced(
             }
         }
 
-        val (hanging, held) = attached.partition { !it.target.unsupportedAt(world, it.at) }
+        val [hanging, held] = attached.partition { !it.target.unsupportedAt(world, it.at) }
         for (list in arrayOf(standalone, hanging, gravity)) {
             for (step in list) {
                 write(step)
@@ -263,7 +263,7 @@ private suspend fun StructureRestorer.applySliced(
         var waiting = sweep(held.sortedBy { it.at.y })
         if (waiting.isNotEmpty()) waiting = sweep(waiting.sortedByDescending { it.at.y })
         while (waiting.isNotEmpty()) {
-            val (ready, still) = waiting.partition { owns(it.at) && !it.target.unsupportedAt(world, it.at) }
+            val [ready, still] = waiting.partition { owns(it.at) && !it.target.unsupportedAt(world, it.at) }
             if (ready.isEmpty()) break
             for (step in ready) {
                 write(step)
@@ -358,7 +358,7 @@ private suspend fun StructureRestorer.applySliced(
         }
     }
     // Other region's knot / boat may not exist yet. One delayed retry
-    for ((hull, shape) in looseEnds) reattachLater(hull, shape)
+    for ([hull, shape] in looseEnds) reattachLater(hull, shape)
 
     // What the last turn wrote; the earlier ones were marked as they went
     services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).map { it.at })

@@ -95,7 +95,7 @@ class StoredLeases(private val storage: TracelStorage) : Leases() {
     private fun StorageUnit.load() {
         if (loaded) return
         eachRow(Tag.LEASE_SET.prefix) { cursor ->
-            val (acquiredAt, lots) = decode(cursor.value())
+            val [acquiredAt, lots] = decode(cursor.value())
             adopt(KeyReader.u64(cursor.key(), 1), lots, acquiredAt, legacy = false)
         }
         eachRow(Tag.LEASE.prefix) { cursor ->
@@ -137,17 +137,17 @@ class StoredLeases(private val storage: TracelStorage) : Leases() {
         }
     }
 
-    private companion object {
-        const val NOBODY = Long.MIN_VALUE
+    companion {
+        private const val NOBODY = Long.MIN_VALUE
 
-        fun encode(acquiredAt: Long, lots: LongOpenHashSet): ByteArray {
+        private fun encode(acquiredAt: Long, lots: LongOpenHashSet): ByteArray {
             val out = ByteBuffer.allocate(8 + 8 * lots.size).order(ByteOrder.LITTLE_ENDIAN)
             out.putLong(acquiredAt)
             for (lot in lots.toLongArray()) out.putLong(lot)
             return out.array()
         }
 
-        fun decode(value: MemorySegment): Pair<Long, LongOpenHashSet> {
+        private fun decode(value: MemorySegment): Pair<Long, LongOpenHashSet> {
             val layout = ValueLayout.JAVA_LONG_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN)
             val count = ((value.byteSize() - 8) / 8).toInt()
             val lots = LongOpenHashSet(count)

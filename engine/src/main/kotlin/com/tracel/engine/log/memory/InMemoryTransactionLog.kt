@@ -79,7 +79,7 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
         if (window.isEmpty()) return null
         var minSeq = Long.MAX_VALUE
         var maxSeq = Long.MIN_VALUE
-        for ((_, seq1) in window.values) {
+        for ([_, seq1] in window.values) {
             val seq = seq1.raw
             if (seq < minSeq) minSeq = seq
             if (seq > maxSeq) maxSeq = seq
@@ -128,7 +128,7 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
 
         val by = causedBy
         if (by != null && !consider(by)) return false
-        for ((_, _, source, destination) in flows) {
+        for ([_, _, source, destination] in flows) {
             if (!consider(source)) return false
             if (!consider(destination)) return false
         }
@@ -149,7 +149,7 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
         if (at != null && consider(at.world, at.x, at.y, at.z)) return true
         val by = causedBy
         if (by != null && by.considerPosition(::consider)) return true
-        for ((_, _, source, destination) in flows) {
+        for ([_, _, source, destination] in flows) {
             if (source.considerPosition(::consider)) return true
             if (destination.considerPosition(::consider)) return true
         }

@@ -183,7 +183,7 @@ class BlockInteractListener(services: TracelServices) : TracelListener(services)
             val causedBy = HolderId.Player(player.uniqueId)
             if (creative) {
                 material.direct(
-                    gained.map { (itemKey, qty) -> Flow(itemKey, Quantity(qty), CREATIVE_SOURCE, holder, FlowKind.MINT) },
+                    gained.map { [itemKey, qty] -> Flow(itemKey, Quantity(qty), CREATIVE_SOURCE, holder, FlowKind.MINT) },
                     CauseKind.PLAYER_ACTION,
                     causedBy,
                     block.toBlockPos(),

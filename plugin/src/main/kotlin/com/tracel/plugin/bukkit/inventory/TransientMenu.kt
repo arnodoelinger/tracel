@@ -14,7 +14,7 @@ internal enum class TransientMenu(val type: InventoryType, val inputs: IntRange)
     BEACON(InventoryType.BEACON, 0..0),
     MERCHANT(InventoryType.MERCHANT, 0..1);
 
-    companion object {
+    companion {
         private val inputsByType: Map<InventoryType, IntRange> = entries.associate { it.type to it.inputs }
 
         fun inputsOf(type: InventoryType): IntRange? = inputsByType[type]

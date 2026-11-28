@@ -24,7 +24,7 @@ private val MESSAGES: MessageComponentSerializer? = runCatching { MessageCompone
 
 /** A message by key, translated when it reaches a player. */
 fun tr(key: String, vararg args: Pair<String, Any?>): Component =
-    Component.translatable(Messages.PREFIX + key, args.map { (name, value) -> argument(name, value) })
+    Component.translatable(Messages.PREFIX + key, args.map { [name, value] -> argument(name, value) })
 
 /**
  * The text under [key] with its first letter in lower case, for a word the language file keeps capitalized:
@@ -95,7 +95,7 @@ fun String.titleWords(vararg separators: Char): String =
 /** How long ago [millis] was, in the biggest unit that fits: `05s`, `12m`, `03h`, `42d`, `01y`. */
 fun agoText(millis: Long): Component {
     val seconds = (millis / 1000).coerceAtLeast(0)
-    val (unit, n) = when {
+    val [unit, n] = when {
         seconds < 60 -> "s" to seconds
         seconds < 3_600 -> "m" to seconds / 60
         seconds < 86_400 -> "h" to seconds / 3_600

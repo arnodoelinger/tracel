@@ -120,11 +120,11 @@ class StoredActorFacts(storage: TracelStorage, chrono: Chrono = Chrono.of(storag
     private fun nextSeq(millis: Long): Long =
         (millis shl SEQ_BITS) or (counter.incrementAndGet() and ((1L shl SEQ_BITS) - 1))
 
-    private companion object {
-        val GLOBAL = Tile.of(0, 0, 0)
-        val counter = AtomicLong()
-        const val SEQ_BITS = 12
-        const val OPEN = 0
-        const val CLOSE = 1
+    companion {
+        private val GLOBAL = Tile.of(0, 0, 0)
+        private val counter = AtomicLong()
+        private const val SEQ_BITS = 12
+        private const val OPEN = 0
+        private const val CLOSE = 1
     }
 }

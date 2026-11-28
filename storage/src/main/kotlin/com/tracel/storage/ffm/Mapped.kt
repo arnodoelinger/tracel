@@ -22,7 +22,7 @@ class MappedFile private constructor(
         arena.close()
     }
 
-    companion object {
+    companion {
         fun openRead(path: Path, disk: Disk): MappedFile {
             val arena = Arena.ofShared()
             return try {

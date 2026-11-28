@@ -25,7 +25,7 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
     private val askedEntities = HashSet<UUID>()
     private val askedPlayers = HashSet<UUID>()
 
-    companion object {
+    companion {
         val NONE = Actors(null)
     }
 
@@ -63,7 +63,7 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
                 note(record.to)
             }
         }
-        for ((uuid, kind) in facts.kindsOf(entities)) kinds[uuid] = kind.value
+        for ([uuid, kind] in facts.kindsOf(entities)) kinds[uuid] = kind.value
         modes += facts.modesOf(players)
         visits += facts.visitsOf(players)
     }

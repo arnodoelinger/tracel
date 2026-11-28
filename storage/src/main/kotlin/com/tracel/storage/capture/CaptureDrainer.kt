@@ -276,10 +276,10 @@ class CaptureDrainer(
         }
     }
 
-    private companion object {
-        const val DEFAULT_MAX_BATCH = 1024
-        const val DEFAULT_IDLE_MILLIS = 2L
-        const val DEFAULT_FLUSH_MILLIS = 2_000L
-        const val STOPPED_RETRY_MILLIS = 1_000L
+    companion {
+        private const val DEFAULT_MAX_BATCH = 1024
+        private const val DEFAULT_IDLE_MILLIS = 2L
+        private const val DEFAULT_FLUSH_MILLIS = 2_000L
+        private const val STOPPED_RETRY_MILLIS = 1_000L
     }
 }

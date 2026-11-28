@@ -16,7 +16,7 @@ interface CapsuleSource {
     /** Every capsule on [lane], newest first. */
     fun recent(lane: Lane, visit: (Tile, CapsuleView) -> Boolean)
 
-    companion object {
+    companion {
         val EMPTY: CapsuleSource = MemoryCapsules()
     }
 }

@@ -430,7 +430,7 @@ internal object LithCodec {
             val oy = p[1] / RAY_GRID
             val oz = p[2] / RAY_GRID
             val hy = ySpan.toDouble()
-            for ((r, d) in RAYS.withIndex()) {
+            for ([r, d] in RAYS.withIndex()) {
                 var lo = 0.0
                 var hi = Double.MAX_VALUE
                 for (axis in 0..2) {

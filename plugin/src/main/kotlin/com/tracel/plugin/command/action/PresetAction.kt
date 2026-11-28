@@ -21,8 +21,8 @@ import org.bukkit.entity.Player
 
 /** `/tracel preset`: save a line of flags under a name and use it as `@name`. */
 internal class PresetAction(private val store: PresetStore, private val nothing: NothingWeCanDo) {
-    private companion object {
-        const val MAX_PERSONAL = 50
+    companion {
+        private const val MAX_PERSONAL = 50
     }
 
     /** Lists what [sender] can use, each a click away from the command line. */

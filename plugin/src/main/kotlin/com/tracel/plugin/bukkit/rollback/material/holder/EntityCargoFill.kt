@@ -69,7 +69,7 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
                 ?.groupBy { it.itemKey }
                 .orEmpty()
 
-            for ((itemKey, delta) in deltas) {
+            for ([itemKey, delta] in deltas) {
                 // Worn chest is the flag
                 val amount = when {
                     itemKey != CHEST -> delta
@@ -106,7 +106,7 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
         }
         // Mint-through mob (egg via chicken): no inventory. Spill under the animal rather than vanish
         else -> {
-            for ((itemKey, delta) in deltas) {
+            for ([itemKey, delta] in deltas) {
                 if (delta <= 0L) {
                     moves.short(itemKey, -delta)
                     continue

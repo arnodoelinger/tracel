@@ -25,7 +25,7 @@ import java.nio.file.Path
 import java.util.*
 
 class SectionDeltaLogTest {
-    companion object {
+    companion {
         private const val SECTION_FULL = 4096
         private const val SECTION_RING = 2048
     }
@@ -63,7 +63,7 @@ class SectionDeltaLogTest {
             val read = stack.worldLog.query(LookupFilter(limit = Int.MAX_VALUE))
             assertEquals(SECTION_FULL, read.size)
             assertEquals(edits.map { it.at }.toSet(), read.map { it.at }.toSet())
-            for ((_, _, cause, causedBy, epochMillis, _, subject1) in read) {
+            for ([_, _, cause, causedBy, epochMillis, _, subject1] in read) {
                 assertEquals(CauseKind.EXPLOSION, cause)
                 assertEquals(steve, causedBy)
                 assertEquals(1_700_000_000_000L, epochMillis)
@@ -132,7 +132,7 @@ class SectionDeltaLogTest {
                 LookupFilter(material = "minecraft:dirt", limit = Int.MAX_VALUE)
             )
             assertEquals(SECTION_FULL / 4, read.size, "every fourth block was dirt")
-            for ((_, _, _, _, _, _, subject) in read) {
+            for ([_, _, _, _, _, _, subject] in read) {
                 assertEquals(dirt, (subject as ChangeSubject.Block).before)
             }
         }

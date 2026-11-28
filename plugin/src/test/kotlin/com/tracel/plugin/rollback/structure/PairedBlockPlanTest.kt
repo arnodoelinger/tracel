@@ -46,7 +46,7 @@ class PairedBlockPlanTest {
         destroy: List<StructureStep>,
         pairing: List<Pair<BlockPos?, BlockPos?>>,
     ) {
-        val (actualCreate, actualDestroy) = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [actualCreate, actualDestroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(create, actualCreate, "ordered create, including target and expected")
         assertEquals(destroy, actualDestroy, "ordered destroy, including target and expected")

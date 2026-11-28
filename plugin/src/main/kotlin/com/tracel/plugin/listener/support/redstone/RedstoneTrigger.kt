@@ -38,7 +38,7 @@ class RedstoneTrigger {
     fun creeperIgnitedBy(creeper: UUID): HolderId? = creeperIgnitions.getIfPresent(creeper)
 
     fun recentPressNear(world: World, x: Int, y: Int, z: Int): HolderId? {
-        for ((dx, dy, dz) in NEIGHBOR_OFFSETS) {
+        for ([dx, dy, dz] in NEIGHBOR_OFFSETS) {
             presses.getIfPresent(BlockKey(world.uid, x + dx, y + dy, z + dz))?.let { return it }
         }
         return null
@@ -93,14 +93,14 @@ class RedstoneTrigger {
 
     private data class BlockKey(val world: UUID, val x: Int, val y: Int, val z: Int)
 
-    private companion object {
-        const val TRIGGER_WINDOW_MILLIS = 10_000L
-        const val IGNITION_WINDOW_MILLIS = 30_000L
-        const val EXPLOSION_CHAIN_WINDOW_MILLIS = 3_000L
-        const val EXPLOSION_CHAIN_RADIUS = 6.0
-        const val DISPENSE_WINDOW_MILLIS = 10_000L
-        const val DISPENSE_RADIUS = 8.0
-        val NEIGHBOR_OFFSETS = listOf(
+    companion {
+        private const val TRIGGER_WINDOW_MILLIS = 10_000L
+        private const val IGNITION_WINDOW_MILLIS = 30_000L
+        private const val EXPLOSION_CHAIN_WINDOW_MILLIS = 3_000L
+        private const val EXPLOSION_CHAIN_RADIUS = 6.0
+        private const val DISPENSE_WINDOW_MILLIS = 10_000L
+        private const val DISPENSE_RADIUS = 8.0
+        private val NEIGHBOR_OFFSETS = listOf(
             Triple(0, 0, 0),
             Triple(1, 0, 0), Triple(-1, 0, 0),
             Triple(0, 1, 0), Triple(0, -1, 0),

@@ -105,8 +105,8 @@ internal class ScrubAction(private val services: TracelServices) {
     private fun refuse(sender: CommandSender, reason: Component) =
         sender.failed("scrub.failed", reason, tr("common.hint.fix_flags", "command" to "scrub"))
 
-    private companion object {
-        const val PROGRESS_NANOS = 1_000_000_000L
-        const val PAGE = (1 shl 20) - 1
+    companion {
+        private const val PROGRESS_NANOS = 1_000_000_000L
+        private const val PAGE = (1 shl 20) - 1
     }
 }

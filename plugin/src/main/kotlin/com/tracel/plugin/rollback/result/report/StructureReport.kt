@@ -16,7 +16,7 @@ data class StructureReport(
 
     val fullyRestored: Boolean get() = skipped.isEmpty()
 
-    companion object {
+    companion {
         val EMPTY: StructureReport = StructureReport(emptyList(), emptyList())
     }
 

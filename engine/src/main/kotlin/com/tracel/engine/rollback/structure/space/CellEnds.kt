@@ -50,9 +50,9 @@ internal class CellEnds(changes: List<WorldChange>) {
     private var lastWorld: WorldId? = null
     private var lastCells: Cells? = null
 
-    private companion object {
-        const val OLDEST = 0
-        const val NEWEST = 1
+    companion {
+        private const val OLDEST = 0
+        private const val NEWEST = 1
     }
 
     fun note(index: Int) {

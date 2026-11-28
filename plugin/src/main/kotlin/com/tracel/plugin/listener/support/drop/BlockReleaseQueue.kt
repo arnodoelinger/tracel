@@ -182,7 +182,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
         val after = tokens.flatMap { token -> followUps.remove(token).orEmpty() }
 
         services.atomically {
-            val work = finished.map { (batch, results) ->
+            val work = finished.map { [batch, results] ->
                 val flows = batch.releases.flatMapIndexed { i, release ->
                     val contents = release.contents ?: return@flatMapIndexed flowsFor(
                         release.holder,
@@ -190,7 +190,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
                         results[i]
                     )
                     val ledger = services.storage.ledger.totalsAt(release.holder).mapValues { it.value.raw }
-                    val unseen = contents.mapValues { (key, qty) -> qty - (ledger[key] ?: 0L) }.filterValues { it > 0L }
+                    val unseen = contents.mapValues { [key, qty] -> qty - (ledger[key] ?: 0L) }.filterValues { it > 0L }
                     if (unseen.isNotEmpty()) services.capturing.capture.recordDirect(
                         worldgenMintFlows(unseen, release.holder),
                         batch.epochMillis - 1,
@@ -202,12 +202,12 @@ class BlockReleaseQueue(private val services: TracelServices) {
                 }
                 batch to flows
             }
-            for ((batch, flows) in work) {
+            for ([batch, flows] in work) {
                 if (flows.isEmpty()) continue
                 // Savepoint per batch: one unseen-material failure must not unwind the rest of the commit
                 val mark = services.mark()
                 try {
-                    val (mints, rest) = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
+                    val [mints, rest] = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
                     if (mints.isNotEmpty()) services.capturing.capture.recordDirect(
                         mints,
                         batch.epochMillis - 1,
@@ -246,13 +246,13 @@ class BlockReleaseQueue(private val services: TracelServices) {
             }
         }
 
-        for ((batch, _) in finished) batch.releases.forEach { services.capturing.differ.forget(it.holder) }
+        for ([batch, _] in finished) batch.releases.forEach { services.capturing.differ.forget(it.holder) }
     }
 
-    private companion object {
-        const val CLAIM_WINDOW_MILLIS = 500L
-        const val CLAIM_CEILING_MILLIS = 5_000L
-        const val TICK_MILLIS = 200L
-        const val FLUSH_POLL_MILLIS = 20L
+    companion {
+        private const val CLAIM_WINDOW_MILLIS = 500L
+        private const val CLAIM_CEILING_MILLIS = 5_000L
+        private const val TICK_MILLIS = 200L
+        private const val FLUSH_POLL_MILLIS = 20L
     }
 }

@@ -46,7 +46,7 @@ class GapCommandListener(services: TracelServices) : TracelListener(services) {
         }
     }
 
-    private companion object {
-        val SETTLE_TICKS = longArrayOf(1L, 5L, 20L)
+    companion {
+        private val SETTLE_TICKS = longArrayOf(1L, 5L, 20L)
     }
 }

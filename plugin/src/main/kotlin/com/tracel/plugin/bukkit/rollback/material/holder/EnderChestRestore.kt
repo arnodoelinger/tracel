@@ -42,7 +42,7 @@ internal suspend fun MaterialRestorer.applyToEnderChest(
         }
         val moves = Moves()
         val enderChest = player.enderChest
-        for ((itemKey, delta) in deltas) {
+        for ([itemKey, delta] in deltas) {
             applyDelta(itemKey, delta, forms[itemKey], moves, enderChest, worn = worn)
         }
         val at = player.location

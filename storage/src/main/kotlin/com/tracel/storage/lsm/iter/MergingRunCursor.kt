@@ -265,9 +265,9 @@ internal class MergingRunCursor(
         run.userKeyLength == length &&
                 SegmentCompare.compare(run.keySegment, run.keyOffset, length, userKey, length) == 0
 
-    private companion object {
+    companion {
         @Suppress("RedundantNullableReturnType")
-        val NoRun = object : AbstractRun() {
+        private val NoRun = object : AbstractRun() {
             override fun seek(internalKey: ByteArray, length: Int) = Unit
             override fun next() = Unit
             override fun sequence(): Long = error("no run")

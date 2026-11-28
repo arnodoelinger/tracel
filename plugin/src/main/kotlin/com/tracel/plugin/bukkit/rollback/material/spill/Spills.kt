@@ -37,7 +37,7 @@ internal fun MaterialRestorer.spillInRegion(
     if (moves.overflow.isEmpty()) return
     val where = BlockPos(WorldId(world.uid), at.blockX, at.blockY, at.blockZ)
     val spilled =
-        moves.overflow.map { (itemKey, stack) -> Spill(holder, services.dropTracked(stack, itemKey, world, at), where) }
+        moves.overflow.map { [itemKey, stack] -> Spill(holder, services.dropTracked(stack, itemKey, world, at), where) }
     sink += spilled
     recordSpilled(holder, where, spilled)
 }

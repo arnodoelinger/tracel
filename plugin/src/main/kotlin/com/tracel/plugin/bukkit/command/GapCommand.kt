@@ -6,7 +6,7 @@ internal enum class GapCommand(val literal: String) {
     CLEAR("clear"),
     ITEM("item");
 
-    companion object {
+    companion {
         val literals: Set<String> = entries.mapTo(HashSet()) { it.literal }
     }
 }

@@ -47,7 +47,7 @@ class Rows(
         return pick(order)
     }
 
-    companion object {
+    companion {
         val EMPTY: Rows =
             Rows(0, LongArray(0), LongArray(0), IntArray(0), IntArray(0), IntArray(0), IntArray(0), IntArray(0))
 

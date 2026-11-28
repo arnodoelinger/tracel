@@ -45,7 +45,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
 ): List<Pair<HolderId, ApplyResult>> {
     val out = ArrayList<Pair<HolderId, ApplyResult>>(work.size)
     val live = LinkedHashMap<HolderId.Entity, Map<ItemKey, Long>>()
-    for ((holder, deltas) in work) {
+    for ([holder, deltas] in work) {
         val taking = deltas.values.all { it < 0L }
         if (holder in gone && taking) out += holder to ENTITY_GONE_AT_PLAN
         else live[holder] = deltas
@@ -62,7 +62,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
     val found = ArrayList<Located>(live.size)
     val missing = ArrayList<HolderId.Entity>()
     val unknown = LinkedHashMap<HolderId.Entity, Map<ItemKey, Long>>()
-    for ((holder, deltas) in live) {
+    for ([holder, deltas] in live) {
         val where = census.at[holder.uuid]
         when {
             where != null -> found += Located(holder, deltas, where, holder.uuid in census.trackerNeeded)
@@ -73,7 +73,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
     // Census miss: one extra trip, not one per holder
     if (unknown.isNotEmpty()) {
         val late = withContext(services.schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
-        for ((holder, deltas) in unknown) {
+        for ([holder, deltas] in unknown) {
             val where = late.at[holder.uuid]
             if (where == null) missing += holder
             else found += Located(holder, deltas, where, holder.uuid in late.trackerNeeded)
@@ -115,7 +115,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
                             failed
                         }
                     }
-                }.map { (holder, result) ->
+                }.map { [holder, result] ->
                     if (result !== ELSEWHERE_FAILURE) return@map holder to result
                     val row = group.first { it.holder == holder }
                     holder to withContext(services.schedulers.entity(holder.uuid)) {

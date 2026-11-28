@@ -346,7 +346,7 @@ class CoreProtectTranslator(
         val box = HolderId.Block(at.world, at.x, at.y, at.z)
         val player = actor.by as? HolderId.Player
         val placed = row.action == PLACE
-        val flows = stacks.groupBy({ it.first }, { it.second.toLong() }).map { (item, counts) ->
+        val flows = stacks.groupBy({ it.first }, { it.second.toLong() }).map { [item, counts] ->
             val quantity = Quantity(counts.sum())
             when {
                 player != null && placed -> Flow(item, quantity, player, box, FlowKind.MOVE)
@@ -498,25 +498,25 @@ class CoreProtectTranslator(
     private fun namespaced(material: String): String =
         material.lowercase().let { if (':' in it) it else "minecraft:$it" }
 
-    private companion object {
-        const val CENTER = 0.5
-        const val KEPT_UUID = 7
+    companion {
+        private const val CENTER = 0.5
+        private const val KEPT_UUID = 7
 
         @Unstable
-        const val WATERLOGGED = "waterlogged=true"
+        private const val WATERLOGGED = "waterlogged=true"
 
         @Unstable
-        const val SIGN = "_sign"
+        private const val SIGN = "_sign"
 
         @Unstable
-        const val SPAWNER = "minecraft:spawner"
+        private const val SPAWNER = "minecraft:spawner"
 
         @Unstable
-        const val SHULKER = "shulker_box"
+        private const val SHULKER = "shulker_box"
 
         @Unstable
-        const val DEFAULT_SPAWN = "pig"
+        private const val DEFAULT_SPAWN = "pig"
 
-        val UNKNOWN = Any()
+        private val UNKNOWN = Any()
     }
 }

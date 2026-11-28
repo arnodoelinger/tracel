@@ -21,7 +21,7 @@ internal enum class GroundBlock(val id: String) {
     COARSE_DIRT("coarse_dirt"),
     ROOTED_DIRT("rooted_dirt");
 
-    companion object {
+    companion {
         val ids: Set<String> = entries.mapTo(HashSet()) { it.id }
     }
 }

@@ -89,7 +89,7 @@ private class ChunkLogger(
     }
 
     private fun send(buffer: EditBuffer, epochMillis: Long) {
-        for ((action, edits) in buffer.drain()) {
+        for ([action, edits] in buffer.drain()) {
             for (slice in edits.chunked(BATCH)) {
                 services.capturing.shape.edits(action, CauseKind.PLAYER_ACTION, by, world, slice, epochMillis)
             }

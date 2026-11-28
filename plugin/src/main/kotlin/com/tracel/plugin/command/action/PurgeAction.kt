@@ -7,7 +7,7 @@ import com.tracel.api.admin.PurgeRequest
 import com.tracel.api.admin.PurgeSummary
 import com.tracel.api.result.Res
 import com.tracel.plugin.bukkit.command.resolvePlayerUuid
-import com.tracel.plugin.command.action.ExportAction.Companion.records
+import com.tracel.plugin.command.action.ExportAction.records
 import com.tracel.plugin.command.action.support.describe
 import com.tracel.plugin.command.args.purge.PurgeArgs
 import com.tracel.plugin.command.args.purge.PurgeArgument
@@ -156,7 +156,7 @@ class PurgeAction(private val services: TracelServices) {
         args.player?.let { lines += tr("purge.preview.player", "name" to it) }
         lines += Component.empty()
 
-        for ((category, tally) in report.tallies) {
+        for ([category, tally] in report.tallies) {
             lines += tr(
                 "purge.preview.line",
                 "category" to label(category),
@@ -175,7 +175,7 @@ class PurgeAction(private val services: TracelServices) {
 
     private fun report(report: PurgeReport, locale: Locale): Component {
         val lines = mutableListOf(tr("purge.done"), Component.empty())
-        for ((category, tally) in report.tallies) {
+        for ([category, tally] in report.tallies) {
             lines += tr(
                 "purge.report.line",
                 "category" to label(category),

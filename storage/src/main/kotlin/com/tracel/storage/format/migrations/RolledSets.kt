@@ -65,8 +65,8 @@ internal object RolledSets {
             unit.delete(rolled(seqs[i]))
             unit.delete(rolledJob(jobs[i], seqs[i]))
         }
-        for ((at, slots) in sets) {
-            val (bucket, job) = at
+        for ([at, slots] in sets) {
+            val [bucket, job] = at
             unit.put(Tag.ROLLED_SET[bucket, job], RolledSet.encode(millis.getValue(at), slots))
             unit.put(Tag.ROLLED_SET_JOB[job, bucket], ByteArray(0))
         }

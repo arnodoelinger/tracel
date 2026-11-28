@@ -255,7 +255,7 @@ object ServerImportPlatform : ImportPlatform {
     @Suppress("DEPRECATION", "USEPROPERTYACCESSSYNTAX")
     private fun dress(item: ItemStack, metadata: List<Any?>) {
         var burst: FireworkEffect.Builder? = null
-        for ((part, entry) in metadata.withIndex()) {
+        for ([part, entry] in metadata.withIndex()) {
             val maps = (entry as? List<*> ?: return).filterIsInstance<Map<*, *>>()
             val first = maps.firstOrNull()
             val explodes = item.itemMeta is FireworkMeta || item.itemMeta is FireworkEffectMeta
@@ -311,7 +311,7 @@ object ServerImportPlatform : ImportPlatform {
     /** Attribute modifiers, each a one-entry map from the attribute to the modifier as `Bukkit` serializes it. */
     private fun modifiers(item: ItemStack, kept: List<*>?) {
         val meta = item.itemMeta
-        for (entry in kept.orEmpty()) for ((attribute, modifier) in entry as? Map<*, *> ?: continue) {
+        for (entry in kept.orEmpty()) for ([attribute, modifier] in entry as? Map<*, *> ?: continue) {
             val known = keyOf(attribute)?.let(Registry.ATTRIBUTE::get) ?: continue
             runCatching {
                 meta.addAttributeModifier(

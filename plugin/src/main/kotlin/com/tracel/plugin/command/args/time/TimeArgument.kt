@@ -22,7 +22,7 @@ object TimeArgument {
             value == "today" -> TimeExpr(startOfDay(today, zone), null)
             value == "yesterday" -> TimeExpr(startOfDay(today.minusDays(1), zone), startOfDay(today, zone) - 1)
             ".." in value -> {
-                val (fromStr, toStr) = value.split("..", limit = 2)
+                val [fromStr, toStr] = value.split("..", limit = 2)
                 val from = parseTimePoint(fromStr, nowMillis, zone)
                 val to = if (DATE_ONLY.matches(toStr)) {
                     runCatching { startOfDay(LocalDate.parse(toStr).plusDays(1), zone) - 1 }.getOrNull()

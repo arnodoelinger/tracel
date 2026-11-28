@@ -70,7 +70,7 @@ internal class Summary(
         exit.copyOf(size), Array(size) { exitExtras?.get(it) },
     )
 
-    companion object {
+    companion {
         fun ofCells(capsule: Capsule, tile: Tile, box: Box, wholeBox: Boolean): Summary? {
             val cells = capsule.cells
             val entries = capsule.entries()

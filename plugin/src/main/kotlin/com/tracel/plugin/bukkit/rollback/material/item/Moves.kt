@@ -34,7 +34,7 @@ internal class Moves {
 
     val reason: String?
         get() {
-            val all = problems + shortfall.map { (key, amount) -> "${key.material} x$amount could not be removed" }
+            val all = problems + shortfall.map { [key, amount] -> "${key.material} x$amount could not be removed" }
             return all.takeIf { it.isNotEmpty() }?.joinToString("; ")
         }
 }

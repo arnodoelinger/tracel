@@ -93,7 +93,7 @@ internal class ExpiringMap<K : Any, V : Any>(
     /** Calls [action] for every non-expired entry. */
     fun forEachFresh(action: (K, V) -> Unit) {
         val now = System.currentTimeMillis()
-        for ((key, entry) in entries) {
+        for ([key, entry] in entries) {
             if (now - entry.at > ttlMillis) continue
             action(key, entry.value)
         }

@@ -45,7 +45,7 @@ class MintedStraightThroughTest {
         )
         val passedThrough = txn.mintedStraightThrough()
         val roots = mutableMapOf<LotId, HolderId>()
-        for ((_, _, source) in txn.flows) roots.rootedAt(lot, passedThrough[source] ?: source)
+        for ([_, _, source] in txn.flows) roots.rootedAt(lot, passedThrough[source] ?: source)
         assertEquals(worldgen, roots[lot], "the meat came from nowhere and goes back to nowhere")
     }
 
@@ -62,7 +62,7 @@ class MintedStraightThroughTest {
         val roots = mutableMapOf<LotId, HolderId>()
         for (txn in listOf(toss, pickup, kill)) {
             val passedThrough = txn.mintedStraightThrough()
-            for ((_, _, source) in txn.flows) roots.rootedByFlow(lot, source, passedThrough)
+            for ([_, _, source] in txn.flows) roots.rootedByFlow(lot, source, passedThrough)
         }
         assertEquals(
             worldgen,

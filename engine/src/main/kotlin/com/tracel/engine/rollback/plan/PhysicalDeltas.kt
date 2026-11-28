@@ -55,7 +55,7 @@ public suspend fun physicalDeltas(
             if (step is RollbackStep.TakeRun) {
                 val run = ledger.itemKeyOf(step.lotAt(0)) to step.perDestination()
                 runs[step] = run
-                for ((dest, quantity) in run.second) takenAdd(dest, run.first, quantity)
+                for ([dest, quantity] in run.second) takenAdd(dest, run.first, quantity)
             }
         }
 
@@ -68,8 +68,8 @@ public suspend fun physicalDeltas(
                 }
 
                 is RollbackStep.TakeRun -> {
-                    val (key, byDest) = runs.getValue(step)
-                    for ((dest, quantity) in byDest) {
+                    val [key, byDest] = runs.getValue(step)
+                    for ([dest, quantity] in byDest) {
                         add(step.holder, key, -quantity)
                         add(dest, key, quantity)
                     }

@@ -39,7 +39,7 @@ class LedgerScalingTest {
                 ledgerVersion = stack.counters::peekTxnId,
             )
 
-            val perRoot = RollbackTarget.PerRoot(roots.withIndex().associate { (i, lot) -> lot to block(i, 64, 0) })
+            val perRoot = RollbackTarget.PerRoot(roots.withIndex().associate { [i, lot] -> lot to block(i, 64, 0) })
 
             val began = TimeSource.Monotonic.markNow()
             coordinator.run(RollbackJobId(1), roots, target = perRoot)

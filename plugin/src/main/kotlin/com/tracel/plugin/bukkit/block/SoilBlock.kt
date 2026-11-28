@@ -17,7 +17,7 @@ internal enum class SoilBlock(override val material: Material?) : GameMaterial {
     WARPED_NYLIUM(Material.WARPED_NYLIUM),
     MUD(Material.MUD);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

@@ -9,7 +9,7 @@ internal enum class Igniter(override val material: Material?) : GameMaterial {
     FLINT_AND_STEEL(Material.FLINT_AND_STEEL),
     FIRE_CHARGE(Material.FIRE_CHARGE);
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
     }
 }

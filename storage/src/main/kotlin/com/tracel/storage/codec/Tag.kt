@@ -161,7 +161,7 @@ enum class Tag(val byte: Byte, private vararg val fields: Field) {
 
     private fun longOf(raw: Long, field: Field): Long = if (field == INV64) Keys.invert(raw) else raw
 
-    companion object {
+    companion {
         private val BY_BYTE: Array<Tag?> = arrayOfNulls<Tag>(256).also { table ->
             for (tag in entries) table[tag.byte.toInt() and 0xFF] = tag
         }

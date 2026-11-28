@@ -10,7 +10,7 @@ internal enum class SnowBlock(override val material: Material?, val id: String) 
     SNOW_BLOCK(Material.SNOW_BLOCK, "snow_block"),
     POWDER_SNOW(Material.POWDER_SNOW, "powder_snow");
 
-    companion object {
+    companion {
         val materials: Set<Material> = materialsOf(entries)
         val ids: Set<String> = entries.mapTo(HashSet()) { it.id }
     }

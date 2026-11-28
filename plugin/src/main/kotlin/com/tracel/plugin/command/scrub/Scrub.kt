@@ -131,7 +131,7 @@ internal class Scrub(
         depth = at
 
         val send = HashMap<Position, BlockData>(batch.size * 2)
-        for ((pos, state) in batch) {
+        for ([pos, state] in batch) {
             val data = timeline.data(state) ?: continue
             send[at(pos)] = data
             overlay.getOrPut(Packed.chunkOf(pos)) { IntIntMap() }.put(Packed.local(pos), state)
@@ -169,13 +169,13 @@ internal class Scrub(
      */
     @Suppress("UnstableApiUsage")
     private fun resync() {
-        val shown = overlay.mapValues { (_, blocks) ->
+        val shown = overlay.mapValues { [_, blocks] ->
             IntArray(blocks.size).also { into ->
                 var next = 0
                 blocks.forEach { local, _ -> into[next++] = local }
             }
         }
-        for ((chunk, locals) in shown) {
+        for ([chunk, locals] in shown) {
             val chunkX = Packed.chunkX(chunk)
             val chunkZ = Packed.chunkZ(chunk)
             for (batch in locals.asList().chunked(RESYNC_BATCH)) {
@@ -222,30 +222,30 @@ internal class Scrub(
     @Suppress("UnstableApiUsage")
     private fun at(pos: Long): Position = Position.block(Packed.x(pos), Packed.y(pos), Packed.z(pos))
 
-    private companion object {
-        const val HOTBAR = 9
-        const val COARSE = 10
+    companion {
+        private const val HOTBAR = 9
+        private const val COARSE = 10
 
         /** Slack on top of the ping before a refused slot is taken as landed: one tick and some jitter. */
-        const val SETTLE_MILLIS = 75L
+        private const val SETTLE_MILLIS = 75L
 
         /**
          * Most block changes one tick moves;
          * a bigger notch is spread over the ticks that follow, a single step is never cut.
          */
-        const val BUDGET = 8_192L
+        private const val BUDGET = 8_192L
 
-        const val PLAY_TICKS = 2L
-        const val BAR_TICKS = 20L
-        const val REFRESH_TICKS = 40L
+        private const val PLAY_TICKS = 2L
+        private const val BAR_TICKS = 20L
+        private const val REFRESH_TICKS = 40L
 
         /** How many chunks around the player that reaches. */
-        const val NEAR = 2
+        private const val NEAR = 2
 
         /** Ticks to wait after the server sent a chunk, so the fake blocks land after it. */
-        const val SENT_TICKS = 2L
+        private const val SENT_TICKS = 2L
 
         /** Blocks one region task reads back. */
-        const val RESYNC_BATCH = 8_192
+        private const val RESYNC_BATCH = 8_192
     }
 }

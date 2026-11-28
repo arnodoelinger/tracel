@@ -30,8 +30,8 @@ data class ImportProgress(val file: String, val size: Long, val rows: Long, val 
             .array()
     }
 
-    internal companion object {
-        fun decode(bytes: ByteArray): ImportProgress {
+    companion {
+        internal fun decode(bytes: ByteArray): ImportProgress {
             val buffer = ByteBuffer.wrap(bytes)
             val name = ByteArray(buffer.int).also(buffer::get)
             return ImportProgress(String(name, Charsets.UTF_8), buffer.long, buffer.long, buffer.long)

@@ -12,7 +12,7 @@ import org.bukkit.inventory.EquipmentSlot
  */
 internal fun wearGiven(player: Player, deltas: Map<ItemKey, Long>) {
     val inventory = player.inventory
-    for ((itemKey, delta) in deltas) {
+    for ([itemKey, delta] in deltas) {
         if (delta <= 0L) continue
         val slot = runCatching { Material.valueOf(itemKey.material).equipmentSlot }.getOrNull() ?: continue
         if (slot == EquipmentSlot.HAND || slot == EquipmentSlot.BODY || slot == EquipmentSlot.SADDLE) continue

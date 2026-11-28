@@ -108,7 +108,7 @@ class MutationBatch {
         if (mark == 0) journaling = false
     }
 
-    companion object {
+    companion {
         val MISSING: Any = Any()
         private val ABSENT = ByteArray(0)
     }

@@ -69,8 +69,8 @@ internal class IntIntMap {
 
     private fun slot(key: Int, length: Int): Int = ((key * -1640531535) ushr 7) and (length - 1)
 
-    private companion object {
-        const val EMPTY = -1
-        const val INITIAL = 16
+    companion {
+        private const val EMPTY = -1
+        private const val INITIAL = 16
     }
 }

@@ -99,7 +99,7 @@ object RollbackPresenter {
     /** @return a component describing the most common type of resurrection in [spawns], counted by type. */
     fun mostly(spawns: Map<NamespacedName, Int>): Component {
         val counted = spawns.entries.groupingBy { it.key.value }.fold(0) { sum, entry -> sum + entry.value }
-        val (type, count) = counted.maxByOrNull { it.value } ?: return tr("rollback.mostly.mixed")
+        val [type, count] = counted.maxByOrNull { it.value } ?: return tr("rollback.mostly.mixed")
         return if (counted.size == 1) tr("rollback.mostly.all", "type" to type)
         else tr("rollback.mostly.most", "type" to type, "count" to count)
     }
@@ -131,7 +131,7 @@ object RollbackPresenter {
         fun all() = world() + items() + listOf("outside" to outside).tally()
 
         private fun List<Pair<String, Int>>.tally(): List<Component> =
-            filter { it.second > 0 }.map { (key, count) -> tr("rollback.summary.$key", "count" to count) }
+            filter { it.second > 0 }.map { [key, count] -> tr("rollback.summary.$key", "count" to count) }
     }
 
     private fun counts(done: RollbackApplied): Counts = Counts(

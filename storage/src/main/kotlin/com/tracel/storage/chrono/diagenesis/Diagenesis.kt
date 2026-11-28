@@ -90,7 +90,7 @@ internal class Diagenesis(
     fun due(now: Long, all: Boolean, limit: Int): List<Pair<Tile, Lane>> {
         ledger.fade()
         val scored = ArrayList<Triple<Double, Tile, Lane>>()
-        for ((key, entry) in ledger.entries()) {
+        for ([key, entry] in ledger.entries()) {
             val tile = Tile(key.first)
             val score = if (all) Double.MAX_VALUE else appraiser.score(entry, ledger.tail(key), ledger.reads(tile), now)
             if (score >= 1.0) scored += Triple(score, tile, key.second)
@@ -161,7 +161,7 @@ internal class Diagenesis(
             sweepFrom = Tag.CHRONO_CAPSULE[resume.first.world, resume.first.x, resume.first.z, resume.second.id + 1]
         }
         var written = 0L
-        for ((tile, lane) in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing)
+        for ([tile, lane] in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing)
         return written
     }
 }

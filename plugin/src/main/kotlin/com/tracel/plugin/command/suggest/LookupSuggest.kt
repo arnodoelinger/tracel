@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture
 internal object LookupSuggest : SuggestionProvider<CommandSourceStack> {
     /** Suggests a list of completions. */
     fun suggest(line: String, lists: SuggestLists): List<Suggestion> {
-        val (previous, current) = splitTrailing(line)
+        val [previous, current] = splitTrailing(line)
         return FlagSuggest.complete(FlagProfile.LOOKUP, current, previous, lists)
     }
 

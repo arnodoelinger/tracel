@@ -26,7 +26,7 @@ internal suspend fun MaterialRestorer.restoreUndo(
     val deltas = physicalDeltasForUndo(steps, noise)
 
     // Vanished-drop gives wait until the dest is gone
-    val later = deltas.filter { (holder, moved) ->
+    val later = deltas.filter { [holder, moved] ->
         holder is HolderId.ItemEntity && moved.values.all { it > 0L }
     }
     val now = deltas.filterKeys { it !in later.keys }
@@ -54,7 +54,7 @@ internal suspend fun MaterialRestorer.respawnDrops(
         work.getOrPut(drop) { mutableMapOf() }.merge(step.itemKey, step.quantity.raw, Long::plus)
     }
     if (work.isEmpty()) return RestorationReport(emptyMap())
-    val unfunded = withholdUnfunded(work.entries.associate { (drop, deltas) -> drop as HolderId to deltas }, shortfall)
+    val unfunded = withholdUnfunded(work.entries.associate { [drop, deltas] -> drop as HolderId to deltas }, shortfall)
     if (unfunded.withheld.isNotEmpty()) {
         logger.log(
             Level.WARNING,
@@ -62,13 +62,13 @@ internal suspend fun MaterialRestorer.respawnDrops(
                     "be taken, and respawning them anyway would have duplicated it.",
         )
     }
-    val funded = unfunded.funded.entries.associate { (holder, deltas) -> holder as HolderId.ItemEntity to deltas }
+    val funded = unfunded.funded.entries.associate { [holder, deltas] -> holder as HolderId.ItemEntity to deltas }
     if (funded.isEmpty()) return RestorationReport(emptyMap(), shortfall = unfunded.unspent)
     val sink = ConcurrentLinkedQueue<Spill>()
     val forms = formsFor(funded.mapKeys { it.key })
     val outcomes = spawnReturnedDrops(funded, respawnAt, forms, sink)
     val failures = mutableMapOf<HolderId, String>()
-    for ((holder, result) in outcomes) {
+    for ([holder, result] in outcomes) {
         if (result is ApplyResult.Failed) failures[holder] = result.reason
     }
     recordSpills(sink)

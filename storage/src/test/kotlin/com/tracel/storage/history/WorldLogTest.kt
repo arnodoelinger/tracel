@@ -187,7 +187,7 @@ class WorldLogTest {
             stack.worldLog.append(broke(3, at(1, 70, 1), by = steve, epochMillis = 300))
 
             val filter = LookupFilter(region = LookupRegion(world, 0, 0, 0, 0), limit = Int.MAX_VALUE)
-            val (worlds, txns) = stack.worldLog.queryTogether(stack.log, filter)
+            val [worlds, txns] = stack.worldLog.queryTogether(stack.log, filter)
             assertEquals(stack.worldLog.query(filter).map { it.seq.raw }, worlds.map { it.seq.raw })
             assertEquals(stack.log.query(filter).map { it.seq.raw }, txns.map { it.seq.raw })
         }
@@ -202,8 +202,8 @@ class WorldLogTest {
             stack.worldLog.append(broke(501, other, epochMillis = 501))
 
             val filter = LookupFilter(region = LookupRegion(world, 0, 0, 0, 0), limit = Int.MAX_VALUE)
-            val (all, _) = stack.worldLog.queryTogether(stack.log, filter)
-            val (ends, _) = stack.worldLog.queryTogether(stack.log, filter, structureEnds = true)
+            val [all, _] = stack.worldLog.queryTogether(stack.log, filter)
+            val [ends, _] = stack.worldLog.queryTogether(stack.log, filter, structureEnds = true)
             assertEquals(501, all.size)
             assertEquals(3, ends.size, "two ends at the busy block plus the one change next to it")
             assertEquals(setOf(500L, 1L, 501L), ends.map { it.seq.raw }.toSet())
@@ -219,7 +219,7 @@ class WorldLogTest {
                 world, minTileX = 0, maxTileX = 0, minTileZ = 0, maxTileZ = 0,
                 minX = 0, maxX = 16, minY = 60, maxY = 80, minZ = 0, maxZ = 16,
             )
-            val (worlds, _) = stack.worldLog.queryTogether(
+            val [worlds, _] = stack.worldLog.queryTogether(
                 stack.log,
                 LookupFilter(since = 0, until = 3_600_000L, region = region, limit = Int.MAX_VALUE),
             )
@@ -637,7 +637,7 @@ class WorldLogTest {
             )
 
             val filter = LookupFilter(region = LookupRegion(world, 0, 0, 0, 0), limit = Int.MAX_VALUE)
-            val (inlined, _) = stack.worldLog.queryTogether(stack.log, filter)
+            val [inlined, _] = stack.worldLog.queryTogether(stack.log, filter)
 
             assertEquals(stack.worldLog.query(filter), inlined, "every field, not just the sequence")
             assertEquals(42, inlined.size)
@@ -658,7 +658,7 @@ class WorldLogTest {
                 holders = setOf(steve),
                 limit = Int.MAX_VALUE,
             )
-            val (found, _) = stack.worldLog.queryTogether(stack.log, filter)
+            val [found, _] = stack.worldLog.queryTogether(stack.log, filter)
 
             assertEquals((30L downTo 1L step 2).toList(), found.map { it.seq.raw })
             assertTrue(found.all { it.causedBy == steve }, "the holder comes off the row, so it has to be right")

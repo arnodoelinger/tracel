@@ -40,7 +40,7 @@ object PendingItemForms {
 
     /** Find a decorated stack or return a plain stack of the right material. */
     fun find(hash: ContentHash): ByteArray? {
-        for ((queued, bytes) in pending) if (queued == hash) return bytes
+        for ([queued, bytes] in pending) if (queued == hash) return bytes
         return null
     }
 
@@ -54,7 +54,7 @@ object PendingItemForms {
      * The next restore of that map is a blank page.
      */
     fun requeue(forms: Map<ContentHash, ByteArray>) {
-        for ((hash, bytes) in forms) pending += hash to bytes
+        for ([hash, bytes] in forms) pending += hash to bytes
     }
 
     /** Drain the pending queue, returning a map of hashes to bytes. */
@@ -62,7 +62,7 @@ object PendingItemForms {
         if (pending.isEmpty()) return emptyMap()
         val out = HashMap<ContentHash, ByteArray>()
         while (true) {
-            val (hash, bytes) = pending.poll() ?: break
+            val [hash, bytes] = pending.poll() ?: break
             out[hash] = bytes
         }
         return out

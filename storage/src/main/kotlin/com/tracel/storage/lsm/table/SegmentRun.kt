@@ -141,8 +141,8 @@ internal class SegmentRun(private val reader: SegmentFileReader) : AbstractRun()
 
     private fun nextAt(): Long = at + headerBytes + unshared + (if (valueLength > 0) valueLength else 0)
 
-    private companion object {
-        val BE_LONG: VarHandle =
+    companion {
+        private val BE_LONG: VarHandle =
             MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.BIG_ENDIAN)
     }
 }

@@ -37,7 +37,7 @@ internal data class CompactionPlan(
 internal fun planCompaction(version: VersionSnapshot, config: LsmOptions, openWindow: Long): CompactionPlan? {
     val state = version.segments.filter { !it.meta.isHistory }
     val chosen = state.groupBy { it.meta.level }.entries.sortedBy { it.key }
-        .firstOrNull { (level, group) -> group.size >= config.fanout(level) }
+        .firstOrNull { [level, group] -> group.size >= config.fanout(level) }
     if (chosen != null) {
         return CompactionPlan(
             chosen.key,
@@ -48,7 +48,7 @@ internal fun planCompaction(version: VersionSnapshot, config: LsmOptions, openWi
 
     val pending = version.segments.filter { it.meta.isHistory }
         .groupBy { it.meta.category to it.meta.window }.entries
-        .filter { (key, group) -> group.size >= config.windowFanout || (key.second < openWindow && group.size > 1) }
+        .filter { [key, group] -> group.size >= config.windowFanout || (key.second < openWindow && group.size > 1) }
         .minByOrNull { it.key.second } ?: return null
     return CompactionPlan(-1, pending.value.toList(), dropTombstones = false, pending.key.first, pending.key.second)
 }
