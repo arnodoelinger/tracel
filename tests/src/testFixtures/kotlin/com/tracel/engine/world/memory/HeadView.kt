@@ -1,8 +1,8 @@
 package com.tracel.engine.world.memory
 
 import com.tracel.model.world.WorldChange
-import kotlinx.atomicfu.atomic
 import java.util.concurrent.ConcurrentSkipListMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The first [limit] entries of [newestFirst] as a list. Walking it reads the map as it is; asking for an index, a
@@ -12,11 +12,11 @@ internal class HeadView(
     private val newestFirst: ConcurrentSkipListMap<Long, WorldChange>,
     private val limit: Int,
 ) : List<WorldChange> {
-    private val copy = atomic<ArrayList<WorldChange>?>(null)
+    private val copy = AtomicReference<ArrayList<WorldChange>?>(null)
 
     override val size: Int
         get() {
-            copy.value?.let { return it.size }
+            copy.get()?.let { return it.size }
             val n = newestFirst.size
             return if (limit < n) limit else n
         }
@@ -40,7 +40,7 @@ internal class HeadView(
     override fun lastIndexOf(element: WorldChange): Int = snapshot().lastIndexOf(element)
 
     override fun iterator(): Iterator<WorldChange> {
-        copy.value?.let { return it.iterator() }
+        copy.get()?.let { return it.iterator() }
         val inner = newestFirst.values.iterator()
         val n = size
         return object : Iterator<WorldChange> {
@@ -62,13 +62,13 @@ internal class HeadView(
         snapshot().subList(fromIndex, toIndex)
 
     private fun snapshot(): ArrayList<WorldChange> {
-        copy.value?.let { return it }
+        copy.get()?.let { return it }
         val n = size
         val out = ArrayList<WorldChange>(n)
         for ([i, change] in newestFirst.values.withIndex()) {
             if (i == n) break
             out.add(change)
         }
-        return if (copy.compareAndSet(null, out)) out else copy.value ?: out
+        return if (copy.compareAndSet(null, out)) out else copy.get() ?: out
     }
 }

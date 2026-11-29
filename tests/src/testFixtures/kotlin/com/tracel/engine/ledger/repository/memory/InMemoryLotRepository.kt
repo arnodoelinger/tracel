@@ -18,9 +18,9 @@ import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
 import com.tracel.platform.concurrency.SingleWriterGuard
 import com.tracel.platform.storage.UnitOfWork
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.min
-import kotlinx.atomicfu.atomic
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 
@@ -35,13 +35,13 @@ import kotlinx.collections.immutable.persistentHashMapOf
 public class InMemoryLotRepository : LotRepository, UnitOfWork {
     private val writer = SingleWriterGuard()
 
-    private val nextLotId = atomic(1L)
-    private val nextSeq = atomic(1L)
+    private val nextLotId = AtomicLong(1L)
+    private val nextSeq = AtomicLong(1L)
     private val state = AtomicReference(RepositoryState())
-    private val changes = atomic(0L)
+    private val changes = AtomicLong(0L)
     private var depth = 0
 
-    override suspend fun version(): Long = changes.value
+    override suspend fun version(): Long = changes.get()
 
     override suspend fun <T> atomically(block: suspend () -> T): T {
         writer.checkIn()

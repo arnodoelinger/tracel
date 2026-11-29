@@ -3,7 +3,6 @@ package com.tracel.engine.world.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.log.descKey
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.NameMatcher
 import com.tracel.engine.world.WorldLog
@@ -87,7 +86,8 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
         if (by != null && by in filter.excludedHolders) return false
 
         if (filter.world != null && at.world != filter.world) return false
-        if (filter.region != null && !filter.region.contains(at)) return false
+        val region = filter.region
+        if (region != null && !region.contains(at)) return false
 
         val material = filter.material
         if (material != null) {
@@ -106,3 +106,5 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
         private fun pageCapacity(limit: Int): Int = if (limit in 1..1024) limit else 8
     }
 }
+
+private fun descKey(seq: Long): Long = Long.MAX_VALUE - seq

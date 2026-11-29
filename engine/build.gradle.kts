@@ -6,7 +6,6 @@ plugins {
 dependencies {
     api(project(":model"))
     api(project(":platform"))
-    implementation(libs.kotlinx.collections.immutable)
 
     testImplementation(libs.kotlinx.coroutines.test)
 }

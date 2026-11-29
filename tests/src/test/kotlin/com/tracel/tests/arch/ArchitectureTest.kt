@@ -101,10 +101,10 @@ class ArchitectureTest {
 
     @Test
     fun `InMemory ports are SingleWriter STORAGE`() {
-        val ports = engineScope()
+        val ports = Konsist.scopeFromProject(moduleName = "tests", sourceSetName = "testFixtures")
             .classes()
             .filter { it.name.startsWith("InMemory") }
-        check(ports.isNotEmpty()) { "no InMemory* classes in engine" }
+        check(ports.isNotEmpty()) { "no InMemory* classes in the test fixtures" }
         ports.assertTrue(testName = "InMemory is @SingleWriter") { it.hasAnnotationOf(SingleWriter::class) }
         ports.assertTrue(testName = "InMemory is @RunsOn(STORAGE)") { klass ->
             klass.hasAnnotationOf(RunsOn::class) &&
@@ -155,7 +155,6 @@ class ArchitectureTest {
     fun `model and engine properties are never var`() {
         domainScope()
             .properties()
-            .filterNot { it.containingFile.name == "InMemoryLotRepository" || it.containingFile.name == "FifoQueue" }
             .withPublicOrDefaultModifier()
             .assertFalse(testName = "no var properties") { it.isVar }
     }

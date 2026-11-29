@@ -10,6 +10,8 @@ dependencies {
     api(libs.kotlinx.coroutines.test)
     api(libs.konsist)
     api(libs.hdrhistogram)
+
+    testFixturesImplementation(libs.kotlinx.collections.immutable)
 }
 
 tasks.test {
