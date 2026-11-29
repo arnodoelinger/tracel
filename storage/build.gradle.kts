@@ -15,5 +15,10 @@ dependencies {
     testImplementation(libs.fastutil)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.hdrhistogram)
+    testImplementation(libs.lincheck)
     testImplementation(testFixtures(project(":tests")))
+}
+
+tasks.test {
+    maxHeapSize = "3g"
 }
