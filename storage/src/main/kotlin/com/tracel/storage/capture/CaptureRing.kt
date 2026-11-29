@@ -53,7 +53,7 @@ private const val APPLIED_POLL_MILLIS = 10L
  */
 class CaptureRing(
     slots: Int,
-    private val interning: Interning,
+    @PublishedApi internal val interning: Interning,
     overflowSlots: Int = slots * OVERFLOW_FACTOR,
 ) : AutoCloseable {
     private val ring = OffHeapRing(slots)
@@ -92,6 +92,12 @@ class CaptureRing(
         return ring.consumerCursor() >= upTo && overflowApplied.get() >= queued
     }
 
+    /**
+     * Wraps one capture: the ids it takes and the claim or overflow they end up in. IDs taken
+     * outside it can outlive the generation they came from.
+     */
+    inline fun <T> capturing(block: () -> T): T = interning.capturing(block)
+
     /** Numeric ID of [holder], interned on first sight. `0` if the table is full: drop the event. */
     fun holderId(holder: HolderId): Int = interning.holderIdForCapture(holder)
 
@@ -116,19 +122,25 @@ class CaptureRing(
         val claim = ring.claim(1 + deltaCount)
         if (claim == OffHeapRing.CLAIM_FAILED) return REJECTED
         CaptureSlot.writeHeader(
-            ring.payload,
-            ring.payloadOffset(claim),
-            cause.ordinal,
-            deltaCount,
-            causedByHolderId,
-            epochMillis,
+            slots = ring.payload,
+            at = ring.payloadOffset(claim),
+            cause = cause.ordinal,
+            deltas = deltaCount,
+            causedBy = causedByHolderId,
+            millis = epochMillis,
         )
         return claim
     }
 
     /** Writes delta number [index] of a claim from [begin]: [holderId] gained [delta] of [itemKeyId], negative if it lost. */
     fun delta(claim: Long, index: Int, holderId: Int, itemKeyId: Int, delta: Long) {
-        CaptureSlot.writeDelta(ring.payload, ring.payloadOffset(claim + 1 + index), holderId, itemKeyId, delta)
+        CaptureSlot.writeDelta(
+            slots = ring.payload,
+            at = ring.payloadOffset(claim + 1 + index),
+            holder = holderId,
+            itemKey = itemKeyId,
+            amount = delta
+        )
     }
 
     /**
@@ -151,14 +163,14 @@ class CaptureRing(
         val claim = ring.claim(1 + count)
         if (claim == OffHeapRing.CLAIM_FAILED) return REJECTED
         CaptureSlot.writeWorldHeader(
-            ring.payload,
-            ring.payloadOffset(claim),
-            cause.ordinal,
-            action.ordinal,
-            count,
-            causedByHolderId,
-            epochMillis,
-            worldId,
+            slots = ring.payload,
+            at = ring.payloadOffset(claim),
+            cause = cause.ordinal,
+            action = action.ordinal,
+            count = count,
+            causedBy = causedByHolderId,
+            millis = epochMillis,
+            worldId = worldId,
         )
         return claim
     }
@@ -166,13 +178,13 @@ class CaptureRing(
     /** One coordinate of a world change claimed by [beginWorld]. */
     fun block(claim: Long, index: Int, x: Int, y: Int, z: Int, beforeDataId: Int, afterDataId: Int) {
         CaptureSlot.writeWorldBlock(
-            ring.payload,
-            ring.payloadOffset(claim + 1 + index),
-            x,
-            y,
-            z,
-            beforeDataId,
-            afterDataId
+            slots = ring.payload,
+            at = ring.payloadOffset(claim + 1 + index),
+            x = x,
+            y = y,
+            z = z,
+            before = beforeDataId,
+            after = afterDataId
         )
     }
 
@@ -194,13 +206,13 @@ class CaptureRing(
         val claim = ring.claim(1)
         if (claim == OffHeapRing.CLAIM_FAILED) return false
         CaptureSlot.writeRelease(
-            ring.payload,
-            ring.payloadOffset(claim),
-            cause.ordinal,
-            causedByHolderId,
-            epochMillis,
-            fromHolderId,
-            toHolderId,
+            slots = ring.payload,
+            at = ring.payloadOffset(claim),
+            cause = cause.ordinal,
+            causedBy = causedByHolderId,
+            millis = epochMillis,
+            from = fromHolderId,
+            to = toHolderId,
         )
         ring.publish(claim)
         return true
@@ -225,12 +237,26 @@ class CaptureRing(
                 is PlacedDeltas -> payload.deltas.size
                 else -> 0
             } + 1L
-            val marker = RingEvent.Release(cause.ordinal, 0, epochMillis, PARKED, token)
+            val marker = RingEvent.Release(
+                cause = cause.ordinal,
+                causedBy = 0,
+                epochMillis = epochMillis,
+                fromHolderId = PARKED,
+                toHolderId = token
+            )
             val queued = overflow(marker, weight)
             if (!queued) parked.remove(token)
             return queued
         }
-        CaptureSlot.writeRelease(ring.payload, ring.payloadOffset(claim), cause.ordinal, 0, epochMillis, PARKED, token)
+        CaptureSlot.writeRelease(
+            slots = ring.payload,
+            at = ring.payloadOffset(claim),
+            cause = cause.ordinal,
+            causedBy = 0,
+            millis = epochMillis,
+            from = PARKED,
+            to = token
+        )
         ring.publish(claim)
         return true
     }
@@ -267,6 +293,16 @@ class CaptureRing(
     }
 
     // region Storage thread only
+
+    internal val payload get() = ring.payload
+
+    private class Queued(val event: RingEvent, val weight: Long)
+
+    internal class TakenOverflow(val events: List<RingEvent>, val weight: Long)
+
+    override fun close() {
+        ring.close()
+    }
 
     /** Whether events wait outside the ring, which new events then join, so that order holds. */
     internal fun hasOverflow(): Boolean = overflowHeld.get() > 0
@@ -305,8 +341,6 @@ class CaptureRing(
 
     internal fun payloadOffset(sequence: Long): Long = ring.payloadOffset(sequence)
 
-    internal val payload get() = ring.payload
-
     internal fun releaseSlots(upTo: Long) = ring.release(upTo)
 
     internal fun parked(token: Int): Any? = parked[token]
@@ -314,14 +348,6 @@ class CaptureRing(
     internal fun forgetParked(tokens: IntList) {
         for (i in tokens.indices) parked.remove(tokens.getInt(i))
     }
-
-    override fun close() {
-        ring.close()
-    }
-
-    internal class TakenOverflow(val events: List<RingEvent>, val weight: Long)
-
-    private class Queued(val event: RingEvent, val weight: Long)
 
     // endregion
 

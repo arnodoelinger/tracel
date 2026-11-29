@@ -31,7 +31,7 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         from: HolderId,
         to: HolderId,
         quantity: Long,
-    ): Boolean {
+    ): Boolean = ring.capturing {
         val itemKeyId = ring.itemKeyId(itemKey)
         val fromId = ring.holderId(from)
         val toId = ring.holderId(to)
@@ -43,15 +43,19 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         if (claim == CaptureRing.REJECTED) {
             return ring.overflow(
                 RingEvent.Items(
-                    cause.ordinal, causedById, epochMillis,
-                    intArrayOf(fromId, toId), intArrayOf(itemKeyId, itemKeyId), longArrayOf(-quantity, quantity),
+                    cause = cause.ordinal,
+                    causedBy = causedById,
+                    epochMillis = epochMillis,
+                    holders = intArrayOf(fromId, toId),
+                    itemKeys = intArrayOf(itemKeyId, itemKeyId),
+                    amounts = longArrayOf(-quantity, quantity),
                 )
             )
         }
         ring.delta(claim, 0, fromId, itemKeyId, -quantity)
         ring.delta(claim, 1, toId, itemKeyId, quantity)
         ring.commit(claim, 2)
-        return true
+        true
     }
 
     override fun single(
@@ -61,50 +65,64 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         itemKey: ItemKey,
         holder: HolderId,
         delta: Long,
-    ): Boolean {
+    ): Boolean = ring.capturing {
         val itemKeyId = ring.itemKeyId(itemKey)
         val holderId = ring.holderId(holder)
         val causedById = causedBy?.let(ring::holderId) ?: 0
         if (causedBy != null && causedById == 0) return false
         if (itemKeyId == 0 || holderId == 0) return false
 
-        val claim = ring.begin(cause, causedById, epochMillis, 1)
+        val claim = ring.begin(
+            cause = cause,
+            causedByHolderId = causedById,
+            epochMillis = epochMillis,
+            deltaCount = 1
+        )
         if (claim == CaptureRing.REJECTED) {
             return ring.overflow(
                 RingEvent.Items(
-                    cause.ordinal, causedById, epochMillis,
-                    intArrayOf(holderId), intArrayOf(itemKeyId), longArrayOf(delta),
+                    cause = cause.ordinal,
+                    causedBy = causedById,
+                    epochMillis = epochMillis,
+                    holders = intArrayOf(holderId),
+                    itemKeys = intArrayOf(itemKeyId),
+                    amounts = longArrayOf(delta),
                 )
             )
         }
         ring.delta(claim, 0, holderId, itemKeyId, delta)
         ring.commit(claim, 1)
-        return true
+        true
     }
 
-    override fun many(cause: CauseKind, causedBy: HolderId?, epochMillis: Long, deltas: List<InventoryDelta>): Boolean {
+    override fun many(cause: CauseKind, causedBy: HolderId?, epochMillis: Long, deltas: List<InventoryDelta>): Boolean = ring.capturing {
         if (deltas.isEmpty()) return true
         if (deltas.size > CaptureRing.MAX_DELTAS) return false
 
         val causedById = causedBy?.let(ring::holderId) ?: 0
         if (causedBy != null && causedById == 0) return false
-        val claim = ring.begin(cause, causedById, epochMillis, deltas.size)
+        val claim = ring.begin(
+            cause = cause,
+            causedByHolderId = causedById,
+            epochMillis = epochMillis,
+            deltaCount = deltas.size
+        )
         if (claim == CaptureRing.REJECTED) return ring.overflow(overflowedItems(cause, causedById, epochMillis, deltas))
         for (i in deltas.indices) {
-            val delta = deltas[i]
-            val holderId = runCatching { ring.holderId(delta.holder) }.getOrDefault(0)
-            val itemKeyId = runCatching { ring.itemKeyId(delta.itemKey) }.getOrDefault(0)
+            (val holder, val itemKey, val delta1 = delta) = deltas[i]
+            val holderId = runCatching { ring.holderId(holder) }.getOrDefault(0)
+            val itemKeyId = runCatching { ring.itemKeyId(itemKey) }.getOrDefault(0)
             if (holderId == 0 || itemKeyId == 0) {
                 // Publish it anyway: an event with an unresolvable id is dropped on the drain
                 // side, and abandoning a claim would leave a hole the consumer would wait on
                 // forever.
                 ring.delta(claim, i, 0, 0, 0)
             } else {
-                ring.delta(claim, i, holderId, itemKeyId, delta.delta)
+                ring.delta(claim, i, holderId, itemKeyId, delta1)
             }
         }
         ring.commit(claim, deltas.size)
-        return true
+        true
     }
 
     override fun blocks(
@@ -114,10 +132,10 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         epochMillis: Long,
         world: WorldId,
         edits: List<BlockEdit>,
-    ): Boolean {
+    ): Boolean = ring.capturing {
         if (edits.isEmpty()) return true
         if (edits.size > CaptureRing.MAX_DELTAS) return false
-        if (edits.any { it.before.extras != null || it.after.extras != null }) return false
+        if (edits.any { (val before, val after) -> before.extras != null || after.extras != null }) return false
 
         val worldId = ring.worldId(world)
         val causedById = causedBy?.let(ring::holderId) ?: 0
@@ -141,28 +159,44 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
             }
             return ring.overflow(
                 RingEvent.World(
-                    cause.ordinal,
-                    causedById,
-                    epochMillis,
-                    action.ordinal,
-                    worldId,
-                    coordinates,
-                    befores,
-                    afters
+                    cause = cause.ordinal,
+                    causedBy = causedById,
+                    epochMillis = epochMillis,
+                    action = action.ordinal,
+                    worldId = worldId,
+                    coordinates = coordinates,
+                    befores = befores,
+                    afters = afters
                 )
             )
         }
         for (i in edits.indices) {
             val edit = edits[i]
-            ring.block(claim, i, edit.at.x, edit.at.y, edit.at.z, befores[i], afters[i])
+            ring.block(
+                claim = claim,
+                index = i,
+                x = edit.at.x,
+                y = edit.at.y,
+                z = edit.at.z,
+                beforeDataId = befores[i],
+                afterDataId = afters[i]
+            )
         }
         ring.commit(claim, edits.size)
-        return true
+        true
     }
 
-    override fun parkedBlocks(edits: BlockEdits): Boolean = ring.park(edits.cause, edits.epochMillis, edits)
+    override fun parkedBlocks(edits: BlockEdits): Boolean = ring.park(
+        cause = edits.cause,
+        epochMillis = edits.epochMillis,
+        payload = edits
+    )
 
-    override fun parkedDeltas(placed: PlacedDeltas): Boolean = ring.park(placed.cause, placed.epochMillis, placed)
+    override fun parkedDeltas(placed: PlacedDeltas): Boolean = ring.park(
+        cause = placed.cause,
+        epochMillis = placed.epochMillis,
+        payload = placed
+    )
 
     override fun release(
         cause: CauseKind,
@@ -170,14 +204,26 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         epochMillis: Long,
         from: HolderId,
         to: HolderId
-    ): Boolean {
+    ): Boolean = ring.capturing {
         val fromId = ring.holderId(from)
         val toId = ring.holderId(to)
         val causedById = causedBy?.let(ring::holderId) ?: 0
         if (causedBy != null && causedById == 0) return false
         if (fromId == 0 || toId == 0) return false
-        if (ring.release(cause, causedById, epochMillis, fromId, toId)) return true
-        return ring.overflow(RingEvent.Release(cause.ordinal, causedById, epochMillis, fromId, toId))
+        if (ring.release(
+                cause = cause,
+                causedByHolderId = causedById,
+                epochMillis = epochMillis,
+                fromHolderId = fromId,
+                toHolderId = toId
+        )) return true
+        ring.overflow(RingEvent.Release(
+            cause = cause.ordinal,
+            causedBy = causedById,
+            epochMillis = epochMillis,
+            fromHolderId = fromId,
+            toHolderId = toId
+        ))
     }
 
     private fun overflowedItems(
@@ -197,6 +243,13 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
             itemKeys[i] = itemKeyId
             amounts[i] = deltas[i].delta
         }
-        return RingEvent.Items(cause.ordinal, causedById, epochMillis, holders, itemKeys, amounts)
+        return RingEvent.Items(
+            cause = cause.ordinal,
+            causedBy = causedById,
+            epochMillis = epochMillis,
+            holders = holders,
+            itemKeys = itemKeys,
+            amounts = amounts
+        )
     }
 }

@@ -41,6 +41,7 @@ class CaptureDrainer(
     private val drainedBatches = AtomicLong(0)
     private val rejected = AtomicLong(0)
     private val draining = Mutex()
+    private var fenceDue = false
 
     @Volatile
     private var retireFence = 0L
@@ -113,9 +114,14 @@ class CaptureDrainer(
     }
 
     private suspend fun drainLocked(): Int {
-        // Events waiting outside the ring still hold the ids of this generation: retiring them would lose the events
-        if (ring.consumerCursor() >= retireFence && !ring.hasOverflow() && interning.retireProvisional()) {
+        // A capture that took its IDs before the swap may claim after it: the fence waits for it to land
+        if (fenceDue && interning.quiescent()) {
             retireFence = ring.claimCursor()
+            fenceDue = false
+        }
+        // Events waiting outside the ring still hold the ids of this generation: retiring them would lose the events
+        if (!fenceDue && ring.consumerCursor() >= retireFence && !ring.hasOverflow() && interning.retireProvisional()) {
+            fenceDue = true
         }
         val collected = ring.collectPublished(maxBatch)
 

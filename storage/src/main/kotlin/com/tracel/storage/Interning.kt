@@ -16,8 +16,10 @@ import com.tracel.storage.ffm.Key
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -37,7 +39,10 @@ import java.util.concurrent.atomic.AtomicLong
  * IDs start at 1. Zero is "nobody", which is what makes a transaction with no cause and a
  * transaction caused by holder zero different records.
  */
-class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
+class Interning(
+    cacheSize: Long = DEFAULT_CACHE_SIZE,
+    private val compactAt: Int = PROVISIONAL_COMPACT_AT,
+) {
     private val holders = Interned(
         "holder", Keys.NS_HOLDER, cacheSize, Packed::holder, Packed::decodeHolder, ::noteKind,
     )
@@ -82,9 +87,20 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
      * one item key — and a shared bounded cache still costs a hash, a table probe and an
      * eviction-policy record for every one of them. This is an array index and an `equals`.
      */
-    private class ThreadCache {
+    private inner class ThreadCache {
+        val thread = WeakReference(Thread.currentThread())
+
+        // Owner-written
+        @Volatile
+        var since = IDLE
+        var depth = 0
+
         private val keys = arrayOfNulls<Any>(SLOTS)
         private val ids = IntArray(SLOTS)
+
+        init {
+            sections.add(this)
+        }
 
         /** @return the ID for [value], or zero if it is not in this thread's cache. */
         fun lookup(value: Any): Int {
@@ -103,44 +119,89 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
             val hash = value.hashCode()
             return (hash xor (hash ushr 16)) and (SLOTS - 1)
         }
-
-        companion {
-            private const val SLOTS = 256
-        }
     }
 
     // Provisional IDs: the hand-off from a region thread to the storage thread
 
-    @Volatile
-    private var provisionalIds = ConcurrentHashMap<Any, Int>()
+    private class Generation {
+        val ids = ConcurrentHashMap<Any, Int>()
+        val values = ConcurrentHashMap<Int, Any>()
+        val toReal = ConcurrentHashMap<Int, Int>()
+    }
 
     @Volatile
-    private var provisionalValues = ConcurrentHashMap<Int, Any>()
+    private var current = Generation()
 
     @Volatile
-    private var provisionalToReal = ConcurrentHashMap<Int, Int>()
+    private var retired = Generation()
 
     @Volatile
-    private var retiredValues = ConcurrentHashMap<Int, Any>()
+    private var epoch = 0L
 
-    @Volatile
-    private var retiredToReal = ConcurrentHashMap<Int, Int>()
+    private val sections = ConcurrentLinkedQueue<ThreadCache>()
 
     private val nextProvisional = AtomicInteger(0)
     private val drops = AtomicLong(0)
 
     val droppedForCapacity: Long get() = drops.get()
 
+    /**
+     * Runs one capture: every id [block] takes and the claim or overflow it lands in.
+     *
+     * A provisional ID taken before a swap and claimed after it sits past the fence,
+     * so the drain would let its generation go before applying it.
+     *
+     * [quiescent] waits these sections out.
+     */
+    inline fun <T> capturing(block: () -> T): T {
+        enterCapture()
+        try {
+            return block()
+        } finally {
+            exitCapture()
+        }
+    }
+
+    @PublishedApi
+    internal fun enterCapture() {
+        val cache = local.get()
+        if (cache.depth++ == 0) cache.since = epoch
+    }
+
+    @PublishedApi
+    internal fun exitCapture() {
+        val cache = local.get()
+        if (--cache.depth == 0) cache.since = IDLE
+    }
+
+    /** `true` once no capture that started before the last swap is still running. */
+    fun quiescent(): Boolean {
+        val now = epoch
+        val iterator = sections.iterator()
+        while (iterator.hasNext()) {
+            val cache = iterator.next()
+            val since = cache.since
+            if (since == IDLE) {
+                if (cache.thread.get()?.isAlive != true) iterator.remove()
+                continue
+            }
+            if (since < now) return false
+        }
+        return true
+    }
+
+    /** The value behind provisional [id] in either generation, or null once both have let it go. */
+    internal fun provisionalValue(id: Int): Any? = current.values[id] ?: retired.values[id]
+
     private fun provisional(value: Any): Int {
-        if (provisionalValues.size >= PROVISIONAL_LIMIT) {
+        val generation = current
+        if (generation.values.size >= PROVISIONAL_LIMIT) {
             drops.incrementAndGet()
             return 0
         }
-        val ids = provisionalIds
-        val values = provisionalValues
-        return ids.computeIfAbsent(value) { fresh ->
+        return generation.ids.computeIfAbsent(value) { fresh ->
             val id = -nextProvisional.incrementAndGet()
-            values[id] = fresh
+            generation.values[id] = fresh
             id
         }
     }
@@ -148,10 +209,10 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
     /** Resolves a provisional id to a real one, interning the value if it has to. */
     fun canonical(unit: StorageUnit, id: Int): Int {
         if (id >= 0) return id
-        val current = provisionalValues[id]
-        val toReal = if (current != null) provisionalToReal else retiredToReal
-        toReal[id]?.let { return it }
-        val value = current ?: retiredValues[id] ?: return 0
+        val live = current
+        val generation = if (live.values.containsKey(id)) live else retired
+        generation.toReal[id]?.let { return it }
+        val value = generation.values[id] ?: return 0
         val [real, table] = when (value) {
             is HolderId -> holders.intern(unit, value) to holders
             is ItemKey -> itemKeys.intern(unit, value) to itemKeys
@@ -160,26 +221,27 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
             is EntityTypeKey -> entityTypes.intern(unit, value) to entityTypes
             else -> error("nothing else is ever interned provisionally: ${value::class}.")
         }
+        val toReal = generation.toReal
         if (table.isPending(unit, real)) unit.afterCommit { toReal[id] = real } else toReal[id] = real
         return real
     }
 
     /**
      * Forgets the retired generation and, once the current one is big enough, retires it in turn.
-     * Call only when every event claimed before the previous swap has been applied: that is what
-     * makes the retired ids unreachable.
+     * Call only when every event claimed before the fence taken after the previous swap went
+     * [quiescent] has been applied: that is what makes the retired ids unreachable.
      *
-     * @return whether a new generation was retired, so the caller takes a new fence.
+     * @return whether a new generation was retired, so the caller waits for [quiescent] and takes
+     * a new fence.
      */
     fun retireProvisional(): Boolean {
-        retiredValues = ConcurrentHashMap()
-        retiredToReal = ConcurrentHashMap()
-        if (provisionalValues.size < PROVISIONAL_COMPACT_AT) return false
-        retiredValues = provisionalValues
-        retiredToReal = provisionalToReal
-        provisionalIds = ConcurrentHashMap()
-        provisionalValues = ConcurrentHashMap()
-        provisionalToReal = ConcurrentHashMap()
+        if (current.values.size < compactAt) {
+            retired = Generation()
+            return false
+        }
+        retired = current
+        current = Generation()
+        epoch++
         return true
     }
 
@@ -218,11 +280,9 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
     /** Forgets every cached id and reads the counters again: the store under it was replaced. */
     fun reload(unit: StorageUnit) {
         for (table in tables) table.forget()
-        provisionalIds = ConcurrentHashMap()
-        provisionalValues = ConcurrentHashMap()
-        provisionalToReal = ConcurrentHashMap()
-        retiredValues = ConcurrentHashMap()
-        retiredToReal = ConcurrentHashMap()
+        current = Generation()
+        retired = Generation()
+        epoch++
         restore(unit)
     }
 
@@ -241,6 +301,8 @@ class Interning(cacheSize: Long = DEFAULT_CACHE_SIZE) {
 
         private const val PROVISIONAL_LIMIT = 65_536
         private const val PROVISIONAL_COMPACT_AT = 4_096
+        private const val IDLE = Long.MAX_VALUE
+        private const val SLOTS = 256
     }
 }
 
