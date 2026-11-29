@@ -2,7 +2,7 @@ package com.tracel.plugin.services.startup
 
 import com.tracel.platform.Versions.Minecraft.SUPPORTED
 import com.tracel.plugin.bukkit.server.fail
-import io.github.z4kn4fein.semver.toVersionOrNull
+import com.tracel.plugin.util.version.Version
 import org.bukkit.plugin.Plugin
 
 /**
@@ -23,8 +23,7 @@ data class MinecraftVersion(val major: Int, val minor: Int) : Comparable<Minecra
         val oldest get() = SUPPORTED_VERSIONS.min()
         val newest get() = SUPPORTED_VERSIONS.max()
 
-        fun parse(raw: String): MinecraftVersion? =
-            raw.toVersionOrNull(strict = false)?.let { MinecraftVersion(it.major, it.minor) }
+        fun parse(raw: String): MinecraftVersion? = Version.parse(raw)?.let { MinecraftVersion(it.major, it.minor) }
 
         fun check(raw: String, plugin: Plugin): Boolean {
             val version = parse(raw) ?: fail(

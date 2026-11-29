@@ -23,7 +23,6 @@ dependencies {
     implementation(project(":storage"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.caffeine)
-    implementation(libs.semver)
     implementation(libs.tomlj)
     implementation(libs.bstats)
     ksp(project(":codegen"))
@@ -43,10 +42,14 @@ tasks {
         archiveClassifier.set("")
 
         relocate("com.github.benmanes.caffeine", "com.tracel.shaded.caffeine")
-        relocate("io.github.z4kn4fein.semver", "com.tracel.shaded.semver")
         relocate("org.tomlj", "com.tracel.shaded.tomlj")
         relocate("org.bstats", "com.tracel.shaded.bstats")
         mergeServiceFiles()
+
+        listOf(
+            "aix", "freebsd/i386", "linux/arm", "linux/i386", "linux/loongarch64", "linux/mips64",
+            "linux/ppc64", "linux/ppc64le", "linux/riscv64", "linux/s390x", "win/x86",
+        ).forEach { exclude("$it/**") }
     }
 
     build {

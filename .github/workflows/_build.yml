@@ -140,7 +140,7 @@ jobs:
           # Everything bundled is relocated under com/tracel/shaded: a library left at its own
           # package collides with the copy another plugin ships.
           unrelocated = sorted({
-              prefix for prefix in ("org/bstats/", "org/tomlj/", "com/github/benmanes/caffeine/", "io/github/z4kn4fein/semver/")
+              prefix for prefix in ("org/bstats/", "org/tomlj/", "com/github/benmanes/caffeine/")
               if any(name.startswith(prefix) for name in names)
           })
           if unrelocated:

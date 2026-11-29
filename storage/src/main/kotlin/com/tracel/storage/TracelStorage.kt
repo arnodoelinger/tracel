@@ -1,5 +1,6 @@
 package com.tracel.storage
 
+import com.github.luben.zstd.util.Native
 import com.tracel.engine.store.StoreSettings
 import com.tracel.platform.concurrency.SingleWriterGuard
 import com.tracel.platform.storage.UnitOfWork
@@ -222,6 +223,7 @@ class TracelStorage private constructor(
             overflowSlots: Int = ringSlots * CaptureRing.OVERFLOW_FACTOR,
             engineFactory: (Path) -> KeyValueEngine = { LsmEngine(it, History.configured(lsm)) },
         ): TracelStorage {
+            Native.load()
             val engine = engineFactory(path)
             val executor = Executors.newSingleThreadScheduledExecutor { runnable -> Thread(runnable, "Tracel-Storage") }
             val interning = Interning()

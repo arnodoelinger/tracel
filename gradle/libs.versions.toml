@@ -7,7 +7,6 @@ collections-immutable = "0.5.2"
 atomicfu = "0.33.0"
 caffeine = "3.3.1"
 fastutil = "8.5.19"
-semver = "3.1.0"
 tomlj = "2.2.0"
 zstd = "1.5.7-16"
 shadow = "9.6.1"
@@ -34,7 +33,6 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collections-immutable" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
 fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
-semver = { module = "io.github.z4kn4fein:semver-jvm", version.ref = "semver" }
 tomlj = { module = "org.tomlj:tomlj", version.ref = "tomlj" }
 zstd = { module = "com.github.luben:zstd-jni", version.ref = "zstd" }
 hdrhistogram = { module = "org.hdrhistogram:HdrHistogram", version.ref = "hdrhistogram" }

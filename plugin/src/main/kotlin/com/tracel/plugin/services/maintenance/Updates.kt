@@ -9,8 +9,7 @@ import com.tracel.plugin.command.permission.has
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.tr
-import io.github.z4kn4fein.semver.Version
-import io.github.z4kn4fein.semver.toVersionOrNull
+import com.tracel.plugin.util.version.Version
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -69,7 +68,7 @@ private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1
 internal fun Version.isDevelopment(): Boolean = preRelease?.startsWith("dev", ignoreCase = true) == true
 
 /** Whether [version], as `plugin.yml` names it, is a development build. */
-internal fun isDevelopmentBuild(version: String): Boolean = version.toVersionOrNull(strict = false)?.isDevelopment() == true
+internal fun isDevelopmentBuild(version: String): Boolean = Version.parse(version)?.isDevelopment() == true
 
 /** The releases `GitHub` lists for `Tracel`. */
 internal object ReleaseFeed {
@@ -99,7 +98,7 @@ internal object ReleaseFeed {
         return releases.asSequence()
             .mapNotNull { it.asJsonObject.takeIf { json -> !json.flag("draft") } }
             .mapNotNull { json ->
-                val version = json["tag_name"]?.asString?.removePrefix("v")?.toVersionOrNull(strict = false)
+                val version = json["tag_name"]?.asString?.removePrefix("v")?.let { Version.parse(it) }
                     ?: return@mapNotNull null
                 if (version.isPreRelease && !current.isPreRelease) return@mapNotNull null
                 val page = "$MODRINTH/version/$version"
@@ -126,7 +125,7 @@ internal class UpdateChecker(private val services: TracelServices) {
 
     /** Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start. */
     fun start() {
-        val current = running.toVersionOrNull(strict = false) ?: return
+        val current = Version.parse(running) ?: return
         if (current.isDevelopment()) return
         services.scope.launch {
             while (isActive) {
