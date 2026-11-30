@@ -12,6 +12,7 @@ import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.command.CommandOrigin
+import com.tracel.plugin.util.command.ParsedBlockPos
 import com.tracel.plugin.util.command.parseBlockPos
 import com.tracel.plugin.util.command.tokenize
 import com.tracel.plugin.util.runtime.Warnings
@@ -39,13 +40,14 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
     @Observes
     fun onPlayerCommand(event: PlayerCommandPreprocessEvent) {
         val body = bodyOf(event.message) ?: return
-        val loc = event.player.location
+        val player = event.player
         handle(
             body = body,
-            causedBy = HolderId.Player(event.player.uniqueId),
+            causedBy = HolderId.Player(player.uniqueId),
             cause = CauseKind.PLAYER_ACTION,
-            origin = event.player.toCommandOrigin(),
-            world = loc.world
+            origin = player.toCommandOrigin(),
+            world = player.world,
+            holds = player::hasPermission,
         )
     }
 
@@ -68,11 +70,19 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
             causedBy = null,
             cause = CauseKind.NATURAL,
             origin = null,
-            world = world
+            world = world,
+            holds = { true },
         )
     }
 
-    private fun handle(body: String, causedBy: HolderId?, cause: CauseKind, origin: CommandOrigin?, world: World) {
+    private fun handle(
+        body: String,
+        causedBy: HolderId?,
+        cause: CauseKind,
+        origin: CommandOrigin?,
+        world: World,
+        holds: (String) -> Boolean,
+    ) {
         if (restoring) return
         val prefix = EXECUTE_RUN.find(body)?.value
         if (prefix != null && EXECUTE_ELSEWHERE.containsMatchIn(prefix)) return
@@ -81,11 +91,12 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
         val at = if (moved) null else origin
         val nameAndRest = effective.trim().split(Regex("\\s+"), limit = 2)
         val rest = nameAndRest.getOrNull(1) ?: ""
-        when (StructureCommand.named(nameAndRest.getOrNull(0)?.lowercase()?.removePrefix(VANILLA_NAMESPACE))) {
+        val command = StructureCommand.named(nameAndRest.getOrNull(0)?.lowercase()?.removePrefix(VANILLA_NAMESPACE))
+        if (command == null || !command.runnableBy(holds, throughExecute = prefix != null)) return
+        when (command) {
             StructureCommand.SETBLOCK -> handleSetblock(rest, world, causedBy, cause, at)
             StructureCommand.FILL -> handleFill(rest, world, causedBy, cause, at)
             StructureCommand.CLONE -> handleClone(rest, world, causedBy, cause, at)
-            null -> Unit
         }
     }
 
@@ -98,6 +109,7 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
     ) {
         val tokens = tokenize(rest, POS_TOKENS)
         val pos = parseBlockPos(tokens, 0, origin) ?: return
+        if (!loaded(world, pos)) return
         captureRegion(world, blockBox(pos, pos), causedBy, cause)
     }
 
@@ -105,6 +117,7 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
         val tokens = tokenize(rest, POS_TOKENS * 2)
         val from = parseBlockPos(tokens, 0, origin) ?: return
         val to = parseBlockPos(tokens, POS_TOKENS, origin) ?: return
+        if (!loaded(world, from, to)) return
         val box = fillBox(from, to, world.blockModificationLimit()) ?: return
         captureRegion(world, box, causedBy, cause)
     }
@@ -115,11 +128,16 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
         val srcTo = parseBlockPos(tokens, POS_TOKENS, origin) ?: return
         val dstOrigin = parseBlockPos(tokens, POS_TOKENS * 2, origin) ?: return
         val box = cloneDestBox(srcFrom, srcTo, dstOrigin, world.blockModificationLimit()) ?: return
+        val dstEnd = ParsedBlockPos(box.xBlocks().last, box.yBlocks().last, box.zBlocks().last)
+        if (!loaded(world, srcFrom, srcTo, dstOrigin, dstEnd)) return
         captureRegion(world, box, causedBy, cause)
         if (rest.split(Regex("\\s+")).any { it.equals("move", ignoreCase = true) }) {
             fillBox(srcFrom, srcTo, world.blockModificationLimit())?.let { captureRegion(world, it, causedBy, cause) }
         }
     }
+
+    private fun loaded(world: World, vararg corners: ParsedBlockPos): Boolean =
+        corners.all { world.isChunkLoaded(it.x shr 4, it.z shr 4) }
 
     // Folia: one region scheduler hop per chunk
     private fun captureRegion(world: World, box: BoundingBox, causedBy: HolderId?, cause: CauseKind) {
