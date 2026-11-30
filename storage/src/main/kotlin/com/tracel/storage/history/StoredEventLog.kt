@@ -12,6 +12,7 @@ import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.EntityCapsule
 import com.tracel.storage.chrono.query.*
+import java.util.UUID
 
 /** The event log: what was said, what was typed, who joined and disconnected. */
 class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)) : AbstractChronoLog(storage, chrono),
@@ -98,6 +99,8 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     private fun decode(unit: StorageUnit, tile: Tile, rows: Rows, i: Int): ActorEvent {
         val actor = rows.actor[i]
         val cell = Cell(rows.cell[i])
+        val high = rows.uuidHigh?.get(i) ?: 0L
+        val low = rows.uuidLow?.get(i) ?: 0L
         return ActorEvent(
             seq = Seq(rows.seq[i]),
             kind = EventKind.entries[rows.kind[i]],
@@ -110,6 +113,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 tile.originZ + cell.z
             ),
             text = rows.beforeExtrasAt(i)?.toString(Charsets.UTF_8),
+            entity = if (high == 0L && low == 0L) null else UUID(high, low),
         )
     }
 }
