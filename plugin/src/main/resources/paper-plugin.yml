@@ -16,7 +16,7 @@ permissions:
     default: true
   tracel.near:
     description: Use near.
-    default: true
+    default: op
   tracel.player:
     description: Use player.
     default: op
