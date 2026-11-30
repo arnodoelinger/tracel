@@ -17,12 +17,6 @@ crafts, ender chests, death drops — and brings it home with one command!
 <a href="https://ko-fi.com/arnodoelinger"><img src="https://i.imgur.com/L3Zx1Wu.png" height="48" alt="Ko-Fi"></a>
 </div>
 
-# Choose your logger
-
-![Tracel: noob, hacker, pro](https://i.imgur.com/aKI5EBS.png)
-
-No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*. Scroll down — the hacker has receipts.
-
 # See how exact rollbacks work
 
 ![Tracel: exact rollbacks](https://i.imgur.com/aKI5EBS.png)
@@ -35,21 +29,7 @@ With Tracel it's one command: `/tracel rollback`. Everything goes back where it 
 
 Read more how rollback works [in the wiki](https://github.com/arnodoelinger/tracel/wiki)!
 
-# Small. Fast. A little ridiculous.
-
-![Tracel: small, fast, and just crazy](https://i.imgur.com/aKI5EBS.png)
-
-|                                       |                                                                                                       |
-|---------------------------------------|-------------------------------------------------------------------------------------------------------|
-| **Database size**                     | **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more    |
-| **Against CoreProtect on DuckDB**     | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
-| **Rollback speed**                    | **2–7× faster**, depending on what blew up and how much                                             |
-| **Server crashed mid-rollback**       | **Zero duplicated items**, it picks up where it stopped on the next start                             |
-| **Cleaning up old history**           | Deleting old history makes the database *smaller*, not [wider](https://youtube.com/link)              |
-
-Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki)
-
-# Everything else you'd expect
+# And yes, it does all the usual stuff
 
 <table>
 <tr>
@@ -81,16 +61,36 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 ### For your server
 
 - **Paper, Purpur, Folia** — 26.1 to 26.3
-- **Fabric, NeoForge** — expect in 1.1 version
+- **Fabric, NeoForge** — coming in 1.1 version
 - **CoreProtect migrator** — bring your old history
 - **WorldEdit, FAWE, Minecraft** edits get logged too
 - **LuckPerms** support
 - **Auto-purge** and an informative status screen
-- **English & Russian** — expect more langs soon
+- **English & Russian** — more langs soon
 
 </td>
 </tr>
 </table>
+
+# Small. Fast. A little ridiculous.
+
+![Tracel: small, fast, and just crazy](https://i.imgur.com/aKI5EBS.png)
+
+|                                       |                                                                                                       |
+|---------------------------------------|-------------------------------------------------------------------------------------------------------|
+| **Database size**                     | **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more    |
+| **Against CoreProtect on DuckDB**     | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
+| **Rollback speed**                    | **2–7× faster**, depending on what blew up and how much                                             |
+| **Server crashed mid-rollback**       | **Zero duplicated items**, it picks up where it stopped on the next start                             |
+| **Cleaning up old history**           | Deleting old history makes the database *smaller*, not [wider](https://youtube.com/link)              |
+
+Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki)
+
+# Choose your logger
+
+![Tracel: noob, hacker, pro](https://i.imgur.com/aKI5EBS.png)
+
+No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
 
 # Get started
 
