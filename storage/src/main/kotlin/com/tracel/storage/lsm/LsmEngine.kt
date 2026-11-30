@@ -278,11 +278,11 @@ class LsmEngine(
 
     override fun history(category: Int): List<HistorySegment> =
         version.segments.filter { it.meta.category == category }.map { reader ->
-            val meta = reader.meta
-            val start = meta.window * config.windowMillis
+            (val id, val entries, val fileBytes, val category1 = category, val window) = reader.meta
+            val start = window * config.windowMillis
             HistorySegment(
-                meta.id, meta.category, meta.window, start, start + config.windowMillis,
-                meta.entries.toLong(), meta.fileBytes,
+                id, category1, window, start, start + config.windowMillis,
+                entries.toLong(), fileBytes,
             )
         }.sortedWith(compareBy({ it.window }, { it.id }))
 

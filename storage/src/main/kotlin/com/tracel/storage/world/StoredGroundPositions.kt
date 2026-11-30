@@ -15,8 +15,8 @@ import com.tracel.storage.table.ValueCodec
  */
 class StoredGroundPositions(storage: TracelStorage) :
     StoredKeyedTable<HolderId.ItemEntity, HolderId.Block>(
-        storage,
-        Tag.GROUND_AT,
-        KeyCodec.holder(),
-        ValueCodec.holder()
+        storage = storage,
+        tag = Tag.GROUND_AT,
+        keys = KeyCodec.holder(),
+        values = ValueCodec.holder()
     )

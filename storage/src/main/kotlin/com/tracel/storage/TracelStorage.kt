@@ -209,9 +209,10 @@ class TracelStorage private constructor(
     }
 
     companion {
+        private const val CLOSE_GRACE_MILLIS = 1_000L
+
         const val DEFAULT_RING_SLOTS = StoreSettings.DEFAULT_RING_SLOTS
         const val MAX_READERS = 16
-        private const val CLOSE_GRACE_MILLIS = 1_000L
 
         fun open(path: Path, settings: StoreSettings): TracelStorage =
             open(path, ringSlots = settings.ringSlots, lsm = settings.toLsmOptions())

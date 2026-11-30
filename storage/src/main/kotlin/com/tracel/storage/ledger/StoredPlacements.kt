@@ -316,8 +316,7 @@ internal class StoredPlacements(
         private val lots = LongArrayList()
         private val remaining = LongArrayList()
         private val fifo = LongArrayList()
-        var sum = 0L
-            private set
+        var sum = 0L; private set
 
         fun add(lot: Long, left: Long, at: Long) {
             lots.add(lot)

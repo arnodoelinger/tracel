@@ -67,11 +67,11 @@ class StoredContainerSlotLog(
     }
 
     private fun tileOf(unit: StorageUnit, holder: HolderId): Tile {
-        val pos = when (holder) {
+        (val world, val x, val z) = when (holder) {
             is HolderId.Block -> BlockPos(holder.world, holder.x, holder.y, holder.z)
             is HolderId.PlacedBlock -> BlockPos(holder.world, holder.x, holder.y, holder.z)
             else -> return Tile.of(0, 0, 0)
         }
-        return Tile.at(storage.interning.internWorld(unit, pos.world), pos.x, pos.z)
+        return Tile.at(storage.interning.internWorld(unit, world), x, z)
     }
 }

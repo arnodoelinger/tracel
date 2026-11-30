@@ -2,11 +2,11 @@ package com.tracel.storage.lsm.iter
 
 /** `userKey || BE64((MAX_SEQ - sequence) << 8 | type)`. */
 object InternalKeys {
+    private const val MAX_SEQUENCE = (1L shl 56) - 1
+
     const val TRAILER_BYTES = 8
     const val TYPE_DELETE: Byte = 0
     const val TYPE_VALUE: Byte = 1
-
-    private const val MAX_SEQUENCE = (1L shl 56) - 1
 
     /** The trailer is a 64-bit integer that encodes the sequence number and type. */
     fun trailer(sequence: Long, type: Byte): Long {

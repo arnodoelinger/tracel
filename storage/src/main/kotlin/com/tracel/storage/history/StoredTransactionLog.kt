@@ -48,16 +48,16 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
 
             val home = (if (at == null) Tile.of(0, 0, 0) else Tile.at(atWorldId, at.x, at.z)).packed
             fun tileOf(holder: HolderId?): Long? {
-                val pos = holder?.let(::blockOf) ?: return null
-                return Tile.at(interning.internWorld(this, pos.world), pos.x, pos.z).packed
+                (val world, val x, val z) = holder?.let(::blockOf) ?: return null
+                return Tile.at(interning.internWorld(this, world), x, z).packed
             }
 
             val flows = transaction.flows
             val ids = Array(flows.size) { i ->
-                val flow = flows[i]
+                (val itemKey, val source, val destination) = flows[i]
                 intArrayOf(
-                    interning.internItemKey(this, flow.itemKey), interning.internHolder(this, flow.source),
-                    interning.internHolder(this, flow.destination),
+                    interning.internItemKey(this, itemKey), interning.internHolder(this, source),
+                    interning.internHolder(this, destination),
                 )
             }
             val filing = ItemRows.filing(
@@ -70,19 +70,19 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             }
             for ([tile, indexes] in filing) {
                 for (i in indexes) {
-                    val flow = flows[i]
+                    (val quantity, val kind) = flows[i]
                     writer.addFlow(
                         Tile(tile),
                         seq,
                         transaction.epochMillis,
                         cell,
                         causedById,
-                        ItemRows.kindOf(kindCause, flow.kind),
+                        ItemRows.kindOf(kindCause, kind),
                         ids[i][0],
                         ids[i][1],
                         ids[i][2],
                         i,
-                        flow.quantity.raw,
+                        quantity.raw,
                         transaction.id.raw,
                         lots[i],
                         Tile(home),
@@ -348,14 +348,18 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             }) return false
         val at = txn.at
         fun placeOf(holder: HolderId?): HolderBlock? {
-            val pos = holder?.let(::blockOf) ?: return null
-            val world = interning.findWorldId(unit, pos.world) ?: return null
-            return HolderBlock(world, pos.x, pos.y, pos.z)
+            (val world1 = world, val x, val y, val z) = holder?.let(::blockOf) ?: return null
+            val world = interning.findWorldId(unit, world1) ?: return null
+            return HolderBlock(world, x, y, z)
         }
 
         val places = touched.map { placeOf(it) }
         val happened =
-            at?.let { pos -> interning.findWorldId(unit, pos.world)?.let { HolderBlock(it, pos.x, pos.y, pos.z) } }
+            at?.let { (val world, val x, val y, val z) -> interning.findWorldId(unit, world)?.let { HolderBlock(it,
+                x,
+                y,
+                z
+            ) } }
         val spots = listOfNotNull(happened) + places.filterNotNull()
         if (ids.world != null && spots.none { it.worldId == ids.world }) return false
         val region = filter.region

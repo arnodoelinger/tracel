@@ -81,7 +81,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     }
 
     override suspend fun appendAll(edits: BlockEdits, nextSeqRange: suspend (Int) -> Seq): Int {
-        val real = edits.edits.filter { it.before != it.after }
+        val real = edits.edits.filter { (val before, val after) -> before != after }
         if (real.isEmpty()) return 0
         val base = nextSeqRange(real.size).raw
         storage.write {
@@ -90,8 +90,8 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
             val kind = ChronoKinds.of(edits.cause, edits.action)
             val order = PlaceOrder.of(real.size, { real[it].at.x }, { real[it].at.y }, { real[it].at.z })
             for ([i, at] in order.withIndex()) {
-                val edit = real[at]
-                val (world, x, y, z) = edit.at
+                (val at1 = at, val before, val after) = real[at]
+                val (world, x, y, z) = at1
                 writer.add(
                     Tile.at(interning.internWorld(this, world), x, z),
                     base + i,
@@ -99,10 +99,10 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                     Cell.of(x, y, z).packed,
                     actor,
                     kind,
-                    interning.internBlockData(this, edit.before.data),
-                    interning.internBlockData(this, edit.after.data),
-                    Extras.block(edit.before.extras),
-                    Extras.block(edit.after.extras),
+                    interning.internBlockData(this, before.data),
+                    interning.internBlockData(this, after.data),
+                    Extras.block(before.extras),
+                    Extras.block(after.extras),
                 )
             }
         }

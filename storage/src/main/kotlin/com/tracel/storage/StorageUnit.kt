@@ -74,14 +74,29 @@ class StorageUnit(
      * A participant collects writes of its own and turns them into the batch just before it lands;
      * marks roll it back with the batch.
      */
+    @Suppress("UNCHECKED_CAST")
     fun <P : UnitParticipant> participant(key: Any, create: () -> P): P {
         val byKey = participantKeys ?: HashMap<Any, UnitParticipant>().also { participantKeys = it }
-        @Suppress("UNCHECKED_CAST")
         byKey[key]?.let { return it as P }
         val made = create()
         byKey[key] = made
         (participants ?: ArrayList<UnitParticipant>().also { participants = it }) += made
         return made
+    }
+
+    /** Runs [action] once the batch has landed. A unit that throws never does. */
+    fun afterCommit(action: () -> Unit) {
+        (onCommit ?: ArrayList<() -> Unit>().also { onCommit = it }) += action
+    }
+
+    /** Scan. */
+    fun scan(prefix: ByteArray, from: ByteArray = prefix, to: ByteArray? = null): EngineCursor {
+        if (batch.isEmpty()) return snapshot.scan(prefix, from, to)
+        return OverlayCursor(batch, snapshot.scan(prefix, from, to), prefix, from, to)
+    }
+
+    override fun close() {
+        snapshot.close()
     }
 
     /**
@@ -91,11 +106,6 @@ class StorageUnit(
      */
     internal fun prepareCommit() {
         participants?.forEach { it.beforeCommit(this) }
-    }
-
-    /** Runs [action] once the batch has landed. A unit that throws never does. */
-    fun afterCommit(action: () -> Unit) {
-        (onCommit ?: ArrayList<() -> Unit>().also { onCommit = it }) += action
     }
 
     /**
@@ -135,15 +145,6 @@ class StorageUnit(
                 )
             }
         }
-    }
-
-    fun scan(prefix: ByteArray, from: ByteArray = prefix, to: ByteArray? = null): EngineCursor {
-        if (batch.isEmpty()) return snapshot.scan(prefix, from, to)
-        return OverlayCursor(batch, snapshot.scan(prefix, from, to), prefix, from, to)
-    }
-
-    override fun close() {
-        snapshot.close()
     }
 
     companion {

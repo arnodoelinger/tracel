@@ -14,7 +14,6 @@ open class StoredKeyedTable<K, V>(
     private val values: ValueCodec<V>,
     private val keepFirst: Boolean = false,
 ) : AbstractTable<K>(storage, tag, keys), KeyedTable<K, V> {
-    /** Writes every entry in one batch; a `null` value deletes its row. */
     override suspend fun putAll(entries: Map<K, V?>) {
         if (entries.isEmpty()) return
         storage.write {
@@ -30,13 +29,11 @@ open class StoredKeyedTable<K, V>(
         }
     }
 
-    /** The value under [key], or `null`. */
     override suspend fun get(key: K): V? = storage.read {
         val row = foundKey(key) ?: return@read null
         get(row)?.let { values.read(storage, this, it) }
     }
 
-    /** Every row. Blocks the caller: for startup, before anything else writes. */
     override fun loadAll(): Map<K, V> = StorageUnit.open(storage.engine).use { unit ->
         val out = HashMap<K, V>()
         unit.eachRow(tag.prefix) { cursor ->
