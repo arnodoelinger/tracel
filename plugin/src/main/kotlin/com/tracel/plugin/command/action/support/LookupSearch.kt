@@ -15,8 +15,12 @@ import com.tracel.plugin.command.presenter.line.ChangeLinePresenter
 import com.tracel.plugin.command.presenter.line.LineStack
 import com.tracel.plugin.command.presenter.line.LoggedLine
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** One lookup, read as the pages ask for it. */
 internal class LookupSearch(
@@ -71,40 +75,49 @@ internal class LookupSearch(
         }
         found.sortByDescending { it.cursor }
         facts.learn(found)
+
+        val starts = IntArray(found.size + 1)
+        var units = 0
         var at = 0
         while (at < found.size) {
-            when (val record = found[at]) {
-                is BlockRecord -> add(record)
-                is EntityRecord -> add(record)
-                is EventRecord -> stack(ChangeLinePresenter.logged(record, facts))
-                is ItemFlow -> {
-                    var end = at + 1
-                    while (end < found.size && found[end].let { it is ItemFlow && it.cursor == record.cursor }) end++
-                    add(found.subList(at, end).map { it as ItemFlow })
-                    at = end - 1
-                }
+            starts[units++] = at
+            val record = found[at++]
+            if (record is ItemFlow) while (at < found.size && found[at].let { it is ItemFlow && it.cursor == record.cursor }) at++
+        }
+        starts[units] = found.size
+
+        val lines = arrayOfNulls<Any>(units)
+        val chunks = (units + CHUNK - 1) / CHUNK
+        if (chunks <= 1) {
+            for (u in 0 until units) lines[u] = linesOf(found, starts[u], starts[u + 1])
+        } else {
+            withContext(Dispatchers.Default) {
+                (0 until chunks).map { c ->
+                    async {
+                        for (u in c * CHUNK until minOf(units, (c + 1) * CHUNK)) lines[u] = linesOf(found, starts[u], starts[u + 1])
+                    }
+                }.awaitAll()
             }
-            at++
+        }
+        for (made in lines) {
+            when (made) {
+                is LoggedLine -> stack(made)
+                is List<*> -> for (line in made) stack(line as LoggedLine)
+            }
         }
         read = true
         return null
     }
 
-    private fun add(record: BlockRecord) {
-        if (parsed.actions.isEmpty() && !parsed.natural && !parsed.turnings && ChangeLinePresenter.isUnnamedChange(record)) {
-            return
-        }
-        stack(ChangeLinePresenter.logged(record, facts))
+    private fun linesOf(found: List<HistoryRecord>, from: Int, to: Int): Any? = when (val record = found[from]) {
+        is BlockRecord -> if (hidden(record)) null else ChangeLinePresenter.logged(record, facts)
+        is EntityRecord -> if (ChangeLinePresenter.isKeptOnly(record)) null else ChangeLinePresenter.logged(record, facts)
+        is EventRecord -> ChangeLinePresenter.logged(record, facts)
+        is ItemFlow -> ChangeLinePresenter.logged(found.subList(from, to).map { it as ItemFlow }, parsed.item, parsed.natural, facts)
     }
 
-    private fun add(record: EntityRecord) {
-        if (ChangeLinePresenter.isKeptOnly(record)) return
-        stack(ChangeLinePresenter.logged(record, facts))
-    }
-
-    private fun add(flows: List<ItemFlow>) {
-        ChangeLinePresenter.logged(flows, parsed.item, parsed.natural, facts).forEach(::stack)
-    }
+    private fun hidden(record: BlockRecord): Boolean =
+        parsed.actions.isEmpty() && !parsed.natural && !parsed.turnings && ChangeLinePresenter.isUnnamedChange(record)
 
     private fun stack(line: LoggedLine) {
         if (parsed.each) {
@@ -131,5 +144,6 @@ internal class LookupSearch(
         const val PAGE: Int = LookupPresenter.LOOKUP_PAGE
 
         private const val GAP_MILLIS = MILLIS_PER_MINUTE
+        private const val CHUNK = 4096
     }
 }

@@ -78,10 +78,12 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
     }
 
     private val decoded: Rows by lazy {
-        val rows = LithCodec.decode(
-            bytes, bodyAt, bodyEnd, rowCount, yFloor, ySpan, firstSeq, firstMillis, flags and FLAG_RAYS != 0, voids,
-        )
-        if (flags and FLAG_EXTRAS == 0) rows else withExtras(rows)
+        DecodedRows.of(bytes, firstSeq, lastSeq) {
+            val rows = LithCodec.decode(
+                bytes, bodyAt, bodyEnd, rowCount, yFloor, ySpan, firstSeq, firstMillis, flags and FLAG_RAYS != 0, voids,
+            )
+            if (flags and FLAG_EXTRAS == 0) rows else withExtras(rows)
+        }
     }
 
     @Suppress("CanBeVal")

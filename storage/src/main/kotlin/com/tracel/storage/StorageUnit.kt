@@ -19,6 +19,7 @@ import java.util.logging.Logger
 class StorageUnit(
     private val snapshot: EngineSnapshot,
     val batch: MutationBatch,
+    val openedAt: Long = System.nanoTime(),
 ) : AutoCloseable {
     private var onCommit: ArrayList<() -> Unit>? = null
     private var participants: ArrayList<UnitParticipant>? = null
@@ -146,6 +147,9 @@ class StorageUnit(
     }
 
     companion {
-        fun open(engine: KeyValueEngine): StorageUnit = StorageUnit(engine.snapshot(), MutationBatch())
+        fun open(engine: KeyValueEngine): StorageUnit {
+            val at = System.nanoTime()
+            return StorageUnit(engine.snapshot(), MutationBatch(), at)
+        }
     }
 }

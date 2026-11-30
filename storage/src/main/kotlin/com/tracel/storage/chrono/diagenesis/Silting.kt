@@ -1,6 +1,7 @@
 package com.tracel.storage.chrono.diagenesis
 
 import com.tracel.storage.StorageUnit
+import com.tracel.storage.chrono.FragmentTiles
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.RowsBuilder
 import com.tracel.storage.chrono.Tile
@@ -12,14 +13,19 @@ internal class Silting(
     private val capsuleRows: Int,
     private val ledger: Ledger,
     private val tally: Tally,
+    private val fragmentTiles: FragmentTiles,
 ) {
     /** Says how many rows went in; the ledger forgets the tile once [unit] commits. */
     fun run(unit: StorageUnit, tile: Tile, lane: Lane): Int {
         val key = tile.packed to lane
         val seen = ledger.get(key)
+        val stamp = fragmentTiles.stamp(tile, lane)
         val fragments = filer.fragments(unit, tile, lane)
         if (fragments.isEmpty()) {
-            unit.afterCommit { ledger.settle(key, seen) }
+            unit.afterCommit {
+                ledger.settle(key, seen)
+                fragmentTiles.emptied(tile, lane, stamp)
+            }
             return 0
         }
         val capsules = filer.capsules(unit, tile, lane)
@@ -53,7 +59,10 @@ internal class Silting(
         }
         tally.wrote(Generation.SILT, written)
         ledger.tail(key, newest)
-        unit.afterCommit { ledger.settle(key, seen) }
+        unit.afterCommit {
+            ledger.settle(key, seen)
+            fragmentTiles.emptied(tile, lane, stamp)
+        }
         return rowsIn
     }
 

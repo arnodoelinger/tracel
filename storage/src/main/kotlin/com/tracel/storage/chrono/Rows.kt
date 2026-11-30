@@ -1,5 +1,7 @@
 package com.tracel.storage.chrono
 
+import com.tracel.storage.chrono.bits.RadixSort
+
 /** Changes as columns: row `i` is `seq[i]`, `millis[i]`, `cell[i]` and so on down the line. */
 class Rows(
     val size: Int,
@@ -42,9 +44,7 @@ class Rows(
 
     fun sorted(): Rows {
         if (isSorted()) return this
-        val keys = LongArray(size) { seq[it] }
-        val order = (0 until size).sortedBy { keys[it] }.toIntArray()
-        return pick(order)
+        return pick(RadixSort.ascending(seq, size))
     }
 
     companion {

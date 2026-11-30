@@ -12,6 +12,7 @@ internal class ChronoWriter(
     private val lane: Lane,
     private val windowMillis: Long,
     private val note: (Tile, Lane, Int) -> Unit,
+    private val staged: (Tile, Lane) -> Unit = { _, _ -> },
 ) : UnitParticipant {
     private val rows = RowsBuilder(256)
     private var tiles = LongArray(256)
@@ -109,6 +110,7 @@ internal class ChronoWriter(
                 val picked = all.pick(indexes.toIntArray())
                 val sorted = picked.sorted()
                 val bytes = lane.encode(sorted, window)
+                staged(Tile(tile), lane)
                 unit.put(ChronoKeys.fragment(Tile(tile), lane, sorted.seq[sorted.size - 1]), bytes)
                 touched.merge(tile, bytes.size, Int::plus)
             }

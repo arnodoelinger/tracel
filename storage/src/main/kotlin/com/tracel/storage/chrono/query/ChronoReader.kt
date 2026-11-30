@@ -3,6 +3,7 @@ package com.tracel.storage.chrono.query
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.hash.IntIndex
+import com.tracel.storage.util.eachTask
 
 /** Every question chrono answers, asked of the capsules a [source] holds. */
 class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
@@ -35,14 +36,9 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
 
     /** Every change on [lane] in [tiles] that [sieve] lets through, by tile, each tile's in ascending sequence. */
     fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
-        val out = ArrayList<Found>()
-        for (tile in tiles) {
-            val parts = ArrayList<Rows>()
-            for (piece in gather.tile(tile, lane, sieve.since)) CapsuleScan.select(piece, tile, sieve)
-                ?.let { parts += it }
-            if (parts.isNotEmpty()) out += Found(tile, Rows.concat(parts).sorted())
-        }
-        return out
+        val pieces = ArrayList<Pair<Tile, Piece>>()
+        for (tile in tiles) for (piece in gather.tile(tile, lane, sieve.since)) pieces += tile to piece
+        return found(pieces, sieve)
     }
 
     /**
@@ -55,13 +51,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         lane: Lane = Lane.BLOCKS,
         worth: (CapsuleView) -> Boolean = { true },
     ): List<Found> {
-        val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
-        for ([tile, piece] in gather.walk(actor, lane, sieve.since)) {
-            if (!worth(piece.capsule)) continue
-            val rows = CapsuleScan.select(piece, tile, sieve) ?: continue
-            byTile.getOrPut(tile.packed) { ArrayList() } += rows
-        }
-        return byTile.map { [packed, parts] -> Found(Tile(packed), Rows.concat(parts).sorted()) }
+        return found(gather.walk(actor, lane, sieve.since).filter { worth(it.second.capsule) }, sieve)
     }
 
     /**
@@ -105,6 +95,28 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      */
     fun gaps(tiles: Collection<Tile>, since: Long, box: Box = Box.EVERYWHERE): List<Gaps> =
         tiles.mapNotNull { gapsOf(it, since, box) }
+
+    private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve): List<Found> {
+        val kept = arrayOfNulls<Rows>(pieces.size)
+        val sieveOne = { i: Int -> kept[i] = CapsuleScan.select(pieces[i].second, pieces[i].first, sieve) }
+        if (pieces.size >= PARALLEL_PIECES) eachTask(pieces.size, sieveOne) else for (i in pieces.indices) sieveOne(i)
+        val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
+        for (i in pieces.indices) {
+            val rows = kept[i] ?: continue
+            byTile.getOrPut(pieces[i].first.packed) { ArrayList() } += rows
+        }
+        val tiles = byTile.entries.toList()
+        val out = arrayOfNulls<Found>(tiles.size)
+        val sortOne = { t: Int ->
+            val parts = tiles[t].value
+            val rows = if (parts.size == 1) parts[0] else Rows.concat(parts)
+            out[t] = Found(Tile(tiles[t].key), rows.sorted())
+        }
+        if (tiles.size >= PARALLEL_PIECES) eachTask(tiles.size, sortOne) else for (t in tiles.indices) sortOne(t)
+        @Suppress("UNCHECKED_CAST")
+        return (out as Array<Found>).asList()
+    }
+
 
     private fun blockEnds(found: Found): Found {
         val rows = found.rows
@@ -268,6 +280,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
     }
 
     companion {
+        private const val PARALLEL_PIECES = 8
         const val SLACK_MILLIS: Long = 5 * 60_000L
     }
 }

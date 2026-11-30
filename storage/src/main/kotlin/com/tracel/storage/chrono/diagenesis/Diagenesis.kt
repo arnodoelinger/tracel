@@ -2,6 +2,7 @@ package com.tracel.storage.chrono.diagenesis
 
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
+import com.tracel.storage.chrono.FragmentTiles
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.Tile
 import com.tracel.storage.codec.Tag
@@ -20,12 +21,13 @@ internal class Diagenesis(
     private val windowMillis: Long,
     capsuleRows: Int,
     interning: Interning,
+    fragmentTiles: FragmentTiles = FragmentTiles(),
 ) {
     private val ledger = Ledger()
     private val tally = Tally()
     private val appraiser = Appraiser(settings)
     private val filer = Filer(interning)
-    private val silting = Silting(filer, settings, capsuleRows, ledger, tally)
+    private val silting = Silting(filer, settings, capsuleRows, ledger, tally, fragmentTiles)
     private val lithify = Lithify(filer, settings, windowMillis, capsuleRows, ledger, tally)
     private val retired = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private var sealing: Set<Int> = emptySet()

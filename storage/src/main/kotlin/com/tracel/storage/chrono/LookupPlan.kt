@@ -64,8 +64,8 @@ internal class LookupPlan private constructor(
 
     companion {
         fun of(unit: StorageUnit, interning: Interning, filter: LookupFilter): LookupPlan? {
-            val ids = interning.idsFor(unit, filter)
-            if (ids.matchesNothing) return null
+            (val holders, val excluded, val world, val matchesNothing) = interning.idsFor(unit, filter)
+            if (matchesNothing) return null
             val causes = filter.worldCauses ?: filter.causes
             val kinds = IdTest { kind ->
                 val cause = ChronoKinds.cause(kind)
@@ -74,18 +74,20 @@ internal class LookupPlan private constructor(
                         (filter.excludedCauses.isEmpty() || cause !in filter.excludedCauses) &&
                         (filter.actions.isEmpty() || ChronoKinds.action(kind) in filter.actions)
             }
-            var actors = if (ids.holders.isNotEmpty()) IdTest.of(ids.holders) else IdTest.ANY
-            if (ids.excluded.isNotEmpty()) actors = actors and IdTest.none(ids.excluded)
+            var actors = if (holders.isNotEmpty()) IdTest.of(holders) else IdTest.ANY
+            if (excluded.isNotEmpty()) actors = actors and IdTest.none(excluded)
             val material = filter.material
             val states = if (material == null) null else {
                 val memo = HashMap<Int, Boolean>()
                 IdTest { id ->
-                    memo.getOrPut(id) {
-                        WorldFilter.matches(
-                            interning.resolveBlockData(unit, id).value,
-                            material,
-                            filter.blockMaterials
-                        )
+                    synchronized(memo) {
+                        memo.getOrPut(id) {
+                            WorldFilter.matches(
+                                interning.resolveBlockData(unit, id).value,
+                                material,
+                                filter.blockMaterials
+                            )
+                        }
                     }
                 }
             }
@@ -102,8 +104,8 @@ internal class LookupPlan private constructor(
             return LookupPlan(
                 sieve,
                 tiles = place?.first,
-                actors = if (place == null && ids.holders.isNotEmpty() && filter.holders.all { it is HolderId.Player }) ids.holders.toList() else null,
-                world = ids.world,
+                actors = if (place == null && holders.isNotEmpty() && filter.holders.all { it is HolderId.Player }) holders.toList() else null,
+                world = world,
                 entities = material == null,
                 entity = filter.entity,
             )

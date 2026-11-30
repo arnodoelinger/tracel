@@ -9,9 +9,16 @@ import com.tracel.storage.codec.Tag
 internal class StoredCapsules(
     private val unit: StorageUnit,
     private val onRead: (Tile) -> Unit = {},
+    private val fragmentTiles: FragmentTiles? = null,
 ) : CapsuleSource {
     override fun tile(tile: Tile, lane: Lane, visit: (CapsuleView) -> Boolean) {
         onRead(tile)
+        if (fragmentTiles?.mayHold(unit, tile, lane) == false) {
+            unit.scan(ChronoKeys.capsules(tile, lane)).use { capsules ->
+                while (capsules.next()) if (!visit(lane.open(capsules.value()))) return
+            }
+            return
+        }
         unit.scan(ChronoKeys.fragments(tile, lane)).use { fragments ->
             unit.scan(ChronoKeys.capsules(tile, lane)).use { capsules ->
                 var haveFragment = fragments.next()
@@ -71,6 +78,14 @@ internal class StoredCapsules(
     /** Every fragment on [lane], anywhere, newest first. */
     fun allFragments(lane: Lane): List<Pair<Tile, CapsuleView>> {
         val out = ArrayList<Pair<Tile, CapsuleView>>()
+        val tiles = fragmentTiles?.of(unit, lane)
+        if (tiles != null) {
+            for (tile in tiles) unit.scan(ChronoKeys.fragments(tile, lane)).use { cursor ->
+                while (cursor.next()) out += tile to lane.open(cursor.value())
+            }
+            out.sortByDescending { it.second.lastSeq }
+            return out
+        }
         unit.scan(Tag.CHRONO_FRAGMENT.prefix).use { cursor ->
             while (cursor.next()) {
                 if (Tag.CHRONO_FRAGMENT.u8(cursor, 3) != lane.id) continue

@@ -37,7 +37,9 @@ data class ChronoSettings(
  * in capsules of one tile for one window.
  */
 class Chrono private constructor(private val storage: TracelStorage, val settings: ChronoSettings) {
-    internal val diagenesis = Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning)
+    internal val fragmentTiles = FragmentTiles()
+    internal val diagenesis =
+        Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning, fragmentTiles)
     private val logger = Logger.getLogger(Chrono::class.java.name)
     private val scope = CoroutineScope(
         SupervisorJob() + storage.dispatcher + CoroutineExceptionHandler { _, failure ->
@@ -49,10 +51,13 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
 
     /** The writer of [lane] for [unit]: one per unit, joined to its savepoints and its commit. */
     internal fun writer(unit: StorageUnit, lane: Lane): ChronoWriter =
-        unit.participant(writerKeys[lane.id]) { ChronoWriter(lane, settings.windowMillis) { tile, l, bytes -> diagenesis.note(tile, l, bytes, settings.clock()) } }
+        unit.participant(writerKeys[lane.id]) {
+            ChronoWriter(lane, settings.windowMillis, { tile, l, bytes -> diagenesis.note(tile, l, bytes, settings.clock()) }, fragmentTiles::staged)
+        }
 
     /** A reader over what [unit]'s snapshot holds. */
-    fun reader(unit: StorageUnit): ChronoReader = ChronoReader(StoredCapsules(unit, diagenesis::read), settings.slackMillis)
+    fun reader(unit: StorageUnit): ChronoReader =
+        ChronoReader(StoredCapsules(unit, diagenesis::read, fragmentTiles), settings.slackMillis)
 
     /**
      * Whether [tile]'s history on [lane] already has sequence [seq].
@@ -62,7 +67,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
      */
     internal fun holds(unit: StorageUnit, tile: Tile, lane: Lane, seq: Long): Boolean {
         var held = false
-        StoredCapsules(unit).tile(tile, lane) { view ->
+        StoredCapsules(unit, fragmentTiles = fragmentTiles).tile(tile, lane) { view ->
             when {
                 seq > view.lastSeq -> false
                 seq >= view.firstSeq && view.seqs().binarySearch(seq) >= 0 -> {
@@ -184,7 +189,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
             }
         }
         for (lane in lanes) {
-            for ([_, view] in StoredCapsules(unit).allFragments(lane)) {
+            for ([_, view] in StoredCapsules(unit, fragmentTiles = fragmentTiles).allFragments(lane)) {
                 if (view.lastSeq < seq) continue
                 val seqs = view.seqs()
                 val millis = view.millis()
@@ -225,7 +230,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
                 out += tile to lane.open(unit.get(ChronoKeys.capsule(tile, lane, last)) ?: continue)
             }
         }
-        for ([tile, view] in StoredCapsules(unit).allFragments(lane)) if (holdsAny(
+        for ([tile, view] in StoredCapsules(unit, fragmentTiles = fragmentTiles).allFragments(lane)) if (holdsAny(
                 view.firstSeq,
                 view.lastSeq
             )
@@ -254,7 +259,14 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     }
 
     private fun start() {
-        StorageUnit.open(storage.engine).use { diagenesis.discover(it, settings.clock()) }
+        StorageUnit.open(storage.engine).use {
+            diagenesis.discover(it, settings.clock())
+            fragmentTiles.learn(it)
+        }
+        storage.afterReplace {
+            fragmentTiles.forget()
+            StorageUnit.open(storage.engine).use(fragmentTiles::learn)
+        }
         scope.launch {
             while (isActive) {
                 delay(settings.passMillis.milliseconds)

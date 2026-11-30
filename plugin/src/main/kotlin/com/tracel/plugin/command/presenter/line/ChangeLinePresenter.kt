@@ -82,11 +82,21 @@ internal object ChangeLinePresenter {
 
     private fun recordKey(record: EntityRecord): Pair<String, String> = record.type to ""
 
+    private data class ChangeKey(
+        val by: Any,
+        val cause: CauseKind,
+        val action: ActionKind,
+        val before: String,
+        val after: String,
+        val rolled: Boolean,
+        val sign: String?,
+    )
+
     private fun line(record: BlockRecord, facts: ActorFacts, phrase: Phrase, ids: Pair<String, String>): LoggedLine {
         val rolledAt = record.rolledBack?.toEpochMilli()
         return LoggedLine(
             millis = record.at.toEpochMilli(),
-            key = listOf(
+            key = ChangeKey(
                 by(record) ?: record.cause, record.cause, record.action, ids.first, ids.second, rolledAt != null,
                 phrase.whatText.takeIf { record.action == ActionKind.SIGN_EDIT },
             ),
@@ -111,7 +121,7 @@ internal object ChangeLinePresenter {
         val rolledAt = record.rolledBack?.toEpochMilli()
         return LoggedLine(
             millis = record.at.toEpochMilli(),
-            key = listOf(
+            key = ChangeKey(
                 by(record) ?: record.cause, record.cause, record.action, ids.first, ids.second, rolledAt != null,
                 null,
             ),
