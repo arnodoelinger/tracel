@@ -3,7 +3,6 @@ package com.tracel.plugin.command.action.support
 import com.tracel.api.history.BlockRecord
 import com.tracel.api.history.EntityRecord
 import com.tracel.api.history.EventRecord
-import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryReads
@@ -35,6 +34,7 @@ internal class LookupSearch(
     private val halves = HashMap<Pair<Any, Long>, LineStack>()
     private val visitNewest = HashMap<Long, Long>()
     private val facts = reads.actorFacts()
+    private var sorted: List<LineStack>? = null
     private var read = false
 
     /** Page [asked], with the whole search read first. */
@@ -42,7 +42,8 @@ internal class LookupSearch(
         drain()?.let { return@withLock Res.Err(it) }
         val total = maxOf(1, pagesOf(stacks.size))
         val page = if (asked > total) 1 else asked
-        Res.Ok(View(page, ordered().drop((page - 1) * PAGE).take(PAGE), total))
+        val all = ordered()
+        Res.Ok(View(page, all.subList(minOf(all.size, (page - 1) * PAGE), minOf(all.size, page * PAGE)), total))
     }
 
     /** Every line of the search, in the order the pages show them. */
@@ -51,11 +52,11 @@ internal class LookupSearch(
         Res.Ok(ordered())
     }
 
-    private fun ordered(): List<LineStack> = stacks.sortedWith(
+    private fun ordered(): List<LineStack> = sorted ?: stacks.sortedWith(
         compareByDescending<LineStack> { it.group }.thenComparator { a, b ->
             if (a.first.visit != null && a.first.visit == b.first.visit) a.oldest.compareTo(b.oldest) else 0
         },
-    )
+    ).also { sorted = it }
 
     private fun pagesOf(rows: Int) = (rows + PAGE - 1) / PAGE
 
@@ -63,15 +64,10 @@ internal class LookupSearch(
         if (read) return null
         val found = ArrayList<HistoryRecord>()
         for (query in queries) {
-            var from: HistoryCursor? = null
-            do {
-                val page = when (val got = reads.history(query).page(from, WINDOW)) {
-                    is Res.Ok -> got.value
-                    is Res.Err -> return got.error
-                }
-                found += page.records
-                from = page.next
-            } while (from != null)
+            when (val got = reads.history(query).page(null, Int.MAX_VALUE)) {
+                is Res.Ok -> found += got.value.records
+                is Res.Err -> return got.error
+            }
         }
         found.sortByDescending { it.cursor }
         facts.learn(found)
@@ -135,6 +131,5 @@ internal class LookupSearch(
         const val PAGE: Int = LookupPresenter.LOOKUP_PAGE
 
         private const val GAP_MILLIS = MILLIS_PER_MINUTE
-        private const val WINDOW = 1000
     }
 }

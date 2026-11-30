@@ -1,5 +1,8 @@
 package com.tracel.plugin.command.presenter.line
 
+import com.tracel.plugin.util.collection.putOrReset
+import java.util.concurrent.ConcurrentHashMap
+
 /** Block changes. */
 internal object TransitionPresenter {
     /** [key] is the verb under `lookup.verb`; [result] says the row names the block it became, not the one it was. */
@@ -17,9 +20,21 @@ internal object TransitionPresenter {
     private val ICE = setOf("ice", "frosted_ice")
     private val STAGES = listOf("", "exposed_", "weathered_", "oxidized_")
     private val QUIET_POWER = listOf("comparator", "repeater", "observer", "rail", "tripwire", "daylight", "target")
+    private val MISS = Hit("", false)
+    private val seen = ConcurrentHashMap<Triple<String, String, Boolean>, Hit>()
+    private const val MEMO = 16_384
 
     /** [before] and [after] are block data as logged, with their state. E.g. `minecraft:wheat[age=3]`. */
     fun of(before: String, after: String, byEntity: Boolean): Hit? {
+        val key = Triple(before, after, byEntity)
+        val known = seen[key]
+        if (known != null) return known.takeIf { it !== MISS }
+        val hit = read(before, after, byEntity)
+        seen.putOrReset(MEMO, key, hit ?: MISS)
+        return hit
+    }
+
+    private fun read(before: String, after: String, byEntity: Boolean): Hit? {
         val from = parse(before)
         val to = parse(after)
         return if (from.id == to.id) state(from, to) else swap(from.id, to.id, byEntity)

@@ -21,6 +21,10 @@ internal class LogSource<T>(
      */
     suspend fun older(from: HistoryCursor?, size: Int): List<T> {
         val bound = listOfNotNull(from?.millis, until).minOrNull()
+        if (size >= WIDEST) {
+            val got = fetch(bound, Int.MAX_VALUE)
+            return (if (from == null) got else got.filter { cursorOf(it) < from }).sortedByDescending(cursorOf)
+        }
         var window = size + 1
         while (true) {
             val got = fetch(bound, window)

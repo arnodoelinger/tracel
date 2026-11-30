@@ -6,6 +6,7 @@ import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
+import com.tracel.api.result.map
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.transaction.Transaction
@@ -84,17 +85,9 @@ internal class HistoryRows(
     suspend fun page(query: HistoryQuery, from: HistoryCursor?, size: Int): Res<RowPage, HistoryReadError> =
         page(listOf(query), from, size)
 
-    /** Every row [queries] find, newest first, read [PAGE] at a time. */
-    suspend fun all(queries: List<HistoryQuery>): Res<List<Row>, HistoryReadError> {
-        val found = ArrayList<Row>()
-        var from: HistoryCursor? = null
-        do {
-            val got = page(queries, from, PAGE).getOrElse { return Res.Err(it) }
-            found += got.rows
-            from = got.next
-        } while (from != null)
-        return Res.Ok(found)
-    }
+    /** Every row [queries] find, newest first, in one read: paging it would decode the log once per page. */
+    suspend fun all(queries: List<HistoryQuery>): Res<List<Row>, HistoryReadError> =
+        page(queries, null, Int.MAX_VALUE).map { it.rows }
 
     private fun sources(query: HistoryQuery, filter: LookupFilter): List<LogSource<Row>> {
         val until = filter.until
@@ -119,9 +112,5 @@ internal class HistoryRows(
             }, Row::cursor, until)
         }
         return sources
-    }
-
-    companion {
-        private const val PAGE = 2_000
     }
 }

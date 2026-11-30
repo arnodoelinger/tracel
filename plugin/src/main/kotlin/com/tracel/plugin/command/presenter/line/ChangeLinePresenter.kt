@@ -24,6 +24,8 @@ import com.tracel.plugin.bukkit.block.AirBlock
 import com.tracel.plugin.command.presenter.ItemPresenter
 import com.tracel.plugin.command.presenter.NamePresenter
 import com.tracel.plugin.command.presenter.support.Glyphs
+import com.tracel.plugin.util.collection.putOrReset
+import com.tracel.plugin.util.concurrent.ExpiringMap
 import com.tracel.plugin.util.text.agoText
 import com.tracel.plugin.util.text.lower
 import com.tracel.plugin.util.text.newlines
@@ -41,6 +43,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 /** One line per recorded change: lookup, the inspector and rollback previews all read the same. */
 internal object ChangeLinePresenter {
@@ -497,8 +500,12 @@ internal object ChangeLinePresenter {
         is Actor.Entity -> facts.entityType(by.uuid)?.toString()?.let(NamePresenter::pretty)
             ?: who(by, cause, facts).plainEnglish()
 
+        // Rendering a translation per row is what made a big lookup crawl; the world and blocks say the same every time
+        null, Actor.Natural -> causeTexts.getOrPut(cause) { who(by, cause, facts).plainEnglish() }
         else -> who(by, cause, facts).plainEnglish()
     }
+
+    private val causeTexts = ConcurrentHashMap<CauseKind, String>()
 
     private fun who(by: Actor?, cause: CauseKind, facts: ActorFacts): Component =
         (by as? Actor.Player)?.let { player ->
@@ -559,9 +566,32 @@ internal object ChangeLinePresenter {
         )
     }
 
+    private data class PhraseKey(
+        val action: ActionKind,
+        val byEntity: Boolean,
+        val before: String,
+        val after: String,
+        val beforeId: String,
+        val afterId: String,
+        val beforeText: String?,
+        val afterText: String?,
+    )
+
+    private const val MEMO = 16_384
+    private val phrases = ConcurrentHashMap<PhraseKey, Phrase>()
+
+    // A phrase is immutable and a lookup repeats the same few, so each is built once
     private fun phrase(record: BlockRecord): Phrase {
-        val before = id(record.before)
-        val after = id(record.after)
+        val sign = record.action == ActionKind.SIGN_EDIT
+        val key = PhraseKey(
+            record.action, byEntity(record), record.before, record.after, id(record.before), id(record.after),
+            if (sign) record.beforeText else null, if (sign) record.afterText else null,
+        )
+        phrases[key]?.let { return it }
+        return phraseOf(record, key.beforeId, key.afterId).also { phrases.putOrReset(MEMO, key, it) }
+    }
+
+    private fun phraseOf(record: BlockRecord, before: String, after: String): Phrase {
         val named = TransitionPresenter.of(record.before, record.after, byEntity(record))
         val from = NamePresenter.of(before)
         val to = NamePresenter.of(after)
@@ -677,6 +707,10 @@ internal object ChangeLinePresenter {
         else -> null
     }
 
-    private fun playerName(uuid: UUID): String =
-        runCatching { Bukkit.getOfflinePlayer(uuid).name }.getOrNull() ?: uuid.toString()
+    private fun playerName(uuid: UUID): String = names[uuid] ?: (
+            runCatching { Bukkit.getOfflinePlayer(uuid).name }.getOrNull() ?: uuid.toString()
+            ).also { names.put(uuid, it) }
+
+    // Asked once a row; a rename shows up within a minute
+    private val names = ExpiringMap<UUID, String>(ttlMillis = 60_000L, capacity = 16_384)
 }

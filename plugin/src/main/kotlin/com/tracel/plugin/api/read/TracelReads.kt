@@ -80,17 +80,12 @@ internal class TracelReads(
             ).with(build),
         )
         val took = LinkedHashMap<Actor?, ContainerTaker>()
-        var from: HistoryCursor? = null
-        do {
-            val page = history.page(from).getOrElse { return Res.Err(it) }
-            for (flow in page.records) {
-                if (flow !is ItemFlow || flow.from != chest || flow.to == chest) continue
-                val was = took[flow.actor]
-                val amount = (was?.amount ?: 0L) + flow.amount
-                took[flow.actor] = ContainerTaker(flow.actor, amount, maxOf(was?.last ?: flow.at, flow.at))
-            }
-            from = page.next
-        } while (from != null)
+        for (flow in history.page(null, Int.MAX_VALUE).getOrElse { return Res.Err(it) }.records) {
+            if (flow !is ItemFlow || flow.from != chest || flow.to == chest) continue
+            val was = took[flow.actor]
+            val amount = (was?.amount ?: 0L) + flow.amount
+            took[flow.actor] = ContainerTaker(flow.actor, amount, maxOf(was?.last ?: flow.at, flow.at))
+        }
         return Res.Ok(took.values.sortedByDescending { it.amount })
     }
 
@@ -104,14 +99,8 @@ internal class TracelReads(
             while (open()) {
                 delay(WATCH_EVERY_MILLIS)
                 val since = maxOf(from, System.currentTimeMillis() - WATCH_LATE_MILLIS)
-                val recent = ArrayList<HistoryRecord>()
-                val history = read(query.copy(since = Instant.ofEpochMilli(since)))
-                var cursor: HistoryCursor? = null
-                do {
-                    val page = history.page(cursor).getOrElse { throw TracelException(it) }
-                    recent += page.records
-                    cursor = page.next
-                } while (cursor != null)
+                val recent = read(query.copy(since = Instant.ofEpochMilli(since))).page(null, Int.MAX_VALUE)
+                    .getOrElse { throw TracelException(it) }.records
                 for (record in recent.asReversed()) if (seen.add(record)) emit(record)
                 seen.removeAll { it.at.toEpochMilli() < since }
                 query.until?.let { if (since > it.toEpochMilli()) return@flow }
@@ -124,10 +113,12 @@ internal class TracelReads(
         wanted: (HistoryRecord) -> Boolean,
     ): Res<HistoryRecord?, HistoryReadError> {
         var from: HistoryCursor? = null
+        var size = History.DEFAULT_PAGE
         do {
-            val page = history.page(from).getOrElse { return Res.Err(it) }
+            val page = history.page(from, size).getOrElse { return Res.Err(it) }
             page.records.firstOrNull(wanted)?.let { return Res.Ok(it) }
             from = page.next
+            size = grown(size)
         } while (from != null)
         return Res.Ok(null)
     }
@@ -143,10 +134,12 @@ internal class TracelReads(
         override val records: Flow<HistoryRecord>
             get() = flow {
                 var from: HistoryCursor? = null
+                var size = History.DEFAULT_PAGE
                 do {
-                    val page = page(from).getOrElse { throw TracelException(it) }
+                    val page = page(from, size).getOrElse { throw TracelException(it) }
                     for (record in page.records) emit(record)
                     from = page.next
+                    size = grown(size)
                 } while (from != null)
             }
 
@@ -165,3 +158,5 @@ internal class TracelReads(
         }
     }
 }
+
+private fun grown(size: Int): Int = if (size >= Int.MAX_VALUE / 4) Int.MAX_VALUE else size * 4
