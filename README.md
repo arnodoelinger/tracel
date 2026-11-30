@@ -1,4 +1,12 @@
-![Tracel](https://i.imgur.com/aKI5EBS.png)
+# Tracel
+
+Tracel is a logger system for Paper, Folia and their forks. It records who placed, broke, took, crafted and dropped what
+— and answers "who did this?" with one click on a block.
+
+And when it's time to roll back, Tracel doesn't just repaint blocks, but follows every item to wherever it ended up — pockets,
+crafts, ender chests, death drops — and brings it home with one command!
+
+![Tracel](https://i.imgur.com/ZsusBlF.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
@@ -9,25 +17,11 @@
 <a href="https://ko-fi.com/arnodoelinger"><img src="https://i.imgur.com/L3Zx1Wu.png" height="48" alt="Ko-Fi"></a>
 </div>
 
-# The logger you actually need
+# Choose your logger
 
-Tracel is a logger system for Paper, Folia and their forks. It records who placed, broke, took, crafted and dropped what
-— and answers "who did this?" with one click on a block.
+![Tracel: noob, hacker, pro](https://i.imgur.com/aKI5EBS.png)
 
-And when it's time to roll back, Tracel doesn't just repaint blocks, but follows every item to wherever it ended up — pockets,
-crafts, ender chests, death drops — and brings it home with one command!
-
-
-> [!WARNING]
-> Tracel is in alpha: it's safe to use, but unexpected things can happen. Keep backups of your worlds.
-
-<img alt="Tracel" src="https://github.com/user-attachments/assets/5076e62a-6320-4c6d-9c61-07c11d33516e" />
-
-# Choose your fighter
-
-![Tracel: noob, pro, hacker](https://i.imgur.com/aKI5EBS.png)
-
-No logger, CoreProtect, Tracel. We won't tell you which one to be *(be the hacker)*.
+No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*. Scroll down — the hacker has receipts.
 
 # See how exact rollbacks work
 
