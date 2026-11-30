@@ -80,6 +80,7 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
 
     val capacity: Long get() = data.byteSize()
     val bytesUsed: Long get() = used
+    val segment: MemorySegment get() = data
 
     init {
         used += (16L + (MAX_HEIGHT shl 3) + 7) and -8L
@@ -152,9 +153,10 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
     fun find(userKey: ByteArray, snapshotSequence: Long): Long {
         val userLength = userKey.size
         var node = head
+        var next = 0L
         var level = MAX_HEIGHT - 1
         while (level >= 0) {
-            var next = nextOf(node, level)
+            next = nextOf(node, level)
             while (next != 0L && compareInternal(next, userKey, userLength) < 0) {
                 node = next
                 next = nextOf(node, level)
@@ -162,7 +164,7 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
             level--
         }
 
-        node = nextOf(node, 0)
+        node = next
         while (node != 0L) {
             val header = data.i64(node)
             if (header.toInt() - InternalKeys.TRAILER_BYTES != userLength) return NOT_FOUND
@@ -186,16 +188,17 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
      */
     fun seek(internalKey: ByteArray, length: Int): Long {
         var node = head
+        var next = 0L
         var level = MAX_HEIGHT - 1
         while (level >= 0) {
-            var next = nextOf(node, level)
+            next = nextOf(node, level)
             while (next != 0L && compareInternal(next, internalKey, length) < 0) {
                 node = next
                 next = nextOf(node, level)
             }
             level--
         }
-        return nextOf(node, 0)
+        return next
     }
 
     /** The next node at [level] after [node], or 0 if there is none. */
@@ -251,8 +254,6 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
         val header = data.i64(node)
         return data.readBytes(keyOffsetOf(node, header), header.toInt() - InternalKeys.TRAILER_BYTES)
     }
-
-    val segment: MemorySegment get() = data
 
     override fun close() {
         if (arena.scope().isAlive) arena.close()
