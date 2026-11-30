@@ -5,13 +5,9 @@ import com.tracel.storage.codec.KeyWriter
 import com.tracel.storage.codec.RolledSet
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.ffm.Bytes.i64
-import com.tracel.storage.format.FormatVersion
-import com.tracel.storage.format.Migration
 import com.tracel.storage.spi.KeyValueEngine
 
 /**
- * 1.0 to 1.1.
- *
  * What a rollback took back, from a row for every record and a second one to find it by job, to a set for
  * every bucket of records.
  *
@@ -19,8 +15,6 @@ import com.tracel.storage.spi.KeyValueEngine
  * finds fewer of them.
  */
 internal object RolledSets {
-    val STEP = Migration(FormatVersion(1, 0), FormatVersion(1, 1), groundwork = ::fold) { }
-
     private const val CHUNK = 20_000
     private val ROLLED = Tag.ROLLED.prefix
     private val ROLLED_JOB = Tag.ROLLED_JOB.prefix
@@ -30,7 +24,7 @@ internal object RolledSets {
     private fun rolledJob(job: Long, seq: Long): ByteArray =
         KeyWriter(17).tag(Tag.ROLLED_JOB.byte).u64(job).u64(seq).done()
 
-    private fun fold(engine: KeyValueEngine) {
+    internal fun fold(engine: KeyValueEngine) {
         var from = 0L
         while (true) {
             val next = commit(engine) { unit -> foldSome(unit, from) }

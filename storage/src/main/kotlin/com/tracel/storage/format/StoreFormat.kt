@@ -8,8 +8,7 @@ import com.tracel.storage.codec.Tag
 import com.tracel.storage.codec.recordBytes
 import com.tracel.storage.ffm.Bytes.i32
 import com.tracel.storage.ffm.Bytes.putI32
-import com.tracel.storage.format.migrations.RolledSets
-import com.tracel.storage.format.migrations.WorldToCapsules
+import com.tracel.storage.format.migrations.FromPreviewOne
 import com.tracel.storage.spi.KeyValueEngine
 import java.lang.foreign.MemorySegment
 
@@ -72,7 +71,7 @@ object StoreFormat {
     val LEGACY = FormatVersion(1, 0)
 
     /** Every step there is, in no particular order. Add one for each bump of [CURRENT]'s minor. */
-    val MIGRATIONS: List<Migration> = listOf(RolledSets.STEP, WorldToCapsules.STEP)
+    val MIGRATIONS: List<Migration> = listOf(FromPreviewOne.STEP)
 
     /**
      * Brings [storage] to [current], or throws [StoreFormatException] if that cannot be done.
@@ -83,6 +82,7 @@ object StoreFormat {
         current: FormatVersion = CURRENT,
         migrations: List<Migration> = MIGRATIONS,
     ): FormatOutcome {
+        require(migrations.distinctBy { it.from }.size == migrations.size) { "two migrations start at one format." }
         val engine = storage.engine
         val [stored, empty] = StorageUnit.open(engine).use { unit ->
             unit.get(Tag.META[0])?.let(::decode) to !unit.scan(ByteArray(0)).use { it.next() }
@@ -93,6 +93,13 @@ object StoreFormat {
             commit(storage, start) { }
             return climb(storage, start, current, migrations)
         }
+        requireReadable(stored, current)
+        return climb(storage, stored, current, migrations)
+    }
+
+    internal fun requireReadable(value: ByteArray) = requireReadable(decode(MemorySegment.ofArray(value)), CURRENT)
+
+    private fun requireReadable(stored: FormatVersion, current: FormatVersion) {
         if (stored.major != current.major) {
             throw StoreFormatException(
                 "This database is format $stored, and this Tracel reads format ${current.major}.x. " +
@@ -105,7 +112,6 @@ object StoreFormat {
                         "Update Tracel: going back to an older version could damage the history."
             )
         }
-        return climb(storage, stored, current, migrations)
     }
 
     private fun climb(

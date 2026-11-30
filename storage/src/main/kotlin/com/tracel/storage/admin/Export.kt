@@ -10,6 +10,7 @@ import com.tracel.storage.codec.KeyReader
 import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.ffm.Bytes.readBytes
+import com.tracel.storage.format.StoreFormat
 import com.tracel.storage.spi.MutationBatch
 import com.tracel.storage.util.eachRow
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +97,10 @@ suspend fun importFrom(
     require(Files.exists(from)) { "$from does not exist." }
 
     // Checked whole before anything is wiped, then read again straight into the store
-    val rows = eachExportedRow(from) { _, _ -> if (stopped()) throw StoppedByRequest() }
+    val rows = eachExportedRow(from) { key, value ->
+        if (stopped()) throw StoppedByRequest()
+        if (key.contentEquals(Tag.META[0])) StoreFormat.requireReadable(value)
+    }
     if (!commit()) throw StoppedByRequest()
 
     // Nothing else writes while the store is swapped, and the IDs cached for the old one go with it:
@@ -108,6 +112,7 @@ suspend fun importFrom(
         storage.engine.wipe(MutationBatch().apply { put(Tag.META[1], progress.encode()) })
         copyImportRows(storage.engine, from, progress, startAt = 0L)
         storage.reloadInterning()
+        StoreFormat.ensure(storage)
     }
     ExportSummary(rows, Files.size(from), from)
 }

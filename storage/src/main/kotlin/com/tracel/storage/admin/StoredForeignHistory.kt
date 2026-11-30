@@ -11,9 +11,9 @@ import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.Chrono
+import com.tracel.storage.chrono.Lane
 import com.tracel.storage.codec.Scalar
 import com.tracel.storage.codec.Tag
-import com.tracel.storage.codec.Txn
 import com.tracel.storage.codec.recordBytes
 import com.tracel.storage.ffm.Bytes.i64
 import com.tracel.storage.ffm.Bytes.putI64
@@ -32,23 +32,19 @@ class StoredForeignHistory(
     private val counters: StoredCounters,
 ) : ForeignHistory {
     private val chrono = Chrono.of(storage)
+    private val ownLanes = Lane.WORLD + Lane.ITEMS
 
     /** Makes sure there is room below our own history, and says how much of [source] is already in. */
     override suspend fun room(source: Long): ImportRoom = storage.write {
         val seqKey = Tag.COUNTER[StoredCounters.SEQ]
         val own = get(seqKey)?.let(Scalar::asLong)
         if (own != null && own < StoredCounters.SEQ_BASE) {
-            if (chrono.firstMillisFrom(this, 0L) != null ||
-                firstEpoch(Tag.TXN[0], { Txn.epochMillis[it] }) != null
-            ) throw NoRoomForImport()
+            if (chrono.firstMillisFrom(this, 0L, ownLanes) != null) throw NoRoomForImport()
             putPinned(Tag.COUNTER[StoredCounters.IMPORT_SEQ], Scalar.long(maxOf(nextImportSeq(), own)))
             putPinned(seqKey, Scalar.long(StoredCounters.SEQ_BASE))
             afterCommit(counters::forget)
         }
-        val ownSince = listOfNotNull(
-            chrono.firstMillisFrom(this, StoredCounters.SEQ_BASE),
-            firstEpoch(Tag.TXN[StoredCounters.SEQ_BASE], { Txn.epochMillis[it] }),
-        ).minOrNull()
+        val ownSince = chrono.firstMillisFrom(this, StoredCounters.SEQ_BASE, ownLanes)
         ImportRoom(ownSince, get(Tag.IMPORT_MARK[source])?.let(::mark))
     }
 
@@ -138,9 +134,6 @@ class StoredForeignHistory(
 
     private fun StorageUnit.nextImportSeq(): Long =
         get(Tag.COUNTER[StoredCounters.IMPORT_SEQ])?.let(Scalar::asLong) ?: 1L
-
-    private fun StorageUnit.firstEpoch(from: ByteArray, epoch: (MemorySegment) -> Long): Long? =
-        scan(byteArrayOf(from[0]), from).use { cursor -> if (cursor.next()) epoch(cursor.value()) else null }
 
     private fun mark(value: MemorySegment): ImportMark = ImportMark(
         rows = (1 until (value.byteSize() / Long.SIZE_BYTES).toInt()).map { value.i64(Long.SIZE_BYTES * it.toLong()) },
