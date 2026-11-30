@@ -24,12 +24,14 @@ import com.tracel.plugin.command.presenter.line.ChangeLinePresenter
 import com.tracel.plugin.integration.privatebin.PrivateBin
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
+import com.tracel.plugin.util.concurrent.ClickGate
 import com.tracel.plugin.util.text.asReason
 import com.tracel.plugin.util.text.failed
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.unexpected
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
@@ -39,11 +41,15 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import java.net.URI
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /** Action responsible for executing transaction and world log lookups. */
 class LookupAction(private val services: TracelServices) {
     private val searches = ConcurrentHashMap<Any, LookupSearch>()
+    private val inspections = ClickGate<Any>()
+
+    private data class Inspected(val place: BlockPlace, val entity: UUID?)
 
     private fun key(sender: CommandSender): Any = (sender as? Player)?.uniqueId ?: sender.name
 
@@ -97,7 +103,11 @@ class LookupAction(private val services: TracelServices) {
         }
     }
 
-    /** What the inspector shows for a click on [block]: the lookup of that one block, pages and all. */
+    /**
+     * What the inspector shows for a click on [block]: the lookup of that one block, pages and all.
+     *
+     * Call on the thread of the click. The lookup itself may wait behind the one before it.
+     */
     fun inspect(sender: CommandSender, block: Block, entity: Entity? = null) {
         val place = BlockPlace.of(block)
         val parsed = ParsedLookupArgs(anchor = block.location, command = "lookup block", all = true, turnings = true)
@@ -109,8 +119,14 @@ class LookupAction(private val services: TracelServices) {
             area = if (entity == null) shown.area else LookupArea.World(place.world),
             entity = entity?.uniqueId,
         )
-        runLookup(sender, listOf(shown, events), parsed, Extensions.live.inspect(place))
+        val extra = Extensions.live.inspect(place)
+        inspections.click(key(sender), Inspected(place, entity?.uniqueId)) { done ->
+            runLookup(sender, listOf(shown, events), parsed, extra).invokeOnCompletion { done() }
+        }
     }
+
+    /** The player is gone; so is whatever they were waiting to see. */
+    fun forget(player: UUID) = inspections.forget(player)
 
     /** Executes lookup. */
     fun execute(sender: CommandSender, parsed: ParsedLookupArgs) {
@@ -154,17 +170,24 @@ class LookupAction(private val services: TracelServices) {
         runLookup(sender, listOf(query), parsed.copy(anchor = center))
     }
 
-    private fun show(sender: CommandSender, search: LookupSearch, page: Int, extra: List<Component> = emptyList()) {
-        services.scope.launch {
-            val view = when (val read = search.page(page)) {
-                is Res.Ok -> read.value
-                is Res.Err -> return@launch sender.failed(
-                    "lookup.failed", Component.text(read.error.describe()), tr("lookup.hint.again"),
-                )
-            }
-            LookupPresenter.render(sender, view, search)
-            extra.forEach(sender::sendMessage)
+    private fun show(sender: CommandSender, search: LookupSearch, page: Int) {
+        services.scope.launch { render(sender, search, page) }
+    }
+
+    private suspend fun render(
+        sender: CommandSender,
+        search: LookupSearch,
+        page: Int,
+        extra: List<Component> = emptyList(),
+    ) {
+        val view = when (val read = search.page(page)) {
+            is Res.Ok -> read.value
+            is Res.Err -> return sender.failed(
+                "lookup.failed", Component.text(read.error.describe()), tr("lookup.hint.again"),
+            )
         }
+        LookupPresenter.render(sender, view, search)
+        extra.forEach(sender::sendMessage)
     }
 
     private fun refuse(sender: CommandSender, reasons: List<Component>) =
@@ -175,12 +198,10 @@ class LookupAction(private val services: TracelServices) {
         queries: List<HistoryQuery>,
         parsed: ParsedLookupArgs,
         extra: List<Component> = emptyList(),
-    ) {
-        services.scope.launch {
-            val flushed = services.commandApi.reads.settle()
-            val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed)
-            searches[key(sender)] = search
-            show(sender, search, parsed.page, extra)
-        }
+    ): Job = services.scope.launch {
+        val flushed = services.commandApi.reads.settle()
+        val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed)
+        searches[key(sender)] = search
+        render(sender, search, parsed.page, extra)
     }
 }

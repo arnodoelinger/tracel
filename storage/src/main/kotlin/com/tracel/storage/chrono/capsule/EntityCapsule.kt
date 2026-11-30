@@ -7,6 +7,7 @@ import com.tracel.storage.chrono.bits.SegmentReader
 import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
+import java.util.UUID
 
 /** Entity capsule. */
 class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
@@ -18,6 +19,16 @@ class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
     private val layout: Layout by lazy { Layout() }
 
     override val timeline: Timeline get() = layout.timeline
+
+    fun mentions(entity: UUID): Boolean {
+        val c = SegmentReader(bytes, offset(CapsuleSection.TAIL))
+        repeat(uuidCount) {
+            val high = c.u64()
+            val low = c.u64()
+            if (high == entity.mostSignificantBits && low == entity.leastSignificantBits) return true
+        }
+        return false
+    }
 
     override fun rows(): Rows {
         val n = rowCount

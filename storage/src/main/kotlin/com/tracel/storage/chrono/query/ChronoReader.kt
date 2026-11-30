@@ -1,6 +1,7 @@
 package com.tracel.storage.chrono.query
 
 import com.tracel.storage.chrono.*
+import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.hash.IntIndex
 
 /** Every question chrono answers, asked of the capsules a [source] holds. */
@@ -48,9 +49,15 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      * Every change on [lane] anywhere that [sieve] lets through, found by walking capsules newest first: those
      * [actor] is in, or every capsule with [actor] `null`.
      */
-    fun selectAnywhere(actor: Int?, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
+    fun selectAnywhere(
+        actor: Int?,
+        sieve: Sieve,
+        lane: Lane = Lane.BLOCKS,
+        worth: (CapsuleView) -> Boolean = { true },
+    ): List<Found> {
         val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
         for ([tile, piece] in gather.walk(actor, lane, sieve.since)) {
+            if (!worth(piece.capsule)) continue
             val rows = CapsuleScan.select(piece, tile, sieve) ?: continue
             byTile.getOrPut(tile.packed) { ArrayList() } += rows
         }

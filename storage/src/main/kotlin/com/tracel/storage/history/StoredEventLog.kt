@@ -10,6 +10,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.*
+import com.tracel.storage.chrono.capsule.EntityCapsule
 import com.tracel.storage.chrono.query.*
 
 /** The event log: what was said, what was typed, who joined and disconnected. */
@@ -77,7 +78,9 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 Lane.EVENTS
             )
 
-            else -> found += reader.selectAnywhere(null, sieve, Lane.EVENTS)
+            else -> found += reader.selectAnywhere(null, sieve, Lane.EVENTS) {
+                entity == null || it !is EntityCapsule || it.mentions(entity)
+            }
         }
         val keep = ArrayList<Pair<Found, Int>>()
         for (f in found) {

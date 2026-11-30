@@ -103,5 +103,6 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onQuit(event: PlayerQuitEvent) {
         services.listeners.inspectors.clear(event.player.uniqueId)
+        services.lookup.forget(event.player.uniqueId)
     }
 }
