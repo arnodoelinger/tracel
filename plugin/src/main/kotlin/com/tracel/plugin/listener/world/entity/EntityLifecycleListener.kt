@@ -149,12 +149,16 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
 
     @Observes
     fun onSummonCommand(event: PlayerCommandPreprocessEvent) {
+        if (event.isCancelled) return
         val text = event.message
         val body = if (text.startsWith("/")) text.substring(1) else text
         val by = HolderId.Player(event.player.uniqueId)
         when {
-            body.isCommand(EntityCommand.SUMMON.literal) -> summoner.put(event.player.world.uid, by)
-            body.isCommand(EntityCommand.KILL.literal) -> killer.put(event.player.world.uid, by)
+            body.isCommand(EntityCommand.SUMMON.literal) && event.player.can(EntityCommand.SUMMON) ->
+                summoner.put(event.player.world.uid, by)
+
+            body.isCommand(EntityCommand.KILL.literal) && event.player.can(EntityCommand.KILL) ->
+                killer.put(event.player.world.uid, by)
         }
     }
 
@@ -551,6 +555,8 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (entity is InventoryHolder || entity is ArmorStand) return
         reshaped(entity, HolderId.Player(event.player.uniqueId))
     }
+
+    private fun Player.can(command: EntityCommand): Boolean = hasPermission("minecraft.command.${command.literal}")
 
     private fun bornUnlogged(entity: Entity) {
         if (restoring || entity.isScenery() || entity.uniqueId in recordedSpawn) return
