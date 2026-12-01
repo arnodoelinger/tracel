@@ -226,7 +226,9 @@ class TracelStorage private constructor(
         ): TracelStorage {
             Native.load()
             val engine = engineFactory(path)
-            val executor = Executors.newSingleThreadScheduledExecutor { runnable -> Thread(runnable, "Tracel-Storage") }
+            val executor = ScheduledThreadPoolExecutor(1) { runnable -> Thread(runnable, "Tracel-Storage") }.apply {
+                executeExistingDelayedTasksAfterShutdownPolicy = false
+            }
             val interning = Interning()
             StorageUnit.open(engine).use(interning::restore)
 
