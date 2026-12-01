@@ -29,7 +29,7 @@ suspend fun purgeAll(storage: TracelStorage): PurgeSummary {
                     if (at > newest) newest = at
                 }
             }
-            for (family in Tag.KEEPS_NUMBERING) {
+            for (family in Tag.KEEPS_NUMBERING + listOf(Tag.PENDING, Tag.PENDING_WEAR)) {
                 unit.eachRow(family.prefix) { cursor ->
                     val value = cursor.value()
                     kept += cursor.key() to value.readBytes(0, value.byteSize().toInt())

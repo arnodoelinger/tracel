@@ -15,8 +15,11 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.lang.foreign.MemorySegment
+import java.util.logging.Logger
 
 private val IMMEDIATELY: Around = { it() }
+
+private val logger = Logger.getLogger("com.tracel.storage.admin.PurgeSome")
 
 /** The kind of history in the store that [this] category covers. */
 internal val PurgeCategory.history: Int
@@ -75,15 +78,15 @@ private suspend fun purge(storage: TracelStorage, spec: PurgeSpec, apply: Boolea
 
 private suspend fun purgeHeld(storage: TracelStorage, spec: PurgeSpec, apply: Boolean, around: Around): PurgeReport {
     withContext(Dispatchers.IO) { storage.engine.flush() }
-    val filter = spec.filter
+    (val before, val world, val player) = spec.filter
     val wanted = storage.read {
         Wanted(
-            filter.before,
-            filter.world?.let { storage.interning.findWorldId(this, it) ?: Wanted.MISSING },
-            filter.player?.let { storage.interning.findHolderId(this, HolderId.Player(it)) ?: Wanted.MISSING },
+            before,
+            world?.let { storage.interning.findWorldId(this, it) ?: Wanted.MISSING },
+            player?.let { storage.interning.findHolderId(this, HolderId.Player(it)) ?: Wanted.MISSING },
         )
     }
-    val dropBefore = if (filter.world == null && filter.player == null) filter.before ?: Long.MAX_VALUE else null
+    val dropBefore = if (world == null && player == null) before ?: Long.MAX_VALUE else null
 
     val tallies = LinkedHashMap<PurgeCategory, PurgeTally>()
     for (category in PurgeCategory.entries) {
@@ -115,23 +118,34 @@ private suspend fun purgeHeld(storage: TracelStorage, spec: PurgeSpec, apply: Bo
             around { withContext(Dispatchers.IO) { storage.engine.dropHistory(category.history, dropBefore!!) } }
         }
 
+        var skipped = 0
         for (segment in partial) {
             around {
                 val analysis = analyze(storage, segment, wanted, everything = false)
                 note(analysis)
                 if (analysis.matched == 0L) return@around
                 if (apply) {
-                    val done = withContext(Dispatchers.IO) {
+                    (val rowsRemoved, val bytesFreed) = withContext(Dispatchers.IO) {
                         storage.engine.editSegment(segment.id) { key, value -> edit(analysis, key, value) }
                     }
-                    rows += analysis.matched + analysis.extra
-                    bytes += done.bytesFreed
+                    if (rowsRemoved == 0L && bytesFreed == 0L) {
+                        skipped++
+                    } else {
+                        rows += analysis.matched + analysis.extra
+                        bytes += bytesFreed
+                    }
                 } else {
                     val removed = analysis.matched + analysis.extra
                     rows += removed
                     bytes += if (segment.entries == 0L) 0L else segment.bytes * removed / segment.entries
                 }
             }
+        }
+        if (skipped > 0) {
+            logger.warning(
+                "Purge skipped $skipped ${category.name.lowercase()} segments that were compacted while it ran: " +
+                        "their rows are still there. Run it again to take them."
+            )
         }
         tallies[category] = PurgeTally(
             total, matched, rows,
