@@ -11,12 +11,20 @@ import java.lang.foreign.MemorySegment
  * a purge can throw the window away.
  */
 object History {
+    private const val LANE_IN_CAPSULE_KEY = 3
+    private const val LANE_IN_TIME_KEY = 4
+    private const val LANE_IN_TRACK_KEY = 5
+
     const val BLOCKS = 1
     const val ITEMS = 2
     const val CONTAINERS = 3
     const val EVENTS = 4
 
-    val classifier = SegmentClassifier { tag, valueFirst -> categoryOf(tag, valueFirst) }
+    val classifier = object : SegmentClassifier {
+        override fun categoryOf(keyTag: Int, valueFirst: Int): Int = History.categoryOf(keyTag, valueFirst)
+
+        override fun categoryOfDeleted(key: ByteArray): Int = deletedCategoryOf(key)
+    }
 
     /** The kind of history a row with this [tag] and this first byte of value is, or [SegmentClassifier.STATE]. */
     fun categoryOf(tag: Int, valueFirst: Int): Int = when (tag.toByte()) {
@@ -24,7 +32,7 @@ object History {
         Tag.CHRONO_CAPSULE.byte, Tag.CHRONO_FRAGMENT.byte -> Lane.ofMagic(valueFirst)
             .let { if (it == null) BLOCKS else categoryOf(it) }
 
-        Tag.CHRONO_TRACK.byte, Tag.CHRONO_TIME.byte -> if (valueFirst in 0 until Lane.entries.size) categoryOf(
+        Tag.CHRONO_TRACK.byte, Tag.CHRONO_TIME.byte -> if (valueFirst in Lane.entries.indices) categoryOf(
             Lane.of(
                 valueFirst
             )
@@ -82,4 +90,14 @@ object History {
     /** The settings an engine needs to keep history in windows and index rows out of the filters. */
     fun configured(config: LsmOptions): LsmOptions =
         config.copy(classifier = classifier, pointRead = ::pointRead)
+
+    private fun deletedCategoryOf(key: ByteArray): Int {
+        val lane = when (key[0]) {
+            Tag.CHRONO_CAPSULE.byte, Tag.CHRONO_FRAGMENT.byte -> Tag.CHRONO_CAPSULE.u8(key, LANE_IN_CAPSULE_KEY)
+            Tag.CHRONO_TIME.byte -> Tag.CHRONO_TIME.u8(key, LANE_IN_TIME_KEY)
+            Tag.CHRONO_TRACK.byte -> Tag.CHRONO_TRACK.u8(key, LANE_IN_TRACK_KEY)
+            else -> return categoryOf(key[0].toInt() and 0xFF, -1)
+        }
+        return if (lane in Lane.entries.indices) categoryOf(Lane.of(lane)) else BLOCKS
+    }
 }
