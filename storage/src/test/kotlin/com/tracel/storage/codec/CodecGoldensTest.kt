@@ -27,6 +27,7 @@ class CodecGoldensTest {
                 "PLAYER_ACTION", "EXPLOSION", "MACHINE", "CRAFT", "BLOCK_BREAK", "ROLLBACK",
                 "INVOLUTION", "ENTITY_ACTION", "NATURAL", "PLUGIN", "UNKNOWN", "WEAR", "PROJECTILE",
                 "LIGHTNING", "FIRE", "FLUID", "GROWTH", "HOPPER", "DISPENSER", "DROPPER",
+                "UNSEEN", "PREDATES",
             ),
             CauseKind.entries.map { it.name },
         )

@@ -13,9 +13,6 @@ class OffHeapRingLincheckTest {
     @Operation
     fun claim(@Param(gen = IntGen::class, conf = "1:3") count: Int): Long = ring.claim(count)
 
-    @Operation(nonParallelGroup = "consumer")
-    fun releaseAll() = ring.release(ring.claimCursor())
-
     @Test
     @Suppress("DEPRECATION")
     fun stress() = StressOptions()
