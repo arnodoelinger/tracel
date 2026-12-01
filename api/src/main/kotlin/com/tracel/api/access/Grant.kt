@@ -24,7 +24,10 @@ public enum class Grant(public val configName: String) {
     ATTRIBUTE("attribute"),
 
     /** Change the world without it being logged at all. */
-    QUIET("quiet");
+    QUIET("quiet"),
+
+    /** Purge and import history. */
+    ADMIN("admin");
 
     public companion object {
         @JvmStatic

@@ -51,6 +51,7 @@ internal class PluginConnection(
     override val admin: Res<Admin, AccessError> get() = when {
         !isOpen -> Res.Err(AccessError.Revoked)
         !services.api.allowDestructive -> Res.Err(AccessError.DestructiveNotAllowed)
+        Grant.ADMIN !in grants -> Res.Err(AccessError.NotGranted(Grant.ADMIN))
         else -> Res.Ok(administering)
     }
     override val quiet: Res<QuietWrites, AccessError> get() = granted(Grant.QUIET) { quieting }
