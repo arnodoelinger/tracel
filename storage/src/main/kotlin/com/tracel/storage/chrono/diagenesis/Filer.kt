@@ -47,7 +47,8 @@ internal class Filer(private val interning: Interning) {
         var from = 0
         val voids = if (cold && lane.coldFormat) waiting(unit, tile, rows) + carried else Voids.NONE
         while (from < rows.size) {
-            val until = minOf(rows.size, from + max)
+            var until = minOf(rows.size, from + max)
+            while (until < rows.size && rows.seq[until] == rows.seq[until - 1]) until++
             val part = if (from == 0 && until == rows.size) rows else rows.pick(IntArray(until - from) { from + it })
             val bytes = if (cold) lane.encodeCold(part, window, null, tile, burstsFor(unit, tile, part), voids)
             else lane.encode(part, window)
