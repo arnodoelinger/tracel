@@ -8,6 +8,13 @@ public interface WorldRules {
     /** Nothing at all stands in a cell shaped like [shape]. */
     public fun isEmpty(shape: BlockShape): Boolean
 
+    /**
+     * [a] and [b] are the same block, as far as telling one's work from
+     * another's goes: a changed state (facing, power, water level) does not
+     * make a different block.
+     */
+    public fun sameBlock(a: BlockShape, b: BlockShape): Boolean = a.data == b.data
+
     /** [entity] is a block in motion: it exists only until it lands, and is never worth putting back. */
     public fun isMovingBlock(entity: EntityShape): Boolean
 

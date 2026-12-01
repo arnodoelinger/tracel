@@ -33,7 +33,11 @@ public class StructurePlanner(private val rules: WorldRules) {
         val emptyToEmpty = HashSet<BlockPos>()
         val bornAndGone = HashSet<UUID>()
 
-        val cells = CellEnds(changes)
+        val cells = CellEnds(changes) { earlier, later ->
+            val before = (later.subject as ChangeSubject.Block).before
+            val after = (earlier.subject as ChangeSubject.Block).after
+            before == after || rules.isEmpty(before) || rules.sameBlock(before, after)
+        }
         val entities = HashMap<UUID, Array<WorldChange>>()
         for ([index, change] in changes.withIndex()) {
             when (val subject = change.subject) {

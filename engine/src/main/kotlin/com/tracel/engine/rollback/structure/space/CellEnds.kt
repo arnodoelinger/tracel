@@ -43,8 +43,9 @@ private fun hash(key: Long): Int {
     return (h xor (h ushr 32)).toInt()
 }
 
-internal class CellEnds(changes: List<WorldChange>) {
+internal class CellEnds(changes: List<WorldChange>, private val follows: (earlier: WorldChange, later: WorldChange) -> Boolean) {
     private val changes: List<WorldChange> = if (changes is RandomAccess) changes else ArrayList(changes)
+    private val link = IntArray(this.changes.size) { FREE }
     private val worlds = LinkedHashMap<WorldId, Cells>()
     private val far = LinkedHashMap<BlockPos, IntArray>()
     private var lastWorld: WorldId? = null
@@ -53,22 +54,49 @@ internal class CellEnds(changes: List<WorldChange>) {
     companion {
         private const val OLDEST = 0
         private const val NEWEST = 1
+        private const val HEAD = 2
     }
 
     fun note(index: Int) {
         val at = changes[index].at
         if (!fits(at)) {
-            val ends = far.getOrPut(at) { intArrayOf(index, index) }
+            val ends = far.getOrPut(at) { intArrayOf(index, index, FREE) }
             if (newer(index, ends[NEWEST])) ends[NEWEST] = index
             if (older(index, ends[OLDEST])) ends[OLDEST] = index
+            link[index] = ends[HEAD]
+            ends[HEAD] = index
             return
         }
         cellsOf(at.world).note(pack(at), index)
     }
 
     fun forEach(visit: (oldest: WorldChange, newest: WorldChange) -> Unit) {
-        for (cells in worlds.values) cells.forEach { oldest, newest -> visit(changes[oldest], changes[newest]) }
-        for (ends in far.values) visit(changes[ends[OLDEST]], changes[ends[NEWEST]])
+        for (cells in worlds.values) cells.forEach { oldest, newest, head -> visit(changes[runStart(oldest, newest, head)], changes[newest]) }
+        for (ends in far.values) visit(changes[runStart(ends[OLDEST], ends[NEWEST], ends[HEAD])], changes[ends[NEWEST]])
+    }
+
+    private fun runStart(oldest: Int, newest: Int, head: Int): Int {
+        if (oldest == newest) return oldest
+        var count = 0
+        var at = head
+        while (at != FREE) {
+            count++
+            at = link[at]
+        }
+        val all = IntArray(count)
+        at = head
+        for (i in count - 1 downTo 0) {
+            all[i] = at
+            at = link[at]
+        }
+        // Oldest first; equal seqs keep the order they were noted in, so the oldest end stays the oldest
+        val sorted = all.sortedBy { changes[it].seq.raw }
+        var start = sorted.last()
+        for (i in sorted.size - 2 downTo 0) {
+            if (!follows(changes[sorted[i]], changes[start])) break
+            start = sorted[i]
+        }
+        return start
     }
 
     private fun cellsOf(world: WorldId): Cells {
@@ -88,6 +116,7 @@ internal class CellEnds(changes: List<WorldChange>) {
         private var keys: LongArray
         private var oldest: IntArray
         private var newest: IntArray
+        private var head: IntArray
         private var order: IntArray
         private var mask: Int
         private var size = 0
@@ -98,6 +127,7 @@ internal class CellEnds(changes: List<WorldChange>) {
             keys = LongArray(capacity)
             oldest = IntArray(capacity) { FREE }
             newest = IntArray(capacity)
+            head = IntArray(capacity)
             order = IntArray(capacity / 2)
             mask = capacity - 1
         }
@@ -109,6 +139,8 @@ internal class CellEnds(changes: List<WorldChange>) {
                 if (keys[slot] == key) {
                     if (newer(index, newest[slot])) newest[slot] = index
                     if (older(index, oldest[slot])) oldest[slot] = index
+                    link[index] = head[slot]
+                    head[slot] = index
                     return
                 }
                 slot = (slot + 1) and mask
@@ -116,11 +148,12 @@ internal class CellEnds(changes: List<WorldChange>) {
             keys[slot] = key
             oldest[slot] = index
             newest[slot] = index
+            head[slot] = index
             if (size == order.size) order = order.copyOf(size * 2)
             order[size++] = slot
         }
 
-        fun forEach(visit: (oldest: Int, newest: Int) -> Unit) {
+        fun forEach(visit: (oldest: Int, newest: Int, head: Int) -> Unit) {
             val keys = LongArray(size)
             for (i in 0 until size) {
                 val key = this.keys[order[i]]
@@ -130,7 +163,7 @@ internal class CellEnds(changes: List<WorldChange>) {
             for (i in keys.indices) {
                 val at = keys[i] xor Long.MIN_VALUE
                 val slot = slotOf(packCell(spatialX(at), spatialY(at), spatialZ(at)))
-                visit(oldest[slot], newest[slot])
+                visit(oldest[slot], newest[slot], head[slot])
             }
         }
 
@@ -144,10 +177,12 @@ internal class CellEnds(changes: List<WorldChange>) {
             val oldKeys = keys
             val oldOldest = oldest
             val oldNewest = newest
+            val oldHead = head
             val capacity = keys.size shl 1
             keys = LongArray(capacity)
             oldest = IntArray(capacity) { FREE }
             newest = IntArray(capacity)
+            head = IntArray(capacity)
             mask = capacity - 1
             for (i in 0 until size) {
                 val from = order[i]
@@ -156,6 +191,7 @@ internal class CellEnds(changes: List<WorldChange>) {
                 keys[slot] = oldKeys[from]
                 oldest[slot] = oldOldest[from]
                 newest[slot] = oldNewest[from]
+                head[slot] = oldHead[from]
                 order[i] = slot
             }
         }
