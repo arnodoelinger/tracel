@@ -42,6 +42,7 @@ class TracelStorage private constructor(
     val dispatcher: CoroutineDispatcher,
     private val readerPool: ExecutorService,
     private val readers: CoroutineDispatcher,
+    private val directoryLock: AutoCloseable,
 ) : UnitOfWork, AutoCloseable {
     private val lock = Mutex()
     private val writer = SingleWriterGuard()
@@ -155,6 +156,7 @@ class TracelStorage private constructor(
         ring.close()
         executor.shutdown()
         readerPool.shutdown()
+        directoryLock.close()
     }
 
     private suspend fun <T> readOnly(block: StorageUnit.() -> T): T = withContext(readers) {
@@ -225,7 +227,13 @@ class TracelStorage private constructor(
             engineFactory: (Path) -> KeyValueEngine = { LsmEngine(it, History.configured(lsm)) },
         ): TracelStorage {
             Native.load()
-            val engine = engineFactory(path)
+            val directoryLock = DirectoryLock.take(path)
+            val engine = try {
+                engineFactory(path)
+            } catch (failure: Throwable) {
+                directoryLock.close()
+                throw failure
+            }
             val executor = ScheduledThreadPoolExecutor(1) { runnable -> Thread(runnable, "Tracel-Storage") }.apply {
                 executeExistingDelayedTasksAfterShutdownPolicy = false
             }
@@ -247,6 +255,7 @@ class TracelStorage private constructor(
                 executor.asCoroutineDispatcher(),
                 readerPool,
                 readerPool.asCoroutineDispatcher(),
+                directoryLock,
             )
         }
     }
