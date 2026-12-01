@@ -55,6 +55,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         edits: List<BlockEdit>,
         epochMillis: Long = System.currentTimeMillis(),
     ) {
+        services.capturing.unseen?.let { unseen -> for (edit in edits) unseen.explain(edit.at) }
         if (restoring) return
 
         val seen = if (pending.isEmpty()) edits else edits.map(::throughPendingFlow)
@@ -181,6 +182,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val epochMillis = System.currentTimeMillis()
         val readNanos = System.nanoTime()
         val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape()) }
+        services.capturing.unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
         for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
             val world = group.first().second.world
             val ticket = services.capturing.pendingCaptures.owed()
@@ -220,6 +222,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
     fun flowed(block: Block, cause: CauseKind, causedBy: HolderId?) {
         if (restoring) return
         val at = block.toBlockPos()
+        services.capturing.unseen?.explain(at)
         val key = at.regionKey()
         var batch = flows[key]
         if (batch == null) {

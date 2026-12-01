@@ -12,6 +12,7 @@ internal object ItemPresenter {
     val PLUS = tr("common.mark.plus")
     val MINUS = tr("common.mark.minus")
     val BOTH = tr("common.mark.both")
+    val UNSEEN = tr("common.mark.unseen")
 
     private val CONTAINER = Family("container", "put", "took", true)
     private val GROUND = Family("ground", "picked_up", "dropped", false)

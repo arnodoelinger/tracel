@@ -193,6 +193,20 @@ internal object FileVersions {
                     ),
                 ),
                 Change.AddKey(
+                    "logging", "unseen", "true",
+                    listOf(
+                        "# Block changes the server never reports: other plugins, datapacks, command blocks",
+                        "# Tracel notices them on its own and shows them with a \"?\". Yes, it's possible",
+                    ),
+                ),
+                Change.AddKey(
+                    "logging", "unseen-ignored-worlds", "[]",
+                    listOf(
+                        "# Worlds where such changes are left alone, e.g., minigame arenas that reset themselves",
+                        "# e.g., unseen-ignored-worlds = [\"arena\", \"lobby\"]",
+                    ),
+                ),
+                Change.AddKey(
                     "api", "allow-destructive", "false",
                     listOf(
                         "# Lets plugins purge or replace your history through the API. There is no undoing it",

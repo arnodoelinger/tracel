@@ -28,7 +28,10 @@ public enum class CauseKind {
     GROWTH,
     HOPPER,
     DISPENSER,
-    DROPPER;
+    DROPPER,
+    UNSEEN,
+
+    ;
 
     /** A rollback's or an undo's own bookkeeping: history does not show it as what happened. */
     public val isBookkeeping: Boolean get() = this == ROLLBACK || this == INVOLUTION

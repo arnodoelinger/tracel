@@ -65,6 +65,8 @@ data class LoggingSettings(
     val entities: Boolean = true,
     val events: Boolean = true,
     val worldEdit: Boolean = true,
+    val unseen: Boolean = true,
+    val unseenIgnoredWorlds: Set<String> = emptySet(),
 )
 
 /** Where a lookup export goes. */

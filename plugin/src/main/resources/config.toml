@@ -11,6 +11,14 @@ entities = true
 entity-damage = true
 worldedit = true
 
+# Block changes the server never reports: other plugins, datapacks, command blocks
+# Tracel notices them on its own and shows them with a "?". Yes, it's possible
+unseen = true
+
+# Worlds where such changes are left alone, e.g., minigame arenas that reset themselves
+# e.g., unseen-ignored-worlds = ["arena", "lobby"]
+unseen-ignored-worlds = []
+
 [rollback]
 # Maximum number of entities restored without confirmation
 # 0 = always ask for confirmation, "unlimited" = never ask

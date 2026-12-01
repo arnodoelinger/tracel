@@ -21,7 +21,10 @@ public enum class CauseKind {
     GROWTH,
     HOPPER,
     DISPENSER,
-    DROPPER;
+    DROPPER,
+    UNSEEN,
+
+    ;
 
     /**
      * Rollback and undo bookkeeping. The job record is the reversible layer; lookup must not treat

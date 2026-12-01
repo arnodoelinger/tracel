@@ -131,6 +131,7 @@
       "plus": "<green>+</green>",
       "minus": "<red>-</red>",
       "both": "<gold>±</gold>",
+      "unseen": "<light_purple>?</light_purple>",
       "said": "<dark_aqua>●</dark_aqua>"
     },
     "reason": {
@@ -174,6 +175,7 @@
     "title": "<gray><verb> <n> <n:раз:раза:раз></gray>: <white>первый <first>, последний <last></white>",
     "net": "<gray><plus> <gained>, <minus> <lost></gray>: <white>первый <first>, последний <last></white>",
     "times": "<gray> ⋆<n></gray>",
+    "unseen": "<light_purple>Кто-то</light_purple>",
     "no_matches": "Ничего не найдено",
     "no_search": "Нет поиска, по которому можно листать страницы",
     "not_flushed": "Часть записей ещё не успела записаться — на этой странице может быть меньше результатов, чем есть на самом деле",
@@ -186,6 +188,7 @@
     "hover": {
       "turned": "<white><from> → <to></white>",
       "time": "<gray>Время</gray>: <white><time></white>",
+      "unseen": "<gray>Сервер не сообщил об этом изменении: его сделал другой плагин, датапак или командный блок</gray>",
       "rolled_back": "<gray>Откачено</gray>: <white><time></white> <gray>(<ago>)</gray>",
       "coords": "<gray>Координаты</gray>: <white><at></white>",
       "mode": "<gray>Режим игры</gray>: <mode>",
@@ -811,7 +814,8 @@
       "trade": "Обмены с жителями",
       "teleport": "Телепортации",
       "projectile": "Урон от снарядов",
-      "death": "Смерти игроков"
+      "death": "Смерти игроков",
+      "unseen": "Изменения, о которых сервер не сообщил"
     },
     "flag": {
       "preview": "Предпросмотр без изменения мира и инвентаря",

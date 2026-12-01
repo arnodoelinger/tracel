@@ -26,4 +26,5 @@ internal class LoggedLine(
     val counted: Boolean = true,
     val pairs: Boolean = false,
     val tip: Component? = null,
+    val unseen: Boolean = false,
 )

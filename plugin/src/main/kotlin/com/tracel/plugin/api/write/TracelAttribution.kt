@@ -126,6 +126,8 @@ internal class TracelQuiet(
 ) : QuietWrites {
     override fun <T> quietly(action: () -> T): Res<T, WriteError> {
         if (!alive()) return Res.Err(WriteError.Revoked)
-        return Res.Ok(services.listeners.selfManagedWorld.whileRestoring(action))
+        val done = services.listeners.selfManagedWorld.whileRestoring(action)
+        services.capturing.unseen?.quiet()
+        return Res.Ok(done)
     }
 }

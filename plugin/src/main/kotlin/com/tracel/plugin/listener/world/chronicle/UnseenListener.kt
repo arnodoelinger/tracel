@@ -1,0 +1,44 @@
+package com.tracel.plugin.listener.world.chronicle
+
+import com.tracel.annotations.Observes
+import com.tracel.plugin.bukkit.shadow.UnseenChanges
+import com.tracel.plugin.listener.TracelListener
+import com.tracel.plugin.services.TracelServices
+import org.bukkit.Bukkit
+import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.event.world.ChunkLoadEvent
+import org.bukkit.event.world.ChunkUnloadEvent
+import org.bukkit.event.world.WorldUnloadEvent
+
+/**
+ * Feeds [UnseenChanges]: a chunk is shadowed as it loads and looked at once more as it unloads, and every player
+ * has the chunks around them looked at each second, on their own region thread.
+ */
+internal class UnseenListener(services: TracelServices, private val unseen: UnseenChanges) : TracelListener(services) {
+    init {
+        unseen.start()
+        for (player in Bukkit.getOnlinePlayers()) follow(player)
+    }
+
+    @Observes
+    fun onLoad(event: ChunkLoadEvent) = unseen.watch(event.chunk)
+
+    @Observes
+    fun onUnload(event: ChunkUnloadEvent) = unseen.unload(event.chunk)
+
+    @Observes
+    fun onWorldUnload(event: WorldUnloadEvent) = unseen.unload(event.world)
+
+    @Observes
+    fun onJoin(event: PlayerJoinEvent) = follow(event.player)
+
+    // The task dies with the player's entity
+    private fun follow(player: Player) {
+        player.scheduler.runAtFixedRate(services.plugin, { unseen.around(player) }, null, EVERY_TICKS, EVERY_TICKS)
+    }
+
+    companion {
+        private const val EVERY_TICKS = 20L
+    }
+}

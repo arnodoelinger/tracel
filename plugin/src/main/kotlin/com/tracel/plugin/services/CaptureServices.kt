@@ -6,6 +6,7 @@ import com.tracel.engine.capture.material.WearCapture
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.capture.world.WorldCaptureCoordinator
 import com.tracel.plugin.bukkit.item.Experience
+import com.tracel.plugin.bukkit.shadow.UnseenChanges
 import com.tracel.plugin.capture.MaterialCapture
 import com.tracel.plugin.capture.PendingCaptures
 import com.tracel.plugin.capture.ShapeCapture
@@ -28,5 +29,9 @@ class CaptureServices(services: TracelServices) {
     val entityCapture: EntityCaptureQueue =
         EntityCaptureQueue(worldCapture, storage.unit, waits = { storage.store.writesStopped != null })
     val pendingCaptures: PendingCaptures = PendingCaptures()
+
+    internal val unseen: UnseenChanges? =
+        if (services.logging.blocks && services.logging.unseen) UnseenChanges.of(services) else null
+
     var flushCapture: suspend () -> Boolean = { true }
 }

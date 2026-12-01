@@ -94,6 +94,7 @@ internal val ALIASES: List<ActionAlias> = listOf(
     ActionAlias(names = setOf("trade"), events = setOf(EventKind.TRADE), half = Half.EVENT),
     ActionAlias(names = setOf("teleport"), events = setOf(EventKind.TELEPORT), half = Half.EVENT),
     ActionAlias(names = setOf("projectile"), causes = setOf(CauseKind.PROJECTILE), half = Half.BOTH),
+    ActionAlias(names = setOf("unseen"), causes = setOf(CauseKind.UNSEEN), half = Half.STRUCTURE),
     ActionAlias(
         names = setOf("explosion"),
         causes = setOf(CauseKind.EXPLOSION),

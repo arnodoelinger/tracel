@@ -1,6 +1,7 @@
 package com.tracel.plugin.command.action.support
 
 import com.tracel.api.history.BlockRecord
+import com.tracel.api.history.CauseKind
 import com.tracel.api.history.EntityRecord
 import com.tracel.api.history.EventRecord
 import com.tracel.api.history.HistoryQuery
@@ -116,8 +117,10 @@ internal class LookupSearch(
         is ItemFlow -> ChangeLinePresenter.logged(found.subList(from, to).map { it as ItemFlow }, parsed.item, parsed.natural, facts)
     }
 
+    // An unseen change is the one thing worth showing even when it has no name
     private fun hidden(record: BlockRecord): Boolean =
-        parsed.actions.isEmpty() && !parsed.natural && !parsed.turnings && ChangeLinePresenter.isUnnamedChange(record)
+        parsed.actions.isEmpty() && !parsed.natural && !parsed.turnings && record.cause != CauseKind.UNSEEN &&
+            ChangeLinePresenter.isUnnamedChange(record)
 
     private fun stack(line: LoggedLine) {
         if (parsed.each) {

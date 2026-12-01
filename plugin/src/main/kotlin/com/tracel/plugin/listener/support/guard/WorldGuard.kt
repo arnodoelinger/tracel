@@ -22,6 +22,13 @@ class SelfManagedWorldGuard {
     private val active = ThreadFlag()
     private val written = ExpiringMap<BlockPos, Long>(WRITTEN_TTL_MS, WRITTEN_KEPT)
 
+    @Volatile
+    var onWrote: ((Iterable<BlockPos>) -> Unit)? = null
+
+    /** Told when a restore turn starts and ends: around the cells it names, it moves blocks it never names. */
+    @Volatile
+    var onRestore: (() -> Unit)? = null
+
     /** Sets the flag for the duration of [action], restoring it afterward. */
     fun <T> whileRestoring(action: () -> T): T {
         return active.during(action)
@@ -31,10 +38,16 @@ class SelfManagedWorldGuard {
      * Sets the flag without a block, for a restore that spans ticks and must drop it between them.
      * Pair with [leave], passing back what this returned.
      */
-    fun enter(): Boolean = active.enter()
+    fun enter(): Boolean {
+        onRestore?.invoke()
+        return active.enter()
+    }
 
     /** Restores the flag to what [enter] returned. */
-    fun leave(previous: Boolean) = active.leave(previous)
+    fun leave(previous: Boolean) {
+        active.leave(previous)
+        onRestore?.invoke()
+    }
 
     /**
      * Marks [cells] as written, so that listeners can ignore them. The mark expires after a second.
@@ -43,6 +56,7 @@ class SelfManagedWorldGuard {
      */
     fun wrote(cells: Iterable<BlockPos>, nanos: Long = System.nanoTime()) {
         written.putAll(cells, nanos)
+        onWrote?.invoke(cells)
     }
 
     /**

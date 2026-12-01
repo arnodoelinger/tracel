@@ -100,7 +100,11 @@ internal object ChangeLinePresenter {
                 by(record) ?: record.cause, record.cause, record.action, ids.first, ids.second, rolledAt != null,
                 phrase.whatText.takeIf { record.action == ActionKind.SIGN_EDIT },
             ),
-            mark = if (phrase.title == "placed") ItemPresenter.PLUS else mark(record.action),
+            mark = when {
+                record.cause == CauseKind.UNSEEN -> ItemPresenter.UNSEEN
+                phrase.title == "placed" -> ItemPresenter.PLUS
+                else -> mark(record.action)
+            },
             who = who(by(record), record.cause, facts),
             verb = phrase.verb,
             whoText = whoText(by(record), record.cause, facts),
@@ -114,6 +118,7 @@ internal object ChangeLinePresenter {
             rolledAt = rolledAt,
             counted = halfOf(record) != Half.SECOND,
             pairs = halfOf(record) != null,
+            unseen = record.cause == CauseKind.UNSEEN,
         )
     }
 
@@ -301,7 +306,9 @@ internal object ChangeLinePresenter {
     /** The lookup row for [stack]: a repeat shows once, with a count. */
     fun row(stack: LineStack, nowMillis: Long): Component {
         val entry = stack.first
-        val ago = agoText(nowMillis - entry.millis)
+        val since = agoText(nowMillis - entry.millis)
+        // Noticed, not reported: the change is no newer than this, and may be a little older
+        val ago = if (entry.unseen) Component.text("~").append(since) else since
         val times = if (stack.count > 1) tr("lookup.times", "n" to superscript(stack.count)) else Component.empty()
         val at = entry.at
         val net = entry.net
@@ -338,6 +345,7 @@ internal object ChangeLinePresenter {
                 )
             }
             add(tr("lookup.hover.time", "time" to STAMP.format(Instant.ofEpochMilli(entry.millis))))
+            if (entry.unseen) add(tr("lookup.hover.unseen"))
             entry.rolledAt?.let {
                 add(
                     tr(
@@ -518,7 +526,7 @@ internal object ChangeLinePresenter {
     private val causeTexts = ConcurrentHashMap<CauseKind, String>()
 
     private fun who(by: Actor?, cause: CauseKind, facts: ActorFacts): Component =
-        (by as? Actor.Player)?.let { player ->
+        if (by == null && cause == CauseKind.UNSEEN) tr("lookup.unseen") else (by as? Actor.Player)?.let { player ->
             val name = Component.text(playerName(player.uuid))
             if (cause == CauseKind.PROJECTILE) Component.textOfChildren(name, lower("common.via.projectile")) else name
         }

@@ -131,6 +131,7 @@
       "plus": "<green>+</green>",
       "minus": "<red>-</red>",
       "both": "<gold>±</gold>",
+      "unseen": "<light_purple>?</light_purple>",
       "said": "<dark_aqua>●</dark_aqua>"
     },
     "reason": {
@@ -174,6 +175,7 @@
     "title": "<gray><verb> <n> <n:time:times></gray>: <white>first <first>, last <last></white>",
     "net": "<gray><plus> <gained>, <minus> <lost></gray>: <white>first <first>, last <last></white>",
     "times": "<gray> ⋆<n></gray>",
+    "unseen": "<light_purple>Someone</light_purple>",
     "no_matches": "No matches",
     "no_search": "No search to turn pages in",
     "not_flushed": "Some captures had not finished being written — this page may be missing the last moment",
@@ -186,6 +188,7 @@
     "hover": {
       "turned": "<white><from> → <to></white>",
       "time": "<gray>Time</gray>: <white><time></white>",
+      "unseen": "<gray>The server never reported this change: another plugin, a datapack or a command block made it</gray>",
       "rolled_back": "<gray>Rolled back</gray>: <white><time></white> <gray>(<ago>)</gray>",
       "coords": "<gray>Coordinates</gray>: <white><at></white>",
       "mode": "<gray>Gamemode</gray>: <mode>",
@@ -811,7 +814,8 @@
       "trade": "Trades with villagers",
       "teleport": "Teleports",
       "projectile": "Damage done by projectiles",
-      "death": "Player deaths"
+      "death": "Player deaths",
+      "unseen": "Changes the server never reported"
     },
     "flag": {
       "preview": "Preview without changing the world or inventory",

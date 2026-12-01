@@ -1,0 +1,236 @@
+package com.tracel.plugin.bukkit.shadow
+
+import com.tracel.engine.world.edit.BlockEdit
+import com.tracel.engine.world.edit.BlockEdits
+import com.tracel.model.cause.CauseKind
+import com.tracel.model.world.ActionKind
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockShape
+import com.tracel.plugin.bukkit.block.AirBlock
+import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.util.runtime.messageOrName
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import org.bukkit.Bukkit
+import org.bukkit.Chunk
+import org.bukkit.World
+import org.bukkit.entity.Player
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/** Block changes the server never told anyone about. */
+internal class UnseenChanges(
+    private val services: TracelServices,
+    private val handles: SectionHandles,
+    private val ignoredWorlds: Set<String>,
+) {
+    private val shadows = ConcurrentHashMap<UUID, ConcurrentHashMap<Long, ChunkShadow>>()
+    private val bytes = AtomicLong()
+    // Nanos compare by difference, so it starts at now: any other start overflows into "just now"
+    private val quietAt = AtomicLong(System.nanoTime())
+
+    init {
+        // A rollback writes without events; what it put back is not someone else's doing
+        services.listeners.selfManagedWorld.onWrote = { cells -> explain(cells) }
+        // Snow under a flower, the top of a door, a chest's other half: a rollback turn takes whatever it moved
+        services.listeners.selfManagedWorld.onRestore = ::quiet
+    }
+
+    /**
+     * Something `Tracel` accounts for touched [cell].
+     *
+     * Any thread.
+     */
+    fun explain(cell: BlockPos) {
+        val shadow = shadows[cell.world.uuid]?.get(key(cell.x shr 4, cell.z shr 4)) ?: return
+        shadow.explain(cell.x and 15, cell.y, cell.z and 15)
+    }
+
+    /** [explain], for each of [cells]. */
+    fun explain(cells: Iterable<BlockPos>) {
+        for (cell in cells) explain(cell)
+    }
+
+    /**
+     * A plugin just changed the world quietly, somewhere:
+     * whatever any shadow sees next is not to be logged.
+     */
+    fun quiet() {
+        quietAt.set(System.nanoTime())
+    }
+
+    /**
+     * Starts shadowing [chunk].
+     *
+     * Region thread of the chunk.
+     */
+    fun watch(chunk: Chunk) {
+        if (chunk.world.name.lowercase() in ignoredWorlds) return
+        val byChunk = shadows.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap() }
+        val key = key(chunk.x, chunk.z)
+        byChunk[key]?.let { old ->
+            if (old.retiredAt == 0L) return
+            record(old, old.settle())
+        }
+        if (bytes.get() > MAX_BYTES) return
+        val live = handles.chunk(chunk.world, chunk.x, chunk.z) ?: return
+        val sections = handles.sections(live)
+        val shadow = ChunkShadow(
+            chunk.world.uid, chunk.x, chunk.z, handles.minSectionY(live),
+            Array(sections.size) { i -> sections[i]?.let { SectionShadow.of(handles, it) } },
+        )
+        byChunk[key] = shadow
+        bytes.addAndGet(shadow.bytes)
+    }
+
+    /**
+     * One more look at [chunk] before it goes; what it still suspects settles a moment later.
+     *
+     * Region thread.
+     */
+    fun unload(chunk: Chunk) {
+        val shadow = shadows[chunk.world.uid]?.get(key(chunk.x, chunk.z)) ?: return
+        look(chunk.world, shadow)
+        bytes.addAndGet(-shadow.bytes)
+        shadow.retire()
+    }
+
+    /** The world is gone, and its shadows with it. */
+    fun unload(world: World) {
+        shadows.remove(world.uid)?.values?.forEach { bytes.addAndGet(-it.bytes) }
+    }
+
+    /**
+     * Looks at the chunks around [player] it has not looked at in a second.
+     *
+     * Region thread of the player.
+     */
+    fun around(player: Player) {
+        val world = player.world
+        if (world.name.lowercase() in ignoredWorlds) return
+        val byChunk = shadows.computeIfAbsent(world.uid) { ConcurrentHashMap() }
+        val center = player.location
+        val cx = center.blockX shr 4
+        val cz = center.blockZ shr 4
+        val due = System.nanoTime() - NEAR_NANOS
+        for (dx in -NEAR_CHUNKS..NEAR_CHUNKS) for (dz in -NEAR_CHUNKS..NEAR_CHUNKS) {
+            val x = cx + dx
+            val z = cz + dz
+            if (!Bukkit.isOwnedByCurrentRegion(world, x, z)) continue
+            val shadow = byChunk[key(x, z)]
+
+            // Loaded before Tracel was, so no load event ever named it: shadowed from the first look on
+            if (shadow == null) {
+                if (world.isChunkLoaded(x, z)) watch(world.getChunkAt(x, z))
+                continue
+            }
+            if (shadow.retiredAt == 0L && shadow.lookedAt - due < 0) look(world, shadow)
+        }
+    }
+
+    /** Looks at chunks nobody stands near, and settles the suspects of the ones unloaded. */
+    fun start() {
+        services.scope.launch {
+            while (isActive) {
+                delay(SWEEP_MILLIS)
+                val now = System.nanoTime()
+                for ([uid, byChunk] in shadows) {
+                    val world = Bukkit.getWorld(uid) ?: continue
+                    for ([key, shadow] in byChunk) {
+                        if (shadow.retiredAt != 0L) {
+                            if (now - shadow.retiredAt < GRACE_NANOS) continue
+                            byChunk.remove(key, shadow)
+                            record(shadow, shadow.settle())
+                            continue
+                        }
+                        if (now - shadow.lookedAt < FAR_NANOS) continue
+                        Bukkit.getRegionScheduler().execute(services.plugin, world, shadow.x, shadow.z) {
+                            if (shadow.retiredAt == 0L) look(world, shadow)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun look(world: World, shadow: ChunkShadow) {
+        val live = handles.chunk(world, shadow.x, shadow.z) ?: return
+        if (quietAt.get() - shadow.lookedAt > 0) {
+            val before = shadow.bytes
+            shadow.absorb(handles, live)
+            bytes.addAndGet(shadow.bytes - before)
+            return
+        }
+        val before = shadow.bytes
+        val confirmed = shadow.look(handles, live, ::ignored)
+        bytes.addAndGet(shadow.bytes - before)
+        record(shadow, confirmed)
+    }
+
+    private fun record(shadow: ChunkShadow, found: List<ChunkShadow.Suspect>) {
+        if (found.isEmpty()) return
+        val world = WorldId(shadow.world)
+        val byAction = HashMap<Pair<ActionKind, Long>, MutableList<BlockEdit>>()
+        for (s in found) {
+            val action = when {
+                isAir(s.was) -> ActionKind.BLOCK_PLACE
+                isAir(s.now) -> ActionKind.BLOCK_BREAK
+                else -> ActionKind.BLOCK_CHANGE
+            }
+            val at = BlockPos(
+                world,
+                (shadow.x shl 4) or (s.index and 15),
+                (s.sectionY shl 4) or (s.index ushr 8),
+                (shadow.z shl 4) or ((s.index ushr 4) and 15),
+            )
+            byAction.getOrPut(action to s.millis) { ArrayList() } +=
+                BlockEdit(at, BlockShape(BlockDataKey(s.was)), BlockShape(BlockDataKey(s.now)))
+        }
+        val ticket = services.capturing.pendingCaptures.owed()
+        services.scope.launch {
+            for ([what, edits] in byAction) {
+                val batch = BlockEdits(what.first, CauseKind.UNSEEN, null, what.second, edits)
+                services.atomically { services.capturing.worldCapture.record(batch) }
+            }
+        }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
+    }
+
+    // Fire and fluids come and go by the thousand with events Tracel already follows;
+    // a stray one is never worth a line.
+    private fun ignored(was: String, now: String): Boolean = kindOf(was) in RESTLESS && kindOf(now) in RESTLESS
+
+    private fun kindOf(data: String): String = data.substringBefore('[')
+
+    private fun isAir(data: String): Boolean = AirBlock.entries.any { it.id == kindOf(data) }
+
+    private fun key(x: Int, z: Int): Long = (x.toLong() shl 32) or (z.toLong() and 0xFFFFFFFFL)
+
+    companion {
+        private val RESTLESS = setOf(
+            "minecraft:air", "minecraft:cave_air", "minecraft:void_air",
+            "minecraft:fire", "minecraft:soul_fire",
+            "minecraft:water", "minecraft:lava", "minecraft:bubble_column",
+        )
+
+        private const val NEAR_CHUNKS = 6
+        private const val NEAR_NANOS = 1_000_000_000L
+        private const val FAR_NANOS = 30_000_000_000L
+        private const val SWEEP_MILLIS = 5_000L
+        private const val GRACE_NANOS = 5_000_000_000L
+        private const val MAX_BYTES = 64L shl 20
+
+        fun of(services: TracelServices): UnseenChanges? {
+            val handles = SectionHandles.load().getOrElse { failure ->
+                services.plugin.logger.warning(
+                    "Unseen changes are off: this server keeps its chunks where Tracel does not look (${failure.messageOrName()}).",
+                )
+                return null
+            }
+            return UnseenChanges(services, handles, services.logging.unseenIgnoredWorlds)
+        }
+    }
+}
