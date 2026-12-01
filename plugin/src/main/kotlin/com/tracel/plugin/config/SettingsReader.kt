@@ -17,7 +17,6 @@ private val FOREVER = setOf("forever", "never", "off")
 
 private val UNLIMITED = setOf("unlimited", "none", "off")
 
-private const val NEVER = -1L
 
 private const val NANOS_PER_MILLI = 1_000_000L
 
@@ -108,11 +107,19 @@ internal fun readSettings(
         parseDuration(it.toString().trim().lowercase())
             ?.takeIf { millis -> millis >= MIN_PURGE_INTERVAL_MILLIS }
     }
+    val keepKeys = PurgeCategory.entries.map { "keep-${it.name.lowercase()}" }.toSet()
+    purge?.keySet()?.filter { it.startsWith("keep") && it !in keepKeys }?.forEach {
+        complain("purge.$it is not a setting Tracel knows. Known: ${keepKeys.joinToString()}.")
+    }
     val keep = PurgeCategory.entries.associateWith { category ->
-        purge.setting("purge", "keep-${category.name.lowercase()}", DEFAULT_PURGE_KEEP_MILLIS, complain) { raw ->
-            val text = raw.toString().trim().lowercase()
-            if (text in FOREVER) NEVER else parseDuration(text)?.takeIf { millis -> millis > 0 }
-        }.takeIf { it != NEVER }
+        val key = "keep-${category.name.lowercase()}"
+        val raw = purge?.get(key) ?: return@associateWith DEFAULT_PURGE_KEEP_MILLIS
+        val text = raw.toString().trim().lowercase()
+        if (text in FOREVER) return@associateWith null
+        parseDuration(text)?.takeIf { millis -> millis > 0 } ?: run {
+            complain("purge.$key: \"$raw\" is not a duration. Nothing in this category is deleted.")
+            null
+        }
     }
 
     return Settings(

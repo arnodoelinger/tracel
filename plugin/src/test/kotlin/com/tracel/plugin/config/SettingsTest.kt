@@ -171,7 +171,7 @@ class SettingsTest {
     }
 
     @Test
-    fun `a value it cannot read keeps the default and never turns into a purge of everything`() {
+    fun `a keep value it cannot read deletes nothing in that category`() {
         val settings = purge(
             """
             [purge]
@@ -182,7 +182,8 @@ class SettingsTest {
             """.trimIndent(),
         ).autoPurge
 
-        assertEquals(AutoPurgeSettings(), settings)
+        val defaults = AutoPurgeSettings()
+        assertEquals(defaults.copy(keep = defaults.keep + (PurgeCategory.BLOCKS to null) + (PurgeCategory.ITEMS to null)), settings)
         assertEquals(4, complaints.size) { complaints.toString() }
     }
 
