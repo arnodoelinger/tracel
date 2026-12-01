@@ -23,7 +23,7 @@ object ActionArgument {
             val alias = ALIAS_BY_NAME[raw.lowercase()]
             if (alias != null) {
                 causes += alias.causes
-                if (alias.half == Half.BOTH) worldCauses += alias.causes
+                if (alias.half != Half.MATERIAL) worldCauses += alias.causes
                 actions += alias.actions
                 events += alias.events
                 halves += alias.half
