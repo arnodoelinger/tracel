@@ -270,7 +270,13 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         scope.launch {
             while (isActive) {
                 delay(settings.passMillis.milliseconds)
-                pass()
+                try {
+                    pass()
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    logger.log(Level.WARNING, "Chrono pass failed (${failure.reason()}); trying again.", failure)
+                }
             }
         }
         storage.whenClosing { scope.cancel() }
