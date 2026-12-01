@@ -6,6 +6,8 @@ import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.capsule.Capsule
 import com.tracel.storage.chrono.capsule.CapsuleView
 
+private const val STALE_RUN = 8
+
 /** One capsule of a tile's history as a walk sees it. */
 internal class Piece(val capsule: CapsuleView) {
     private var decoded: Rows? = null
@@ -26,17 +28,14 @@ internal class Piece(val capsule: CapsuleView) {
 
 /** Gathers pieces from the source, in the order and up to the age a question needs. */
 internal class Gatherer(private val source: CapsuleSource, private val slackMillis: Long) {
-    /**
-     * Every piece of [tile] on [lane] with a change at or after [since], oldest first.
-     *
-     * Capsules come newest first and the walk stops at the first one wholly older than [since],
-     * give or take [slackMillis] for clocks that wobble.
-     */
+    /** Every piece of [tile] on [lane] with a change at or after [since], oldest first. */
     fun tile(tile: Tile, lane: Lane, since: Long): List<Piece> {
         val out = ArrayList<Piece>()
         val floor = floorOf(since)
+        var stale = 0
         source.tile(tile, lane) { capsule ->
-            if (capsule.maxMillis < floor) return@tile false
+            if (capsule.maxMillis < floor) return@tile ++stale < STALE_RUN
+            stale = 0
             out += Piece(capsule)
             true
         }
@@ -51,10 +50,12 @@ internal class Gatherer(private val source: CapsuleSource, private val slackMill
     fun walk(actor: Int?, lane: Lane, since: Long): List<Pair<Tile, Piece>> {
         val out = ArrayList<Pair<Tile, Piece>>()
         val floor = floorOf(since)
+        var stale = 0
         val visit = { tile: Tile, capsule: CapsuleView ->
             if (capsule.maxMillis < floor) {
-                false
+                ++stale < STALE_RUN
             } else {
+                stale = 0
                 out += tile to Piece(capsule)
                 true
             }

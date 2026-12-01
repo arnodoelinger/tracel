@@ -97,6 +97,15 @@ class Interning(
 
         private val keys = arrayOfNulls<Any>(SLOTS)
         private val ids = IntArray(SLOTS)
+        private var era = 0L
+
+        private fun fresh() {
+            val now = reloads
+            if (era != now) {
+                keys.fill(null)
+                era = now
+            }
+        }
 
         init {
             sections.add(this)
@@ -104,12 +113,14 @@ class Interning(
 
         /** @return the ID for [value], or zero if it is not in this thread's cache. */
         fun lookup(value: Any): Int {
+            fresh()
             val slot = slotOf(value)
             return if (keys[slot] == value) ids[slot] else 0
         }
 
         /** Stores the mapping from [value] to [id] in this thread's cache. */
         fun store(value: Any, id: Int) {
+            fresh()
             val slot = slotOf(value)
             keys[slot] = value
             ids[slot] = id
@@ -137,6 +148,9 @@ class Interning(
 
     @Volatile
     private var epoch = 0L
+
+    @Volatile
+    private var reloads = 0L
 
     private val sections = ConcurrentLinkedQueue<ThreadCache>()
 
@@ -280,9 +294,9 @@ class Interning(
     /** Forgets every cached id and reads the counters again: the store under it was replaced. */
     fun reload(unit: StorageUnit) {
         for (table in tables) table.forget()
-        current = Generation()
-        retired = Generation()
-        epoch++
+        current.toReal.clear()
+        retired.toReal.clear()
+        reloads++
         restore(unit)
     }
 
