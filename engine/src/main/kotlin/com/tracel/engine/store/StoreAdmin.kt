@@ -7,7 +7,11 @@ import java.nio.file.Path
  * move it in and out, and shut it down.
  */
 public interface StoreAdmin {
-    /** How big the history is and how old, for the status line and for telemetry. Reads disk metadata: not on a server thread. */
+    /**
+     * How big the history is and how old, for the status line and for telemetry.
+     *
+     * Reads disk metadata: not on a server thread.
+     */
     public fun report(): StoreReport
 
     /** How the capture queue is doing. */
@@ -59,12 +63,7 @@ public interface StoreAdmin {
     public fun closeAfter(timeoutMillis: Long, last: suspend () -> Unit): Boolean
 }
 
-/**
- * How much history there is, by kind.
- *
- * @property oldestMillis when the oldest record of any kind happened, or `null` if there is none
- * @property liveBytes what the database takes on disk
- */
+/** How much history there is, by kind. */
 public data class StoreReport(
     public val blockRows: Long,
     public val itemRows: Long,
