@@ -14,6 +14,6 @@ fun interface SegmentClassifier {
     companion {
         const val STATE = 0
 
-        val NONE = SegmentClassifier { _, _ -> STATE }
+        val classifier = SegmentClassifier { _, _ -> STATE }
     }
 }

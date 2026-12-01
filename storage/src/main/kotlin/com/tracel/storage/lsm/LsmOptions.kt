@@ -16,7 +16,7 @@ data class LsmOptions(
     val sync: WalSyncPolicy = WalSyncPolicy.EveryBatch,
     val level0Fanout: Int = 4,
     val deeperFanout: Int = 6,
-    val classifier: SegmentClassifier = SegmentClassifier.NONE,
+    val classifier: SegmentClassifier = SegmentClassifier.classifier,
     val windowMillis: Long = DAY_MILLIS,
     val windowFanout: Int = 4,
     val clock: () -> Long = WALL_CLOCK,
