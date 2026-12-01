@@ -43,6 +43,10 @@ object ServerImportPlatform : ImportPlatform {
     private const val VILLAGER_LEVEL = 3
     private const val VILLAGER_EXPERIENCE = 4
     private const val MAX_VILLAGER_LEVEL = 5
+    private const val MAX_DEPTH = 64L
+    private const val MAX_REFERENCES = 100_000L
+    private const val MAX_ARRAY = 1_000_000L
+    private const val MAX_STREAM_BYTES = 16L shl 20
 
     private val TRUSTED = listOf(
         "java.lang.",
@@ -53,6 +57,9 @@ object ServerImportPlatform : ImportPlatform {
     )
 
     private val filter = ObjectInputFilter { info ->
+        if (info.depth() > MAX_DEPTH || info.references() > MAX_REFERENCES ||
+            info.arrayLength() > MAX_ARRAY || info.streamBytes() > MAX_STREAM_BYTES
+        ) return@ObjectInputFilter ObjectInputFilter.Status.REJECTED
         var type = info.serialClass() ?: return@ObjectInputFilter ObjectInputFilter.Status.UNDECIDED
         while (type.isArray) type = type.componentType
         if (type.isPrimitive || TRUSTED.any(type.name::startsWith)) ObjectInputFilter.Status.ALLOWED
