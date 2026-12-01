@@ -226,7 +226,7 @@ class CoreProtectDatabase private constructor(
                     val properties = Properties().apply {
                         setProperty("user", location.user)
                         setProperty("password", location.password)
-                        setProperty("useSSL", "false")
+                        setProperty("sslMode", "PREFERRED")
                         setProperty("allowPublicKeyRetrieval", "true")
                         setProperty("characterEncoding", "UTF-8")
                     }
