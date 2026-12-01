@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 private const val CHECK_MILLIS = 10_000L
 
-const val FATAL_DISK_PERCENT = 1
+const val FATAL_DISK_PERCENT = 0.5
 const val LAG_MILLIS = 5_000L
 const val LAG_PROBE_MILLIS = 15_000L
 const val HIGH_MSPT = 45.0
