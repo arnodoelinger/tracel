@@ -23,7 +23,6 @@ import com.tracel.plugin.rollback.result.report.StructureReport
 import com.tracel.plugin.rollback.structure.StructurePass
 import com.tracel.plugin.util.runtime.attempt
 import java.util.*
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -138,7 +137,7 @@ private suspend fun RollbackComposer.undoFrozen(
     // The ledger does not wait on the world: put-back and the books run side by side, like a forward apply
     val [restored, undone] = coroutineScope {
         val putting = async {
-            structureHalf.restore(putBack, StructurePass(force = true, keepCargoFor = undoKeepCargoFor))
+            structureHalf.restore(putBack, StructurePass(force = true, driftOnly = true, keepCargoFor = undoKeepCargoFor))
         }
         val ledger = async {
             attempt {
@@ -162,12 +161,11 @@ private suspend fun RollbackComposer.undoFrozen(
     }
 
     // What players put into a restored chest since is theirs: refuse the cell, never empty it into nothing
-    val takingAway = StructurePass(force = true, dumpHeldCargo = false, ledgerCargoFor = undoLedgerCargoFor)
+    val takingAway = StructurePass(force = true, driftOnly = true, dumpHeldCargo = false, ledgerCargoFor = undoLedgerCargoFor)
 
     return when (outcome) {
         is InvolutionOutcome.Undone -> {
-            val material =
-                materialHalf.undoRestore(outcome.steps, job, record.plan.noiseMints(), asOf = record.executedAtMillis)
+            (val failures, val queued, val spilled, val shortfall) = materialHalf.undoRestore(outcome.steps, job, record.plan.noiseMints(), asOf = record.executedAtMillis)
             services.undoJournal.markCompleted(job, MATERIAL_RETURNED)
             if (record.executedAtMillis > 0L) materialHalf.rewearUndo(outcome.steps, record.executedAtMillis)
             val removed = structureHalf.restore(takeAway, takingAway)
@@ -180,7 +178,7 @@ private suspend fun RollbackComposer.undoFrozen(
                     hullAt[step.entity] = HolderId.Block(step.at.world, step.at.x, step.at.y, step.at.z)
                 }
             }
-            val respawned = materialHalf.respawnReturnedDrops(outcome.steps, job, hullAt, material.shortfall)
+            (val failures1 = failures, val queued1 = queued, val spilled1 = spilled) = materialHalf.respawnReturnedDrops(outcome.steps, job, hullAt, shortfall)
             services.storage.jobs.markUndone(job)
             services.storage.rolledBack.restore(job.raw)
 
@@ -191,9 +189,9 @@ private suspend fun RollbackComposer.undoFrozen(
                 job,
                 restored + removed + notBrought,
                 RestorationReport(
-                    material.failures + respawned.failures,
-                    material.queued + respawned.queued,
-                    material.spilled + respawned.spilled,
+                    failures + failures1,
+                    queued + queued1,
+                    spilled + spilled1,
                 ),
                 outcome.steps,
             )
