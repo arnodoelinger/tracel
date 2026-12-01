@@ -19,7 +19,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel preset`: saved sets of flags. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.presetBranch(actions: CommandActions) {
-    val presets = actions.presets
+    val presets by actions::presets
     literal("preset", tr("command.preset")) {
         requiresPermission(Permission.PRESET)
         executesCommand { ctx -> ctx.source.sender.usage("preset") }

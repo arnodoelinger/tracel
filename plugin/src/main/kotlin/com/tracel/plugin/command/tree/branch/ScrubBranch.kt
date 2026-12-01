@@ -17,8 +17,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel scrub` and `/tracel scrub stop`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.scrubBranch(actions: CommandActions) {
-    val scrub = actions.scrub
-    val store = actions.store
+    val scrub by actions::scrub
+    val store by actions::store
     literal("scrub", tr("command.scrub")) {
         requiresPermission(Permission.LOOKUP)
         executesCommand { ctx -> ctx.source.sender.usage("scrub") }

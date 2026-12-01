@@ -16,8 +16,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel near`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.nearBranch(actions: CommandActions) {
-    val lookup = actions.lookup
-    val store = actions.store
+    val lookup by actions::lookup
+    val store by actions::store
     literal("near", tr("command.near")) {
         requiresPermission(Permission.NEAR)
         executesCommand { ctx -> runNear(ctx.source.sender, emptyList(), store, lookup) }

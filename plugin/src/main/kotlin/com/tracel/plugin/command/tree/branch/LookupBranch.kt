@@ -15,9 +15,9 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel lookup`: a search, a page turn, a refresh or an export. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.lookupBranch(actions: CommandActions) {
-    val lookup = actions.lookup
-    val store = actions.store
-    val export = actions.export
+    val lookup by actions::lookup
+    val store by actions::store
+    val export by actions::export
     literal("lookup", tr("command.lookup")) {
         requiresPermission(Permission.LOOKUP)
         executesCommand { ctx -> LookupPresenter.usage(ctx.source.sender) }

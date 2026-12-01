@@ -19,9 +19,9 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel rollback` and `/tracel rollback undo`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.rollbackBranch(actions: CommandActions) {
-    val rollback = actions.rollback
-    val undo = actions.undo
-    val store = actions.store
+    val rollback by actions::rollback
+    val undo by actions::undo
+    val store by actions::store
     literal("rollback", tr("command.rollback")) {
         requiresPermission(Permission.ROLLBACK)
         executesCommand { ctx -> RollbackPresenter.usage(ctx.source.sender) }

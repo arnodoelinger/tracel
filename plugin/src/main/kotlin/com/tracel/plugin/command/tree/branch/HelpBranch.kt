@@ -11,6 +11,6 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 /** `/tracel help`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.helpBranch(actions: CommandActions) {
     literal("help", tr("command.help")) {
-        executesCommand { ctx -> sendHelp(ctx.source.sender, actions.services.plugin) }
+        executesCommand { ctx -> sendHelp(ctx.source.sender, actions.plugin) }
     }
 }

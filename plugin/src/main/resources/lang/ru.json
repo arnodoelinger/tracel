@@ -724,17 +724,23 @@
     "plugin": "<name> (плагин)"
   },
   "developer": {
-    "pressed": "Сжато.",
-    "compacted": "Уплотнено.",
-    "settled": "Готово.",
-    "busy": "Занято.",
-    "failed": "Не вышло: <reason>."
+    "pressed": "Сжато",
+    "compacted": "Компактировано",
+    "settled": "Готово",
+    "busy": "Занято",
+    "failed": "Не вышло: <reason>.",
+    "stopping": "Tracel останавливается...",
+    "stopped": "Tracel остановлен",
+    "starting": "Tracel запускается...",
+    "started": "Tracel снова работает"
   },
   "command": {
     "developer": "Замерить и уплотнить хранилище",
     "developer_press": "Слить и сжать все окна, как будто закончился день",
     "developer_compact": "Сбросить память на диск и уплотнить все файлы",
     "developer_settle": "Сжать и уплотнить: состояние для замера",
+    "developer_stop": "Остановить Tracel, не останавливая сервер",
+    "developer_start": "Снова запустить Tracel после остановки",
     "lookup": "Просмотр истории мира",
     "status": "Показать состояние плагина",
     "inspect": "Включить или выключить инспектор",

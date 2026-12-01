@@ -4,6 +4,7 @@ import com.tracel.annotations.Observes
 import com.tracel.plugin.bukkit.shadow.UnseenChanges
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
+import kotlinx.coroutines.isActive
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerJoinEvent
@@ -33,9 +34,11 @@ internal class UnseenListener(services: TracelServices, private val unseen: Unse
     @Observes
     fun onJoin(event: PlayerJoinEvent) = follow(event.player)
 
-    // The task dies with the player's entity
+    // The task dies with the player's entity, or with these services when a developer stops Tracel
     private fun follow(player: Player) {
-        player.scheduler.runAtFixedRate(services.plugin, { unseen.around(player) }, null, EVERY_TICKS, EVERY_TICKS)
+        player.scheduler.runAtFixedRate(services.plugin, { task ->
+            if (services.scope.isActive) unseen.around(player) else task.cancel()
+        }, null, EVERY_TICKS, EVERY_TICKS)
     }
 
     companion {

@@ -11,7 +11,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel status`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.statusBranch(actions: CommandActions) {
-    val status = actions.status
+    val status by actions::status
     literal("status", tr("command.status")) {
         requiresPermission(Permission.STATUS)
         executesCommand { ctx -> status.execute(ctx.source.sender) }

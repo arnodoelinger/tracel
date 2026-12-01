@@ -17,11 +17,11 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel data`: export, import, migrate, purge. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.dataBranch(actions: CommandActions) {
-    val export = actions.export
-    val import = actions.import
-    val coreProtect = actions.coreProtect
-    val purge = actions.purge
-    val services = actions.services
+    val export by actions::export
+    val import by actions::import
+    val coreProtect by actions::coreProtect
+    val purge by actions::purge
+    val services by actions::services
     literal("data", tr("command.data")) {
         requiresPermission(Permission.DATA)
         executesCommand { ctx -> ctx.source.sender.usage("data") }

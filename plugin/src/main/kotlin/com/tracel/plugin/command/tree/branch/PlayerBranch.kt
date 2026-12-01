@@ -19,8 +19,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel player`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.playerBranch(actions: CommandActions) {
-    val store = actions.store
-    val player = actions.player
+    val store by actions::store
+    val player by actions::player
     literal("player", tr("command.player")) {
         requiresPermission(Permission.PLAYER)
         executesCommand { ctx -> ctx.source.sender.usage("player") }

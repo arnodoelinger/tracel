@@ -16,7 +16,6 @@ import com.tracel.plugin.bukkit.world.playerIsOnline
 import com.tracel.plugin.command.args.lookup.builtInFlags
 import com.tracel.plugin.command.permission.CommandGuard
 import com.tracel.plugin.command.suggest.order.CommandOrderListener
-import com.tracel.plugin.command.tree.TracelCommand
 import com.tracel.plugin.config.FileVersions
 import com.tracel.plugin.config.ScopeLimits
 import com.tracel.plugin.config.TomlMigrator
@@ -74,7 +73,6 @@ import com.tracel.storage.rollback.StoredRollbackJobRepository
 import com.tracel.storage.world.StoredBlockNotes
 import com.tracel.storage.world.StoredGroundPositions
 import com.tracel.storage.world.StoredLiveEntities
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Job
 import org.bukkit.Bukkit
@@ -320,9 +318,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     modes.noteOnline()
     registerObserved(PlayerSessions(actorWrites, actors), plugin)
     Extensions.live.reservedFlags = builtInFlags()
-    plugin.lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
-        TracelCommand.register(event.registrar(), services)
-    }
 
     DiskGuard.start(plugin, services, plugin.dataFolder.resolve("database"))
     StorageGuard.start(plugin, services)

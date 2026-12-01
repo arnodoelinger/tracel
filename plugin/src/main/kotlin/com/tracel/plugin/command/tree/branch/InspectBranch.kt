@@ -11,7 +11,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 
 /** `/tracel inspect`. */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.inspectBranch(actions: CommandActions) {
-    val inspect = actions.inspect
+    val inspect by actions::inspect
     literal("inspect", tr("command.inspect")) {
         requiresPermission(Permission.INSPECT)
         executesCommand { ctx -> inspect.execute(ctx.source.sender) }

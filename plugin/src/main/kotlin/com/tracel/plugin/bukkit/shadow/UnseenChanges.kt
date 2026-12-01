@@ -2,6 +2,7 @@ package com.tracel.plugin.bukkit.shadow
 
 import com.tracel.api.world.LookupArea
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -27,6 +28,7 @@ import org.bukkit.entity.Player
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /** Block changes the server never told anyone about. */
 internal class UnseenChanges(
@@ -44,6 +46,13 @@ internal class UnseenChanges(
         services.listeners.selfManagedWorld.onWrote = { cells -> explain(cells) }
         // Snow under a flower, the top of a door, a chest's other half: a rollback turn takes whatever it moved
         services.listeners.selfManagedWorld.onRestore = ::quiet
+        // A developer stop leaves the world running: start compares it with what the shadows saw before
+        parked.getAndSet(null)?.let { old ->
+            shadows.putAll(old.shadows)
+            bytes.set(old.bytes.get())
+            quietAt.set(old.quietAt.get())
+        }
+        services.scope.coroutineContext[Job]?.invokeOnCompletion { parked.set(this) }
     }
 
     /**
@@ -205,6 +214,8 @@ internal class UnseenChanges(
     }
 
     private fun look(world: World, shadow: ChunkShadow) {
+        // Parked: a look now would take what it found to a closed store
+        if (!services.scope.isActive) return
         val live = handles.chunk(world, shadow.x, shadow.z) ?: return
         if (quietAt.get() - shadow.lookedAt > 0) {
             val before = shadow.bytes
@@ -271,6 +282,8 @@ internal class UnseenChanges(
         private const val SWEEP_MILLIS = 5_000L
         private const val GRACE_NANOS = 5_000_000_000L
         private const val MAX_BYTES = 64L shl 20
+
+        private val parked = AtomicReference<UnseenChanges?>()
 
         fun of(services: TracelServices): UnseenChanges? {
             val handles = SectionHandles.load().getOrElse { failure ->
