@@ -8,6 +8,7 @@ import com.tracel.api.world.LookupArea
 import com.tracel.model.event.EventKind
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.read.ApiConversions
+import com.tracel.plugin.bukkit.shadow.ChunkShadow
 import com.tracel.plugin.bukkit.command.resolvePlayerUuid
 import com.tracel.plugin.command.action.support.LookupSearch
 import com.tracel.plugin.command.action.support.describe
@@ -120,8 +121,10 @@ class LookupAction(private val services: TracelServices) {
             entity = entity?.uniqueId,
         )
         val extra = Extensions.live.inspect(place)
+        // The click is on this chunk's own thread: its shadow is looked at here, with no hop
+        val looked = services.capturing.unseen?.lookHere(LookupArea.of(place)).orEmpty()
         inspections.click(key(sender), Inspected(place, entity?.uniqueId)) { done ->
-            runLookup(sender, listOf(shown, events), parsed, extra).invokeOnCompletion { done() }
+            runLookup(sender, listOf(shown, events), parsed, extra, looked).invokeOnCompletion { done() }
         }
     }
 
@@ -198,7 +201,13 @@ class LookupAction(private val services: TracelServices) {
         queries: List<HistoryQuery>,
         parsed: ParsedLookupArgs,
         extra: List<Component> = emptyList(),
+        looked: List<ChunkShadow>? = null,
     ): Job = services.scope.launch {
+        // A change no event reported may be a second old; whoever asks about a place sees it all the same
+        services.capturing.unseen?.let { unseen ->
+            if (looked != null) unseen.settleSoon(looked)
+            else for (query in queries) query.area?.let { unseen.lookNow(it) }
+        }
         val flushed = services.commandApi.reads.settle()
         val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed)
         searches[key(sender)] = search

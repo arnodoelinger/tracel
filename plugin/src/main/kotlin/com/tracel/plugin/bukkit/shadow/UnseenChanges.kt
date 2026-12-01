@@ -1,5 +1,11 @@
 package com.tracel.plugin.bukkit.shadow
 
+import com.tracel.api.world.LookupArea
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlin.time.Duration.Companion.milliseconds
 import com.tracel.engine.world.edit.BlockEdit
 import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
@@ -132,6 +138,47 @@ internal class UnseenChanges(
         }
     }
 
+    /** [lookNow] on the thread of a click, for the chunks of [area] it owns; the shadows that turned something up. */
+    fun lookHere(area: LookupArea): List<ChunkShadow> {
+        val world = Bukkit.getWorld(area.world) ?: return emptyList()
+        val byChunk = shadows[world.uid] ?: return emptyList()
+        return AreaChunks.of(area, NOW_CHUNKS).mapNotNull { key ->
+            val shadow = byChunk[key]?.takeIf { it.retiredAt == 0L } ?: return@mapNotNull null
+            if (!Bukkit.isOwnedByCurrentRegion(world, shadow.x, shadow.z)) return@mapNotNull null
+            look(world, shadow)
+            shadow.takeIf { it.suspects() }
+        }
+    }
+
+    /** What [lookHere] turned up, given a moment for a late logger to claim it, then written. */
+    suspend fun settleSoon(found: List<ChunkShadow>) {
+        if (found.isEmpty()) return
+        delay(LATE_LOGGER_MILLIS.milliseconds)
+        for (shadow in found) record(shadow, shadow.settle())
+    }
+
+    /** Someone is about to read the history of [area]. */
+    suspend fun lookNow(area: LookupArea) {
+        val world = Bukkit.getWorld(area.world) ?: return
+        val byChunk = shadows[world.uid] ?: return
+        val looked = AreaChunks.of(area, NOW_CHUNKS).mapNotNull { byChunk[it] }.filter { it.retiredAt == 0L }
+        if (looked.isEmpty()) return
+        val found = coroutineScope {
+            looked.map { shadow ->
+                async {
+                    val done = CompletableDeferred<Boolean>()
+                    Bukkit.getRegionScheduler().execute(services.plugin, world, shadow.x, shadow.z) {
+                        done.complete(runCatching { look(world, shadow); shadow.suspects() }.getOrDefault(false))
+                    }
+                    done.await()
+                }
+            }.awaitAll()
+        }
+        if (found.none { it }) return
+        delay(LATE_LOGGER_MILLIS.milliseconds)
+        for (shadow in looked) record(shadow, shadow.settle())
+    }
+
     /** Looks at chunks nobody stands near, and settles the suspects of the ones unloaded. */
     fun start() {
         services.scope.launch {
@@ -217,6 +264,8 @@ internal class UnseenChanges(
         )
 
         private const val NEAR_CHUNKS = 6
+        private const val NOW_CHUNKS = 64
+        private const val LATE_LOGGER_MILLIS = 100L
         private const val NEAR_NANOS = 1_000_000_000L
         private const val FAR_NANOS = 30_000_000_000L
         private const val SWEEP_MILLIS = 5_000L

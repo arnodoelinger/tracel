@@ -101,6 +101,10 @@ internal class ChunkShadow(
         retiredAt = System.nanoTime()
     }
 
+    /** Whether a look left anything waiting for its next one. */
+    @Synchronized
+    fun suspects(): Boolean = suspects.isNotEmpty()
+
     /** The suspects nobody explained since they were seen; they leave the shadow. */
     @Synchronized
     fun settle(): List<Suspect> {

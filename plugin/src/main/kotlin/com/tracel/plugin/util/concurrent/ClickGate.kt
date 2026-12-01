@@ -6,7 +6,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** One job per [P] at a time. */
 internal class ClickGate<P : Any>(
-    private val repeat: Duration = 750.milliseconds,
+    private val repeat: Duration = 250.milliseconds,
     private val nanos: () -> Long = System::nanoTime,
 ) {
     private val states = ConcurrentHashMap<P, State>()
