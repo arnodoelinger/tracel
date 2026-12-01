@@ -85,15 +85,12 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     private val removedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
     private val recordedSpawn = ExpiringSet<UUID>(RECENT_MS)
     private val recordedRemove = ExpiringSet<UUID>(RECENT_MS)
-
+    private val travelling = ExpiringSet<UUID>(RECENT_MS)
     private val dying = ExpiringMap<UUID, EntityShape>(RECENT_MS, capacity = DYING_KEPT)
-
     private val summoner = ExpiringMap<UUID, HolderId>(SUMMON_WINDOW_MS)
     private val killer = ExpiringMap<UUID, HolderId>(SUMMON_WINDOW_MS)
-
     private val touchedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
     private val transformedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
-
     private val madeByKey = NamespacedKey(services.plugin, "made_by")
 
     private class Use(val world: UUID, val x: Double, val y: Double, val z: Double, val at: Long)
@@ -449,11 +446,17 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         reshaped(event.rightClicked, HolderId.Player(event.player.uniqueId))
     }
 
+    @Observes
+    fun onPortal(event: EntityPortalEvent) {
+        if (event.to != null) travelling.mark(event.entity.uniqueId)
+    }
+
     @Unstable
     @Observes(ignoreCancelled = false)
     fun onRemove(event: EntityRemoveEvent) {
         val entity = event.entity
         if (entity is Item || entity is Player) return
+        if (entity.uniqueId in travelling) return
         if (event.cause != EntityRemoveEvent.Cause.UNLOAD && event.cause != EntityRemoveEvent.Cause.PLAYER_QUIT) {
             services.listeners.whereabouts.forget(entity.uniqueId)
         }
