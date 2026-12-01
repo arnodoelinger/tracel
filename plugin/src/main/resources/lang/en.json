@@ -81,6 +81,9 @@
       },
       "damage": {
         "label": "Entity damage <gray>(every blow a mob survives)</gray>"
+      },
+      "unseen": {
+        "label": "Unseen changes <gray>(other plugins, datapacks, command blocks)</gray>"
       }
     },
     "migrate": {

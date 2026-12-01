@@ -7,7 +7,6 @@ import com.tracel.plugin.command.permission.Permission
 import com.tracel.plugin.command.permission.has
 import com.tracel.plugin.config.AutoPurgeSettings
 import com.tracel.plugin.config.ConfigEdit
-import com.tracel.plugin.config.LoggingSettings
 import com.tracel.plugin.config.ScopeLimits
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.plugin.services.TracelServices
@@ -140,6 +139,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
                 check(player, "entities", "setup.logging.entities.label", choices.entities),
                 check(player, "events", "setup.logging.events.label", choices.events),
                 check(player, "damage", "setup.logging.damage.label", choices.entityDamage),
+                check(player, "unseen", "setup.logging.unseen.label", choices.unseen),
             ),
         ),
         DialogType.notice(button(player, "setup.button.continue") { view, p ->
@@ -148,6 +148,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
             choices.entities = view.getBoolean("entities") ?: true
             choices.events = view.getBoolean("events") ?: true
             choices.entityDamage = view.getBoolean("damage") ?: true
+            choices.unseen = view.getBoolean("unseen") ?: true
             val restart = applyChoices(services, choices)
             state.finish()
             if (coreProtectFound()) show(p, migration(p, restart)) else show(p, goodbye(p, restart))
@@ -278,6 +279,7 @@ internal class SetupChoices {
     var entities: Boolean = true
     var events: Boolean = true
     var entityDamage: Boolean = true
+    var unseen: Boolean = true
 
     companion {
         const val FOREVER = 0
@@ -297,14 +299,9 @@ internal class SetupChoices {
 
 /** Whether the welcome setup still waits to be run. It is a marker file, so a restart does not lose it. */
 internal class SetupState(dataFolder: Path) {
-    /** The setup has been neither finished nor skipped. */
     val pending: Boolean get() = Files.exists(marker)
 
     private val marker = dataFolder.resolve(MARKER)
-
-    companion {
-        private const val MARKER = "setup.pending"
-    }
 
     /** Marks a fresh install as waiting for its setup. */
     fun begin() {
@@ -314,6 +311,10 @@ internal class SetupState(dataFolder: Path) {
     /** The setup is done. */
     fun finish() {
         runCatching { Files.deleteIfExists(marker) }
+    }
+
+    companion {
+        private const val MARKER = "setup.pending"
     }
 }
 
@@ -355,6 +356,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     ConfigEdit.set(file, "logging", "entities", choices.entities.toString())
     ConfigEdit.set(file, "logging", "events", choices.events.toString())
     ConfigEdit.set(file, "logging", "entity-damage", choices.entityDamage.toString())
+    ConfigEdit.set(file, "logging", "unseen", choices.unseen.toString())
 
     services.entityRestoreLimit = choices.entityLimit ?: Int.MAX_VALUE
     ScopeLimits.rollbackMaxBlocks = choices.radius
@@ -368,9 +370,12 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     services.autoPurge?.cancel()
     services.autoPurge = startAutoPurge(services.plugin as TracelPlugin, services, purge)
 
-    val logging = LoggingSettings(
-        choices.blocks, choices.items, choices.entities, choices.events,
-        worldEdit = services.logging.worldEdit,
+    val logging = services.logging.copy(
+        blocks = choices.blocks,
+        items = choices.items,
+        entities = choices.entities,
+        events = choices.events,
+        unseen = choices.unseen,
     )
     return logging != services.logging || choices.entityDamage != services.logEntityDamage
 }
