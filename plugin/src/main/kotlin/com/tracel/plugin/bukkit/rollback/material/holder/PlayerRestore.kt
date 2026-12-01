@@ -35,6 +35,9 @@ internal suspend fun MaterialRestorer.applyToPlayer(
 ): ApplyResult =
     withContext(services.schedulers.entity(holder.uuid)) {
         val player = playerOf(holder.uuid)
+        if (player != null && player.isDead && deltas.values.all { it < 0L }) {
+            return@withContext ApplyResult.Failed("player is dead: what they carried is on the ground, so nothing was taken")
+        }
         if (player == null || player.isDead) {
             val kept = HashMap<ItemKey, MutableList<ByteArray>>()
             if (worn != null) {
