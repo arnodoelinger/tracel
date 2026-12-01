@@ -33,6 +33,8 @@ import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.unexpected
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
@@ -56,6 +58,7 @@ class LookupAction(private val services: TracelServices) {
 
     companion {
         private const val MAX_LINES = 50_000
+        private const val INSPECT_AHEAD = 1
 
         private val INSPECT_HIDDEN = setOf(
             EventKind.CHAT,
@@ -121,6 +124,7 @@ class LookupAction(private val services: TracelServices) {
             entity = entity?.uniqueId,
         )
         val extra = Extensions.live.inspect(place)
+        services.capturing.genesis?.request(LookupArea.Chunks(place, INSPECT_AHEAD))
         // The click is on this chunk's own thread: its shadow is looked at here, with no hop
         val looked = services.capturing.unseen?.lookHere(LookupArea.of(place)).orEmpty()
         inspections.click(key(sender), Inspected(place, entity?.uniqueId)) { done ->
@@ -203,13 +207,16 @@ class LookupAction(private val services: TracelServices) {
         extra: List<Component> = emptyList(),
         looked: List<ChunkShadow>? = null,
     ): Job = services.scope.launch {
+        val genesis = services.capturing.genesis
+        val looks = queries.mapNotNull { query -> query.area?.let { genesis?.request(it) } }
+        val late = if (looks.isEmpty()) null else async { looks.awaitAll(); Unit }
         // A change no event reported may be a second old; whoever asks about a place sees it all the same
         services.capturing.unseen?.let { unseen ->
             if (looked != null) unseen.settleSoon(looked)
             else for (query in queries) query.area?.let { unseen.lookNow(it) }
         }
         val flushed = services.commandApi.reads.settle()
-        val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed)
+        val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed, late)
         searches[key(sender)] = search
         render(sender, search, parsed.page, extra)
     }

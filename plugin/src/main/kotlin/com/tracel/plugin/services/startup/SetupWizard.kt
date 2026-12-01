@@ -140,6 +140,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
                 check(player, "events", "setup.logging.events.label", choices.events),
                 check(player, "damage", "setup.logging.damage.label", choices.entityDamage),
                 check(player, "unseen", "setup.logging.unseen.label", choices.unseen),
+                check(player, "before", "setup.logging.before.label", choices.predates),
             ),
         ),
         DialogType.notice(button(player, "setup.button.continue") { view, p ->
@@ -149,6 +150,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
             choices.events = view.getBoolean("events") ?: true
             choices.entityDamage = view.getBoolean("damage") ?: true
             choices.unseen = view.getBoolean("unseen") ?: true
+            choices.predates = view.getBoolean("before") ?: true
             val restart = applyChoices(services, choices)
             state.finish()
             if (coreProtectFound()) show(p, migration(p, restart)) else show(p, goodbye(p, restart))
@@ -280,6 +282,7 @@ internal class SetupChoices {
     var events: Boolean = true
     var entityDamage: Boolean = true
     var unseen: Boolean = true
+    var predates: Boolean = true
 
     companion {
         const val FOREVER = 0
@@ -357,6 +360,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     ConfigEdit.set(file, "logging", "events", choices.events.toString())
     ConfigEdit.set(file, "logging", "entity-damage", choices.entityDamage.toString())
     ConfigEdit.set(file, "logging", "unseen", choices.unseen.toString())
+    ConfigEdit.set(file, "logging", "before-tracel", choices.predates.toString())
 
     services.entityRestoreLimit = choices.entityLimit ?: Int.MAX_VALUE
     ScopeLimits.rollbackMaxBlocks = choices.radius
@@ -375,7 +379,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
         items = choices.items,
         entities = choices.entities,
         events = choices.events,
-        unseen = choices.unseen,
+        unseen = choices.unseen, predates = choices.predates,
     )
     return logging != services.logging || choices.entityDamage != services.logEntityDamage
 }

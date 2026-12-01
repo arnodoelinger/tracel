@@ -27,4 +27,5 @@ internal class LoggedLine(
     val pairs: Boolean = false,
     val tip: Component? = null,
     val unseen: Boolean = false,
+    val predates: Boolean = false,
 )

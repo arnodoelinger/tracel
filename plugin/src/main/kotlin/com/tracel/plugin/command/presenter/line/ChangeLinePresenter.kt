@@ -56,6 +56,8 @@ internal object ChangeLinePresenter {
     private val TRADE = Regex("""^(\S+) x(\d+) for (.+) with (\S+)$""")
     private val PRICE = Regex("""^(\S+) x(\d+)$""")
 
+    private const val UNKNOWN_TIME = "??:??"
+
     private enum class Half { FIRST, SECOND }
 
     /** A change kept for rollback only. */
@@ -101,7 +103,7 @@ internal object ChangeLinePresenter {
                 phrase.whatText.takeIf { record.action == ActionKind.SIGN_EDIT },
             ),
             mark = when {
-                record.cause == CauseKind.UNSEEN -> ItemPresenter.UNSEEN
+                record.cause == CauseKind.UNSEEN || record.cause == CauseKind.PREDATES -> ItemPresenter.UNSEEN
                 phrase.title == "placed" -> ItemPresenter.PLUS
                 else -> mark(record.action)
             },
@@ -119,6 +121,7 @@ internal object ChangeLinePresenter {
             counted = halfOf(record) != Half.SECOND,
             pairs = halfOf(record) != null,
             unseen = record.cause == CauseKind.UNSEEN,
+            predates = record.cause == CauseKind.PREDATES,
         )
     }
 
@@ -307,8 +310,8 @@ internal object ChangeLinePresenter {
     fun row(stack: LineStack, nowMillis: Long): Component {
         val entry = stack.first
         val since = agoText(nowMillis - entry.millis)
-        // Noticed, not reported: the change is no newer than this, and may be a little older
-        val ago = if (entry.unseen) Component.text("~").append(since) else since
+        // Changed before Tracel was here: nobody knows when
+        val ago = if (entry.predates) Component.text(UNKNOWN_TIME) else since
         val times = if (stack.count > 1) tr("lookup.times", "n" to superscript(stack.count)) else Component.empty()
         val at = entry.at
         val net = entry.net
@@ -344,7 +347,8 @@ internal object ChangeLinePresenter {
                     )
                 )
             }
-            add(tr("lookup.hover.time", "time" to STAMP.format(Instant.ofEpochMilli(entry.millis))))
+            if (entry.predates) add(tr("lookup.hover.predates"))
+            else add(tr("lookup.hover.time", "time" to STAMP.format(Instant.ofEpochMilli(entry.millis))))
             if (entry.unseen) add(tr("lookup.hover.unseen"))
             entry.rolledAt?.let {
                 add(
@@ -526,7 +530,8 @@ internal object ChangeLinePresenter {
     private val causeTexts = ConcurrentHashMap<CauseKind, String>()
 
     private fun who(by: Actor?, cause: CauseKind, facts: ActorFacts): Component =
-        if (by == null && cause == CauseKind.UNSEEN) tr("lookup.unseen") else (by as? Actor.Player)?.let { player ->
+        if (by == null && cause == CauseKind.UNSEEN) tr("lookup.unseen")
+        else if (by == null && cause == CauseKind.PREDATES) tr("lookup.predates") else (by as? Actor.Player)?.let { player ->
             val name = Component.text(playerName(player.uuid))
             if (cause == CauseKind.PROJECTILE) Component.textOfChildren(name, lower("common.via.projectile")) else name
         }
@@ -561,7 +566,8 @@ internal object ChangeLinePresenter {
         val repeat =
             if (stack.count > 1) " (x${stack.count} since ${STAMP.format(Instant.ofEpochMilli(stack.oldest))})" else ""
         val place = entry.at?.let { " at ${it.x},${it.y},${it.z}" }.orEmpty()
-        return "${STAMP.format(Instant.ofEpochMilli(entry.millis))} ${entry.whoText} $verb $what$repeat$place"
+        val time = if (entry.predates) UNKNOWN_TIME else STAMP.format(Instant.ofEpochMilli(entry.millis))
+        return "$time ${entry.whoText} $verb $what$repeat$place"
     }
 
     private class Phrase(

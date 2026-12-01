@@ -84,6 +84,9 @@
       },
       "unseen": {
         "label": "Невидимые изменения <gray>(другие плагины, датапаки, командные блоки)</gray>"
+      },
+      "before": {
+        "label": "Изменения до Tracel <gray>(находятся сами по сиду мира)</gray>"
       }
     },
     "migrate": {
@@ -178,7 +181,8 @@
     "title": "<gray><verb> <n> <n:раз:раза:раз></gray>: <white>первый <first>, последний <last></white>",
     "net": "<gray><plus> <gained>, <minus> <lost></gray>: <white>первый <first>, последний <last></white>",
     "times": "<gray> ⋆<n></gray>",
-    "unseen": "<light_purple>Кто-то</light_purple>",
+    "unseen": "Кто-то",
+    "predates": "Неизвестно",
     "no_matches": "Ничего не найдено",
     "no_search": "Нет поиска, по которому можно листать страницы",
     "not_flushed": "Часть записей ещё не успела записаться — на этой странице может быть меньше результатов, чем есть на самом деле",
@@ -192,6 +196,7 @@
       "turned": "<white><from> → <to></white>",
       "time": "<gray>Время</gray>: <white><time></white>",
       "unseen": "<gray>Сервер не сообщил об этом изменении: его сделал другой плагин, датапак или командный блок</gray>",
+      "predates": "<gray>Изменено до появления Tracel</gray>",
       "rolled_back": "<gray>Откачено</gray>: <white><time></white> <gray>(<ago>)</gray>",
       "coords": "<gray>Координаты</gray>: <white><at></white>",
       "mode": "<gray>Режим игры</gray>: <mode>",
@@ -818,7 +823,8 @@
       "teleport": "Телепортации",
       "projectile": "Урон от снарядов",
       "death": "Смерти игроков",
-      "unseen": "Изменения, о которых сервер не сообщил"
+      "unseen": "Изменения, о которых сервер не сообщил",
+      "predates": "Изменения, сделанные до Tracel"
     },
     "flag": {
       "preview": "Предпросмотр без изменения мира и инвентаря",

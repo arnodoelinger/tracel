@@ -207,6 +207,12 @@ internal object FileVersions {
                     ),
                 ),
                 Change.AddKey(
+                    "logging", "before-tracel", "true",
+                    listOf(
+                        "# Blocks changed before Tracel was installed",
+                    ),
+                ),
+                Change.AddKey(
                     "api", "allow-destructive", "false",
                     listOf(
                         "# Lets plugins purge or replace your history through the API. There is no undoing it",

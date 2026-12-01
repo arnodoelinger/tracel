@@ -30,6 +30,7 @@ public enum class CauseKind {
     DISPENSER,
     DROPPER,
     UNSEEN,
+    PREDATES,
 
     ;
 

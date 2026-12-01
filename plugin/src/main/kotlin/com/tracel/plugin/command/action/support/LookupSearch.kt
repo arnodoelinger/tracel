@@ -16,12 +16,16 @@ import com.tracel.plugin.command.presenter.line.ChangeLinePresenter
 import com.tracel.plugin.command.presenter.line.LineStack
 import com.tracel.plugin.command.presenter.line.LoggedLine
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** One lookup, read as the pages ask for it. */
 internal class LookupSearch(
@@ -29,6 +33,7 @@ internal class LookupSearch(
     private val queries: List<HistoryQuery>,
     val parsed: ParsedLookupArgs,
     val flushed: Boolean,
+    private var late: Deferred<Unit>? = null,
 ) {
     /** What the sender sees of the page asked for. */
     class View(val page: Int, val rows: List<LineStack>, val total: Int)
@@ -41,10 +46,14 @@ internal class LookupSearch(
     private val facts = reads.actorFacts()
     private var sorted: List<LineStack>? = null
     private var read = false
+    private var shown = false
 
     /** Page [asked], with the whole search read first. */
     suspend fun page(asked: Int): Res<View, HistoryReadError> = lock.withLock {
         drain()?.let { return@withLock Res.Err(it) }
+        // The first page shows what there is at once; only a later turn to the end waits for the look
+        catchUp { shown && asked >= maxOf(1, pagesOf(stacks.size)) }?.let { return@withLock Res.Err(it) }
+        shown = true
         val total = maxOf(1, pagesOf(stacks.size))
         val page = if (asked > total) 1 else asked
         val all = ordered()
@@ -54,7 +63,26 @@ internal class LookupSearch(
     /** Every line of the search, in the order the pages show them. */
     suspend fun all(): Res<List<LineStack>, HistoryReadError> = lock.withLock {
         drain()?.let { return@withLock Res.Err(it) }
+        catchUp(EXPORT_WAIT) { true }?.let { return@withLock Res.Err(it) }
         Res.Ok(ordered())
+    }
+
+    /**
+     * Folds in what the world turned out to have before Tracel, once that look is done. Those lines always sort last,
+     * so the pages already shown stay as they were; only the end of the search may have to wait, and not for long.
+     */
+    private suspend fun catchUp(wait: Duration = LATE_WAIT, needed: () -> Boolean): HistoryReadError? {
+        val pending = late ?: return null
+        if (!pending.isCompleted && needed()) withTimeoutOrNull(wait) { pending.join() }
+        if (!pending.isCompleted) return null
+        late = null
+        stacks.clear()
+        byKey.clear()
+        halves.clear()
+        visitNewest.clear()
+        sorted = null
+        read = false
+        return drain()
     }
 
     private fun ordered(): List<LineStack> = sorted ?: stacks.sortedWith(
@@ -120,6 +148,7 @@ internal class LookupSearch(
     // An unseen change is the one thing worth showing even when it has no name
     private fun hidden(record: BlockRecord): Boolean =
         parsed.actions.isEmpty() && !parsed.natural && !parsed.turnings && record.cause != CauseKind.UNSEEN &&
+            record.cause != CauseKind.PREDATES &&
             ChangeLinePresenter.isUnnamedChange(record)
 
     private fun stack(line: LoggedLine) {
@@ -147,6 +176,8 @@ internal class LookupSearch(
         const val PAGE: Int = LookupPresenter.LOOKUP_PAGE
 
         private const val GAP_MILLIS = MILLIS_PER_MINUTE
+        private val LATE_WAIT = 2.seconds
+        private val EXPORT_WAIT = 30.seconds
         private const val CHUNK = 4096
     }
 }

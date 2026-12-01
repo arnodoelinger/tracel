@@ -19,6 +19,9 @@ unseen = true
 # e.g., unseen-ignored-worlds = ["arena", "lobby"]
 unseen-ignored-worlds = []
 
+# Block changes before Tracel was installed
+before-tracel = true
+
 [rollback]
 # Maximum number of entities restored without confirmation
 # 0 = always ask for confirmation, "unlimited" = never ask

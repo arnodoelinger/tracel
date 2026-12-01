@@ -1,6 +1,7 @@
 package com.tracel.plugin.api.rollback
 
 import com.tracel.api.actor.Actor
+import com.tracel.api.history.CauseKind
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
 import com.tracel.api.item.ItemHolder
@@ -44,12 +45,17 @@ import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.runtime.messageOrName
 import com.tracel.plugin.util.runtime.rescue
+import kotlinx.coroutines.currentCoroutineContext
 import org.bukkit.entity.Player
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
+
+private val BEFORE_WAIT = 2.minutes
 
 /**
  * [Rollbacks] for one plugin, or for the commands: `/tracel rollback` and its undo run through these too, signed as
@@ -95,9 +101,9 @@ internal open class TracelRollbacks(
     override suspend fun undoPreview(job: RollbackJobId): Res<UndoPreview, RollbackError> {
         refusal()?.let { return Res.Err(it) }
         if (!services.restoring.composite.isUndoable(by, ModelJob(job.raw))) return Res.Err(RollbackError.NotUndoable)
-        val record = services.atomically { services.storage.jobs.find(ModelJob(job.raw)) }
+        (val create, val destroy) = services.atomically { services.storage.jobs.find(ModelJob(job.raw)) }
             ?: return Res.Err(RollbackError.NotUndoable)
-        return Res.Ok(UndoPreview(job, entityTypes((record.create + record.destroy).map { it.inverse() })))
+        return Res.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() })))
     }
 
     override suspend fun latest(): RollbackJobId? =
@@ -158,11 +164,19 @@ internal open class TracelRollbacks(
             .let { Res.Ok(it) }
     }
 
-    private suspend fun plan(query: HistoryQuery, filter: LookupFilter): Planned = services.restoring.composite.plan(
-        filter,
-        structure = RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds,
-        material = RecordKind.ITEM in query.kinds,
-    )
+    private suspend fun plan(query: HistoryQuery, filter: LookupFilter): Planned {
+        val area = query.area
+        if (area != null && RecordKind.BLOCK in query.kinds && query.since == null && query.by.isEmpty() &&
+            (query.causes.isEmpty() || CauseKind.PREDATES in query.causes)
+        ) {
+            withTimeoutOrNull(BEFORE_WAIT) { services.capturing.genesis?.request(area)?.join() }
+        }
+        return services.restoring.composite.plan(
+            filter,
+            structure = RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds,
+            material = RecordKind.ITEM in query.kinds,
+        )
+    }
 
     private suspend fun undoGated(job: ModelJob): Res<RollbackUndone, RollbackError> {
         if (!services.restoring.composite.isUndoable(by, job)) return Res.Err(RollbackError.NotUndoable)

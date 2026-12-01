@@ -76,6 +76,7 @@ internal fun readSettings(
     val logEvents = logging.setting("logging", "events", true, complain) { it as? Boolean }
     val logWorldEdit = logging.setting("logging", "worldedit", true, complain) { it as? Boolean }
     val logUnseen = logging.setting("logging", "unseen", true, complain) { it as? Boolean }
+    val logPredates = logging.setting("logging", "before-tracel", true, complain) { it as? Boolean }
     val unseenIgnored = logging.setting("logging", "unseen-ignored-worlds", emptySet(), complain) { raw ->
         (raw as? TomlArray)?.toList()?.map { it.toString().trim().lowercase() }?.filter(String::isNotEmpty)?.toSet()
     }
@@ -124,7 +125,7 @@ internal fun readSettings(
         entityRestoreLimit = entityRestoreLimit,
         logEntityDamage = logEntityDamage,
         rollbackMaxRadius = maxRadius,
-        logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored),
+        logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored, logPredates),
         governor = GovernorSettings(minNanos = minTickTime * NANOS_PER_MILLI, maxNanos = maxTickTime * NANOS_PER_MILLI),
         paste = PasteSettings(pasteUrl, pasteExpire, pasteBurn),
         updates = UpdateSettings(checkUpdates),

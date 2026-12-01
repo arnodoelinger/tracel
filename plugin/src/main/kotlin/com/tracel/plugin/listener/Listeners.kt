@@ -17,6 +17,7 @@ import com.tracel.plugin.listener.material.recipe.CompostListener
 import com.tracel.plugin.listener.session.*
 import com.tracel.plugin.listener.world.cell.*
 import com.tracel.plugin.listener.world.chronicle.ChronicleListener
+import com.tracel.plugin.listener.world.chronicle.GenesisListener
 import com.tracel.plugin.listener.world.chronicle.UnseenListener
 import com.tracel.plugin.listener.world.entity.EntityLifecycleListener
 import com.tracel.plugin.listener.world.entity.ExplosionListener
@@ -30,6 +31,7 @@ internal fun listenersOf(services: TracelServices): List<TracelListener> {
         if (logging.blocks) addAll(blockListeners(services))
         if (logging.blocks) add(ChronicleListener(services, services.storage.chronicle))
         services.capturing.unseen?.let { add(UnseenListener(services, it)) }
+        services.capturing.genesis?.let { add(GenesisListener(services, it)) }
         if (logging.entities) addAll(entityListeners(services))
         if (logging.items) addAll(itemListeners(services))
         if (logging.events) add(ActorEventListener(services))
