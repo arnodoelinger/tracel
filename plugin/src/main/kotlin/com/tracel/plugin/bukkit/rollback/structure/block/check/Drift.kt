@@ -6,6 +6,7 @@ import com.tracel.plugin.bukkit.block.BlockDataCache
 import com.tracel.plugin.bukkit.block.*
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Ageable
 import org.bukkit.block.data.Waterlogged
 
@@ -23,6 +24,7 @@ internal fun Block.drifted(expected: BlockShape): Boolean {
         data is Ageable,
         data is Waterlogged && data.isWaterlogged,
         expected,
+        besideFluid = type !in FluidMadeBlock.materials || touchesLiquid(),
     )
 }
 
@@ -35,13 +37,21 @@ internal fun drifted(
     ageable: Boolean,
     waterlogged: Boolean,
     expected: BlockShape,
+    besideFluid: Boolean = true,
 ): Boolean {
     if (type.isAir || liquid || type.hasGravity() || type in NaturalBlock.materials) return true
     if (replaceable) return true
     val was = BlockDataCache.of(expected.data)?.material ?: return false
     if (type == was) return true
     if (ageable || waterlogged && was.isAir) return true
-    if (was.poursLikeFluid() || was.isAir) return type in FluidMadeBlock.materials
+    if (was.poursLikeFluid() || was.isAir) return type in FluidMadeBlock.materials && besideFluid
     if (type in SoilBlock.materials && was in SoilBlock.materials) return true
     return Weathering.sameCore(type, was)
 }
+
+private fun Block.touchesLiquid(): Boolean =
+    FACES.any { runCatching { getRelative(it).isLiquid }.getOrDefault(false) }
+
+private val FACES = listOf(
+    BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
+)

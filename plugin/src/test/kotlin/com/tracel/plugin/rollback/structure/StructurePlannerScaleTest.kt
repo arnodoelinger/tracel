@@ -58,11 +58,13 @@ class StructurePlannerScaleTest {
         val random = Random(7)
         val changes = ArrayList<WorldChange>()
         var seq = 0L
+        val standing = HashMap<BlockPos, BlockShape>()
         repeat(400_000) {
             val world = if (random.nextInt(10) == 0) nether else overworld
             val at = BlockPos(world, random.nextInt(-300, 300), random.nextInt(-64, 100), random.nextInt(-300, 300))
-            val before = states[random.nextInt(states.size)]
+            val before = standing[at] ?: states[random.nextInt(states.size)]
             val after = states[random.nextInt(states.size)]
+            standing[at] = after
             changes += change(++seq, at, before, after)
         }
         changes.shuffle(random)

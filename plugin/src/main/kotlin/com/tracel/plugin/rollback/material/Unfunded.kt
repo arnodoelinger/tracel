@@ -43,10 +43,11 @@ internal fun withholdUnfunded(gives: Map<HolderId, Map<ItemKey, Long>>, short: M
         is HolderId.Block -> 2
         is HolderId.PlayerStash -> 3
         is HolderId.Player -> 4
-        else -> 5
+        is HolderId.Custom -> 5
+        else -> 6
     }
     for ([holder, itemDeltas] in gives.entries.sortedBy { order(it.key) }) {
-        if (order(holder) == 5) {
+        if (order(holder) == 6) {
             funded[holder] = itemDeltas
             continue
         }

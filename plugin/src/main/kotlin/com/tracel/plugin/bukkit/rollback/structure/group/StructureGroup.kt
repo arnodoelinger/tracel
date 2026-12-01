@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.rollback.structure.group
 
+import com.tracel.plugin.util.runtime.messageOrName
+import kotlinx.coroutines.CancellationException
 import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
@@ -219,10 +221,17 @@ private suspend fun StructureRestorer.applySliced(
                 deferred += step
                 return
             }
-            val outcome = paste?.place(step, force, driftOnly) ?: run {
-                val block = world.blockAt(step.at)
-                val forced = force && (!driftOnly || block.drifted(step.expected))
-                apply(block, step, forced, dumpHeldCargo)
+            val outcome = try {
+                paste?.place(step, force, driftOnly) ?: run {
+                    val block = world.blockAt(step.at)
+                    val forced = force && (!driftOnly || block.drifted(step.expected))
+                    apply(block, step, forced, dumpHeldCargo)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                skipped += SkippedStep(step.at, "failed: ${failure.messageOrName()}")
+                return
             }
             when (outcome) {
                 is Applied -> {

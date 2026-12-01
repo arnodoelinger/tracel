@@ -11,8 +11,10 @@ import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.services.monitoring.throttled
 import com.tracel.plugin.util.geometry.regionKey
+import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.block.data.AnaloguePowerable
 import org.bukkit.block.data.Lightable
 import org.bukkit.block.data.Powerable
@@ -79,10 +81,18 @@ private fun wake(world: World, pos: BlockPos, done: MutableSet<Long>) {
     wakeIfRedstone(block)
 }
 
+private val NEIGHBOURS = listOf(
+    BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
+)
+
+private fun besideTnt(block: Block): Boolean =
+    NEIGHBOURS.any { runCatching { block.getRelative(it).type == Material.TNT }.getOrDefault(false) }
+
 private fun wakeIfRedstone(block: Block) {
     val data = block.blockData
     if (data is Switch || data is Observer || data is Lectern || data is Tripwire || data is TripwireHook) return
     if (block.type.name.endsWith("_PRESSURE_PLATE")) return
+    if (besideTnt(block)) return
     when (data) {
         is Powerable -> {
             val target = data.isPowered
