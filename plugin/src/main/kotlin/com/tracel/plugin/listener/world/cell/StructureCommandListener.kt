@@ -19,6 +19,9 @@ import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World
+import org.bukkit.command.BlockCommandSender
+import org.bukkit.command.CommandSender
+import org.bukkit.entity.Entity
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
@@ -55,16 +58,18 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
     @Observes
     fun onServerCommand(event: ServerCommandEvent) {
         if (event.sender is Player) return
-        handleConsole(event.command)
+        handleConsole(event.command, event.sender)
     }
 
     /** Listen [RemoteServerCommandEvent]. */
     @Observes
-    fun onRemoteCommand(event: RemoteServerCommandEvent) = handleConsole(event.command)
+    fun onRemoteCommand(event: RemoteServerCommandEvent) = handleConsole(event.command, event.sender)
 
-    private fun handleConsole(command: String) {
+    private fun handleConsole(command: String, sender: CommandSender) {
         val body = bodyOf("/$command") ?: return
-        val world = Bukkit.getWorlds().firstOrNull() ?: return
+        val world = (sender as? BlockCommandSender)?.block?.world
+            ?: (sender as? Entity)?.world
+            ?: Bukkit.getWorlds().firstOrNull() ?: return
         handle(
             body = body,
             causedBy = null,
