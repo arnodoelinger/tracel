@@ -6,7 +6,7 @@ Tracel is a logger system for Paper, Folia and their forks. It records who place
 And when it's time to roll back, Tracel doesn't just repaint blocks, but follows every item to wherever it ended up — pockets,
 crafts, ender chests, death drops — and brings it home with one command!
 
-![Tracel](https://i.imgur.com/ZsusBlF.png)
+![Tracel](https://i.imgur.com/wCpCoEO.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
@@ -19,8 +19,6 @@ crafts, ender chests, death drops — and brings it home with one command!
 
 # See how exact rollbacks work
 
-![Tracel: exact rollbacks](https://i.imgur.com/aKI5EBS.png)
-
 Someone blows up the warehouse. By the time you log in, half the server has already grabbed the loot — "it'll get rolled back anyway, right?".
 
 One crafts it into blocks, one hides it in an ender chest, one dies at spawn with it. A classic rollback fixes the crater, and you spend the rest of the evening digging through inventories for dupes.
@@ -28,6 +26,8 @@ One crafts it into blocks, one hides it in an ender chest, one dies at spawn wit
 With Tracel it's one command: `/tracel rollback`. Everything goes back where it came from.
 
 Read more how rollback works [in the wiki](https://github.com/arnodoelinger/tracel/wiki)!
+
+![Tracel: exact rollbacks](https://i.imgur.com/5PYKClh.png)
 
 # And yes, it does all the usual stuff
 
@@ -74,7 +74,7 @@ Read more how rollback works [in the wiki](https://github.com/arnodoelinger/trac
 
 # Small. Fast. A little ridiculous.
 
-![Tracel: small, fast, and just crazy](https://i.imgur.com/aKI5EBS.png)
+![Tracel: small, fast, and just crazy](https://i.imgur.com/SXk9Id2.png)
 
 |                                       |                                                                                                       |
 |---------------------------------------|-------------------------------------------------------------------------------------------------------|
@@ -88,7 +88,7 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 
 # Choose your logger
 
-![Tracel: noob, hacker, pro](https://i.imgur.com/aKI5EBS.png)
+![Tracel: noob, hacker, pro](https://i.imgur.com/q1tUkj6.png)
 
 No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
 
