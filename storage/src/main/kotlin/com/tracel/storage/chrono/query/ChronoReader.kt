@@ -97,9 +97,20 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         tiles.mapNotNull { gapsOf(it, since, box) }
 
     private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve): List<Found> {
+        if (pieces.isEmpty()) return emptyList()
         val kept = arrayOfNulls<Rows>(pieces.size)
         val sieveOne = { i: Int -> kept[i] = CapsuleScan.select(pieces[i].second, pieces[i].first, sieve) }
         if (pieces.size >= PARALLEL_PIECES) eachTask(pieces.size, sieveOne) else for (i in pieces.indices) sieveOne(i)
+
+        var hasAny = false
+        for (rows in kept) {
+            if (rows != null) {
+                hasAny = true
+                break
+            }
+        }
+        if (!hasAny) return emptyList()
+
         val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
         for (i in pieces.indices) {
             val rows = kept[i] ?: continue
@@ -116,7 +127,6 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         @Suppress("UNCHECKED_CAST")
         return (out as Array<Found>).asList()
     }
-
 
     private fun blockEnds(found: Found): Found {
         val rows = found.rows

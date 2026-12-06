@@ -63,7 +63,6 @@ internal object CapsuleScan {
         if (admitted == 0) return null
         return Mask(bits, admitted == palette.size)
     }
-
     private fun selectSealed(capsule: Capsule, tile: Tile, sieve: Sieve): Rows? {
         val actorMask = maskOf(capsule.actors, sieve.actors) ?: return null
         val kindMask = maskOf(capsule.kinds, sieve.kinds) ?: return null
@@ -71,6 +70,7 @@ internal object CapsuleScan {
         val cellMask = if (sieve.box.coversColumns(tile)) null else cellMaskOf(capsule, tile, sieve.box) ?: return null
 
         val n = capsule.rowCount
+        if (n == 0) return null
         val selection = IntArray(n)
         var kept = -1
 
