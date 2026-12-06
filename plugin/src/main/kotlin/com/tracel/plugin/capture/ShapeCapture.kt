@@ -22,6 +22,7 @@ import org.bukkit.ChunkSnapshot
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
+import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -59,10 +60,10 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (restoring) return
 
         val seen = if (pending.isEmpty()) edits else edits.map(::throughPendingFlow)
-        val real = seen.filter { it.before != it.after }
+        val real = seen.filter { (val before, val after) -> before != after }
         if (real.isEmpty()) return
 
-        if (real.none { it.before.extras != null || it.after.extras != null }) {
+        if (real.none { (val before, val after) -> before.extras != null || after.extras != null }) {
             if (services.gate.blocks(cause, action, causedBy, epochMillis, world, real)) return
         }
         val batch = BlockEdits(action, cause, causedBy, epochMillis, real)
@@ -181,13 +182,15 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (blocks.isEmpty()) return
         val epochMillis = System.currentTimeMillis()
         val readNanos = System.nanoTime()
-        val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape()) }
+        val initialCache = HashMap<BlockData, BlockShape>(blocks.size.coerceAtMost(1024))
+        val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape(initialCache)) }
         services.capturing.unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
         for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
             val world = group.first().second.world
             val ticket = services.capturing.pendingCaptures.owed()
             Bukkit.getRegionScheduler().runDelayed(services.plugin, group.first().first.location, {
                 try {
+                    val afterCache = HashMap<BlockData, BlockShape>(group.size.coerceAtMost(256))
                     edits(
                         action,
                         cause,
@@ -195,7 +198,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                         world,
                         group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readNanos) }
                             .map { [block, at, shape] ->
-                                BlockEdit(at, shape, block.toShape())
+                                BlockEdit(at, shape, block.toShape(afterCache))
                             }.filter(keep),
                         epochMillis,
                     )

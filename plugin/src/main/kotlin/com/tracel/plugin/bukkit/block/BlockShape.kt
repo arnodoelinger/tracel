@@ -49,6 +49,20 @@ fun BlockState.toShape(): BlockShape {
     return captureShape(this)
 }
 
+/**
+ * Caches the shape of this block, or captures it if it is a tile entity.
+ */
+fun Block.toShape(
+    shapeCache: MutableMap<BlockData, BlockShape>
+): BlockShape {
+    if (type.mayHaveBlockEntity(this)) return captureShape(getState(true))
+
+    val data = blockData
+    return shapeCache.computeIfAbsent(data) {
+        BlockShape(BlockDataKey(it.asString))
+    }
+}
+
 /** Whether [block] of this material is a tile entity. */
 internal fun Material.mayHaveBlockEntity(block: Block): Boolean =
     hasBlockEntity.getOrPut(this) { block.getState(false) is TileState }
