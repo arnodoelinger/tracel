@@ -18,11 +18,18 @@ internal class LongHashSet(expected: Int = 16) {
 
     /** @return `true` if [value] was not in the set before. */
     fun add(value: Long): Boolean {
-        if ((size + 1) * 2 > keys.size) grow()
         var slot = slotOf(value)
         while (used[slot]) {
             if (keys[slot] == value) return false
             slot = (slot + 1) and mask
+        }
+        if ((size + 1) * 2 > keys.size) {
+            grow()
+            slot = slotOf(value)
+
+            while (used[slot]) {
+                slot = (slot + 1) and mask
+            }
         }
         keys[slot] = value
         used[slot] = true
