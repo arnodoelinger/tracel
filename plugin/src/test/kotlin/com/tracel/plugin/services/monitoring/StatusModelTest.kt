@@ -29,10 +29,10 @@ class StatusModelTest {
     }
 
     @Test
-    fun `below one percent free the server may not run`() {
+    fun `below half a percent free the server may not run`() {
         val total = 1000 * gib
-        assertEquals(false, DiskLevel.fatal(10 * gib, total))
-        assertEquals(true, DiskLevel.fatal(10 * gib - 1, total))
+        assertEquals(false, DiskLevel.fatal(5 * gib, total))
+        assertEquals(true, DiskLevel.fatal(5 * gib - 1, total))
         assertEquals(true, DiskLevel.fatal(0, total))
         assertEquals(false, DiskLevel.fatal(0, 0))
     }
