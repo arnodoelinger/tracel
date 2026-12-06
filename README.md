@@ -5,7 +5,7 @@ Tracel is a logging and rollback system for Paper, Folia and their forks. Click 
 Run one command, and every block *and every item* goes back where it came from — even if it was crafted into something else,
 stashed in an ender chest or dropped on death.
 
-![Tracel](https://i.imgur.com/wCpCoEO.png)
+![Tracel](https://i.imgur.com/2f4e8XU.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
@@ -44,7 +44,7 @@ With Tracel it's one command: `/tracel rollback`. Everything goes back where it 
 
 Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/tracel/wiki)
 
-![Tracel: exact rollbacks](https://i.imgur.com/5PYKClh.png)
+![Tracel: exact rollbacks](https://i.imgur.com/cuYswoW.png)
 
 # And yes, it does all the usual stuff
 
@@ -93,7 +93,7 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 It remembers practically everything your players do, follows their items across the entire server, and somehow takes less disk space than the competition. A little overachiever, really.
 
-![Tracel: small, fast, and just crazy](https://i.imgur.com/SXk9Id2.png)
+![Tracel: small, fast, and just crazy](https://i.imgur.com/tjpGMEq.png)
 
 | Metric | Result |
 |---|---|
@@ -108,7 +108,7 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 
 No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
 
-![Tracel: noob, hacker, pro](https://i.imgur.com/q1tUkj6.png)
+![Tracel: noob, hacker, pro](https://i.imgur.com/AqeXiUI.png)
 
 # Get started
 
