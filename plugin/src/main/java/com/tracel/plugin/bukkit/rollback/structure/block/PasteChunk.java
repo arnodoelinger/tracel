@@ -36,7 +36,6 @@ final class PasteChunk {
     int changeCount;
     byte watch;
     int cachedIndex = Integer.MIN_VALUE;
-
     Object cachedSection;
 
     private PasteChunk(
@@ -66,14 +65,17 @@ final class PasteChunk {
 
     @SuppressWarnings("unchecked")
     static PasteChunk open(Object chunk, Object chunkMap, int cx, int cz) throws Throwable {
-        Object sections = ChunkHandles.GET_SECTIONS.invokeExact(chunk);
+        Object rawSections = ChunkHandles.GET_SECTIONS.invokeExact(chunk);
+        if (rawSections == null) {
+            throw new IllegalStateException("Chunk sections array is null for chunk (" + cx + ", " + cz + ")");
+        }
         int minY = (int) ChunkHandles.GET_MIN_Y.invokeExact(chunk);
         Map<Object, Object> maps = (Map<Object, Object>) HeightmapHandles.HEIGHTMAPS.invokeExact(chunk);
         long packed = (long) NotifyHandles.PACK.invokeExact(cx, cz);
         Object holder = NotifyHandles.VISIBLE.invokeExact(chunkMap, packed);
         return new PasteChunk(
                 chunk,
-                (Object[]) sections,
+                (Object[]) rawSections,
                 minY >> 4,
                 cx,
                 cz,
@@ -100,11 +102,13 @@ final class PasteChunk {
         return cachedSection;
     }
 
+    /**
+     * Live block state inside this chunk at {@code (localX, y, localZ)},
+     * or {@code null} if out of bounds or unloaded.
+     */
     Object stateAt(int localX, int y, int localZ) throws Throwable {
-        int index = PalettePaste.sectionIndex(y, minSection);
-        if (index < 0 || index >= sections.length) return null;
-        Object section = sections[index];
-        if (section == null) return null;
-        return ChunkHandles.GET_STATE.invokeExact(section, localX, y & 15, localZ);
+        Object sec = section(y);
+        if (sec == null) return null;
+        return ChunkHandles.GET_STATE.invokeExact(sec, localX & 15, y & 15, localZ & 15);
     }
 }

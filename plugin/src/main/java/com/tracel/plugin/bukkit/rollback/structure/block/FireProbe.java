@@ -7,7 +7,8 @@ import java.util.IdentityHashMap;
 import java.util.function.Predicate;
 
 /**
- * Answers "certainly no fire here" from the section palette, without reading a single block.
+ * Answers "certainly no fire here" from the section palette,
+ * without reading a single block.
  */
 final class FireProbe {
     private final Fuse fuse;
@@ -15,12 +16,12 @@ final class FireProbe {
     private final IdentityHashMap<Object, Boolean> free = new IdentityHashMap<>();
     private final Predicate<Object> fire;
 
-    private int cx = Integer.MIN_VALUE;
-    private int cz;
-    private int section;
+    private int lastCx = Integer.MIN_VALUE;
+    private int lastCz = Integer.MIN_VALUE;
+    private int lastSection = Integer.MIN_VALUE;
 
-    private boolean top;
-    private boolean answer;
+    private boolean lastTop;
+    private boolean lastFreeAround;
 
     FireProbe(Fuse fuse, ChunkCache chunks, StateTraits traits) {
         this.fuse = fuse;
@@ -39,10 +40,13 @@ final class FireProbe {
         try {
             PasteChunk chunk = chunks.get(x >> 4, z >> 4);
             if (chunk == null) return false;
+
             Object section = chunk.section(y);
             if (section == null) return false;
+
             Boolean known = free.get(section);
             if (known != null) return known;
+
             boolean clear = !(boolean) ChunkHandles.MAYBE_HAS.invokeExact(section, (Object) fire);
             free.put(section, clear);
             return clear;
@@ -52,22 +56,26 @@ final class FireProbe {
     }
 
     /**
-     * {@link #freeAt} for the block and the one above it, answered once per section: blocks come in the order they
-     * sit in, so a run of them shares the answer of the first.
+     * {@link #freeAt} for the block and the one above it, cached across consecutive blocks
+     * in the same section.
      */
     boolean freeAround(int x, int y, int z) {
-        int nextCx = x >> 4;
-        int nextCz = z >> 4;
-        int nextSection = y >> 4;
-        boolean nextTop = (y & 15) == 15;
-        if (nextCx == cx && nextCz == cz && nextSection == section && nextTop == top) return answer;
-        boolean next = freeAt(x, y, z) && freeAt(x, y + 1, z);
-        cx = nextCx;
-        cz = nextCz;
-        section = nextSection;
-        top = nextTop;
-        answer = next;
-        return next;
+        int cx = x >> 4;
+        int cz = z >> 4;
+        int sec = y >> 4;
+        boolean top = (y & 15) == 15;
+
+        if (cx == lastCx && cz == lastCz && sec == lastSection && top == lastTop) {
+            return lastFreeAround;
+        }
+
+        boolean result = freeAt(x, y, z) && freeAt(x, y + 1, z);
+        lastCx = cx;
+        lastCz = cz;
+        lastSection = sec;
+        lastTop = top;
+        lastFreeAround = result;
+        return result;
     }
 
     /**
@@ -75,6 +83,8 @@ final class FireProbe {
      */
     void reset() {
         free.clear();
-        cx = Integer.MIN_VALUE;
+        lastCx = Integer.MIN_VALUE;
+        lastCz = Integer.MIN_VALUE;
+        lastSection = Integer.MIN_VALUE;
     }
 }

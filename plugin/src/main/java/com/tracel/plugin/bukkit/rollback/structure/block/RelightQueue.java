@@ -20,6 +20,7 @@ final class RelightQueue {
     private static final Logger LOG = Logger.getLogger("Tracel");
 
     private static final int ALL_EDGES = 0xff;
+    private static final Object VISITED = Boolean.TRUE;
 
     // (DX[i], DZ[i]): east, west, south, north, then the corners
     private static final int[] DX = {1, -1, 0, 0, 1, -1, 1, -1};
@@ -27,15 +28,11 @@ final class RelightQueue {
 
     private final Object level;
     private final Object light;
-
     private final List<PasteChunk> dirty;
 
     private final LongMap<Object> seen = new LongMap<>();
     private final List<Object> positions = new ArrayList<>();
 
-    /**
-     * Relight queue.
-     */
     RelightQueue(Object level, Object light, List<PasteChunk> dirty) {
         this.level = level;
         this.light = light;
@@ -43,7 +40,7 @@ final class RelightQueue {
     }
 
     /**
-     * Mark the neighbours a write at the cell can leave with stale light.
+     * Mark the neighbors a write at the cell can leave with stale light.
      */
     void note(PasteChunk chunk, int localX, int localZ, Object before, int beforeTraits, Object next, int nextTraits)
             throws Throwable {
@@ -71,13 +68,17 @@ final class RelightQueue {
      * Hand the queued chunks to the light engine.
      */
     void run() {
-        if (positions.isEmpty() || LightHandles.RELIGHT == null) return;
+        if (positions.isEmpty() || LightHandles.RELIGHT == null) {
+            seen.clear();
+            return;
+        }
         try {
             LightHandles.RELIGHT.invokeExact(light, positions, (Consumer<Object>) null, (IntConsumer) null);
         } catch (Throwable failure) {
-            LOG.log(Level.WARNING, "chunk relight after a rollback paste failed.", failure);
+            LOG.log(Level.WARNING, "Chunk relight after a rollback paste failed.", failure);
         } finally {
             positions.clear();
+            seen.clear();
         }
     }
 
@@ -101,10 +102,10 @@ final class RelightQueue {
             Object chunk = known != null ? known : ChunkHandles.GET_CHUNK.invokeExact(level, cx, cz);
             if (chunk == null) return;
             Object pos = ChunkHandles.GET_POS.invokeExact(chunk);
-            seen.put(key, pos);
+            seen.put(key, VISITED);
             positions.add(pos);
         } catch (Throwable failure) {
-            LOG.log(Level.FINE, "a neighbor chunk was left out of the relight.", failure);
+            LOG.log(Level.FINE, "A neighbor chunk was left out of the relight.", failure);
         }
     }
 }

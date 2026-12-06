@@ -88,7 +88,7 @@ public final class ChunkHandles {
         }
     }
 
-    private ChunkHandles() { }
-
     static void load() { }
+
+    private ChunkHandles() { }
 }

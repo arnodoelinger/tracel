@@ -11,8 +11,8 @@ import java.util.IdentityHashMap;
 
 /**
  * What a server block state is, asked once per distinct state and remembered.
- *
- * <p>States are interned by the server, so identity is the key everywhere.
+ * <p>
+ * States are interned by the server, so identity is the key everywhere.
  */
 final class StateTraits {
     static final int AIR = 1;
@@ -36,7 +36,7 @@ final class StateTraits {
     }
 
     /**
-     * The {@code AIR}.. {@code SURFACE} bits of the state.
+     * The {@code AIR}..{@code SURFACE} bits of a non-null {@code state}.
      */
     int of(Object state) throws Throwable {
         Integer cached = bits.get(state);
@@ -54,7 +54,9 @@ final class StateTraits {
     }
 
     /**
-     * NMS state of a {@code Bukkit} block data, or {@code null} when it is not a server block data.
+     * NMS state of a {@code Bukkit} block data, or {@code null} when
+     * {@code data} is null, {@code fuse.dead} is true, or the data is
+     * not a server block data.
      */
     Object stateOf(BlockData data) {
         if (data == null || fuse.dead) return null;
@@ -70,6 +72,7 @@ final class StateTraits {
     }
 
     boolean isAir(Object state) {
+        if (state == null) return false;
         try {
             return (of(state) & AIR) != 0;
         } catch (Throwable failure) {
@@ -79,6 +82,7 @@ final class StateTraits {
     }
 
     boolean hasBlockEntity(Object state) {
+        if (state == null) return false;
         try {
             return (of(state) & ENTITY) != 0;
         } catch (Throwable failure) {
@@ -88,6 +92,7 @@ final class StateTraits {
     }
 
     boolean liquid(Object state) {
+        if (state == null) return false;
         try {
             return (boolean) StateHandles.LIQUID.invokeExact(state);
         } catch (Throwable failure) {
@@ -97,6 +102,7 @@ final class StateTraits {
     }
 
     boolean canReplace(Object state) {
+        if (state == null) return false;
         try {
             return (boolean) StateHandles.CAN_REPLACE.invokeExact(state);
         } catch (Throwable failure) {
@@ -106,13 +112,14 @@ final class StateTraits {
     }
 
     Material material(Object state) {
+        if (state == null) return Material.AIR;
         Material cached = materials.get(state);
         if (cached != null) return cached;
         try {
             Material value = (Material) StateHandles.MATERIAL.invokeExact(state);
-            if (value == null) return Material.AIR;
-            materials.put(state, value);
-            return value;
+            Material resolved = value != null ? value : Material.AIR;
+            materials.put(state, resolved);
+            return resolved;
         } catch (Throwable failure) {
             fuse.trip(failure);
             return Material.AIR;
@@ -120,30 +127,37 @@ final class StateTraits {
     }
 
     boolean ageable(Object state) {
-        return view(state) instanceof Ageable;
+        BlockData data = viewOrNull(state);
+        return data instanceof Ageable;
     }
 
     boolean waterlogged(Object state) {
-        return view(state) instanceof Waterlogged logged && logged.isWaterlogged();
+        BlockData data = viewOrNull(state);
+        return data instanceof Waterlogged logged && logged.isWaterlogged();
     }
 
     String asString(Object state) {
+        if (state == null) return "";
         String cached = strings.get(state);
         if (cached != null) return cached;
-        String value = view(state).getAsString();
+        BlockData data = viewOrNull(state);
+        if (data == null) return "";
+        String value = data.getAsString();
         strings.put(state, value);
         return value;
     }
 
-    private BlockData view(Object state) {
+    private BlockData viewOrNull(Object state) {
+        if (state == null) return null;
         BlockData cached = views.get(state);
         if (cached != null) return cached;
         try {
             BlockData created = (BlockData) StateHandles.CREATE_DATA.invokeExact(state);
-            views.put(state, created);
+            if (created != null) views.put(state, created);
             return created;
         } catch (Throwable failure) {
-            throw new IllegalStateException(failure);
+            fuse.trip(failure);
+            return null;
         }
     }
 }

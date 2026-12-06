@@ -100,7 +100,7 @@ public final class LevelHandles {
         }
     }
 
-    private LevelHandles() { }
-
     static void load() { }
+
+    private LevelHandles() { }
 }

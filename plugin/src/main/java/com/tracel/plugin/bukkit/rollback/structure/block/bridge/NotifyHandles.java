@@ -84,7 +84,7 @@ public final class NotifyHandles {
         }
     }
 
-    private NotifyHandles() { }
-
     static void load() { }
+
+    private NotifyHandles() { }
 }

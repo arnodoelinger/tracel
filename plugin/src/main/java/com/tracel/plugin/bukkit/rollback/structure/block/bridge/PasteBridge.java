@@ -40,6 +40,6 @@ public final class PasteBridge {
     public static void fail(Throwable failure) {
         if (state < 0) return;
         state = -1;
-        LOG.log(Level.WARNING, "direct section paste is unavailable; rollbacks will write blocks through bukkit.", failure);
+        LOG.log(Level.WARNING, "Direct section paste is unavailable; rollbacks will write blocks through Bukkit.", failure);
     }
 }

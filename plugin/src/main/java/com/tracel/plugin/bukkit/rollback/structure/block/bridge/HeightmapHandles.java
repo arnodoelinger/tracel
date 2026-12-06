@@ -107,9 +107,9 @@ public final class HeightmapHandles {
         }
     }
 
-    private HeightmapHandles() { }
-
     static void load() { }
+
+    private HeightmapHandles() { }
 
     @SuppressWarnings("unchecked")
     private static Predicate<Object> test(MethodHandle opaque, Object type) throws Throwable {

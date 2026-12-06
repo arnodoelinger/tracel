@@ -60,7 +60,7 @@ public final class LightHandles {
                         IntConsumer.class)
                 );
             } catch (NoSuchMethodException | IllegalAccessException ignored) {
-                LOG.warning("section paste has no bulk relight; edited chunks keep their old light until a reload.");
+                LOG.warning("Section paste has no bulk relight; edited chunks keep their old light until a reload.");
             }
             RELIGHT = relight;
         } catch (Throwable failure) {
@@ -68,7 +68,7 @@ public final class LightHandles {
         }
     }
 
-    private LightHandles() { }
-
     static void load() { }
+
+    private LightHandles() { }
 }

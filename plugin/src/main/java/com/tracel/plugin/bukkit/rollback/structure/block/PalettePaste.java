@@ -8,6 +8,7 @@ import com.tracel.plugin.bukkit.rollback.structure.block.bridge.PasteBridge;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Ageable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,12 +17,13 @@ import java.util.logging.Logger;
 
 /**
  * Writes block states straight into a chunk section.
- *
- * <p>{@code Bukkit} {@code setBlockData} pays for a collision test, a pathfinding scan, a light ticket and
- * a chunk lookup on every block. A rollback is thousands of those. This keeps the section palette,
- * the four surface heightmaps and one client-dirty bit per chunk, then relights the dirty chunks once.
- *
- * <p>No Minecraft type appears in this class's constant pool. The server classes are resolved when
+ * <p>
+ * {@code Bukkit} {@code setBlockData} pays for a collision test, a pathfinding scan,
+ * a light ticket and a chunk lookup on every block. A rollback is thousands of those.
+ * This keeps the section palette, the four surface heightmaps and one client-dirty bit per chunk,
+ * then relights the dirty chunks once.
+ * <p>
+ * No Minecraft type appears in this class's constant pool. The server classes are resolved when
  * a paste is opened, so unit tests can load it without a server. If the lookup fails, callers fall
  * back to {@code Bukkit}.
  */
@@ -42,33 +44,36 @@ public final class PalettePaste {
     private final StateTraits traits = new StateTraits(fuse);
     private final HeightmapSettler heightmaps = new HeightmapSettler(traits, dirty);
 
+    private byte capture; // 0 unknown, 1 capturing, -1 not. Read once per paste
+
     public Object lastRead;
 
     public int written;
-
-    private byte capture; // 0 unknown, 1 capturing, -1 not. Read once per paste
 
     /**
      * Result of {@link #placeFast}.
      */
     public enum Fast {
         /**
-         * Already the target state.
+         * Block is already in the target state (or matches target air);
+         * no write needed.
          */
         UNCHANGED,
 
         /**
-         * Written into the section palette.
+         * Target state was written into the section palette.
          */
         WRITTEN,
 
         /**
-         * Paste cannot handle this cell; use {@code Bukkit}.
+         * Paste cannot handle this cell (e.g. block entity, unloaded chunk,
+         * or fuse tripped); use {@code Bukkit}.
          */
         BUKKIT,
 
         /**
-         * Live block is not the expected one; the slow check decides.
+         * Live block state does not match the expected state;
+         * caller should handle drift.
          */
         DRIFTED
     }
@@ -81,8 +86,8 @@ public final class PalettePaste {
     }
 
     /**
-     * Open a paste for {@code world}, or {@code null} when the server classes are not the ones we know
-     * or the world is not a live server world.
+     * Open a paste for {@code world}, or {@code null} when the server classes
+     * are not available or {@code world} is not a live server world.
      */
     public static PalettePaste tryOpen(World world) {
         if (!PasteBridge.ready() || !LevelHandles.CRAFT_WORLD.isInstance(world)) return null;
@@ -108,30 +113,28 @@ public final class PalettePaste {
     }
 
     /**
-     * Bind this paste to the calling thread so nested block edits (leaves, fluids) hit it too.
+     * Bind this paste to the calling thread so nested block edits
+     * (leaves, fluids) hit it too.
      */
     public void bind() {
         CURRENT.set(this);
     }
 
     /**
-     * End of one turn of a paste that spans several ticks: tell the clients what changed so far and let go of the
-     * thread, but keep the relight and heightmap work for {@link #close()}, so a chunk is relit once however many
-     * turns touched it.
-     *
-     * <p>The chunk cache is dropped. Between ticks a chunk can be unloaded and come back as another object, and a
-     * write into the old one would be lost. A chunk touched again after {@link #resume()} is opened afresh and
-     * listed again; the relight set and the heightmap pass do not mind seeing it twice.
+     * End of one turn of a multi-tick paste: flushes client updates, clears the chunk cache
+     * and fire probe, and releases the thread binding if bound to this instance.
+     * <p>
+     * Keeps heightmap and relight state for {@link #close()}.
      */
     public void pause() {
         try {
             notifier.flush();
         } catch (Throwable failure) {
-            LOG.log(Level.WARNING, "client updates during a rollback paste failed.", failure);
+            LOG.log(Level.WARNING, "Client updates during a rollback paste failed.", failure);
         }
         fire.reset();
         chunks.clear();
-        if (CURRENT.get() == this) CURRENT.remove();
+        unbind();
     }
 
     /**
@@ -142,31 +145,32 @@ public final class PalettePaste {
     }
 
     /**
-     * Relight dirty chunks and drop the thread binding.
-     *
-     * <p>Safe to call twice.
+     * Finish all remaining heightmap and relight work and release the thread binding.
+     * <p>
+     * Safe to call multiple times.
      */
     public void close() {
         try {
             finisher.run(Long.MAX_VALUE);
         } finally {
-            if (CURRENT.get() == this) CURRENT.remove();
+            unbind();
         }
     }
 
     /**
-     * {@link #close()} in slices: does what fits in {@code budgetNanos} of the heightmap and relight work and says
-     * whether any is left. The caller {@link #pause() pauses}, waits for its next tick and {@link #resume() resumes}
-     * between calls, and still {@link #close() closes} at the end, which is then nothing to do.
+     * Advance heightmap and relight work within {@code budgetNanos}.
      *
-     * @return {@code true} when everything is done
+     * @return {@code true} when all finishing work is complete
      */
     public boolean closeSome(long budgetNanos) {
         return finisher.run(budgetNanos);
     }
 
     /**
-     * World capture (trees, structure blocks) must keep going through vanilla.
+     * Whether the world is currently capturing blocks / trees.
+     *
+     * @return {@code true} if {@code fuse.dead} or if checking capture state fails
+     * (so callers fall back safely to vanilla / {@code Bukkit}).
      */
     public boolean capturing() {
         if (fuse.dead) return true;
@@ -176,8 +180,11 @@ public final class PalettePaste {
             return false;
         }
         try {
-            boolean on = LevelHandles.CAPTURE_BLOCKS != null && (boolean) LevelHandles.CAPTURE_BLOCKS.invokeExact(level);
-            if (!on && LevelHandles.CAPTURE_TREE != null) on = (boolean) LevelHandles.CAPTURE_TREE.invokeExact(level);
+            boolean on = LevelHandles.CAPTURE_BLOCKS != null
+                    && (boolean) LevelHandles.CAPTURE_BLOCKS.invokeExact(level);
+            if (!on && LevelHandles.CAPTURE_TREE != null) {
+                on = (boolean) LevelHandles.CAPTURE_TREE.invokeExact(level);
+            }
             capture = (byte) (on ? 1 : -1);
             return on;
         } catch (Throwable failure) {
@@ -187,7 +194,8 @@ public final class PalettePaste {
     }
 
     /**
-     * Live state at the block, or {@code null} when the chunk is not loaded or the height is outside.
+     * Live block state at {@code (x, y, z)}, or {@code null} when unloaded,
+     * out of bounds, or on failure.
      */
     public Object read(int x, int y, int z) {
         if (fuse.dead) return null;
@@ -204,86 +212,89 @@ public final class PalettePaste {
     }
 
     /**
-     * Whether the section holding the block certainly has no fire in it.
+     * Whether the section containing {@code (x, y, z)} certainly contains no fire.
      */
     public boolean fireFreeAt(int x, int y, int z) {
         return fire.freeAt(x, y, z);
     }
 
     /**
-     * {@link #fireFreeAt} for the block and the one above it, answered once per section.
+     * {@link #fireFreeAt} for {@code (x, y, z)} and {@code (x, y + 1, z)},
+     * cached per section.
      */
     public boolean fireFreeAround(int x, int y, int z) {
         return fire.freeAround(x, y, z);
     }
 
     /**
-     * NMS state of a {@code Bukkit} block data, or {@code null} when it is not a server block data.
+     * NMS state of {@code data}, or {@code null} when incompatible or unavailable.
      */
     public Object stateOf(BlockData data) {
         return traits.stateOf(data);
     }
 
     /**
-     * Whether it's an air.
+     * Whether {@code state} is an air block state.
      */
     public boolean isAir(Object state) {
         return traits.isAir(state);
     }
 
     /**
-     * Whether it's a block entity.
+     * Whether {@code state} has a block entity.
      */
     public boolean hasBlockEntity(Object state) {
         return traits.hasBlockEntity(state);
     }
 
     /**
-     * Whether it's a liquid.
+     * Whether {@code state} is a liquid state.
      */
     public boolean liquid(Object state) {
         return traits.liquid(state);
     }
 
     /**
-     * Whether it can be replaced.
+     * Whether {@code state} is replaceable.
      */
     public boolean canReplace(Object state) {
         return traits.canReplace(state);
     }
 
     /**
-     * Whether it's a material.
+     * Bukkit {@link Material} of {@code state}.
      */
     public Material material(Object state) {
         return traits.material(state);
     }
 
     /**
-     * Whether it's ageable.
+     * Whether {@code state} implements {@link Ageable}.
      */
     public boolean ageable(Object state) {
         return traits.ageable(state);
     }
 
     /**
-     * Whether it's waterlogged.
+     * Whether {@code state} is waterlogged.
      */
     public boolean waterlogged(Object state) {
         return traits.waterlogged(state);
     }
 
     /**
-     * Whether it's a string.
+     * String representation of {@code state}'s block data.
      */
     public String asString(Object state) {
         return traits.asString(state);
     }
 
     /**
-     * Put {@code next} at the block when neither side is a block entity.
+     * Replace block at {@code (x, y, z)} with {@code data} when neither
+     * existing nor target state is a block entity.
      *
-     * @return {@code false} when the caller must use Bukkit instead
+     * @return {@code true} if already equal or written; {@code false} if caller
+     * must use {@code Bukkit}.
      */
     public boolean replace(int x, int y, int z, BlockData data) {
         if (capturing()) return false;
@@ -296,18 +307,21 @@ public final class PalettePaste {
     }
 
     /**
-     * Write {@code next} over whatever is there now.
+     * Write {@code next} over current block state.
      *
-     * @return {@code false} when the section was not written
+     * @return {@code true} if written or already equal; {@code false} when
+     * chunk / section is unavailable, block entities are involved, or on failure.
      */
     public boolean put(int x, int y, int z, Object next) {
         return commit(x, y, z, null, next);
     }
 
     /**
-     * Write {@code next} when the caller already read {@code previous}.
+     * Write {@code next} when {@code previous} (if non-null) is used as the prior
+     * state hint.
      *
-     * @return {@code false} when the section was not written
+     * @return {@code true} if written or already equal; {@code false} when
+     * unavailable or on failure.
      */
     public boolean commit(int x, int y, int z, Object previous, Object next) {
         if (fuse.dead || next == null) return false;
@@ -320,7 +334,8 @@ public final class PalettePaste {
     }
 
     /**
-     * Common rollback case: the block is still the expected plain state, so write the target.
+     * Fast rollback path: writes {@code target} when live block matches
+     * {@code expected} (or expected air) and neither side involves a block entity.
      */
     public Fast placeFast(
             int x,
@@ -344,15 +359,11 @@ public final class PalettePaste {
             int liveTraits = traits.of(live);
             if ((liveTraits & StateTraits.ENTITY) != 0) return Fast.BUKKIT;
             boolean liveAir = (liveTraits & StateTraits.AIR) != 0;
-            if (targetAir) {
-                if (liveAir) return Fast.UNCHANGED;
-            } else if (live == target) {
+            if (targetAir ? liveAir : live == target) {
                 return Fast.UNCHANGED;
             }
             if (!expectedAir && expected == null) return Fast.DRIFTED;
-            if (expectedAir) {
-                if (!liveAir) return Fast.DRIFTED;
-            } else if (live != expected) {
+            if (expectedAir ? !liveAir : live != expected) {
                 return Fast.DRIFTED;
             }
             writePlain(chunk, section, x, y, z, live, liveTraits, target, targetTraits);
@@ -373,16 +384,27 @@ public final class PalettePaste {
         this.finisher = new PasteFinisher(dirty, notifier, relight, heightmaps);
     }
 
+    private void unbind() {
+        if (CURRENT.get() == this) CURRENT.remove();
+    }
+
     private boolean put0(int x, int y, int z, Object previous, Object next) throws Throwable {
         PasteChunk chunk = chunks.get(x >> 4, z >> 4);
         if (chunk == null) return false;
         Object section = chunk.section(y);
         if (section == null) return false;
-        Object before = previous != null ? previous : ChunkHandles.GET_STATE.invokeExact(section, x & 15, y & 15, z & 15);
+
+        Object before = previous != null
+                ? previous
+                : ChunkHandles.GET_STATE.invokeExact(section, x & 15, y & 15, z & 15);
         if (before == next) return true;
+
         int beforeTraits = traits.of(before);
         int nextTraits = traits.of(next);
-        if ((beforeTraits & StateTraits.ENTITY) != 0 || (nextTraits & StateTraits.ENTITY) != 0) return false;
+        if ((beforeTraits & StateTraits.ENTITY) != 0 || (nextTraits & StateTraits.ENTITY) != 0) {
+            return false;
+        }
+
         writePlain(chunk, section, x, y, z, before, beforeTraits, next, nextTraits);
         return true;
     }
@@ -400,8 +422,8 @@ public final class PalettePaste {
     ) throws Throwable {
         int localX = x & 15;
         int localZ = z & 15;
-        Object placed = (Object) ChunkHandles.SET_STATE.invokeExact(section, localX, y & 15, localZ, next, true);
-        if (placed != before && placed != next) {
+        Object placed = ChunkHandles.SET_STATE.invokeExact(section, localX, y & 15, localZ, next, true);
+        if (placed != null && placed != before && placed != next) {
             before = placed;
             beforeTraits = traits.of(before);
         }

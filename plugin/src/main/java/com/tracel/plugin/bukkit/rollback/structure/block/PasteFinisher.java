@@ -28,9 +28,6 @@ final class PasteFinisher {
     private int phase;
     private int index;
 
-    /**
-     * Paste finisher.
-     */
     PasteFinisher(List<PasteChunk> dirty, ChangeNotifier notifier, RelightQueue relight, HeightmapSettler heightmaps) {
         this.dirty = dirty;
         this.notifier = notifier;
@@ -39,9 +36,9 @@ final class PasteFinisher {
     }
 
     /**
-     * Do what fits in the budget.
+     * Advance finishing work within {@code budgetNanos}.
      *
-     * @return {@code true} when everything is done
+     * @return {@code true} when all finishing work is complete.
      */
     boolean run(long budgetNanos) {
         long start = System.nanoTime();
@@ -54,7 +51,7 @@ final class PasteFinisher {
             try {
                 notifier.flush();
             } catch (Throwable failure) {
-                LOG.log(Level.WARNING, "client updates after a rollback paste failed.", failure);
+                LOG.log(Level.WARNING, "Client updates after a rollback paste failed.", failure);
             }
             relight.queue();
             phase = HEIGHTMAPS;
@@ -66,7 +63,7 @@ final class PasteFinisher {
                     if (index < dirty.size() && System.nanoTime() - start >= budgetNanos) return false;
                 }
             } catch (Throwable failure) {
-                LOG.log(Level.WARNING, "heightmaps after a rollback paste failed.", failure);
+                LOG.log(Level.WARNING, "Heightmaps after a rollback paste failed.", failure);
             }
             dirty.clear();
             index = 0;

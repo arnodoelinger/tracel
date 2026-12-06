@@ -1,34 +1,26 @@
 package com.tracel.plugin.bukkit.rollback.structure.block;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 /**
- * Open-addressed map from a packed chunk key to a non-null value.
- * <p>
- * A {@code null} slot is empty.
+ * Open-addressed map from a packed chunk key to a non-{@code null} value. A {@code null}
+ * slot is empty.
  */
 final class LongMap<T> {
     private long[] keys = new long[16];
-
     private Object[] values = new Object[16];
-
     private int mask = 15;
     private int size;
 
-    /**
-     * Packs chunk coordinates into one key.
-     */
     static long key(int x, int z) {
         return ((long) x << 32) ^ (z & 0xffffffffL);
-    }
-
-    private static int mix(long key) {
-        long hashed = key * 0x9E3779B97F4A7C15L;
-        return (int) (hashed >>> 32);
     }
 
     @SuppressWarnings("unchecked")
     T get(long key) {
         int slot = mix(key) & mask;
-        for (; ; ) {
+        for (;;) {
             Object value = values[slot];
             if (value == null) return null;
             if (keys[slot] == key) return (T) value;
@@ -37,13 +29,35 @@ final class LongMap<T> {
     }
 
     void put(long key, T value) {
-        if (size * 2 >= keys.length) rehash();
+        Objects.requireNonNull(value, "value");
+        if (size * 2 >= keys.length && !containsKey(key)) rehash();
         insert(key, value);
+    }
+
+    void clear() {
+        if (size == 0) return;
+        Arrays.fill(values, null);
+        size = 0;
+    }
+
+    private static int mix(long key) {
+        long hashed = key * 0x9E3779B97F4A7C15L;
+        return (int) (hashed >>> 32);
+    }
+
+    private boolean containsKey(long key) {
+        int slot = mix(key) & mask;
+        for (;;) {
+            Object value = values[slot];
+            if (value == null) return false;
+            if (keys[slot] == key) return true;
+            slot = (slot + 1) & mask;
+        }
     }
 
     private void insert(long key, T value) {
         int slot = mix(key) & mask;
-        for (; ; ) {
+        for (;;) {
             if (values[slot] == null) {
                 keys[slot] = key;
                 values[slot] = value;

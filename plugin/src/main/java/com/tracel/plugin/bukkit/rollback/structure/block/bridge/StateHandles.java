@@ -85,7 +85,7 @@ public final class StateHandles {
         }
     }
 
-    private StateHandles() { }
-
     static void load() { }
+
+    private StateHandles() { }
 }

@@ -4,7 +4,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Shared kill switch of one paste. Once tripped, every write is refused and callers fall back to {@code Bukkit}.
+ * Shared kill switch of one paste.
  */
 final class Fuse {
     private static final Logger LOG = Logger.getLogger("Tracel");
@@ -14,6 +14,6 @@ final class Fuse {
     void trip(Throwable failure) {
         if (dead) return;
         dead = true;
-        LOG.log(Level.WARNING, "section paste failed mid-write; the rest of this group uses bukkit.", failure);
+        LOG.log(Level.WARNING, "Section paste failed mid-write; the rest of this group uses Bukkit.", failure);
     }
 }

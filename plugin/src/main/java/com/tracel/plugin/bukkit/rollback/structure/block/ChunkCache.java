@@ -3,23 +3,21 @@ package com.tracel.plugin.bukkit.rollback.structure.block;
 import com.tracel.plugin.bukkit.rollback.structure.block.bridge.ChunkHandles;
 
 /**
- * Loaded chunks a paste has touched, by chunk coordinates. Blocks of a rollback arrive in runs, so the
- * last chunk is answered before the map is asked.
+ * Loaded chunks a paste has touched, by chunk coordinates.
+ * <p>
+ * Blocks of a rollback arrive in runs, so the last chunk is answered
+ * before the map is asked.
  */
 final class ChunkCache {
     private final Object level;
     private final Object chunkMap;
 
     private int lastCx = Integer.MIN_VALUE;
-    private int lastCz;
+    private int lastCz = Integer.MIN_VALUE;
+    private final LongMap<PasteChunk> chunks = new LongMap<>();
 
     private PasteChunk last;
 
-    private LongMap<PasteChunk> chunks = new LongMap<>();
-
-    /**
-     * Chunk cache.
-     */
     ChunkCache(Object level, Object chunkMap) {
         this.level = level;
         this.chunkMap = chunkMap;
@@ -48,8 +46,9 @@ final class ChunkCache {
      * Forget every chunk. Between ticks one can unload and come back as another object.
      */
     void clear() {
-        chunks = new LongMap<>();
+        chunks.clear();
         last = null;
         lastCx = Integer.MIN_VALUE;
+        lastCz = Integer.MIN_VALUE;
     }
 }
