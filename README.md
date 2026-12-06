@@ -17,15 +17,27 @@ crafts, ender chests, death drops — and brings it home with one command!
 <a href="https://ko-fi.com/arnodoelinger"><img src="https://i.imgur.com/L3Zx1Wu.png" height="48" alt="Ko-Fi"></a>
 </div>
 
+# See what happened
+
+Tracel remembers practically everything that happens in Minecraft. Every recorded change is logged and can be rolled back whenever you need it.
+
+- Blocks placement, breaking and other block changes
+- Who performed an action and when
+- Container actions, items taken, stored and moved between containers
+- Pickups, drops, transfers, deaths, experience
+- Items created through crafting
+- Nature activity
+- And much more!
+
 # See how exact rollbacks work
 
 Someone blows up the warehouse. By the time you log in, half the server has already grabbed the loot — "it'll get rolled back anyway, right?".
 
 One crafts it into blocks, one hides it in an ender chest, one dies at spawn with it. A classic rollback fixes the crater, and you spend the rest of the evening digging through inventories for dupes.
 
-With Tracel it's one command: `/tracel rollback`. Everything goes back where it came from.
+With Tracel it's one command: `/tracel rollback`. Everything goes back where it came from, including dropped items.
 
-Read more how rollback works [in the wiki](https://github.com/arnodoelinger/tracel/wiki)!
+Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/tracel/wiki)
 
 ![Tracel: exact rollbacks](https://i.imgur.com/5PYKClh.png)
 
@@ -74,23 +86,25 @@ Read more how rollback works [in the wiki](https://github.com/arnodoelinger/trac
 
 # Small. Fast. A little ridiculous.
 
+It remembers practically everything your players do, follows their items across the entire server, and somehow takes less disk space than the competition. A little overachiever, really.
+
 ![Tracel: small, fast, and just crazy](https://i.imgur.com/SXk9Id2.png)
 
-|                                       |                                                                                                       |
-|---------------------------------------|-------------------------------------------------------------------------------------------------------|
-| **Database size**                     | **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more    |
-| **Against CoreProtect on DuckDB**     | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
-| **Rollback speed**                    | **2–7× faster**, depending on what blew up and how much                                             |
-| **Server crashed mid-rollback**       | **Zero duplicated items**, it picks up where it stopped on the next start                             |
-| **Cleaning up old history**           | Deleting old history makes the database *smaller*, not [wider](https://youtube.com/link)              |
+| Metric | Result |
+|---|---|
+| **Database size** | **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more |
+| **Against CoreProtect on DuckDB** | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
+| **Rollback speed** | **2–7× faster**, depending on what blew up and how much |
+| **Server crashed mid-rollback** | **Zero duplicated items**, it picks up where it stopped on the next start |
+| **Cleaning up old history** | Deleting old history makes the database *smaller*, not wider |
 
-Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki)
+Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks)
 
 # Choose your logger
 
-![Tracel: noob, hacker, pro](https://i.imgur.com/q1tUkj6.png)
-
 No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
+
+![Tracel: noob, hacker, pro](https://i.imgur.com/q1tUkj6.png)
 
 # Get started
 
