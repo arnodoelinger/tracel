@@ -1,10 +1,9 @@
 # Tracel
 
-Tracel is a logger system for Paper, Folia and their forks. It records who placed, broke, took, crafted and dropped what
-— and answers "who did this?" with one click on a block.
+Tracel is a logging and rollback system for Paper, Folia and their forks. Click a block to see who placed, broke or opened it.
 
-And when it's time to roll back, Tracel doesn't just repaint blocks, but follows every item to wherever it ended up — pockets,
-crafts, ender chests, death drops — and brings it home with one command!
+Run one command, and every block *and every item* goes back where it came from — even if it was crafted into something else,
+stashed in an ender chest or dropped on death.
 
 ![Tracel](https://i.imgur.com/wCpCoEO.png)
 
@@ -17,17 +16,21 @@ crafts, ender chests, death drops — and brings it home with one command!
 <a href="https://ko-fi.com/arnodoelinger"><img src="https://i.imgur.com/L3Zx1Wu.png" height="48" alt="Ko-Fi"></a>
 </div>
 
-# See what happened
+# What it records
 
-Tracel remembers practically everything that happens in Minecraft. Every recorded change is logged and can be rolled back whenever you need it.
+If something changed, Tracel knows who did it and when — and can undo it.
 
-- Blocks placement, breaking and other block changes
-- Who performed an action and when
-- Container actions, items taken, stored and moved between containers
-- Pickups, drops, transfers, deaths, experience
-- Items created through crafting
-- Nature activity
-- And much more!
+- **Blocks** — placed, broken, exploded, burned, etc.
+- **Containers** — what was taken, stored and moved between them
+- **Items** — pickups, drops, crafts, trades, fishing
+- **Entities** — spawns, kills, tames, breeding, leashes, vehicles, etc.
+- **Players** — chat, commands, joins, deaths, teleports, hits, shots, experience
+- **Nature** — fire, growth, flowing liquids and the rest of the world acting on its own
+- **Edits** — WorldEdit, FAWE, and vanilla commands
+
+And when something slips past every event — another plugin, a datapack, a command block quietly rewriting the world, Tracel still notices the change. Even blocks changed before Tracel was installed don't go blank.
+
+Check how it works [here →](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#226-changes-tracel-did-not-see)
 
 # See how exact rollbacks work
 
@@ -96,7 +99,7 @@ It remembers practically everything your players do, follows their items across 
 | **Against CoreProtect on DuckDB** | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
 | **Rollback speed** | **2–7× faster**, depending on what blew up and how much |
 | **Server crashed mid-rollback** | **Zero duplicated items**, it picks up where it stopped on the next start |
-| **Cleaning up old history** | Deleting old history makes the database *smaller*, not wider |
+| **Cleaning up old history** | Deleting old history makes the database *smaller*, not [wider](https://) |
 
 Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks)
 
