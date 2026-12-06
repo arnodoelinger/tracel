@@ -108,7 +108,7 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 
 No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
 
-![Tracel: noob, hacker, pro](https://i.imgur.com/AqeXiUI.png)
+![Tracel: noob, hacker, pro](https://i.imgur.com/cl9lxOw.png)
 
 # Get started
 
