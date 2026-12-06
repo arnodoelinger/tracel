@@ -60,8 +60,12 @@ class Sieve(
     val states: IdTest? = null,
     val box: Box = Box.EVERYWHERE,
 ) {
-    /** Whether a change at [millis] is let through, and not filtered out by [since] or [until]. */
-    fun admitsTime(millis: Long): Boolean = millis in since..until
+    /**
+     * Whether a change at [millis] is let through, and not
+     * filtered out by [since] or [until].
+     */
+    @Suppress("NOTHING_TO_INLINE")
+    inline fun admitsTime(millis: Long): Boolean = millis in since..until
 
     /** The same sieve, letting through only what [actor] did as well. */
     fun onlyBy(actor: Int): Sieve = Sieve(since, until, actors and IdTest { it == actor }, kinds, states, box)

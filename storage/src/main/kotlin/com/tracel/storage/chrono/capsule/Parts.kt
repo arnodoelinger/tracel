@@ -8,8 +8,12 @@ object Parts {
     private const val EXCEPTION_BYTES = 3L
     private const val PACKED = 0
     private const val RUNS = 1
+    private const val WORD_BITS = 57
 
-    /** A [writeColumn] column: where its packed bits start, and the patches that put the wide values back. */
+    /**
+     * A [writeColumn] column: where its packed bits start, and the patches that
+     * put the wide values back.
+     */
     class Gaps(
         val floor: Long,
         val bits: Int,
@@ -20,6 +24,23 @@ object Parts {
     ) {
         fun values(seg: MemorySegment, n: Int): LongArray {
             val out = LongArray(n)
+            if (n == 0) return out
+            if (bits == 0) {
+                out.fill(floor)
+                for (p in patchAt.indices) out[patchAt[p]] += patchHigh[p] shl bits
+                return out
+            }
+            val lastRead = at + ((n - 1).toLong() * bits ushr 3) + 8
+            val fast = patchAt.isEmpty() && bits in 1..WORD_BITS && lastRead <= seg.byteSize()
+            if (fast) {
+                val mask = lowMask(bits)
+                var bit = 0L
+                for (i in 0 until n) {
+                    out[i] = ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and mask) + floor
+                    bit += bits
+                }
+                return out
+            }
             for (i in 0 until n) out[i] = BitUnpack.get(seg, at, bits, i) + floor
             for (p in patchAt.indices) out[patchAt[p]] += patchHigh[p] shl bits
             return out
@@ -27,12 +48,52 @@ object Parts {
 
         fun cumulative(seg: MemorySegment, rows: Int, start: Long, signed: Boolean): LongArray {
             val out = LongArray(rows)
+            if (rows == 0) return out
             out[0] = start
-            val gaps = values(seg, rows - 1)
             var acc = start
+            val lastRead = if (rows > 1) at + ((rows - 2).toLong() * bits ushr 3) + 8 else at
+            val fast = patchAt.isEmpty() && bits in 1..WORD_BITS && lastRead <= seg.byteSize()
+            if (fast) {
+                val mask = lowMask(bits)
+                var bit = 0L
+                for (i in 1 until rows) {
+                    val gap = ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and mask) + floor
+                    acc += if (signed) unzigzag(gap) else gap
+                    out[i] = acc
+                    bit += bits
+                }
+                return out
+            }
+            val gaps = values(seg, rows - 1)
             for (i in 1 until rows) {
                 acc += if (signed) unzigzag(gaps[i - 1]) else gaps[i - 1]
                 out[i] = acc
+            }
+            return out
+        }
+
+        fun cumulativeInts(seg: MemorySegment, rows: Int, start: Long, signed: Boolean): IntArray {
+            val out = IntArray(rows)
+            if (rows == 0) return out
+            out[0] = start.toInt()
+            var acc = start
+            val lastRead = if (rows > 1) at + ((rows - 2).toLong() * bits ushr 3) + 8 else at
+            val fast = patchAt.isEmpty() && bits in 1..WORD_BITS && lastRead <= seg.byteSize()
+            if (fast) {
+                val mask = lowMask(bits)
+                var bit = 0L
+                for (i in 1 until rows) {
+                    val gap = ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and mask) + floor
+                    acc += if (signed) unzigzag(gap) else gap
+                    out[i] = acc.toInt()
+                    bit += bits
+                }
+                return out
+            }
+            val gaps = values(seg, rows - 1)
+            for (i in 1 until rows) {
+                acc += if (signed) unzigzag(gaps[i - 1]) else gaps[i - 1]
+                out[i] = acc.toInt()
             }
             return out
         }

@@ -37,10 +37,7 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
     fun exitExtras(cellIndex: Int): ByteArray? = if (hasExtras) cellExtras.exit?.get(cellIndex) else null
 
     /** The cell index of every row. */
-    fun cellIndexes(): IntArray {
-        val cumulative = layout.cell.cumulative(bytes, rowCount, layout.cellFirst, signed = true)
-        return IntArray(rowCount) { cumulative[it].toInt() }
-    }
+    fun cellIndexes(): IntArray = layout.cell.cumulativeInts(bytes, rowCount, layout.cellFirst, signed = true)
 
     /** The palette index of every row's cause. */
     fun actorIndexes(): IntArray = layout.actor.decode(bytes, rowCount)
@@ -57,41 +54,124 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
      */
     fun breaks(): Breaks = ChainTail.readBreaks(bytes, offset(CapsuleSection.TAIL), states)
 
-    override fun rows(): Rows {
-        val n = rowCount
-        val cellIdx = cellIndexes()
-        val cell = IntArray(n)
-        val keys = cells
-        for (k in 0 until n) cell[k] = keys[cellIdx[k]]
-        val actor = actorIndexes().let { idx -> val p = actors; IntArray(n) { p[idx[it]] } }
-        val kind = kindIndexes().let { idx -> val p = kinds; IntArray(n) { p[idx[it]] } }
-        val after = afterIndexes().let { idx -> val p = states; IntArray(n) { p[idx[it]] } }
-        val before = IntArray(n)
-        val cur = entries()
-        val brk = breaks()
-        var nextBreak = 0
-        val ex = if (hasExtras) extras else null
-        val beforeExtras = if (ex != null) arrayOfNulls<ByteArray>(n) else null
-        val afterExtras = if (ex != null) arrayOfNulls<ByteArray>(n) else null
-        val curExtras = if (ex != null) arrayOfNulls<ByteArray>(cellCount).also { ex.entry?.copyInto(it) } else null
-        for (k in 0 until n) {
-            val c = cellIdx[k]
-            if (nextBreak < brk.size && brk.rows[nextBreak] == k) {
-                before[k] = brk.states[nextBreak]
-                beforeExtras?.set(k, ex?.breaks?.get(nextBreak))
-                nextBreak++
+    override fun rows(): Rows = materialize(null, 0, null, null, null, null, null)!!
+
+    /**
+     * [selection] strictly increasing, or null for every row.
+     * [stateBits] is the sieve mask over [states]; null admits every state.
+     * Index columns already decoded by the caller are not decoded again.
+     * Returns null when the sieve keeps nothing.
+     */
+    internal fun materialize(
+        selection: IntArray?,
+        kept: Int,
+        cellIdx: IntArray?,
+        actorIdx: IntArray?,
+        kindIdx: IntArray?,
+        millis: LongArray?,
+        stateBits: LongArray?,
+    ): Rows? {
+        if (selection != null && kept == 0) return null
+        val cellAt = cellIdx ?: cellIndexes()
+        val afterAt = afterIndexes()
+        val w = if (stateBits == null) {
+            if (selection == null) rowCount else kept
+        } else {
+            var n = 0
+            walk(cellAt, afterAt, selection, kept, stateBits, extras = false) { _, _, _, _, _ -> n++ }
+            n
+        }
+        if (w == 0) {
+            return if (selection == null && stateBits == null) {
+                Rows(0, LongArray(0), LongArray(0), IntArray(0), IntArray(0), IntArray(0), IntArray(0), IntArray(0), null, null)
             } else {
-                before[k] = cur[c]
-                beforeExtras?.set(k, curExtras?.get(c))
-            }
-            cur[c] = after[k]
-            if (ex != null) {
-                val ae = ex.after?.get(k)
-                afterExtras?.set(k, ae)
-                curExtras?.set(c, ae)
+                null
             }
         }
-        return Rows(n, seqs(), millis(), cell, actor, kind, before, after, beforeExtras, afterExtras)
+
+        val actorAt = actorIdx ?: actorIndexes()
+        val kindAt = kindIdx ?: kindIndexes()
+        val seqAll = seqs()
+        val clock = millis ?: this.millis()
+        val keys = cells
+        val actorOf = actors
+        val kindOf = kinds
+
+        val seq = LongArray(w)
+        val time = LongArray(w)
+        val cell = IntArray(w)
+        val actor = IntArray(w)
+        val kind = IntArray(w)
+        val before = IntArray(w)
+        val after = IntArray(w)
+        val beforeExtras = if (hasExtras) arrayOfNulls<ByteArray>(w) else null
+        val afterExtras = if (hasExtras) arrayOfNulls<ByteArray>(w) else null
+        var j = 0
+        walk(cellAt, afterAt, selection, kept, stateBits, extras = hasExtras) { k, b, a, be, ae ->
+            seq[j] = seqAll[k]
+            time[j] = clock[k]
+            cell[j] = keys[cellAt[k]]
+            actor[j] = actorOf[actorAt[k]]
+            kind[j] = kindOf[kindAt[k]]
+            before[j] = b
+            after[j] = a
+            beforeExtras?.set(j, be)
+            afterExtras?.set(j, ae)
+            j++
+        }
+        return Rows(w, seq, time, cell, actor, kind, before, after, beforeExtras, afterExtras)
+    }
+
+    private fun admitsState(bits: LongArray, id: Int): Boolean {
+        val i = states.binarySearch(id)
+        return i >= 0 && (bits[i ushr 6] ushr i) and 1L != 0L
+    }
+
+    /**
+     * One chain. [emit] sees only rows the sieve keeps, in ascending order.
+     * [extras] is false on the counting pass: the admission result does not depend on it.
+     */
+    private inline fun walk(
+        cellAt: IntArray,
+        afterAt: IntArray,
+        selection: IntArray?,
+        kept: Int,
+        stateBits: LongArray?,
+        extras: Boolean,
+        emit: (k: Int, before: Int, after: Int, beforeExtra: ByteArray?, afterExtra: ByteArray?) -> Unit,
+    ) {
+        val cur = entries()
+        val brk = breaks()
+        val stateOf = states
+        val ex = if (extras && hasExtras) this.extras else null
+        val curExtras = if (ex != null) arrayOfNulls<ByteArray>(cellCount).also { ex.entry?.copyInto(it) } else null
+        var nextBreak = 0
+        var j = 0
+        for (k in 0 until rowCount) {
+            if (selection != null && j == kept) break
+            val c = cellAt[k]
+            val broken = nextBreak < brk.size && brk.rows[nextBreak] == k
+            val take = if (selection == null) {
+                true
+            } else if (j < kept && selection[j] == k) {
+                j++
+                true
+            } else {
+                false
+            }
+            val a = stateOf[afterAt[k]]
+            if (take) {
+                val b = if (broken) brk.states[nextBreak] else cur[c]
+                if (stateBits == null || admitsState(stateBits, b) || admitsState(stateBits, a)) {
+                    val be = if (ex == null) null else if (broken) ex.breaks?.get(nextBreak) else curExtras?.get(c)
+                    val ae = ex?.after?.get(k)
+                    emit(k, b, a, be, ae)
+                }
+            }
+            if (broken) nextBreak++
+            cur[c] = a
+            if (ex != null) curExtras?.set(c, ex.after?.get(k))
+        }
     }
 
     private fun extrasOf(rowsToo: Boolean): Extras =
