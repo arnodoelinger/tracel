@@ -120,6 +120,6 @@ offers to bring your CoreProtect history along. That's it, you're done.
 - [All commands and flags](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features)
 - [The whole wiki](https://github.com/arnodoelinger/tracel/wiki)
 
----
+- - -
 
-<sub><img src="https://i.imgur.com/BDbw8NI.png" height="20" alt="Thanks to WHYSUMI for renders"></sub> ∙ Thanks to [@whysumi_official](https://t.me/whysumi_official) for renders.
+<sub><img src="https://i.imgur.com/BDbw8NI.png" height="20" alt="Thanks to WHYSUMI for renders"></sub> ∙ Thanks to [@WHYSUMI](https://namemc.com/profile/WHYSUMI.1) for renders.
