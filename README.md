@@ -30,7 +30,9 @@ If something changed, Tracel knows who did it and when — and can undo it.
 
 And when something slips past every event — another plugin, a datapack, a command block quietly rewriting the world, Tracel still notices the change. Even blocks changed before Tracel was installed don't go blank.
 
-Check how it works [here →](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#226-changes-tracel-did-not-see)
+Check how it works [here →](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#226-unseen-changes)
+
+<img alt="Tracel" src="https://github.com/user-attachments/assets/5076e62a-6320-4c6d-9c61-07c11d33516e" />
 
 # See how exact rollbacks work
 
