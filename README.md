@@ -101,7 +101,6 @@ It remembers practically everything your players do, follows their items across 
 | **Against CoreProtect on DuckDB** | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
 | **Rollback speed** | **2–7× faster**, depending on what blew up and how much |
 | **Server crashed mid-rollback** | **Zero duplicated items**, it picks up where it stopped on the next start |
-| **Cleaning up old history** | Deleting old history makes the database *smaller*, not [wider](https://) |
 
 Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks)
 
