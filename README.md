@@ -5,7 +5,7 @@ Tracel is a logging and rollback system for Paper, Folia and their forks. Click 
 Run one command, and every block *and every item* goes back where it came from — even if it was crafted into something else,
 stashed in an ender chest or dropped on death.
 
-![Tracel](https://i.imgur.com/2f4e8XU.png)
+![Tracel](https://i.imgur.com/Moz0gi9.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
