@@ -3,7 +3,10 @@ package com.tracel.plugin.rollback.structure
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.bukkit.world.ownsChunkAt
+import com.tracel.plugin.services.monitoring.TickBudgets
 import java.util.concurrent.atomic.AtomicIntegerArray
+
+private const val CLAIM_CHECK_EVERY = 16
 
 /** Despawn a sailed boat on its current chunk. */
 internal fun StructureRestorer.dispatchAt(step: StructureStep): BlockPos {
@@ -14,13 +17,24 @@ internal fun StructureRestorer.dispatchAt(step: StructureStep): BlockPos {
     return step.at
 }
 
-/** Claim every group this `Folia` region thread owns. */
+/**
+ * Claim every group this `Folia` region thread owns, for as long as
+ * the tick has budget.
+ */
 internal fun <T : StructureStep> StructureRestorer.claim(
     index: Int,
     groups: List<List<T>>,
     claimed: AtomicIntegerArray,
     ready: AtomicIntegerArray? = null,
-): List<T> = claimOwned(index, groups, claimed, ready) { ownsChunkAt(dispatchAt(it)) }
+): List<T> {
+    val budget = TickBudgets.here()
+    budget?.begin()
+    try {
+        return claimOwned(index, groups, claimed, ready, { budget?.exhausted() == true }) { ownsChunkAt(dispatchAt(it)) }
+    } finally {
+        budget?.end()
+    }
+}
 
 /** Claim owned groups without touching the world. */
 private fun <T : StructureStep> claimOwned(
@@ -28,11 +42,20 @@ private fun <T : StructureStep> claimOwned(
     groups: List<List<T>>,
     claimed: AtomicIntegerArray,
     ready: AtomicIntegerArray?,
+    stop: () -> Boolean,
     owns: (T) -> Boolean,
 ): List<T> {
     if (claimed.get(index) != 0) return emptyList()
     val mine = ArrayList<T>()
+    var stopped = false
     for (other in groups.indices) {
+        if (other != index) {
+            if (stopped) continue
+            if (other and (CLAIM_CHECK_EVERY - 1) == 0 && stop()) {
+                stopped = true
+                continue
+            }
+        }
         if (other != index && (
                     claimed.get(other) != 0 ||
                             (ready != null && ready.get(other) == 0) ||

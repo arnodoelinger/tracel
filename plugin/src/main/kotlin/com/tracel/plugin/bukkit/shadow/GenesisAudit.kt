@@ -15,6 +15,7 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.AirBlock
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.services.monitoring.TickBudgets
 import com.tracel.plugin.util.runtime.messageOrName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -135,8 +136,16 @@ internal class GenesisAudit(
             when {
                 failure != null -> edits.complete(null)
                 chunk == null -> edits.complete(emptyList())
-                else -> Bukkit.getRegionScheduler().execute(services.plugin, world, x, z) {
-                    edits.complete(runCatching { compare(world, worldId, x, z, made, known) }.getOrNull())
+                else -> {
+                    val pass = Comparison(made)
+                    services.governor.whenRoom(world, x, z) {
+                        val finished = runCatching { compare(world, worldId, x, z, pass, known) }.getOrElse {
+                            edits.complete(null)
+                            return@whenRoom true
+                        }
+                        if (finished) edits.complete(pass.out.takeIf { !pass.lost })
+                        finished
+                    }
                 }
             }
         }
@@ -150,13 +159,25 @@ internal class GenesisAudit(
 
     // Region thread of the chunk
 
-    private fun compare(world: World, worldId: WorldId, x: Int, z: Int, made: Any, known: Set<BlockPos>): List<BlockEdit> {
-        val live = handles.chunk(world, x, z) ?: return emptyList()
-        val minSection = handles.minSectionY(live)
-        val born = handles.sections(made)
-        val now = handles.sections(live)
+    private class Comparison(val made: Any) {
+        var next = 0
+        var lost = false
         val out = ArrayList<BlockEdit>()
-        for (i in born.indices) {
+    }
+
+    private fun compare(world: World, worldId: WorldId, x: Int, z: Int, pass: Comparison, known: Set<BlockPos>): Boolean {
+        val live = handles.chunk(world, x, z)
+        if (live == null) {
+            pass.lost = pass.next > 0
+            return true
+        }
+        val minSection = handles.minSectionY(live)
+        val born = handles.sections(pass.made)
+        val now = handles.sections(live)
+        val budget = TickBudgets.here()
+        while (pass.next < born.size) {
+            if (pass.next > 0 && budget != null && budget.exhausted()) return false
+            val i = pass.next++
             val a = born[i] ?: continue
             val b = now.getOrNull(i) ?: continue
             SectionShadow.of(handles, a).diff(handles, b) { index, was, isNow ->
@@ -170,10 +191,10 @@ internal class GenesisAudit(
                     ((minSection + i) shl 4) or (index ushr 8),
                     (z shl 4) or ((index ushr 4) and 15),
                 )
-                if (at !in known) out += BlockEdit(at, BlockShape(BlockDataKey(before)), BlockShape(BlockDataKey(after)))
+                if (at !in known) pass.out += BlockEdit(at, BlockShape(BlockDataKey(before)), BlockShape(BlockDataKey(after)))
             }
         }
-        return out
+        return true
     }
 
     private fun actionOf(edit: BlockEdit): ActionKind = when {

@@ -96,6 +96,7 @@ private fun sessionListeners(services: TracelServices): List<TracelListener> = l
     ScrubListener(services),
     PendingDeliveryListener(services),
     SnapshotEvictionListener(services),
+    TickBoundaryListener(services),
     FreezeGuardListener(services),
     FluidFreezeListener(services),
     GapCommandListener(services),

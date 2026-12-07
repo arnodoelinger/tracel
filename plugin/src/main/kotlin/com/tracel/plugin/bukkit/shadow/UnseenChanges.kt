@@ -17,6 +17,7 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.AirBlock
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.services.monitoring.TickBudgets
 import com.tracel.plugin.util.runtime.messageOrName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -140,10 +141,10 @@ internal class UnseenChanges(
 
             // Loaded before Tracel was, so no load event ever named it: shadowed from the first look on
             if (shadow == null) {
-                if (world.isChunkLoaded(x, z)) watch(world.getChunkAt(x, z))
+                if (world.isChunkLoaded(x, z) && !metered { watch(world.getChunkAt(x, z)) }) return
                 continue
             }
-            if (shadow.retiredAt == 0L && shadow.lookedAt - due < 0) look(world, shadow)
+            if (shadow.retiredAt == 0L && shadow.lookedAt - due < 0 && !metered { look(world, shadow) }) return
         }
     }
 
@@ -151,12 +152,14 @@ internal class UnseenChanges(
     fun lookHere(area: LookupArea): List<ChunkShadow> {
         val world = Bukkit.getWorld(area.world) ?: return emptyList()
         val byChunk = shadows[world.uid] ?: return emptyList()
-        return AreaChunks.of(area, NOW_CHUNKS).mapNotNull { key ->
-            val shadow = byChunk[key]?.takeIf { it.retiredAt == 0L } ?: return@mapNotNull null
-            if (!Bukkit.isOwnedByCurrentRegion(world, shadow.x, shadow.z)) return@mapNotNull null
-            look(world, shadow)
-            shadow.takeIf { it.suspects() }
+        val found = ArrayList<ChunkShadow>()
+        for (key in AreaChunks.of(area, NOW_CHUNKS)) {
+            val shadow = byChunk[key]?.takeIf { it.retiredAt == 0L } ?: continue
+            if (!Bukkit.isOwnedByCurrentRegion(world, shadow.x, shadow.z)) continue
+            if (!metered { look(world, shadow) }) break
+            if (shadow.suspects()) found += shadow
         }
+        return found
     }
 
     /** What [lookHere] turned up, given a moment for a late logger to claim it, then written. */
@@ -176,8 +179,9 @@ internal class UnseenChanges(
             looked.map { shadow ->
                 async {
                     val done = CompletableDeferred<Boolean>()
-                    Bukkit.getRegionScheduler().execute(services.plugin, world, shadow.x, shadow.z) {
+                    services.governor.whenRoom(world, shadow.x, shadow.z) {
                         done.complete(runCatching { look(world, shadow); shadow.suspects() }.getOrDefault(false))
+                        true
                     }
                     done.await()
                 }
@@ -204,13 +208,23 @@ internal class UnseenChanges(
                             continue
                         }
                         if (now - shadow.lookedAt < FAR_NANOS) continue
-                        Bukkit.getRegionScheduler().execute(services.plugin, world, shadow.x, shadow.z) {
+                        services.governor.whenRoom(world, shadow.x, shadow.z) {
                             if (shadow.retiredAt == 0L) look(world, shadow)
+                            true
                         }
                     }
                 }
             }
         }
+    }
+
+    private inline fun metered(look: () -> Unit): Boolean {
+        val budget = TickBudgets.here()
+        if (budget == null) {
+            look()
+            return true
+        }
+        return budget.tryRun { look(); true } ?: false
     }
 
     private fun look(world: World, shadow: ChunkShadow) {

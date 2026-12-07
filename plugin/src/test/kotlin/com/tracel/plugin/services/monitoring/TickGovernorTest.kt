@@ -1,48 +1,225 @@
 package com.tracel.plugin.services.monitoring
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TickGovernorTest {
-    private val settings = GovernorSettings(minNanos = 4_000_000L, maxNanos = 30_000_000L)
+    private val ms = 1_000_000L
 
-    private fun millis(mspt: Double?, own: Double = 0.0) = allowance(settings, mspt, own) / 1_000_000.0
+    private class Clock(var now: Long = 1_000_000_000L) : () -> Long {
+        override fun invoke() = now
+    }
+
+    private fun budget(clock: Clock, settings: GovernorSettings = GovernorSettings(minNanos = 4 * 1_000_000L)) =
+        TickBudget(settings = { settings }, ledger = TickLedger(), clock = clock)
 
     @Test
-    fun `an idle region gets the ceiling`() {
-        assertEquals(30.0, millis(mspt = 3.0))
+    fun `the ceiling is 35 ms whatever the settings say`() {
+        val clock = Clock()
+        val b = budget(clock, GovernorSettings(minNanos = 1 * ms, maxNanos = 50 * ms))
+        b.roll(1, previousNanos = 10 * ms)
+        assertEquals(35 * ms, b.allowedNanos)
+        repeat(100) { b.roll(it + 2, previousNanos = 10 * ms) }
+        assertEquals(35 * ms, b.allowedNanos)
     }
 
     @Test
-    fun `a busy region gets most of what is left of the tick`() {
-        assertEquals(8.0, millis(mspt = 40.0), 1e-9)
+    fun `a long tick that Tracel took a share of halves the budget and calm ticks give 4 ms back`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.charge(30 * ms)
+        b.roll(2, 80 * ms)
+        assertEquals(17_500_000L, b.allowedNanos)
+        b.charge(15 * ms)
+        b.roll(3, 90 * ms)
+        assertEquals(8_750_000L, b.allowedNanos)
+        b.roll(4, 40 * ms)
+        assertEquals(12_750_000L, b.allowedNanos)
+        repeat(10) { b.roll(5 + it, 40 * ms) }
+        assertEquals(35 * ms, b.allowedNanos)
     }
 
     @Test
-    fun `the restore's own time is not counted as someone else's load`() {
-        assertEquals(30.0, millis(mspt = 33.0, own = 30.0))
-        assertEquals(13.6, millis(mspt = 33.0, own = 0.0), 1e-9)
+    fun `a long tick with Tracel idle holds the level, it does not shrink it`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.charge(2 * ms)
+        b.roll(2, 1_000 * ms)
+        assertEquals(35 * ms, b.allowedNanos)
+        repeat(5) { b.roll(3 + it, 1_000 * ms) }
+        assertEquals(35 * ms, b.allowedNanos)
     }
 
     @Test
-    fun `a region over its tick gets the floor`() {
-        assertEquals(4.0, millis(mspt = 60.0))
+    fun `a long tick with Tracel at 30 ms shrinks the level`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.charge(30 * ms)
+        b.roll(2, 70 * ms)
+        assertEquals(17_500_000L, b.allowedNanos)
     }
 
     @Test
-    fun `no reading means a modest slice, not zero and not the ceiling`() {
-        assertEquals(5.0, millis(mspt = null))
-        assertEquals(5.0, millis(mspt = Double.NaN))
-    }
-
-    @Test
-    fun `the slice always stays inside the configured bounds`() {
-        for (mspt in listOf(0.0, 1.0, 25.0, 49.0, 50.0, 500.0)) {
-            for (own in listOf(0.0, 10.0, 1000.0)) {
-                val got = allowance(settings, mspt, own)
-                assertTrue(got in settings.minNanos..settings.maxNanos) { "$mspt/$own gave $got" }
-            }
+    fun `the budget never falls below the floor`() {
+        val clock = Clock()
+        val b = budget(clock)
+        repeat(20) {
+            b.roll(it, 500 * ms)
+            b.charge(30 * ms)
         }
+        assertEquals(4 * ms, b.allowedNanos)
+    }
+
+    @Test
+    fun `ticks given under half the ceiling are counted`() {
+        val clock = Clock()
+        val ledger = TickLedger()
+        val b = TickBudget(settings = { GovernorSettings(minNanos = 4 * ms) }, ledger = ledger, clock = clock)
+        b.roll(1, 10 * ms)
+        b.charge(30 * ms)
+        b.roll(2, 80 * ms)
+        b.charge(15 * ms)
+        b.roll(3, 80 * ms)
+        b.charge(5 * ms)
+        b.roll(4, 40 * ms)
+        assertEquals(1L, ledger.read().starvedTicks)
+    }
+
+    @Test
+    fun `an unknown tick length leaves the regulator alone`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 80 * ms)
+        b.charge(30 * ms)
+        b.roll(2, -1L)
+        assertEquals(35 * ms, b.allowedNanos)
+    }
+
+    @Test
+    fun `turns on one thread draw from one budget`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        var started = 0
+        repeat(10) {
+            if (b.exhausted()) return@repeat
+            started++
+            b.begin()
+            while (!b.exhausted()) clock.now += 100_000L
+            b.end()
+        }
+        assertEquals(1, started)
+        assertTrue(b.usedNanos() >= 35 * ms)
+        assertTrue(b.usedNanos() <= 35 * ms + 100_000L)
+    }
+
+    @Test
+    fun `an overshoot is subtracted from the next tick`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.begin()
+        clock.now += 45 * ms
+        b.end()
+        b.roll(2, 40 * ms)
+        assertEquals(10 * ms, b.debtNanos)
+        assertEquals(25 * ms, b.allowedNanos)
+        b.roll(3, 40 * ms)
+        assertEquals(0L, b.debtNanos)
+        assertEquals(35 * ms, b.allowedNanos)
+    }
+
+    @Test
+    fun `debt cannot push the budget under the floor, and what could not be paid waits`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.charge(100 * ms)
+        b.roll(2, 40 * ms)
+        assertEquals(4 * ms, b.allowedNanos)
+        assertEquals(65 * ms, b.debtNanos)
+        b.roll(3, 40 * ms)
+        assertEquals(34 * ms, b.debtNanos)
+    }
+
+    @Test
+    fun `work that cannot wait is charged and never refused`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.charge(40 * ms)
+        assertTrue(b.exhausted())
+        var ran = false
+        b.forced {
+            ran = true
+            clock.now += 3 * ms
+        }
+        assertTrue(ran)
+        assertEquals(43 * ms, b.usedNanos())
+    }
+
+    @Test
+    fun `forced work inside a running turn is not counted twice`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        b.begin()
+        b.forced { clock.now += 5 * ms }
+        b.end()
+        assertEquals(5 * ms, b.usedNanos())
+    }
+
+    @Test
+    fun `a look is refused once the tick is spent and runs in the next`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.roll(1, 10 * ms)
+        assertEquals("seen", b.tryRun { clock.now += 36 * ms; "seen" })
+        assertNull(b.tryRun { "again" })
+        b.roll(2, 40 * ms)
+        assertEquals("seen", b.tryRun { "seen" })
+    }
+
+    @Test
+    fun `without tick events a roll waits for the counter and a tick's worth of time`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.sync(10)
+        val first = b.currentTick
+        clock.now += 20 * ms
+        b.sync(11)
+        assertEquals(first, b.currentTick)
+        clock.now += 30 * ms
+        b.sync(10)
+        assertEquals(first, b.currentTick)
+        b.sync(11)
+        assertEquals(11, b.currentTick)
+    }
+
+    @Test
+    fun `without tick events a gap well over 50 ms reads as a tick that ran long`() {
+        val clock = Clock()
+        val b = budget(clock)
+        b.sync(1)
+        clock.now += 50 * ms
+        b.sync(2)
+        assertEquals(35 * ms, b.allowedNanos)
+        clock.now += 120 * ms
+        b.sync(3)
+        assertEquals(35 * ms, b.allowedNanos)
+        b.charge(30 * ms)
+        clock.now += 120 * ms
+        b.sync(4)
+        assertEquals(17_500_000L, b.allowedNanos)
+        b.charge(30 * ms)
+        clock.now += 5_000 * ms
+        b.sync(104)
+        assertFalse(b.levelNanos < 17_500_000L)
     }
 }

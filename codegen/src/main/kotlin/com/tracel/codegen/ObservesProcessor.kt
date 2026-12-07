@@ -13,6 +13,7 @@ private val EVENT = ClassName("org.bukkit.event", "Event")
 private val EVENT_PRIORITY = ClassName("org.bukkit.event", "EventPriority")
 private val PLUGIN = ClassName("org.bukkit.plugin", "Plugin")
 private val PLUGIN_MANAGER = ClassName("org.bukkit.plugin", "PluginManager")
+private val TICK_BUDGETS = ClassName("com.tracel.plugin.services.monitoring", "TickBudgets")
 
 /** Provider. */
 public class ObservesProcessorProvider : SymbolProcessorProvider {
@@ -132,7 +133,7 @@ public class ObservesProcessor(
                 CodeBlock.builder()
                     .add("registerEvent(\n")
                     .indent()
-                    .add("E::class.java,\nlistener,\npriority,\n{ _, event -> if (event is E) handler(event) },\n")
+                    .add("E::class.java,\nlistener,\npriority,\n{ _, event -> if (event is E) %T.forced { handler(event) } },\n", TICK_BUDGETS)
                     .add("plugin,\nignoreCancelled,\n")
                     .unindent()
                     .add(")\n")
