@@ -5,7 +5,9 @@ Tracel is a logging and rollback system for Paper, Folia and their forks. Click 
 Run one command, and every block *and every item* goes back where it came from — even if it was crafted into something else,
 stashed in an ender chest or dropped on death.
 
-![Tracel](https://i.imgur.com/Moz0gi9.png)
+<br>
+
+![Tracel](docs/images/hero.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
@@ -32,19 +34,19 @@ And when something slips past every event — another plugin, a datapack, a comm
 
 Check how it works [here →](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#226-unseen-changes)
 
-<img alt="Tracel" src="https://github.com/user-attachments/assets/5076e62a-6320-4c6d-9c61-07c11d33516e" />
+<img src="docs/images/lookup.png" alt="Tracel: lookup in chat" />
 
 # See how exact rollbacks work
 
-Someone blows up the warehouse. By the time you log in, half the server has already grabbed the loot — "it'll get rolled back anyway, right?".
+<img src="docs/images/exact-rollback.png" alt="Tracel: exact rollback" align="right" width="460">
 
-One crafts it into blocks, one hides it in an ender chest, one dies at spawn with it. A classic rollback fixes the crater, and you spend the rest of the evening digging through inventories for dupes.
+Someone blows up the warehouse. Half the server grabs the loot before you even log in — "it'll get rolled back anyway, right?".
 
-With Tracel it's one command: `/tracel rollback`. Everything goes back where it came from, including dropped items.
+One crafts it into blocks, one hides it in an ender chest, one dies at spawn with it. A classic rollback fixes the crater and leaves you digging through inventories for dupes.
+
+With Tracel it's one command: `/tracel rollback`. Everything goes back, dropped items included.
 
 Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/tracel/wiki)
-
-![Tracel: exact rollbacks](https://i.imgur.com/cuYswoW.png)
 
 # And yes, it does all the usual stuff
 
@@ -52,38 +54,35 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 <tr>
 <td valign="top" width="33%">
 
-### When something happened
+### Something happened
 
-- **Inspector** — click a block, read its biography
-- **Lookup** — by player, time, radius, action, item
-- **"Placed ×12"** instead of twelve identical lines
+- **Inspector** — click any block and read its full history
+- **Lookup** — filter by player, time, radius, action or item
+- **"Placed ×12"** instead of twelve identical log lines
 - **Player report** — even for those who already logged off
-- **Near** — "what just happened here?"
-- **Share evidence** as an encrypted link
+- **Share evidence** as an encrypted link you can send
 
 </td>
 <td valign="top" width="33%">
 
-### When you need it undone
+### You need it undone
 
 - **Preview** — blinking blocks only you can see
-- **Undo** — rolled back the wrong guy? Happens
+- **Undo** — rolled back the wrong guy? It happens
 - **Crash-safe** — server died mid-rollback? It just continues
-- **Presets** — type `@grief`, not the same flags for the 40th time
-- **Safety limits** so nobody rolls back the whole map by accident
+- **Presets** — type @grief, not the same boring flags
+- **Safety limits** so nobody rolls back the whole map
 
 </td>
 <td valign="top" width="33%">
 
 ### For your server
 
-- **Paper, Purpur, Folia** — 26.1 to 26.3
-- **Fabric, NeoForge** — coming in 1.1 version
+- **Paper, Purpur, Folia** — support for 26.1–26.4
+- **Fabric, NeoForge** — coming in Tracel 1.1.0 version
 - **CoreProtect migrator** — bring your old history
 - **WorldEdit, FAWE, Minecraft** edits get logged too
-- **LuckPerms** support
 - **Auto-purge** and an informative status screen
-- **English & Russian** — more langs soon
 
 </td>
 </tr>
@@ -91,16 +90,12 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 # Small. Fast. A little ridiculous.
 
-It remembers practically everything your players do, follows their items across the entire server, and somehow takes less disk space than the competition. A little overachiever, really.
+<img src="docs/images/small-fast.png" alt="Tracel: small, fast and just crazy" align="left" width="460">
 
-![Tracel: small, fast, and just crazy](https://i.imgur.com/tjpGMEq.png)
-
-| Metric | Result |
-|---|---|
-| **Database size** | **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more |
-| **Against CoreProtect on DuckDB** | **Tracel is still 2.5× smaller** — and DuckDB is one of the most efficient databases in the world |
-| **Rollback speed** | **2–7× faster**, depending on what blew up and how much |
-| **Server crashed mid-rollback** | **Zero duplicated items**, it picks up where it stopped on the next start |
+- **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more
+- **2.5× smaller** than CoreProtect on DuckDB — and DuckDB is one of the most efficient databases in the world
+- **2–7× faster** rollbacks, depending on what blew up and how much
+- **Follows every item across the server** — crafted, stashed in an ender chest or dropped on death
 
 Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks)
 
@@ -108,7 +103,9 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 
 No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
 
-![Tracel: noob, hacker, pro](https://i.imgur.com/cl9lxOw.png)
+<br>
+
+![Tracel: noob, hacker, pro](docs/images/logger.png)
 
 # Get started
 
