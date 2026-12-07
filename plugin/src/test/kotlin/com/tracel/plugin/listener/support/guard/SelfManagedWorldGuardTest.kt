@@ -29,16 +29,18 @@ class SelfManagedWorldGuardTest {
     fun `a read from before the restore wrote the cell is the restore's, not history`() {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
-        guard.wrote(listOf(cell), nanos = 200L)
-        assertTrue(guard.wroteSince(cell, readNanos = 100L))
+        val now = System.nanoTime()
+        guard.wrote(listOf(cell), nanos = now)
+        assertTrue(guard.wroteSince(cell, readNanos = now - 100L))
     }
 
     @Test
     fun `water that moves in after the restore wrote the cell is history`() {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
-        guard.wrote(listOf(cell), nanos = 200L)
-        assertFalse(guard.wroteSince(cell, readNanos = 300L), "or the flow back into a restored room is never logged")
-        assertFalse(guard.wroteSince(cell.copy(x = 1), readNanos = 100L), "and a cell it never wrote is nobody's")
+        val now = System.nanoTime()
+        guard.wrote(listOf(cell), nanos = now)
+        assertFalse(guard.wroteSince(cell, readNanos = now + 100L), "or the flow back into a restored room is never logged")
+        assertFalse(guard.wroteSince(cell.copy(x = 1), readNanos = now - 100L), "and a cell it never wrote is nobody's")
     }
 }
