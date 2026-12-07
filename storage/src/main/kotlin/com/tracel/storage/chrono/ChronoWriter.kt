@@ -13,6 +13,7 @@ internal class ChronoWriter(
     private val windowMillis: Long,
     private val note: (Tile, Lane, Int) -> Unit,
     private val staged: (Tile, Lane) -> Unit = { _, _ -> },
+    private val added: (minMillis: Long) -> Unit = {},
 ) : UnitParticipant {
     private val rows = RowsBuilder(256)
     private var tiles = LongArray(256)
@@ -116,6 +117,11 @@ internal class ChronoWriter(
             }
             from = until
         }
-        unit.afterCommit { for ([tile, bytes] in touched) note(Tile(tile), lane, bytes) }
+        var oldest = Long.MAX_VALUE
+        for (i in 0 until n) oldest = minOf(oldest, all.millis[i])
+        unit.afterCommit {
+            added(oldest)
+            for ([tile, bytes] in touched) note(Tile(tile), lane, bytes)
+        }
     }
 }

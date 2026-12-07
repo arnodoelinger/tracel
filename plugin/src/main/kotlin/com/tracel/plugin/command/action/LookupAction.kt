@@ -232,8 +232,7 @@ class LookupAction(private val services: TracelServices) {
             else for (query in queries) query.area?.let { unseen.lookNow(it) }
         }
         val flushed = services.commandApi.reads.settle()
-        val oldest = services.storage.store.report().oldestMillis ?: System.currentTimeMillis()
-        val search = LookupSearch(services.commandApi.reads, rows, queries, parsed, flushed, late, services.scope, oldest)
+        val search = LookupSearch(services.commandApi.reads, rows, queries, parsed, flushed, late, services.scope)
         searches.put(key(sender), search)?.close()
         render(sender, search, parsed.page, extra)
     }

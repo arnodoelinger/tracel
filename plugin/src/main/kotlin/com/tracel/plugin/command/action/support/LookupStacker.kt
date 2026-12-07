@@ -67,16 +67,22 @@ internal class LookupStacker<S>(
         byKey[line.key] = own
     }
 
+    /** Whether [line] would only join a stack already open: then it adds a count, and nothing to show. */
+    fun absorbs(line: Stackable): Boolean {
+        if (each) return false
+        val existing = byKey[line.key] ?: return false
+        return line.visit != null || existing.oldest - line.millis <= GAP_MILLIS
+    }
+
     /** No line still to come is newer than [frontier]. */
     fun settle(frontier: Long) {
         if (pending.isEmpty()) return
         pending.sortWith(ORDER)
+        val oldest = if (every > 0) suffixOldest() else null
         var n = 0
         while (n < pending.size && (closed(pending[n], frontier) || pending.size - n > MAX_PENDING)) {
             release(pending[n++])
-            if (every > 0 && emitted % every == 0L) {
-                onEvery(emitted, if (n < pending.size) pending.subList(n, pending.size).minOf { it.pos } else Long.MAX_VALUE)
-            }
+            if (oldest != null && emitted % every == 0L) onEvery(emitted, oldest[n])
         }
         if (n > 0) pending.subList(0, n).clear()
     }
@@ -101,6 +107,13 @@ internal class LookupStacker<S>(
         for (g in ghosts.cells) byKey[g.key] = ghost(g)
         for (g in ghosts.halves) halves[g.key to g.first] = ghost(g).also { it.waiting = true }
         visitNewest += ghosts.visits
+    }
+
+    private fun suffixOldest(): LongArray {
+        val oldest = LongArray(pending.size + 1)
+        oldest[pending.size] = Long.MAX_VALUE
+        for (i in pending.size - 1 downTo 0) oldest[i] = minOf(oldest[i + 1], pending[i].pos)
+        return oldest
     }
 
     private fun ghost(g: StackGhosts.Ghost): Open<S> = Open<S>(null, g.key, g.first, g.visit, g.counted, -1, -1).also {

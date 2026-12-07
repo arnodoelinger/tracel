@@ -11,8 +11,6 @@ import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
 import com.tracel.plugin.command.presenter.LookupPresenter
 import com.tracel.plugin.command.presenter.line.ChangeLinePresenter
 import com.tracel.plugin.command.presenter.line.LineStack
-import com.tracel.plugin.util.units.MILLIS_PER_HOUR
-import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Deferred
@@ -24,7 +22,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
-import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -39,7 +36,6 @@ internal class LookupSearch(
     val flushed: Boolean,
     @Volatile private var late: Deferred<Unit>?,
     private val scope: CoroutineScope,
-    private val oldest: Long,
 ) {
     private val lock = Mutex()
     private val ready = ArrayList<LineStack>()
@@ -162,65 +158,31 @@ internal class LookupSearch(
         }
     }
 
-    private suspend fun tail(need: Int): List<LineStack>? {
-        if (need !in 1..TAIL_MAX) return null
-        val now = System.currentTimeMillis()
-        var empty = oldest
-        var held = oldest
-        while (!holds(held + TAIL_STEP_MILLIS).also { if (it == null) return null }!!) {
-            held += TAIL_STEP_MILLIS
-            empty = held
-            if (held > now) return null
-        }
-        held += TAIL_STEP_MILLIS
-        while (held - empty > MILLIS_PER_MINUTE) {
-            val mid = (empty + held) / 2
-            if (holds(mid) ?: return null) held = mid else empty = mid
-        }
-        var edge = held + TAIL_MARGIN_MILLIS
-        while (edge < now) {
-            val region = ArrayList<LineStack>()
-            val below = below(edge)
-            val walk = LookupPass(reads, below, parsed, 0, TAIL_REGION) { region += it }
-            while (!walk.finished) if (walk.step() != null) return null
-            if (walk.truncated) return null
-            val last = region.takeLast(need)
-            if (last.size == need && last.all { it.first.visit == null && it.first.millis < edge - MILLIS_PER_MINUTE }) return last
-            edge = held + (edge - held) * 2
-        }
-        return null
-    }
-
-    private fun below(edge: Long): List<HistoryQuery> = queries.map { query ->
-        query.copy(until = Instant.ofEpochMilli(minOf(edge - 1, query.until?.toEpochMilli() ?: Long.MAX_VALUE)))
-    }
-
-    private suspend fun holds(edge: Long): Boolean? {
-        for (query in below(edge)) when (val got = reads.history(query).page(null, 1)) {
-            is Res.Err -> return null
-            is Res.Ok -> if (got.value.records.isNotEmpty()) return true
-        }
-        return false
-    }
-
+    // From what is kept when it is there or a step away; anything further is aimed at from the count's checkpoints
     private suspend fun rowsOf(page: Int): Res<Pair<List<LineStack>, Boolean>, HistoryReadError> {
         val start = (page - 1) * PAGE
-        val known = stacks
-        if (!distrust && known >= 0 && known - start <= TAIL_MAX && ready.size < start + PAGE) {
-            tail((known - start).toInt())?.let { return Res.Ok(it.take(PAGE) to (page < pagesOf(known))) }
-        }
-        if (start + PAGE + 1 > MAX_STACKS) return far(start)
-        fill(start + PAGE + 1)?.let { return Res.Err(it) }
+        val need = start + PAGE + 1
+        val kept = ready.size >= need || pass?.finished == true || need - ready.size <= NEAR_STACKS
+        if (need > MAX_STACKS || !kept) return far(start)
+        fill(need)?.let { return Res.Err(it) }
         val rows = ready.subList(minOf(ready.size, start), minOf(ready.size, start + PAGE)).toList()
         return Res.Ok(rows to (ready.size > start + PAGE))
     }
 
+    // Lines are made only from where the page's oldest stack opens: up to there it is keys
     private suspend fun far(start: Int): Res<Pair<List<LineStack>, Boolean>, HistoryReadError> {
-        val from = if (distrust) null else check.points.lastOrNull { it.emitted <= start }
-        val rows = ArrayList<LineStack>(PAGE + 1)
-        val walk = LookupPass(reads, queries, parsed, (start - (from?.base ?: 0L)).toInt(), PAGE + 1, from) { rows += it }
+        var from = if (distrust) null else check.points.lastOrNull { it.emitted <= start }
+        if (!distrust) {
+            val aim = LookupAim(rows, reads.actorFacts(), queries, parsed, from, start.toLong())
+            when (val got = aim.find()) {
+                is Res.Err -> return got
+                is Res.Ok -> got.value?.let { from = it }
+            }
+        }
+        val found = ArrayList<LineStack>(PAGE + 1)
+        val walk = LookupPass(reads, queries, parsed, (start - (from?.base ?: 0L)).toInt(), PAGE + 1, from) { found += it }
         while (!walk.finished) walk.step()?.let { return Res.Err(it) }
-        return Res.Ok(rows.take(PAGE) to (rows.size > PAGE))
+        return Res.Ok(found.take(PAGE) to (found.size > PAGE))
     }
 
     private suspend fun fill(rows: Int): HistoryReadError? {
@@ -269,11 +231,8 @@ internal class LookupSearch(
 
     companion {
         private const val MAX_STACKS = 5_000
-        private const val CHECK_PAGES = 8
-        private const val TAIL_MAX = 4 * LookupPresenter.LOOKUP_PAGE
-        private const val TAIL_REGION = 20_000
-        private const val TAIL_STEP_MILLIS = MILLIS_PER_HOUR
-        private const val TAIL_MARGIN_MILLIS = 2 * MILLIS_PER_MINUTE
+        private const val CHECK_PAGES = 1
+        private const val NEAR_STACKS = 2 * LookupPresenter.LOOKUP_PAGE
         private const val AHEAD_RECORDS = 20_000L
         private val LATE_WAIT = 1.seconds
         private val EXPORT_WAIT = 30.seconds

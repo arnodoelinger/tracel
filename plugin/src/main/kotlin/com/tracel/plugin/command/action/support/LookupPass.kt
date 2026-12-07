@@ -4,6 +4,7 @@ import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.HistoryRecord
+import com.tracel.api.history.ItemFlow
 import com.tracel.api.result.Res
 import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
 import com.tracel.plugin.command.presenter.line.LineStack
@@ -31,7 +32,7 @@ internal class LookupPass(
     private val stacker = LookupStacker<LineStack>(
         each = parsed.each,
         make = { LineStack(it as LoggedLine) },
-        absorb = { stack, line -> stack.add(line as LoggedLine) },
+        absorb = { stack, line -> stack.add(line) },
         emit = {
             if (seen >= skip && seen < skip.toLong() + take) emit(it)
             seen++
@@ -65,7 +66,16 @@ internal class LookupPass(
         }
         records += units.sumOf { it.size }
         withContext(Dispatchers.Default) {
-            for (unit in units) for (line in lines.lines(unit)) stacker.add(line, pos++)
+            for (unit in units) {
+                if (unit.first() !is ItemFlow) {
+                    val keys = lines.keys(unit)
+                    if (keys.all(stacker::absorbs)) {
+                        for (key in keys) stacker.add(key, pos++)
+                        continue
+                    }
+                }
+                for (line in lines.lines(unit)) stacker.add(line, pos++)
+            }
             if (ended || units.isEmpty()) stacker.finish() else stacker.settle(units.last().first().at.toEpochMilli())
         }
         finished = ended || seen > skip.toLong() + take

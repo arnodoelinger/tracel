@@ -28,9 +28,10 @@ internal class LookupKeys(
     private val facts: ActorFacts,
     private val queries: List<HistoryQuery>,
     parsed: ParsedLookupArgs,
+    from: List<HistoryCursor?> = emptyList(),
 ) {
     private val lines = LookupLines(parsed, facts)
-    private val lanes = queries.map(::Lane)
+    private val lanes = queries.mapIndexed { n, query -> Lane(query, from.getOrNull(n)) }
 
     /** Where each query has been read to, as a feed of its histories would say it. */
     fun cursors(): List<HistoryCursor?> = lanes.map { if (it.any) HistoryCursor(it.lastMillis, it.lastSeq) else null }
@@ -60,6 +61,13 @@ internal class LookupKeys(
         var visits = LongArray(capacity); private set
         var flags = ByteArray(capacity); private set
         var last = Long.MIN_VALUE
+        var units = 0; private set
+        var starts = IntArray(capacity); private set
+
+        fun begin() {
+            if (units == starts.size) starts = starts.copyOf(units * 2)
+            starts[units++] = size
+        }
 
         fun add(millis: Long, key: Any, visit: Long?, counted: Boolean, pairs: Boolean) {
             if (size == this.millis.size) grow()
@@ -99,7 +107,7 @@ internal class LookupKeys(
         override var pairs = false
     }
 
-    private inner class Lane(private val query: HistoryQuery) {
+    private inner class Lane(private val query: HistoryQuery, private val start: HistoryCursor?) {
         private var lean: Lean? = null
         private var world: WorldRows? = null
         private var rolled: RolledAt = RolledAt { RolledAt.NOT }
@@ -117,9 +125,9 @@ internal class LookupKeys(
 
         private inner class Made(val millis: Long, val seq: Long, val records: List<HistoryRecord>)
 
-        var any = false; private set
-        var lastMillis = 0L; private set
-        var lastSeq = 0L; private set
+        var any = start != null; private set
+        var lastMillis = start?.millis ?: 0L; private set
+        var lastSeq = start?.seq ?: 0L; private set
 
         val ended: Boolean get() = worldDone && restDone
 
@@ -128,7 +136,7 @@ internal class LookupKeys(
 
         /** Fills what ran out and finds the head; an error if a read failed. */
         suspend fun ready(): HistoryReadError? {
-            val lean = lean ?: rows.lean(query, null).getOrElse { return it }.also { lean = it }
+            val lean = lean ?: rows.lean(query, start).getOrElse { return it }.also { lean = it }
             if (!worldDone && w >= (world?.size ?: 0)) {
                 val got = (ahead ?: fetch(lean)).await()
                 ahead = null
@@ -169,6 +177,7 @@ internal class LookupKeys(
         }
 
         fun take(out: Keys) {
+            out.begin()
             if (headWorld) takeWorld(out) else takeRest(out)
             any = true
             lastMillis = headMillis

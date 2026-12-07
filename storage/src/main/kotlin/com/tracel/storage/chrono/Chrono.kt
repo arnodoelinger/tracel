@@ -9,6 +9,7 @@ import com.tracel.storage.chrono.diagenesis.DiagenesisSettings
 import com.tracel.storage.chrono.diagenesis.DiagenesisStats
 import com.tracel.storage.chrono.diagenesis.Hint
 import com.tracel.storage.chrono.query.ChronoReader
+import com.tracel.storage.chrono.query.SpotListings
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.lsm.LsmOptions
 import kotlinx.coroutines.*
@@ -47,13 +48,17 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     private val mergeLock = Mutex()
 
     internal val fragmentTiles = FragmentTiles()
+    internal val listings = SpotListings()
     internal val diagenesis =
         Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning, fragmentTiles)
 
     /** The writer of [lane] for [unit]: one per unit, joined to its savepoints and its commit. */
     internal fun writer(unit: StorageUnit, lane: Lane): ChronoWriter =
         unit.participant(writerKeys[lane.id]) {
-            ChronoWriter(lane, settings.windowMillis, { tile, l, bytes -> diagenesis.note(tile, l, bytes, settings.clock()) }, fragmentTiles::staged)
+            ChronoWriter(
+                lane, settings.windowMillis, { tile, l, bytes -> diagenesis.note(tile, l, bytes, settings.clock()) },
+                fragmentTiles::staged, listings::added,
+            )
         }
 
     /** A reader over what [unit]'s snapshot holds. */
@@ -268,6 +273,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         }
         storage.afterReplace {
             fragmentTiles.forget()
+            listings.forget()
             StorageUnit.open(storage.engine).use(fragmentTiles::learn)
         }
         scope.launch {

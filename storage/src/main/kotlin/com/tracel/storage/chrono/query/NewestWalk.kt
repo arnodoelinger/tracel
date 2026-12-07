@@ -40,7 +40,7 @@ internal class Hit(val lane: Lane, val tile: Tile, val rows: Rows, val r: Int) {
 }
 
 internal class NewestWalk(
-    private val spots: (StorageUnit) -> List<Spot>,
+    private val spots: (unit: StorageUnit, fresh: Boolean, below: Long) -> List<Spot>,
     private val sieve: Sieve,
     private val worth: (CapsuleView) -> Boolean = { true },
     private val keep: ((Tile, Rows, Int) -> Boolean)? = null,
@@ -52,6 +52,7 @@ internal class NewestWalk(
     private var fenceMillis = belowMillis
     private var fenceSeq = belowSeq
     private var queue: PriorityQueue<Node>? = null
+    private var relist = false
     private var upcoming: Array<Spot> = emptyArray()
     private var opened = 0
     private val opening = ArrayDeque<CompletableFuture<Any?>>()
@@ -70,7 +71,7 @@ internal class NewestWalk(
 
     fun next(unit: StorageUnit, max: Int, sink: Sink): Int {
         var n = 0
-        var nodes = queue ?: list(unit)
+        var nodes = queue ?: list(unit, relist)
         while (n < max) {
             when (val node = nodes.poll() ?: break) {
                 is Run -> while (true) {
@@ -94,7 +95,7 @@ internal class NewestWalk(
                         throw failure.cause ?: failure
                     }
                     if (got === GONE) {
-                        nodes = list(unit)
+                        nodes = list(unit, true)
                         continue
                     }
                     (got as Node?)?.let { nodes += it }
@@ -114,14 +115,16 @@ internal class NewestWalk(
 
     fun reopen() {
         queue = null
+        relist = true
     }
 
-    private fun list(unit: StorageUnit): PriorityQueue<Node> {
+    private fun list(unit: StorageUnit, fresh: Boolean): PriorityQueue<Node> {
         fenceMillis = lastMillis
         fenceSeq = lastSeq
+        relist = false
         val kept = ArrayList<Spot>()
         val seen = HashSet<Any>()
-        for (spot in spots(unit)) {
+        for (spot in spots(unit, fresh, fenceMillis)) {
             if (spot.maxMillis < sieve.since || spot.minMillis > sieve.until || spot.minMillis > fenceMillis) continue
             if (seen.add(spot.id)) kept += spot
         }

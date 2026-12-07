@@ -47,15 +47,17 @@ internal class LookupPlan private constructor(
         }
         val wanted = entity
         return NewestWalk(
-            spots = { unit ->
-                val source = chrono.capsules(unit)
-                val out = ArrayList<Spot>()
-                for (lane in lanes) when {
-                    tiles != null -> for (tile in tiles) source.spots(tile, lane, out)
-                    actors != null -> for (actor in actors) source.spots(lane, actor, out)
-                    else -> source.spots(lane, null, out)
+            spots = { unit, fresh, below ->
+                chrono.listings.list(SpotsKey(lanes, tiles, actors, world), unit, below, fresh) {
+                    val source = chrono.capsules(unit)
+                    val out = ArrayList<Spot>()
+                    for (lane in lanes) when {
+                        tiles != null -> for (tile in tiles) source.spots(tile, lane, out)
+                        actors != null -> for (actor in actors) source.spots(lane, actor, out)
+                        else -> source.spots(lane, null, out)
+                    }
+                    if (world == null) out else out.filter { it.tile.world == world }
                 }
-                if (world == null) out else out.filter { it.tile.world == world }
             },
             sieve = sieve,
             keep = if (wanted == null) null else { _, rows, r ->
@@ -149,3 +151,5 @@ internal class LookupPlan private constructor(
         }
     }
 }
+
+private data class SpotsKey(val lanes: List<Lane>, val tiles: List<Tile>?, val actors: List<Int>?, val world: Int?)

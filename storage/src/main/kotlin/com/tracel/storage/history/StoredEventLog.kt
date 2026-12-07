@@ -131,7 +131,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         val sieve = Sieve(filter.since ?: Long.MIN_VALUE, filter.until ?: Long.MAX_VALUE, actors, IdTest.of(kinds.map { it.ordinal }), null, box)
         val players = holderIds.isNotEmpty() && filter.holders.all { it is HolderId.Player }
         return NewestWalk(
-            spots = { at ->
+            spots = { at, _, _ ->
                 val source = chrono.capsules(at)
                 val out = ArrayList<Spot>()
                 when {

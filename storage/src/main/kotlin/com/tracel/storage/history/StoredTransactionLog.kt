@@ -269,7 +269,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             else -> everywhere = true
         }
         val walk = NewestWalk(
-            spots = { at ->
+            spots = { at, _, _ ->
                 val source = chrono.capsules(at)
                 val out = ArrayList<Spot>()
                 if (everywhere) {
