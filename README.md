@@ -7,7 +7,7 @@ stashed in an ender chest or dropped on death.
 
 <br>
 
-![Tracel](docs/images/hero.png)
+![Tracel](https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/hero.png)
 
 <div align="center">
 <a href="https://modrinth.com/plugin/tracel"><img src="https://i.imgur.com/C7yPsgr.png" height="48" alt="Modrinth"></a>
@@ -34,11 +34,11 @@ And when something slips past every event — another plugin, a datapack, a comm
 
 Check how it works [here →](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#226-unseen-changes)
 
-<img src="docs/images/lookup.png" alt="Tracel: lookup in chat" />
+<img src="https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/lookup.png" alt="Tracel: lookup in chat" />
 
 # See how exact rollbacks work
 
-<img src="docs/images/exact-rollback.png" alt="Tracel: exact rollback" align="right" width="460">
+<img src="https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/exact-rollback.png" alt="Tracel: exact rollback" align="right" width="460">
 
 Someone blows up the warehouse. Half the server grabs the loot before you even log in — "it'll get rolled back anyway, right?".
 
@@ -90,7 +90,7 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 # Small. Fast. A little ridiculous.
 
-<img src="docs/images/small-fast.png" alt="Tracel: small, fast and just crazy" align="left" width="460">
+<img src="https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/small-fast.png" alt="Tracel: small, fast and just crazy" align="left" width="460">
 
 - **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more
 - **2.5× smaller** than CoreProtect on DuckDB — and DuckDB is one of the most efficient databases in the world
@@ -105,7 +105,7 @@ No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the ha
 
 <br>
 
-![Tracel: noob, hacker, pro](docs/images/logger.png)
+![Tracel: noob, hacker, pro](https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/logger.png)
 
 # Get started
 
