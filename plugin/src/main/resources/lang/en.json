@@ -654,7 +654,6 @@
   "purge": {
     "start": "Purging... this can take a while on a big database",
     "waiting": "Waiting for a rollback to finish...",
-    "counting": "Counting what would go...",
     "done": "<green>✔ Purge successful!</green>",
     "failed": "<red>✘ Purge failed!</red>",
     "hint": {

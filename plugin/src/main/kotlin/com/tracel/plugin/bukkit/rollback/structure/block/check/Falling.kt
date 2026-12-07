@@ -10,18 +10,24 @@ import org.bukkit.World
 import org.bukkit.entity.FallingBlock
 
 private const val RETURNS = 2
+private const val PAUSE_EVERY = 64
 
 /**
  * Falling blocks the steps would collide with, and the ones still in flight below a block
  * the steps put back: the log keeps no flight, so the column is how they are found.
  */
 @Unstable
-internal fun overlappingFalling(world: World, blocks: List<StructureStep.SetBlock>): List<FallingBlock> {
+internal suspend fun overlappingFalling(
+    world: World,
+    blocks: List<StructureStep.SetBlock>,
+    pause: suspend () -> Unit = {},
+): List<FallingBlock> {
     if (blocks.isEmpty()) return emptyList()
-    // val spans = HashMap<Long, IntArray>(blocks.size)
     val spans = HashMap<Long, IntArray>(blocks.size)
     val chunks = LinkedHashSet<Long>(blocks.size)
+    var seen = 0
     for ((at, target, expected) in blocks) {
+        if (++seen and (PAUSE_EVERY - 1) == 0) pause()
         if (!target.hasGravity() && !expected.hasGravity()) continue
         val column = packPair(at.x, at.z)
         val span = spans.getOrPut(column) { intArrayOf(at.y, at.y, Int.MIN_VALUE) }
@@ -31,16 +37,8 @@ internal fun overlappingFalling(world: World, blocks: List<StructureStep.SetBloc
         chunks += chunkKey(at.x, at.z)
     }
     val out = ArrayList<FallingBlock>()
-//    for (key in chunks) {
-//        for (entity in world.getChunkAt(chunkKeyX(key), chunkKeyZ(key)).entities) {
-//            if (entity !is FallingBlock) continue
-//            val loc = entity.location
-//            val column = (loc.blockX.toLong() shl 32) or (loc.blockZ.toLong() and 0xFFFFFFFFL)
-//            val floor = floors[column] ?: continue
-//            if (loc.blockY >= floor - 1) out += entity
-//        }
-//    }
     for (key in chunks) {
+        pause()
         for (entity in world.getChunkAt(chunkKeyX(key), chunkKeyZ(key)).entities) {
             if (entity !is FallingBlock) continue
             val loc = entity.location

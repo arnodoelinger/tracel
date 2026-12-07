@@ -2,7 +2,9 @@ package com.tracel.storage.history
 
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.world.WorldLog
+import com.tracel.engine.world.WorldRows
 import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.engine.world.edit.EmptyCells
 import com.tracel.model.log.Seq
@@ -191,6 +193,19 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         val world = if (!includeWorld) emptyList() else storage.read { select(this, filter, structureEnds) }
         val log = transactions as? StoredTransactionLog ?: return world to transactions.query(filter)
         return world to storage.read { log.select(this, filter, withLots = true) }
+    }
+
+    override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): LogWalk<WorldChange> {
+        val plan = storage.read { LookupPlan.of(this, interning, filter) } ?: return LogWalk.empty(storage)
+        return LogWalk(storage, plan.walk(chrono, belowMillis, belowSeq)) { hits ->
+            val changes = Changes(interning, this)
+            hits.map { changes.change(it.lane, it.tile, it.rows, it.r) }
+        }
+    }
+
+    override suspend fun walkRows(filter: LookupFilter, belowMillis: Long, belowSeq: Long): HistoryWalk<WorldRows> {
+        val plan = storage.read { LookupPlan.of(this, interning, filter) }
+        return WorldRowsWalk(storage, interning, plan?.walk(chrono, belowMillis, belowSeq))
     }
 
     private fun windowOf(epochMillis: Long): Long = Math.floorDiv(epochMillis, chrono.settings.windowMillis)

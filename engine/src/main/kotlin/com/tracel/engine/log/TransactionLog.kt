@@ -2,6 +2,7 @@ package com.tracel.engine.log
 
 import com.tracel.model.item.ItemKey
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.model.flow.FlowLot
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
@@ -17,6 +18,18 @@ public interface TransactionLog {
 
     /** Transactions that [filter] lets through, newest first, after its offset and up to its limit. */
     public suspend fun query(filter: LookupFilter): List<Transaction>
+
+    /**
+     * What [filter] finds, newest first by millis then sequence, strictly below ([belowMillis], [belowSeq]),
+     * each transaction whole.
+     */
+    public suspend fun walk(
+        filter: LookupFilter,
+        belowMillis: Long = Long.MAX_VALUE,
+        belowSeq: Long = Long.MAX_VALUE,
+    ): HistoryWalk<Transaction> = HistoryWalk.reading(belowMillis, belowSeq, Transaction::epochMillis, { it.seq.raw }) {
+        query(filter.copy(offset = 0, limit = Int.MAX_VALUE))
+    }
 
     /** Every item key a transaction has ever moved, each once. */
     public suspend fun itemKeys(): List<ItemKey>

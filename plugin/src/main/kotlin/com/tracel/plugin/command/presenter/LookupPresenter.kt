@@ -57,23 +57,21 @@ object LookupPresenter {
     )
 
     private fun footer(view: LookupSearch.View): Component {
-        fun turn(key: String, page: Int) = tr("lookup.button.$key")
-            .clickEvent(ClickEvent.runCommand("/tracel lookup p:$page"))
-            .hoverEvent(HoverEvent.showText(tr("lookup.hover.page", "page" to page)))
+        fun turn(key: String, label: Any, ask: Any = label) = tr("lookup.button.$key")
+            .clickEvent(ClickEvent.runCommand("/tracel lookup p:$ask"))
+            .hoverEvent(HoverEvent.showText(tr("lookup.hover.page", "page" to label)))
 
-        val total = view.total
+        val page = view.page
         val export = tr("lookup.button.export")
             .clickEvent(ClickEvent.runCommand("/tracel lookup #export"))
             .hoverEvent(HoverEvent.showText(tr("lookup.hover.export")))
         val refresh = tr("lookup.button.refresh")
-            .clickEvent(ClickEvent.runCommand("/tracel lookup #refresh p:${view.page}"))
+            .clickEvent(ClickEvent.runCommand("/tracel lookup #refresh p:$page"))
             .hoverEvent(HoverEvent.showText(tr("lookup.hover.refresh")))
-        if (total == 1) return spaced(export, refresh)
+        if (view.total == 1) return spaced(export, refresh)
 
-        val backTo = if (view.page > 1) view.page - 1 else total
-        val nextTo = if (view.page < total) view.page + 1 else 1
-        val back = turn("back", backTo)
-        val next = turn("next", nextTo)
+        val back = if (page > 1) turn("back", page - 1) else turn("back", view.total)
+        val next = turn("next", if (view.more) page + 1 else 1)
         return spaced(back, next, export, refresh)
     }
 

@@ -65,10 +65,10 @@ private val LOOKUP_ARGUMENTS: List<LookupArgument> = listOf(
         { r, v -> r.within(v) },
         { TimeArgument.timeSuggestions() }),
 
-    LookupArgument.Parsed("page:", { v, _ -> v.toIntOrNull()?.takeIf { it >= 1 } }, { r, v -> r.copy(page = v) }),
+    LookupArgument.Parsed("page:", { v, _ -> pageOf(v) }, { r, v -> r.copy(page = v) }, { listOf("last") }),
 
     // Aliases
-    LookupArgument.Parsed("p:", { v, _ -> v.toIntOrNull()?.takeIf { it >= 1 } }, { r, v -> r.copy(page = v) }),
+    LookupArgument.Parsed("p:", { v, _ -> pageOf(v) }, { r, v -> r.copy(page = v) }, { listOf("last") }),
     LookupArgument.Multi("u:", { it.users }, { r, v -> r.copy(users = v) }, { it.onlinePlayerNames }),
     LookupArgument.Value("i:", { r, v -> r.copy(item = v) }, { it.itemNames }),
     LookupArgument.Value("b:", { r, v -> r.copy(item = v) }, { it.blockNames }),

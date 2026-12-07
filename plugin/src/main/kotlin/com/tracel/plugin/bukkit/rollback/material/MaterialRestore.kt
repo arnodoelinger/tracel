@@ -201,7 +201,7 @@ private suspend fun MaterialRestorer.fanOut(
                                 else -> null
                             }
                             out += if (cell == null || ownsChunkAt(world, cell.x, cell.z)) one(holder, nonZero)
-                            else withContext(services.schedulers.region(cell)) { one(holder, nonZero) }
+                            else throttle.elsewhere(services.schedulers.region(cell), cell.x shr 4, cell.z shr 4) { one(holder, nonZero) }
                         }
                         out
                     }

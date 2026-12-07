@@ -30,6 +30,9 @@ import com.tracel.plugin.rollback.structure.block.write.Refused
 import com.tracel.plugin.rollback.structure.block.write.Unchanged
 import com.tracel.plugin.rollback.structure.dispatchAt
 import com.tracel.plugin.rollback.structure.entity.Despawn
+import com.tracel.plugin.services.monitoring.CLOCK_EVERY
+import com.tracel.plugin.services.monitoring.ENTITY_WEIGHT
+import com.tracel.plugin.services.monitoring.NBT_WEIGHT
 import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.chunkKey
 import com.tracel.plugin.util.geometry.chunkKeyX
@@ -54,8 +57,9 @@ internal suspend fun StructureRestorer.applyGroup(
     deferred: MutableCollection<StructureStep> = ArrayList(),
 ): StructureReport {
     val first = steps.firstOrNull() ?: return StructureReport.EMPTY
-    val anchor = dispatchAt(first)
-    val throttle = Throttle(services.governor, services.listeners.selfManagedWorld, world, anchor.x shr 4, anchor.z shr 4)
+    (val x, val z) = dispatchAt(first)
+    val throttle = Throttle(services.governor, services.listeners.selfManagedWorld, world, x shr 4, z shr 4)
+    throttle.admit()
     throttle.enter()
     try {
         return applySliced(
@@ -82,25 +86,14 @@ private suspend fun StructureRestorer.applySliced(
     val skipped = mutableListOf<SkippedStep>()
     var overwritten = 0
     var blockEntities = 0
-
-    // Folia already owns this region.
-    // Steps come chunk by chunk, so a key is only boxed when the chunk changes.
     val chunks = HashSet<Long>()
-    var lastChunk = Long.MIN_VALUE
-    for (step in steps) {
-        val at = dispatchAt(step)
-        val key = chunkKey(at.x, at.z)
-        if (key != lastChunk) {
-            chunks += key
-            lastChunk = key
-        }
-    }
-    loadChunks(world, chunks)
-
     val owned = HashMap<Long, Boolean>()
-
     var lastKey = Long.MIN_VALUE
     var lastOwned = false
+    var paste: PalettePaste? = null
+    var flushed = 0
+    val applied = mutableListOf<StructureStep>()
+
     fun ownsKey(key: Long): Boolean {
         if (key == lastKey) return lastOwned
         val answer = owned.getOrPut(key) {
@@ -112,9 +105,6 @@ private suspend fun StructureRestorer.applySliced(
     }
 
     fun owns(at: BlockPos): Boolean = ownsKey(chunkKey(at.x, at.z))
-    var paste: PalettePaste? = null
-    var flushed = 0
-    val applied = mutableListOf<StructureStep>()
 
     suspend fun hop() {
         services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).map { it.at })
@@ -125,7 +115,7 @@ private suspend fun StructureRestorer.applySliced(
     }
 
     suspend fun entityCheckpoint() {
-        if (throttle.spent()) hop()
+        if (throttle.spent(ENTITY_WEIGHT)) hop()
     }
 
     suspend fun blockHop() {
@@ -133,6 +123,23 @@ private suspend fun StructureRestorer.applySliced(
         hop()
         paste?.resume()
     }
+
+    // A block with NBT costs more than a plain one
+    fun weight(step: StructureStep.SetBlock): Int = if (step.target.extras != null || step.expected.extras != null) NBT_WEIGHT else 1
+
+    // Folia already owns this region.
+    // Steps come chunk by chunk, so a key is only boxed when the chunk changes.
+    var lastChunk = Long.MIN_VALUE
+    for (step in steps) {
+        if (throttle.spent()) hop()
+        (val x, val z) = dispatchAt(step)
+        val key = chunkKey(x, z)
+        if (key != lastChunk) {
+            chunks += key
+            lastChunk = key
+        }
+    }
+    loadChunks(world, chunks, throttle) { hop() }
 
     val blocks = ArrayList<StructureStep.SetBlock>(steps.size)
     val standalone = ArrayList<StructureStep.SetBlock>(steps.size)
@@ -144,6 +151,7 @@ private suspend fun StructureRestorer.applySliced(
     var anySolid = false
     var anySnow = false
     for (step in steps) {
+        if (throttle.spent()) hop()
         when (step) {
             is StructureStep.SetBlock -> {
                 blocks += step
@@ -167,6 +175,7 @@ private suspend fun StructureRestorer.applySliced(
     // Spawn leash / vehicle anchors before hangers
     val anchors = HashSet<UUID>()
     for (step in unordered) {
+        entityCheckpoint()
         step.shape.extras.leashHolder?.let(anchors::add)
         step.shape.extras.vehicle?.let(anchors::add)
     }
@@ -191,7 +200,7 @@ private suspend fun StructureRestorer.applySliced(
         }
     }
     if (anyGravity) {
-        for (falling in overlappingFalling(world, blocks)) {
+        for (falling in overlappingFalling(world, blocks) { entityCheckpoint() }) {
             if (!gone.add(falling.uniqueId)) continue
             falling.dropItem = false
 
@@ -202,14 +211,17 @@ private suspend fun StructureRestorer.applySliced(
         }
     }
 
-    val hangings: Set<BlockPos> = if (!anySolid) emptySet() else hangingCells(world, chunks, gone)
+    val hangings: Set<BlockPos> = if (!anySolid) emptySet() else hangingCells(world, chunks, gone) { entityCheckpoint() }
     if (hangings.isNotEmpty()) {
         for (list in arrayOf(standalone, gravity, attached)) {
-            list.removeAll { step ->
+            val kept = ArrayList<StructureStep.SetBlock>(list.size)
+            for (step in list) {
+                if (throttle.spent()) hop()
                 val blocked = ShapeTraits.of(step.target) and ShapeTraits.SOLID != 0 && step.at in hangings
-                if (blocked) skipped += SkippedStep(step.at, "a painting or item frame hangs in this cell")
-                blocked
+                if (blocked) skipped += SkippedStep(step.at, "a painting or item frame hangs in this cell") else kept += step
             }
+            list.clear()
+            list.addAll(kept)
         }
     }
 
@@ -248,11 +260,16 @@ private suspend fun StructureRestorer.applySliced(
             }
         }
 
-        val [hanging, held] = attached.partition { !it.target.unsupportedAt(world, it.at) }
+        val hanging = ArrayList<StructureStep.SetBlock>(attached.size)
+        val held = ArrayList<StructureStep.SetBlock>()
+        for (step in attached) {
+            if (throttle.spent()) blockHop()
+            if (step.target.unsupportedAt(world, step.at)) held += step else hanging += step
+        }
         for (list in arrayOf(standalone, hanging, gravity)) {
             for (step in list) {
                 write(step)
-                if (throttle.spent()) blockHop()
+                if (throttle.spent(weight(step))) blockHop()
             }
         }
 
@@ -264,33 +281,52 @@ private suspend fun StructureRestorer.applySliced(
                     continue
                 }
                 if (step.target.unsupportedAt(world, step.at)) left += step else write(step)
-                if (throttle.spent()) blockHop()
+                if (throttle.spent(weight(step))) blockHop()
             }
             return left
         }
 
-        var waiting = sweep(held.sortedBy { it.at.y })
-        if (waiting.isNotEmpty()) waiting = sweep(waiting.sortedByDescending { it.at.y })
+        var waiting = sweep(heightOrder(held, descending = false) { if (throttle.spent()) blockHop() })
+        if (waiting.isNotEmpty()) {
+            waiting = sweep(heightOrder(waiting, descending = true) { if (throttle.spent()) blockHop() })
+        }
         while (waiting.isNotEmpty()) {
-            val [ready, still] = waiting.partition { owns(it.at) && !it.target.unsupportedAt(world, it.at) }
+            val ready = ArrayList<StructureStep.SetBlock>()
+            val still = ArrayList<StructureStep.SetBlock>()
+            for (step in waiting) {
+                if (throttle.spent()) blockHop()
+                if (owns(step.at) && !step.target.unsupportedAt(world, step.at)) ready += step else still += step
+            }
             if (ready.isEmpty()) break
             for (step in ready) {
                 write(step)
-                if (throttle.spent()) blockHop()
+                if (throttle.spent(weight(step))) blockHop()
             }
             waiting = still
         }
         for ((at) in waiting) skipped += SkippedStep(at, UNSUPPORTED)
         val unwritten = waiting.mapTo(HashSet()) { it.at }
 
-        val planned = lazy { blocks.associateBy { it.at } }
+        var plannedMap: Map<BlockPos, StructureStep.SetBlock>? = null
+
+        // Built when the first fire turns up, and only as fast as the tick allows
+        suspend fun planned(): Lazy<Map<BlockPos, StructureStep.SetBlock>> {
+            plannedMap?.let { return lazyOf(it) }
+            val built = HashMap<BlockPos, StructureStep.SetBlock>(blocks.size * 2)
+            for (step in blocks) {
+                if (throttle.spent()) blockHop()
+                built[step.at] = step
+            }
+            plannedMap = built
+            return lazyOf(built)
+        }
         for (list in arrayOf(standalone, attached, gravity)) for ((at, target) in list) {
             if (throttle.spent()) blockHop()
             if (target.isAir() || (unwritten.isNotEmpty() && at in unwritten) || !owns(at)) continue
             val open = paste
             if (open != null) {
                 if (open.fireFreeAround(at.x, at.y, at.z)) continue
-                extinguish(open, world, at, target, planned, unwritten, applied)
+                extinguish(open, world, at, target, planned(), unwritten, applied)
             } else {
                 val block = world.blockAt(at)
                 if (block.isFire() && !target.isFire()) {
@@ -303,7 +339,7 @@ private suspend fun StructureRestorer.applySliced(
                 if (!target.isFire()) {
                     val above = block.getRelative(BlockFace.UP)
                     val abovePos = at.copy(y = at.y + 1)
-                    if (above.isFire() && planned.value[abovePos]?.target?.isFire() != true && abovePos !in unwritten) {
+                    if (above.isFire() && planned().value[abovePos]?.target?.isFire() != true && abovePos !in unwritten) {
                         val burning = above.toShape()
                         above.paint(airBlockData())
                         applied += StructureStep.SetBlock(abovePos, AIR, burning)
@@ -311,13 +347,19 @@ private suspend fun StructureRestorer.applySliced(
                 }
             }
         }
-        unpairOrphanedChests(world, applied)
+        unpairOrphanedChests(world, applied) { if (throttle.spent()) blockHop() }
 
         // Second falling sweep: first ran before writes; a gravel wall takes long enough that the
         // world outside (physics is off (!) here) can drop more onto it.
-        val mineNow = if (anyGravity || anySnow) blocks.filter { owns(it.at) } else emptyList()
+        val mineNow = ArrayList<StructureStep.SetBlock>()
+        if (anyGravity || anySnow) {
+            for (step in blocks) {
+                if (throttle.spent()) blockHop()
+                if (owns(step.at)) mineNow += step
+            }
+        }
         if (anyGravity && mineNow.any { it.target.hasGravity() || it.expected.hasGravity() }) {
-            for (falling in overlappingFalling(world, mineNow)) {
+            for (falling in overlappingFalling(world, mineNow) { entityCheckpoint() }) {
                 if (!gone.add(falling.uniqueId)) continue
                 falling.dropItem = false
                 runCatching { falling.cancelDrop = true }
@@ -335,7 +377,8 @@ private suspend fun StructureRestorer.applySliced(
         }
 
         paste?.let { open ->
-            while (!open.closeSome(throttle.remainingNanos())) {
+            while (true) {
+                if (!throttle.spent(CLOCK_EVERY) && open.closeSome(throttle.remainingNanos())) break
                 open.pause()
                 hop()
                 open.resume()
@@ -372,4 +415,23 @@ private suspend fun StructureRestorer.applySliced(
     // What the last turn wrote; the earlier ones were marked as they went
     services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).map { it.at })
     return StructureReport(applied, skipped, overwritten)
+}
+
+private suspend fun heightOrder(
+    steps: List<StructureStep.SetBlock>,
+    descending: Boolean,
+    pace: suspend () -> Unit,
+): List<StructureStep.SetBlock> {
+    val byHeight = HashMap<Int, MutableList<StructureStep.SetBlock>>()
+    for (step in steps) {
+        pace()
+        byHeight.getOrPut(step.at.y) { ArrayList() } += step
+    }
+    val heights = if (descending) byHeight.keys.sortedDescending() else byHeight.keys.sorted()
+    val out = ArrayList<StructureStep.SetBlock>(steps.size)
+    for (y in heights) {
+        pace()
+        out += byHeight.getValue(y)
+    }
+    return out
 }

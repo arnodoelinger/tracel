@@ -1,6 +1,7 @@
 package com.tracel.engine.world
 
 import com.tracel.engine.log.TransactionLog
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.engine.world.edit.EmptyCells
@@ -61,6 +62,30 @@ public interface WorldLog {
 
     /** Changes that [filter] lets through, newest first, after its offset and up to its limit. */
     public suspend fun query(filter: LookupFilter): List<WorldChange>
+
+    /**
+     * What [filter] finds, newest first by millis then sequence, strictly below ([belowMillis], [belowSeq]):
+     * one walk, read a batch at a time. Offset and limit mean nothing to it.
+     */
+    public suspend fun walk(
+        filter: LookupFilter,
+        belowMillis: Long = Long.MAX_VALUE,
+        belowSeq: Long = Long.MAX_VALUE,
+    ): HistoryWalk<WorldChange> = HistoryWalk.reading(belowMillis, belowSeq, WorldChange::epochMillis, { it.seq.raw }) {
+        query(filter.copy(offset = 0, limit = Int.MAX_VALUE))
+    }
+
+    /**
+     * The same walk as [walk], in batches of [WorldRows]: a reader that only tells changes apart skips making them.
+     */
+    public suspend fun walkRows(
+        filter: LookupFilter,
+        belowMillis: Long = Long.MAX_VALUE,
+        belowSeq: Long = Long.MAX_VALUE,
+    ): HistoryWalk<WorldRows> {
+        val changes = walk(filter, belowMillis, belowSeq)
+        return HistoryWalk { max -> changes.next(max).let { if (it.isEmpty()) emptyList() else listOf(WorldRows.of(it)) } }
+    }
 
     /**
      * What [filter] finds in this log and in [transactions] together, so that one lookup asks both. The world side is

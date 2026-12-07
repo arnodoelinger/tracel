@@ -43,18 +43,11 @@ internal suspend fun StructureRestorer.wakeRedstoneAt(positions: Sequence<BlockP
                             if (ownsChunkAt(world, pos.x, pos.z)) {
                                 wake(world, pos, done)
                             } else {
-                                withContext(
-                                    services.schedulers.region(
-                                        HolderId.Block(
-                                            pos.world,
-                                            pos.x,
-                                            pos.y,
-                                            pos.z
-                                        )
-                                    )
-                                ) {
-                                    wake(world, pos, done)
-                                }
+                                throttle.elsewhere(
+                                    services.schedulers.region(HolderId.Block(pos.world, pos.x, pos.y, pos.z)),
+                                    pos.x shr 4,
+                                    pos.z shr 4,
+                                ) { wake(world, pos, done) }
                             }
                         }
                     }

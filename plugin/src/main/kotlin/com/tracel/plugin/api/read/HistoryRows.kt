@@ -7,21 +7,23 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
+import com.tracel.engine.log.RolledBack
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.transaction.Transaction
+import com.tracel.engine.world.WorldRows
 import com.tracel.model.world.WorldChange
 import com.tracel.plugin.api.addon.withItemLens
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.runtime.messageOrName
 import com.tracel.plugin.util.runtime.rescue
+import kotlinx.coroutines.sync.withLock
 
 /** One entry of a log, before it is a record: what the lookup lines are made of, and the API's records too. */
 internal sealed interface Row {
     val cursor: HistoryCursor
-
-    /** The sequence number a rollback marks, or `null` for what is never rolled back. */
     val rollable: Long?
 
     class World(val change: WorldChange) : Row {
@@ -40,6 +42,18 @@ internal sealed interface Row {
     }
 }
 
+/**
+ * What a query finds: the world as ids, for a reader that only tells rows apart, and the items and events as rows.
+ * [item] is what the item flows are cut down to, as the records are.
+ */
+internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val item: String?, val rolledBack: RolledBack)
+
+/** Where a count gets its [Lean] walks. */
+internal fun interface LeanReads {
+    /** What [query] finds below [from]. */
+    suspend fun lean(query: HistoryQuery, from: HistoryCursor?): Res<Lean, HistoryReadError>
+}
+
 /** [rows] newest first, [next] where the page after them starts, and when a rollback took each back, by sequence. */
 internal class RowPage(
     val rows: List<Row>,
@@ -55,62 +69,101 @@ internal class RowPage(
 internal class HistoryRows(
     private val services: TracelServices,
     private val materials: MaterialResolver = MaterialAliases::resolve,
-) {
-    /** What [queries] find together, at least [size] rows older than [from], newest first. */
+) : LeanReads {
+    /**
+     * What [queries] find together, at least [size] rows older than [from], newest first.
+     *
+     * A reader that pages on keeps its [walking], so the next page goes on down the same walk.
+     */
     suspend fun page(
         queries: List<HistoryQuery>,
         from: HistoryCursor?,
         size: Int,
+        walking: Walking = Walking(),
     ): Res<RowPage, HistoryReadError> {
         if (size <= 0) return Res.Err(HistoryReadError.Unsupported("A page holds at least one record, not $size."))
-        val sources = ArrayList<LogSource<Row>>(3 * queries.size)
-        var first: LookupFilter? = null
-        for (query in queries) {
-            val filter = ApiConversions.filter(query, materials).getOrElse { return Res.Err(it) }
-                .let { services.withItemLens(it) }
-            if (first == null) first = filter
-            sources += sources(query, filter)
-        }
+        val filters = ArrayList<LookupFilter>(queries.size)
+        for (query in queries) filters += filterOf(query).getOrElse { return Res.Err(it) }
         return rescue({ failure ->
             Telemetry.error(failure)
+            walking.walk = null
             Res.Err(HistoryReadError.Failed(failure.messageOrName()))
         }) {
-            val rows = CursorPager.page(sources, from, size)
-            val rolled = services.storage.rolledBack.of(rows.rows.mapNotNull(Row::rollable))
-            Res.Ok(RowPage(rows.rows, rows.next, rolled, first ?: LookupFilter()))
+            walking.lock.withLock { read(queries, filters, from, size, walking) }
         }
     }
 
     /** What [query] finds, [size] rows older than [from]. */
-    suspend fun page(query: HistoryQuery, from: HistoryCursor?, size: Int): Res<RowPage, HistoryReadError> =
-        page(listOf(query), from, size)
+    suspend fun page(
+        query: HistoryQuery,
+        from: HistoryCursor?,
+        size: Int,
+        walking: Walking = Walking(),
+    ): Res<RowPage, HistoryReadError> = page(listOf(query), from, size, walking)
 
-    /** Every row [queries] find, newest first, in one read: paging it would decode the log once per page. */
+    /** Every row [queries] find, newest first, in one walk. */
     suspend fun all(queries: List<HistoryQuery>): Res<List<Row>, HistoryReadError> =
         page(queries, null, Int.MAX_VALUE).map { it.rows }
 
-    private fun sources(query: HistoryQuery, filter: LookupFilter): List<LogSource<Row>> {
-        val until = filter.until
-        val sources = ArrayList<LogSource<Row>>(3)
-        if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
-            sources += LogSource({ at, limit ->
-                services.reading { services.storage.worldLog.query(filter.copy(until = at, limit = limit)) }.map(Row::World)
-            }, Row::cursor, until)
+    override suspend fun lean(query: HistoryQuery, from: HistoryCursor?): Res<Lean, HistoryReadError> {
+        val filter = filterOf(query).getOrElse { return Res.Err(it) }
+        val millis = from?.millis ?: Long.MAX_VALUE
+        val seq = from?.seq ?: Long.MAX_VALUE
+        val world = if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
+            services.storage.worldLog.walkRows(filter, millis, seq)
+        } else {
+            null
         }
+        val rest = RowWalk(others(query, filter, millis, seq))
+        return Res.Ok(Lean(world, rest, query.item?.let { filter.material }, services.storage.rolledBack))
+    }
+
+    private suspend fun filterOf(query: HistoryQuery): Res<LookupFilter, HistoryReadError> =
+        Res.Ok(services.withItemLens(ApiConversions.filter(query, materials).getOrElse { return Res.Err(it) }))
+
+    private suspend fun walks(query: HistoryQuery, filter: LookupFilter, from: HistoryCursor?): List<HistoryWalk<Row>> {
+        val millis = from?.millis ?: Long.MAX_VALUE
+        val seq = from?.seq ?: Long.MAX_VALUE
+        val walks = ArrayList<HistoryWalk<Row>>(3)
+        if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
+            val walk = services.storage.worldLog.walk(filter, millis, seq)
+            walks += HistoryWalk { max -> walk.next(max).map(Row::World) }
+        }
+        walks += others(query, filter, millis, seq)
+        return walks
+    }
+
+    private suspend fun read(
+        queries: List<HistoryQuery>,
+        filters: List<LookupFilter>,
+        from: HistoryCursor?,
+        size: Int,
+        walking: Walking,
+    ): Res<RowPage, HistoryReadError> {
+        val walk = walking.walk.takeIf { it != null && walking.at == from }
+            ?: RowWalk(queries.indices.flatMap { walks(queries[it], filters[it], from) })
+        val rows = walk.next(size)
+        val next = if (rows.size < size) null else rows.last().cursor
+        walking.walk = if (next == null) null else walk
+        walking.at = next
+        val rolled = services.storage.rolledBack.of(rows.mapNotNull(Row::rollable))
+        return Res.Ok(RowPage(rows, next, rolled, filters.firstOrNull() ?: LookupFilter()))
+    }
+
+    private suspend fun others(query: HistoryQuery, filter: LookupFilter, millis: Long, seq: Long): List<HistoryWalk<Row>> {
+        val storage = services.storage
+        val walks = ArrayList<HistoryWalk<Row>>(2)
         if (RecordKind.ITEM in query.kinds) {
-            sources += LogSource({ at, limit ->
-                services.reading { services.storage.log.query(filter.copy(until = at, limit = limit)) }.map(Row::Txn)
-            }, Row::cursor, until)
+            val walk = storage.log.walk(filter, millis, seq)
+            walks += HistoryWalk { max -> walk.next(max).map(Row::Txn) }
         }
         val events = ApiConversions.events(query)
         if (events.isNotEmpty()) {
             // An event has no cause, so the natural causes hidden by default must not hide it
             val said = filter.copy(excludedCauses = emptySet(), worldCauses = null)
-            sources += LogSource({ at, limit ->
-                services.reading { services.storage.events.query(said.copy(until = at, limit = limit), events) }
-                    .map(Row::Event)
-            }, Row::cursor, until)
+            val walk = storage.events.walk(said, events, millis, seq)
+            walks += HistoryWalk { max -> walk.next(max).map(Row::Event) }
         }
-        return sources
+        return walks
     }
 }

@@ -16,7 +16,12 @@ import kotlin.math.floor
 private const val INSET = 1.0E-3
 
 /** Cells a painting or item frame that stays sits in. A solid block written there pops it, drop and all. */
-internal fun hangingCells(world: World, chunks: Set<Long>, gone: Set<UUID>): Set<BlockPos> {
+internal suspend fun hangingCells(
+    world: World,
+    chunks: Set<Long>,
+    gone: Set<UUID>,
+    pause: suspend () -> Unit = {},
+): Set<BlockPos> {
     val out = HashSet<BlockPos>()
     val id = WorldId(world.uid)
     val around = HashSet<Long>()
@@ -25,6 +30,7 @@ internal fun hangingCells(world: World, chunks: Set<Long>, gone: Set<UUID>): Set
         (chunkKeyZ(key) + dz) shl 4
     )
     for (key in around) {
+        pause()
         if (!world.isChunkLoaded(chunkKeyX(key), chunkKeyZ(key)) || !ownsChunkAt(
                 world,
                 chunkKeyX(key) shl 4,

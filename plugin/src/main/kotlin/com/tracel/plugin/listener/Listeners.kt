@@ -24,7 +24,7 @@ import com.tracel.plugin.listener.world.entity.ExplosionListener
 import com.tracel.plugin.listener.world.entity.RedstoneListener
 import com.tracel.plugin.services.TracelServices
 
-/** Listener registration list. A kind of history that is turned off in the config loses its listeners. */
+/** Listener registration list. */
 internal fun listenersOf(services: TracelServices): List<TracelListener> {
     val logging = services.logging
     return buildList {
@@ -86,7 +86,8 @@ private fun itemListeners(services: TracelServices): List<TracelListener> = list
 )
 
 /**
- * The inspect wand, the scrub wheel, offline rollback deliveries, snapshot eviction.
+ * The inspect wand, the scrub wheel, offline rollback
+ * deliveries, snapshot eviction.
  *
  * Always on.
  */

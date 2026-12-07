@@ -71,10 +71,6 @@ internal object ApiConversions {
 
     fun sink(kind: ModelSink): SinkKind = SinkKind.valueOf(kind.name)
 
-    /** What a sign says: only asked of a sign edit, because reading it deserializes the tile. */
-    private fun signText(action: ModelAction, shape: BlockShape): String? =
-        if (action == ModelAction.SIGN_EDIT) SignText.of(shape) else null
-
     fun flowKind(kind: ModelFlow): FlowKind = FlowKind.valueOf(kind.name)
 
     fun place(pos: BlockPos): BlockPlace = BlockPlace(pos.world.uuid, pos.x, pos.y, pos.z)
@@ -166,11 +162,14 @@ internal object ApiConversions {
 
     fun cursor(millis: Long, seq: Long): HistoryCursor = HistoryCursor(millis, seq)
 
-    fun record(change: WorldChange, query: HistoryQuery, rolled: Map<Long, Long>): HistoryRecord? {
+    fun record(change: WorldChange, query: HistoryQuery, rolled: Map<Long, Long>): HistoryRecord? =
+        record(change, query, rolled[change.seq.raw])
+
+    fun record(change: WorldChange, query: HistoryQuery, rolledAt: Long?): HistoryRecord? {
         val at = Instant.ofEpochMilli(change.epochMillis)
         val actor = ActorHolders.actor(change.causedBy, change.cause)
         val cursor = cursor(change.epochMillis, change.seq.raw)
-        val rolledBack = instant(rolled[change.seq.raw])
+        val rolledBack = instant(rolledAt)
         return when (val subject = change.subject) {
             is ChangeSubject.Block -> if (RecordKind.BLOCK !in query.kinds) null else BlockRecord(
                 at, actor, cause(change.cause), rolledBack, place(change.at), cursor,
@@ -223,6 +222,9 @@ internal object ApiConversions {
     }
 
     fun customText(name: NamespacedName, text: String?): String = if (text.isNullOrEmpty()) "$name" else "$name $text"
+
+    private fun signText(action: ModelAction, shape: BlockShape): String? =
+        if (action == ModelAction.SIGN_EDIT) SignText.of(shape) else null
 
     private fun box(world: UUID, minX: Int, minY: Int, minZ: Int, maxX: Int, maxY: Int, maxZ: Int) =
         LookupRegion(

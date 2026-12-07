@@ -3,6 +3,7 @@ package com.tracel.storage.chrono
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.storage.codec.Tag
+import java.lang.foreign.MemorySegment
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -14,6 +15,10 @@ import java.nio.ByteOrder
  */
 internal object ChronoKeys {
     val NONE = ByteArray(0)
+
+    const val TIME_SPANNED = 33
+    const val TIME_MIN_AT = 17L
+    const val TIME_MAX_AT = 25L
 
     fun capsule(tile: Tile, lane: Lane, last: Long): ByteArray =
         Tag.CHRONO_CAPSULE[tile.world, tile.x, tile.z, lane.id, last]
@@ -30,9 +35,9 @@ internal object ChronoKeys {
 
     fun time(last: Long, tile: Tile, lane: Lane): ByteArray = Tag.CHRONO_TIME[last, tile.world, tile.x, tile.z, lane.id]
 
-    fun timeValue(lane: Lane, firstSeq: Long, firstMillis: Long): ByteArray =
-        ByteBuffer.allocate(17).order(ByteOrder.LITTLE_ENDIAN).put(lane.id.toByte()).putLong(firstSeq)
-            .putLong(firstMillis).array()
+    fun timeValue(lane: Lane, firstSeq: Long, firstMillis: Long, minMillis: Long, maxMillis: Long): ByteArray =
+        ByteBuffer.allocate(TIME_SPANNED).order(ByteOrder.LITTLE_ENDIAN).put(lane.id.toByte()).putLong(firstSeq)
+            .putLong(firstMillis).putLong(minMillis).putLong(maxMillis).array()
 
     fun trackValue(lane: Lane): ByteArray = byteArrayOf(lane.id.toByte())
 
@@ -47,7 +52,8 @@ internal object ChronoKeys {
         put: (ByteArray, ByteArray) -> Unit
     ) {
         put(capsule(tile, lane, lastSeq), bytes)
-        put(time(lastSeq, tile, lane), timeValue(lane, firstSeq, firstMillis))
+        val header = lane.open(MemorySegment.ofArray(bytes))
+        put(time(lastSeq, tile, lane), timeValue(lane, firstSeq, firstMillis, header.minMillis, header.maxMillis))
         val tracked = trackValue(lane)
         for (id in actors) if (id != 0) put(track(id, lastSeq, tile, lane), tracked)
     }

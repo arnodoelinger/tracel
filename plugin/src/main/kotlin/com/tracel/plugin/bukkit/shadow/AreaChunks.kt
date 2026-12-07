@@ -1,7 +1,6 @@
 package com.tracel.plugin.bukkit.shadow
 
 import com.tracel.api.world.LookupArea
-import kotlin.math.abs
 
 /** The chunks a lookup area covers, as chunk keys, nearest its middle first; a whole world is none. */
 internal object AreaChunks {
@@ -21,8 +20,29 @@ internal object AreaChunks {
         val midX = (minX + maxX) / 2
         val midZ = (minZ + maxZ) / 2
         val keys = ArrayList<Long>()
-        for (x in minX..maxX) for (z in minZ..maxZ) keys += key(x, z)
-        return keys.sortedBy { maxOf(abs(xOf(it) - midX), abs(zOf(it) - midZ)) }.take(limit)
+        if (limit <= 0) return keys
+        val reach = maxOf(midX - minX, maxX - midX, midZ - minZ, maxZ - midZ)
+        for (r in 0..reach) {
+            val x0 = maxOf(minX, midX - r)
+            val x1 = minOf(maxX, midX + r)
+            for (z in intArrayOf(midZ - r, midZ + r).distinct()) {
+                if (z !in minZ..maxZ) continue
+                for (x in x0..x1) {
+                    keys += key(x, z)
+                    if (keys.size >= limit) return keys
+                }
+            }
+            val z0 = maxOf(minZ, midZ - r + 1)
+            val z1 = minOf(maxZ, midZ + r - 1)
+            for (x in intArrayOf(midX - r, midX + r).distinct()) {
+                if (x !in minX..maxX) continue
+                for (z in z0..z1) {
+                    keys += key(x, z)
+                    if (keys.size >= limit) return keys
+                }
+            }
+        }
+        return keys
     }
 
     fun key(x: Int, z: Int): Long = (x.toLong() shl 32) or (z.toLong() and 0xFFFFFFFFL)

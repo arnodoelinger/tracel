@@ -40,6 +40,32 @@ internal class LookupPlan private constructor(
         return out
     }
 
+    /** The same question as a walk, newest first, from below ([belowMillis], [belowSeq]). */
+    fun walk(chrono: Chrono, belowMillis: Long, belowSeq: Long): NewestWalk {
+        val lanes = Lane.WORLD.filter { lane ->
+            !(lane == Lane.ENTITIES && !entities) && !(lane == Lane.BLOCKS && entity != null)
+        }
+        val wanted = entity
+        return NewestWalk(
+            spots = { unit ->
+                val source = chrono.capsules(unit)
+                val out = ArrayList<Spot>()
+                for (lane in lanes) when {
+                    tiles != null -> for (tile in tiles) source.spots(tile, lane, out)
+                    actors != null -> for (actor in actors) source.spots(lane, actor, out)
+                    else -> source.spots(lane, null, out)
+                }
+                if (world == null) out else out.filter { it.tile.world == world }
+            },
+            sieve = sieve,
+            keep = if (wanted == null) null else { _, rows, r ->
+                rows.uuidHigh?.get(r) == wanted.mostSignificantBits && rows.uuidLow?.get(r) == wanted.leastSignificantBits
+            },
+            belowMillis = belowMillis,
+            belowSeq = belowSeq,
+        )
+    }
+
     private fun byEntity(found: List<Found>): List<Found> {
         val wanted = entity ?: return found
         return found.mapNotNull { f ->

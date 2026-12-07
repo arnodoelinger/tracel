@@ -3,6 +3,7 @@ package com.tracel.plugin.command.tree
 import com.tracel.plugin.command.action.LookupAction
 import com.tracel.plugin.command.args.lookup.FlagHere
 import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
+import com.tracel.plugin.command.args.lookup.pageOf
 import com.tracel.plugin.command.args.scope.LookupScope
 import com.tracel.plugin.command.preset.PresetStore
 import com.tracel.plugin.command.preset.parseWithPresets
@@ -18,7 +19,7 @@ private const val NEAR_RADIUS = 16
 internal fun refresh(sender: CommandSender, flags: List<String>, store: PresetStore, lookup: LookupAction) {
     val [command, anchor] = lookup.last(sender) ?: return sender.send("lookup.no_search")
     val page =
-        flags.firstNotNullOfOrNull { it.removePrefix("p:").toIntOrNull()?.takeIf { _ -> it.startsWith("p:") } } ?: 1
+        flags.firstNotNullOfOrNull { flag -> if (flag.startsWith("p:")) pageOf(flag.removePrefix("p:")) else null } ?: 1
     val words = tokens(command)
     val tokens = words.drop(1)
     val parsed =

@@ -6,6 +6,8 @@ import com.tracel.plugin.command.args.scope.LookupScope
 import net.kyori.adventure.text.Component
 import org.bukkit.Location
 
+internal const val LAST_PAGE: Int = Int.MAX_VALUE
+
 /** Parsed lookup arguments. */
 data class ParsedLookupArgs(
     val users: Set<String> = emptySet(),
@@ -38,3 +40,7 @@ internal fun ParsedLookupArgs.withParts(query: HistoryQuery): HistoryQuery =
 
 /** Whether an addon's flag names an area, which stands in for `scope:` where one is needed. */
 internal val ParsedLookupArgs.partsLimitArea: Boolean get() = withParts(HistoryQuery()).area != null
+
+/** A page the way a command line writes it: a number from 1, or `last`. */
+internal fun pageOf(value: String): Int? =
+    if (value.equals("last", ignoreCase = true)) LAST_PAGE else value.toIntOrNull()?.takeIf { it >= 1 }

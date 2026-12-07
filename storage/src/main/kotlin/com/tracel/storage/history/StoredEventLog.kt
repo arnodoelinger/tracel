@@ -96,6 +96,65 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         keep.drop(filter.offset).take(filter.limit).map { [f, i] -> decode(this, f.tile, f.rows, i) }
     }
 
+    override suspend fun walk(
+        filter: LookupFilter,
+        kinds: Set<EventKind>,
+        belowMillis: Long,
+        belowSeq: Long,
+    ): LogWalk<ActorEvent> {
+        val walk = storage.read { planWalk(this, filter, kinds, belowMillis, belowSeq) } ?: return LogWalk.empty(storage)
+        return LogWalk(storage, walk) { hits -> hits.map { decode(this, it.tile, it.rows, it.r) } }
+    }
+
+    private fun planWalk(
+        unit: StorageUnit,
+        filter: LookupFilter,
+        kinds: Set<EventKind>,
+        belowMillis: Long,
+        belowSeq: Long,
+    ): NewestWalk? {
+        if (kinds.isEmpty() || filter.material != null || filter.blockMaterials.isNotEmpty()) return null
+        val holderIds = filter.holders.mapNotNull { interning.findHolderId(unit, it) }
+        if (filter.holders.isNotEmpty() && holderIds.isEmpty()) return null
+        val excluded = filter.excludedHolders.mapNotNull { interning.findHolderId(unit, it) }
+        val entity = filter.entity
+        val world = (filter.region?.world ?: filter.world)?.takeIf { entity == null }
+        val worldId = world?.let { interning.findWorldId(unit, it) ?: return null }
+        var actors = if (excluded.isEmpty()) IdTest.ANY else IdTest.none(excluded)
+        if (holderIds.isNotEmpty()) actors = actors and IdTest.of(holderIds)
+        val region = filter.region
+        val box = if (worldId != null && region != null) {
+            Box(region.minX, region.maxX, region.minY, region.maxY, region.minZ, region.maxZ)
+        } else {
+            Box.EVERYWHERE
+        }
+        val sieve = Sieve(filter.since ?: Long.MIN_VALUE, filter.until ?: Long.MAX_VALUE, actors, IdTest.of(kinds.map { it.ordinal }), null, box)
+        val players = holderIds.isNotEmpty() && filter.holders.all { it is HolderId.Player }
+        return NewestWalk(
+            spots = { at ->
+                val source = chrono.capsules(at)
+                val out = ArrayList<Spot>()
+                when {
+                    worldId != null && region != null ->
+                        for (x in region.minTileX..region.maxTileX) for (z in region.minTileZ..region.maxTileZ) {
+                            source.spots(Tile.of(worldId, x, z), Lane.EVENTS, out)
+                        }
+
+                    players -> for (id in holderIds) source.spots(Lane.EVENTS, id, out)
+                    else -> source.spots(Lane.EVENTS, null, out)
+                }
+                if (worldId == null) out else out.filter { it.tile.world == worldId }
+            },
+            sieve = sieve,
+            worth = { entity == null || it !is EntityCapsule || it.mentions(entity) },
+            keep = if (entity == null) null else { _, rows, r ->
+                rows.uuidHigh?.get(r) == entity.mostSignificantBits && rows.uuidLow?.get(r) == entity.leastSignificantBits
+            },
+            belowMillis = belowMillis,
+            belowSeq = belowSeq,
+        )
+    }
+
     private fun decode(unit: StorageUnit, tile: Tile, rows: Rows, i: Int): ActorEvent {
         val actor = rows.actor[i]
         val cell = Cell(rows.cell[i])

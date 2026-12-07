@@ -37,9 +37,6 @@ data class ChronoSettings(
  * in capsules of one tile for one window.
  */
 class Chrono private constructor(private val storage: TracelStorage, val settings: ChronoSettings) {
-    internal val fragmentTiles = FragmentTiles()
-    internal val diagenesis =
-        Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning, fragmentTiles)
     private val logger = Logger.getLogger(Chrono::class.java.name)
     private val scope = CoroutineScope(
         SupervisorJob() + storage.dispatcher + CoroutineExceptionHandler { _, failure ->
@@ -49,6 +46,10 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
 
     private val mergeLock = Mutex()
 
+    internal val fragmentTiles = FragmentTiles()
+    internal val diagenesis =
+        Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning, fragmentTiles)
+
     /** The writer of [lane] for [unit]: one per unit, joined to its savepoints and its commit. */
     internal fun writer(unit: StorageUnit, lane: Lane): ChronoWriter =
         unit.participant(writerKeys[lane.id]) {
@@ -56,30 +57,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         }
 
     /** A reader over what [unit]'s snapshot holds. */
-    fun reader(unit: StorageUnit): ChronoReader =
-        ChronoReader(StoredCapsules(unit, diagenesis::read, fragmentTiles), settings.slackMillis)
-
-    /**
-     * Whether [tile]'s history on [lane] already has sequence [seq].
-     *
-     * Walks newest first and stops at the first capsule that ends below it,
-     * so a fresh sequence — every live append's — costs one look at the newest.
-     */
-    internal fun holds(unit: StorageUnit, tile: Tile, lane: Lane, seq: Long): Boolean {
-        var held = false
-        StoredCapsules(unit, fragmentTiles = fragmentTiles).tile(tile, lane) { view ->
-            when {
-                seq > view.lastSeq -> false
-                seq >= view.firstSeq && view.seqs().binarySearch(seq) >= 0 -> {
-                    held = true
-                    false
-                }
-
-                else -> true
-            }
-        }
-        return held
-    }
+    fun reader(unit: StorageUnit): ChronoReader = ChronoReader(capsules(unit), settings.slackMillis)
 
     /**
      * Merges [tile]'s fragments on the next pass, however young:
@@ -201,6 +179,36 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         return bestMillis
     }
 
+    /** Where chrono stands. */
+    fun stats(): ChronoStats = diagenesis.stats().let { d ->
+        ChronoStats(d.waitingFragments, d.runs, d.bytes, d)
+    }
+
+    /** The capsules [unit]'s snapshot holds, as a reader or a walk lists them. */
+    internal fun capsules(unit: StorageUnit): StoredCapsules = StoredCapsules(unit, diagenesis::read, fragmentTiles)
+
+    /**
+     * Whether [tile]'s history on [lane] already has sequence [seq].
+     *
+     * Walks newest first and stops at the first capsule that ends below it,
+     * so a fresh sequence — every live append's — costs one look at the newest.
+     */
+    internal fun holds(unit: StorageUnit, tile: Tile, lane: Lane, seq: Long): Boolean {
+        var held = false
+        StoredCapsules(unit, fragmentTiles = fragmentTiles).tile(tile, lane) { view ->
+            when {
+                seq > view.lastSeq -> false
+                seq >= view.firstSeq && view.seqs().binarySearch(seq) >= 0 -> {
+                    held = true
+                    false
+                }
+
+                else -> true
+            }
+        }
+        return held
+    }
+
     /** The capsules and fragments on [lane], anywhere, that hold any of [seqs]. */
     internal fun holding(unit: StorageUnit, lane: Lane, seqs: LongArray): List<Pair<Tile, CapsuleView>> {
         if (seqs.isEmpty()) return emptyList()
@@ -251,11 +259,6 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
             storage.write { for ([tile, lane] in due) diagenesis.silt(this, tile, lane) }
         }
         if (diagenesis.sweeping(now)) mergeLock.withLock { storage.write { diagenesis.sweep(this, now) } }
-    }
-
-    /** Where chrono stands. */
-    fun stats(): ChronoStats = diagenesis.stats().let { d ->
-        ChronoStats(d.waitingFragments, d.runs, d.bytes, d)
     }
 
     private fun start() {

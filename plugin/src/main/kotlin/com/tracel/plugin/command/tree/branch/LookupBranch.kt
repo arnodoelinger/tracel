@@ -2,6 +2,7 @@ package com.tracel.plugin.command.tree.branch
 
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
+import com.tracel.plugin.command.args.lookup.pageOf
 import com.tracel.plugin.command.brigadier.argument
 import com.tracel.plugin.command.brigadier.executesCommand
 import com.tracel.plugin.command.brigadier.literal
@@ -33,8 +34,8 @@ internal fun LiteralArgumentBuilder<CommandSourceStack>.lookupBranch(actions: Co
                     lookup
                 )
                 val turned = tokens.singleOrNull()?.takeIf { it.startsWith("p:") || it.startsWith("page:") }
-                    ?.substringAfter(':')?.toIntOrNull()
-                if (turned != null && turned >= 1) lookup.turn(ctx.source.sender, turned)
+                    ?.substringAfter(':')?.let(::pageOf)
+                if (turned != null) lookup.turn(ctx.source.sender, turned)
                 else lookup.execute(
                     ctx.source.sender,
                     parsePresetted(ctx.source.sender, tokens, store).rerunnable("lookup", tokens)

@@ -23,6 +23,10 @@ import com.tracel.api.world.place
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -33,6 +37,9 @@ import java.time.Instant
 
 private const val WATCH_EVERY_MILLIS = 1_000L
 private const val WATCH_LATE_MILLIS = 5_000L
+private const val AHEAD_FROM = 4096
+
+private val PAGE_AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
 /** [HistoryReads] over the world, transaction and event logs. */
 internal class TracelReads(
@@ -131,6 +138,9 @@ internal class TracelReads(
     }
 
     private inner class LogHistory(override val query: HistoryQuery) : History {
+        private val walking = Walking()
+        private var ahead: Ahead? = null
+
         override val records: Flow<HistoryRecord>
             get() = flow {
                 var from: HistoryCursor? = null
@@ -143,8 +153,25 @@ internal class TracelReads(
                 } while (from != null)
             }
 
+        private inner class Ahead(val from: HistoryCursor, val size: Int) {
+            val page = PAGE_AHEAD.async { made(from, size) }
+        }
+
         override suspend fun page(from: HistoryCursor?, size: Int): Res<HistoryPage, HistoryReadError> {
-            val page = rows.page(query, from, size).getOrElse { return Res.Err(it) }
+            val waiting = ahead
+            ahead = null
+            val page = if (waiting != null && waiting.from == from && waiting.size <= size) {
+                waiting.page.await()
+            } else {
+                made(from, size)
+            }
+            val next = (page as? Res.Ok)?.value?.next
+            if (next != null && size >= AHEAD_FROM) ahead = Ahead(next, size)
+            return page
+        }
+
+        private suspend fun made(from: HistoryCursor?, size: Int): Res<HistoryPage, HistoryReadError> {
+            val page = rows.page(query, from, size, walking).getOrElse { return Res.Err(it) }
             learnItemNames(page.rows)
             val item = query.item?.let { page.filter.material }
             val records = page.rows.flatMap { row ->

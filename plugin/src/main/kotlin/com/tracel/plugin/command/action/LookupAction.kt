@@ -10,6 +10,7 @@ import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.bukkit.shadow.ChunkShadow
 import com.tracel.plugin.bukkit.command.resolvePlayerUuid
+import com.tracel.plugin.api.read.HistoryRows
 import com.tracel.plugin.command.action.support.LookupSearch
 import com.tracel.plugin.command.action.support.describe
 import com.tracel.plugin.command.args.action.ActionArgument
@@ -28,11 +29,14 @@ import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.concurrent.ClickGate
 import com.tracel.plugin.util.text.asReason
 import com.tracel.plugin.util.text.failed
+import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.unexpected
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -50,6 +54,8 @@ import java.util.concurrent.ConcurrentHashMap
 /** Action responsible for executing transaction and world log lookups. */
 class LookupAction(private val services: TracelServices) {
     private val searches = ConcurrentHashMap<Any, LookupSearch>()
+    private val rows = HistoryRows(services)
+    private val answers = ConcurrentHashMap<Any, Job>()
     private val inspections = ClickGate<Any>()
 
     private data class Inspected(val place: BlockPlace, val entity: UUID?)
@@ -84,15 +90,16 @@ class LookupAction(private val services: TracelServices) {
         sender.send("lookup.export.start")
         services.scope.launch {
             val done = runCatching {
-                val stacks = when (val read = search.all()) {
+                val taken = when (val read = search.export(MAX_LINES)) {
                     is Res.Ok -> read.value
                     is Res.Err -> error(read.error.describe())
                 }
-                if (stacks.isEmpty()) return@runCatching null
-                val text =
-                    ChangeLinePresenter.document(stacks, search.parsed.command, System.currentTimeMillis(), MAX_LINES)
+                if (taken.lines.isEmpty()) return@runCatching null
+                val text = ChangeLinePresenter.document(
+                    taken.lines, taken.more, search.parsed.command, System.currentTimeMillis(),
+                )
                 val paste = services.paste
-                PrivateBin(URI.create(paste.url), paste.expire, paste.burn).upload(text) to stacks.size
+                PrivateBin(URI.create(paste.url), paste.expire, paste.burn).upload(text) to taken.lines.size
             }
             done.onSuccess { sent ->
                 if (sent == null) sender.send("lookup.no_matches") else LookupPresenter.exported(
@@ -178,7 +185,16 @@ class LookupAction(private val services: TracelServices) {
     }
 
     private fun show(sender: CommandSender, search: LookupSearch, page: Int) {
-        services.scope.launch { render(sender, search, page) }
+        answer(sender) { render(sender, search, page) }
+    }
+
+    private fun answer(sender: CommandSender, block: suspend CoroutineScope.() -> Unit): Job {
+        val who = key(sender)
+        val job = services.scope.launch(start = CoroutineStart.LAZY, block = block)
+        answers.put(who, job)?.cancel()
+        job.invokeOnCompletion { answers.remove(who, job) }
+        job.start()
+        return job
     }
 
     private suspend fun render(
@@ -206,7 +222,7 @@ class LookupAction(private val services: TracelServices) {
         parsed: ParsedLookupArgs,
         extra: List<Component> = emptyList(),
         looked: List<ChunkShadow>? = null,
-    ): Job = services.scope.launch {
+    ): Job = answer(sender) {
         val genesis = services.capturing.genesis
         val looks = queries.mapNotNull { query -> query.area?.let { genesis?.request(it) } }
         val late = if (looks.isEmpty()) null else async { looks.awaitAll(); Unit }
@@ -216,8 +232,9 @@ class LookupAction(private val services: TracelServices) {
             else for (query in queries) query.area?.let { unseen.lookNow(it) }
         }
         val flushed = services.commandApi.reads.settle()
-        val search = LookupSearch(services.commandApi.reads, queries, parsed, flushed, late)
-        searches[key(sender)] = search
+        val oldest = services.storage.store.report().oldestMillis ?: System.currentTimeMillis()
+        val search = LookupSearch(services.commandApi.reads, rows, queries, parsed, flushed, late, services.scope, oldest)
+        searches.put(key(sender), search)?.close()
         render(sender, search, parsed.page, extra)
     }
 }

@@ -4,6 +4,9 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.rollback.structure.StructureRestorer
+import com.tracel.plugin.services.monitoring.ENTITY_WEIGHT
+import com.tracel.plugin.services.monitoring.Throttle
+import com.tracel.plugin.util.runtime.awaitOrNull
 import com.tracel.plugin.util.geometry.chunkKey
 import com.tracel.plugin.util.geometry.chunkKeyX
 import com.tracel.plugin.util.geometry.chunkKeyZ
@@ -34,8 +37,24 @@ internal fun Block.paint(data: BlockData) {
 }
 
 /** Load chunks. */
-internal fun StructureRestorer.loadChunks(world: World, chunks: Set<Long>) {
-    for (key in chunks) world.getChunkAt(chunkKeyX(key), chunkKeyZ(key))
+internal suspend fun StructureRestorer.loadChunks(
+    world: World,
+    chunks: Set<Long>,
+    throttle: Throttle,
+    checkpoint: suspend () -> Unit,
+) {
+    for (key in chunks) {
+        val x = chunkKeyX(key)
+        val z = chunkKeyZ(key)
+        if (runCatching { world.isChunkLoaded(x, z) }.getOrDefault(false)) continue
+        throttle.leave()
+        try {
+            world.getChunkAtAsync(x, z).awaitOrNull()
+        } finally {
+            throttle.enter()
+        }
+        if (throttle.spent(ENTITY_WEIGHT)) checkpoint()
+    }
 }
 
 /** Chunks this region thread may touch. */

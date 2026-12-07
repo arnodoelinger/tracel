@@ -10,6 +10,9 @@ internal object CapsuleScan {
     /** One bit per palette entry; [all] when every one is set and the column need not be read at all. */
     class Mask(val bits: LongArray, val all: Boolean)
 
+    /** Rows of a sealed capsule the sieve lets through, ascending; the state test is left to materializing. */
+    class Admitted(val at: IntArray, val size: Int, val stateBits: LongArray?)
+
     /** The rows of [piece] in [tile] that [sieve] lets through, or `null` for none. */
     fun select(piece: Piece, tile: Tile, sieve: Sieve): Rows? {
         if (piece.maxMillis < sieve.since || piece.minMillis > sieve.until) return null
@@ -57,6 +60,36 @@ internal object CapsuleScan {
         }
         if (admitted == 0) return null
         return Mask(bits, admitted == palette.size)
+    }
+
+    /** Which rows of [capsule] in [tile] the sieve lets through, by index, with [millis] its time column. */
+    fun admitted(capsule: Capsule, tile: Tile, sieve: Sieve, millis: LongArray): Admitted? {
+        if (capsule.maxMillis < sieve.since || capsule.minMillis > sieve.until) return null
+        val actorMask = maskOf(capsule.actors, sieve.actors) ?: return null
+        val kindMask = maskOf(capsule.kinds, sieve.kinds) ?: return null
+        val stateMask = sieve.states?.let { maskOf(capsule.states, it) ?: return null }
+        val cellMask = if (sieve.box.coversColumns(tile)) null else cellMaskOf(capsule, tile, sieve.box) ?: return null
+        val n = capsule.rowCount
+        if (n == 0) return null
+        val actorIdx = if (actorMask.all) null else capsule.actorIndexes()
+        val kindIdx = if (kindMask.all) null else capsule.kindIndexes()
+        val cellIdx = if (cellMask == null) null else capsule.cellIndexes()
+        val at = IntArray(n)
+        var kept = 0
+        for (i in 0 until n) {
+            at[kept] = i
+            val ok = sieve.admitsTime(millis[i]) &&
+                    (actorIdx == null || bit(actorMask.bits, actorIdx[i])) &&
+                    (kindIdx == null || bit(kindMask.bits, kindIdx[i])) &&
+                    (cellIdx == null || bit(cellMask!!, cellIdx[i]))
+            kept += if (ok) 1 else 0
+        }
+        if (kept == 0) return null
+        return Admitted(
+            if (kept * 2 < n) at.copyOf(kept) else at,
+            kept,
+            if (stateMask == null || stateMask.all) null else stateMask.bits,
+        )
     }
 
     private fun selectSealed(capsule: Capsule, tile: Tile, sieve: Sieve): Rows? {

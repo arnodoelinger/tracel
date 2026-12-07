@@ -17,7 +17,9 @@ import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.query.Found
+import com.tracel.storage.chrono.query.NewestWalk
 import com.tracel.storage.chrono.query.Sieve
+import com.tracel.storage.chrono.query.Spot
 import com.tracel.storage.codec.KeyReader
 import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Packed
@@ -198,6 +200,91 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         val from = filter.offset.coerceAtMost(out.size)
         val to = (from.toLong() + filter.limit).coerceAtMost(out.size.toLong()).toInt()
         return out.subList(from, to)
+    }
+
+    /**
+     * What [filter] finds, newest first by millis then sequence, below ([belowMillis], [belowSeq]):
+     * one walk, read a batch at a time, every transaction whole.
+     */
+    override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): LogWalk<Transaction> {
+        (val walk = first, val ids = second, val materialIds = third) = storage.read { planWalk(this, filter, belowMillis, belowSeq) } ?: return LogWalk.empty(storage)
+        return LogWalk(storage, walk, together = { a, b -> a.seq == b.seq }) { hits ->
+            val parts = LinkedHashMap<Rows, Pair<Tile, ArrayList<Int>>>()
+            for (hit in hits) parts.getOrPut(hit.rows) { hit.tile to ArrayList() }.second += hit.r
+            val made = transactionsOf(this, parts.map { [rows, at] -> at.first to rows.pick(at.second.toIntArray()) }, withLots = false)
+            val out = ArrayList<Transaction>()
+            var last = Long.MIN_VALUE
+            for (hit in hits) {
+                if (hit.seq == last) continue
+                last = hit.seq
+                val txn = made[hit.seq] ?: continue
+                if (accepts(this, txn, filter, ids, materialIds)) out += txn
+            }
+            out
+        }
+    }
+
+    private fun planWalk(
+        unit: StorageUnit,
+        filter: LookupFilter,
+        belowMillis: Long,
+        belowSeq: Long,
+    ): Triple<NewestWalk, FilterIds, IntSet?>? {
+        val ids = interning.idsFor(unit, filter)
+        if (ids.matchesNothing) return null
+        val materialIds = itemKeyIdsFor(unit, filter)
+        if (materialIds != null && materialIds.isEmpty()) return null
+        val causes = filter.causes
+        val sieve = Sieve(
+            since = filter.since ?: Long.MIN_VALUE,
+            until = filter.until ?: Long.MAX_VALUE,
+            kinds = { kind ->
+                val cause = ItemRows.causeOf(kind)
+                !cause.isBookkeeping && (causes.isEmpty() || cause in causes) && cause !in filter.excludedCauses
+            },
+        )
+        val region = filter.region
+        val regionWorld = ids.regionWorld
+        if (region != null && regionWorld == null) return null
+        val tiles = LinkedHashSet<Tile>()
+        val actors = ArrayList<Int>()
+        var everywhere = false
+        when {
+            region != null -> for (x in region.minTileX..region.maxTileX) for (z in region.minTileZ..region.maxTileZ) {
+                tiles += Tile.of(regionWorld!!, x, z)
+            }
+
+            filter.holders.isNotEmpty() -> for (holder in filter.holders) {
+                val pos = blockOf(holder)
+                if (pos != null) {
+                    interning.findWorldId(unit, pos.world)?.let { tiles += Tile.at(it, pos.x, pos.z) }
+                } else if (holder is HolderId.Player) {
+                    interning.findHolderId(unit, holder)?.let { actors += it }
+                } else {
+                    everywhere = true
+                }
+            }
+
+            materialIds != null -> for (item in materialIds) actors += -item
+            else -> everywhere = true
+        }
+        val walk = NewestWalk(
+            spots = { at ->
+                val source = chrono.capsules(at)
+                val out = ArrayList<Spot>()
+                if (everywhere) {
+                    source.spots(Lane.ITEMS, null, out)
+                } else {
+                    for (tile in tiles) source.spots(tile, Lane.ITEMS, out)
+                    for (actor in actors) source.spots(Lane.ITEMS, actor, out)
+                }
+                out
+            },
+            sieve = sieve,
+            belowMillis = belowMillis,
+            belowSeq = belowSeq,
+        )
+        return Triple(walk, ids, materialIds)
     }
 
     /** The interned ids of the item keys [filter] asks for: its exact keys, or else its material; `null` for any. */

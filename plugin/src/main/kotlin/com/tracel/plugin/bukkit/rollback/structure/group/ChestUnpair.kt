@@ -8,8 +8,9 @@ import org.bukkit.block.BlockFace
 import org.bukkit.block.data.type.Chest
 
 /** Unpair orphaned chests. */
-internal fun unpairOrphanedChests(world: World, applied: List<StructureStep>) {
+internal suspend fun unpairOrphanedChests(world: World, applied: List<StructureStep>, pause: suspend () -> Unit = {}) {
     for (step in applied) {
+        pause()
         if (step !is StructureStep.SetBlock) continue
         val was = BlockDataCache.of(step.expected.data) as? Chest ?: continue
         if (was.type == Chest.Type.SINGLE || BlockDataCache.of(step.target.data) is Chest) continue

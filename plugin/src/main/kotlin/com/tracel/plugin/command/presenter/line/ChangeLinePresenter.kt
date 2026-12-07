@@ -56,9 +56,58 @@ internal object ChangeLinePresenter {
     private val TRADE = Regex("""^(\S+) x(\d+) for (.+) with (\S+)$""")
     private val PRICE = Regex("""^(\S+) x(\d+)$""")
 
+    private val phrases = ConcurrentHashMap<PhraseKey, Phrase>()
+    private val causeTexts = ConcurrentHashMap<CauseKind, String>()
+
     private const val UNKNOWN_TIME = "??:??"
+    private const val MEMO = 16_384
 
     private enum class Half { FIRST, SECOND }
+
+    private data class ChangeKey(
+        val by: Any,
+        val cause: CauseKind,
+        val action: ActionKind,
+        val before: String,
+        val after: String,
+        val rolled: Boolean,
+        val sign: String?,
+    )
+
+    private class FlowPart(
+        val flow: ItemFlow,
+        val act: ItemPresenter.Act,
+        val doer: Actor?,
+        val cause: CauseKind,
+        val id: String,
+        val family: ItemPresenter.Family?,
+        val rolledAt: Long?,
+        val stack: LineKey,
+    )
+
+    private class Phrase(
+        val verb: Component,
+        val title: String,
+        val what: Component,
+        val whatText: String,
+        val from: Component? = null,
+        val to: Component? = null,
+    )
+
+    private data class PhraseKey(
+        val action: ActionKind,
+        val byEntity: Boolean,
+        val before: String,
+        val after: String,
+        val beforeId: String,
+        val afterId: String,
+        val beforeText: String?,
+        val afterText: String?,
+    )
+
+    private class Deal(val text: String, val row: Component)
+
+    private class Blow(val text: String, val row: Component, val tip: Component)
 
     /** A change kept for rollback only. */
     fun isKeptOnly(record: EntityRecord): Boolean =
@@ -73,84 +122,17 @@ internal object ChangeLinePresenter {
 
     /** The line of the log for a block [record]: what happened, who did it, when and where. */
     @Unstable
-    fun logged(record: BlockRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record), recordKey(record))
+    fun logged(record: BlockRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
     /** The line of the log for an entity [record]: what happened, who did it, when and where. */
     @Unstable
-    fun logged(record: EntityRecord, facts: ActorFacts): LoggedLine =
-        line(record, facts, phrase(record), recordKey(record))
+    fun logged(record: EntityRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
-    private fun recordKey(record: BlockRecord): Pair<String, String> = id(record.before) to id(record.after)
+    /** What stacking sees of a block [record]: the same key [logged] stacks by, with no text built. */
+    fun key(record: BlockRecord): LineKey = blockKey(record, null)
 
-    private fun recordKey(record: EntityRecord): Pair<String, String> = record.type to ""
-
-    private data class ChangeKey(
-        val by: Any,
-        val cause: CauseKind,
-        val action: ActionKind,
-        val before: String,
-        val after: String,
-        val rolled: Boolean,
-        val sign: String?,
-    )
-
-    private fun line(record: BlockRecord, facts: ActorFacts, phrase: Phrase, ids: Pair<String, String>): LoggedLine {
-        val rolledAt = record.rolledBack?.toEpochMilli()
-        return LoggedLine(
-            millis = record.at.toEpochMilli(),
-            key = ChangeKey(
-                by(record) ?: record.cause, record.cause, record.action, ids.first, ids.second, rolledAt != null,
-                phrase.whatText.takeIf { record.action == ActionKind.SIGN_EDIT },
-            ),
-            mark = when {
-                record.cause == CauseKind.UNSEEN || record.cause == CauseKind.PREDATES -> ItemPresenter.UNSEEN
-                phrase.title == "placed" -> ItemPresenter.PLUS
-                else -> mark(record.action)
-            },
-            who = who(by(record), record.cause, facts),
-            verb = phrase.verb,
-            whoText = whoText(by(record), record.cause, facts),
-            whatText = { phrase.whatText },
-            title = phrase.title,
-            what = { phrase.what },
-            from = phrase.from,
-            to = phrase.to,
-            at = record.place,
-            mode = modeOf(by(record), record.at, facts),
-            rolledAt = rolledAt,
-            counted = halfOf(record) != Half.SECOND,
-            pairs = halfOf(record) != null,
-            unseen = record.cause == CauseKind.UNSEEN,
-            predates = record.cause == CauseKind.PREDATES,
-        )
-    }
-
-    private fun line(record: EntityRecord, facts: ActorFacts, phrase: Phrase, ids: Pair<String, String>): LoggedLine {
-        val rolledAt = record.rolledBack?.toEpochMilli()
-        return LoggedLine(
-            millis = record.at.toEpochMilli(),
-            key = ChangeKey(
-                by(record) ?: record.cause, record.cause, record.action, ids.first, ids.second, rolledAt != null,
-                null,
-            ),
-            mark = mark(record.action),
-            who = who(by(record), record.cause, facts),
-            verb = phrase.verb,
-            whoText = whoText(by(record), record.cause, facts),
-            whatText = { phrase.whatText },
-            title = phrase.title,
-            what = { phrase.what },
-            from = phrase.from,
-            to = phrase.to,
-            at = record.place,
-            mode = modeOf(by(record), record.at, facts),
-            rolledAt = rolledAt,
-            counted = true,
-            pairs = false,
-        )
-    }
-
-    private fun by(record: HistoryRecord): Actor? = record.actor?.takeUnless { it == Actor.Natural }
+    /** What stacking sees of an entity [record]. */
+    fun key(record: EntityRecord): LineKey = entityKey(record)
 
     /** The line of the log for [event]: who said, typed, joined, or disconnected. */
     fun logged(event: EventRecord, facts: ActorFacts): LoggedLine {
@@ -172,17 +154,7 @@ internal object ChangeLinePresenter {
             EventKind.CUSTOM -> "did"
         }
         val raw = rawText(event)
-        val text = when (event.kind) {
-            EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> NamePresenter.pretty(raw)
-            EventKind.HIT -> HIT.matchEntire(raw)?.let { hit(it).text } ?: raw
-            EventKind.SLEEP -> NamePresenter.pretty(raw)
-            EventKind.DEATH -> capitalized(raw)
-            EventKind.SET -> edit(raw)?.first ?: raw
-            EventKind.TELEPORT -> NamePresenter.pretty(raw)
-            EventKind.TRADE -> TRADE.matchEntire(raw)?.let { deal(it).text } ?: raw
-            EventKind.CUSTOM -> Extensions.live.eventLine(raw).plainEnglish()
-            else -> raw
-        }
+        val text = eventText(event, raw)
         val shown: Component = when (event.kind) {
             EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> NamePresenter.entity(raw)
             EventKind.HIT -> HIT.matchEntire(raw)?.let { hit(it).row } ?: Component.text(raw)
@@ -194,9 +166,10 @@ internal object ChangeLinePresenter {
             else -> Component.text(raw)
         }
         val by = by(event)
+        val stack = eventKey(event, text)
         return LoggedLine(
-            millis = event.at.toEpochMilli(),
-            key = listOf(by, event.kind, text),
+            millis = stack.millis,
+            key = stack.key,
             mark = when (event.kind) {
                 EventKind.JOIN -> ItemPresenter.PLUS
                 EventKind.QUIT, EventKind.DEATH -> ItemPresenter.MINUS
@@ -214,11 +187,8 @@ internal object ChangeLinePresenter {
         )
     }
 
-    private fun rawText(event: EventRecord): String {
-        val name = event.name
-        return if (event.kind == EventKind.CUSTOM && name != null) ApiConversions.customText(name, event.text)
-        else event.text.orEmpty()
-    }
+    /** What stacking sees of an [event]. */
+    fun key(event: EventRecord): LineKey = eventKey(event, eventText(event, rawText(event)))
 
     /**
      * The item lines of one transaction's [flows], all of one cause, one actor, one moment: what was put, taken,
@@ -229,81 +199,47 @@ internal object ChangeLinePresenter {
         item: String?,
         everything: Boolean,
         facts: ActorFacts,
-    ): List<LoggedLine> {
-        val first = flows.firstOrNull() ?: return emptyList()
-        val cause = first.cause
-        val rolledAt = first.rolledBack?.toEpochMilli()
-        if (cause.isBookkeeping || (cause == CauseKind.WEAR && !everything)) return emptyList()
-        val unseen = flows.filter { mint ->
-            mint.kind == FlowKind.MINT && isPlayer(mint.to) && flows.any { out ->
-                out !== mint && out.from == mint.to && out.item == mint.item && out.amount >= mint.amount
-            }
-        }
-        return flows.mapNotNull { flow ->
-            if (item != null && !namesItem(keyOf(flow), item)) return@mapNotNull null
-            if (unseen.any { it === flow }) return@mapNotNull null
-            val act = (if (cause == CauseKind.WEAR) ItemPresenter.Act(
-                "damaged",
-                ItemPresenter.BOTH
-            ) else ItemPresenter.of(flow, everything, byMachine(cause)))
-                ?: return@mapNotNull null
-            val doer = by(flow) ?: listOf(flow.from, flow.to).firstOrNull(::isPlayer)?.let {
-                Actor.Player((it as ItemHolder.Player).uuid)
-            }
-            val place = act.place as? ItemHolder.Container
-            val id = itemId(flow)
-            val name = NamePresenter.of(id)
-            val family = ItemPresenter.family(act.name)
-            val visit = if (family?.container == true) (doer as? Actor.Player)?.let {
-                facts.visitStart(it.uuid, flow.at)?.toEpochMilli()
-            } else null
-            val delta =
-                if (family == null) 0 else if (act.name == family.plus) flow.amount else -flow.amount
-            LoggedLine(
-                millis = flow.at.toEpochMilli(),
-                key = if (visit != null) listOf(
-                    doer,
-                    "visit",
-                    visit,
-                    id,
-                    rolledAt != null
-                ) else listOf(
-                    doer ?: cause, family?.name ?: act.name, id, place, rolledAt != null
-                ),
-                mark = act.mark,
-                who = who(doer, cause, facts),
-                verb = lower("lookup.verb.${act.name}"),
-                whoText = whoText(doer, cause, facts),
-                whatText = { total -> "$total ${NamePresenter.pretty(id)}" },
-                title = act.name,
-                what = { total -> quantity(total, name) },
-                quantity = flow.amount,
-                at = flow.place ?: place?.place,
-                mode = modeOf(doer, flow.at, facts),
-                net = family?.let { LineNet(it, delta, name, id) },
-                visit = visit,
-                rolledAt = rolledAt,
-            )
-        }
+    ): List<LoggedLine> = parts(flows, item, everything, facts).map { part ->
+        val flow = part.flow
+        val act = part.act
+        val id = part.id
+        val name = NamePresenter.of(id)
+        val family = part.family
+        val delta = if (family == null) 0 else if (act.name == family.plus) flow.amount else -flow.amount
+        LoggedLine(
+            millis = part.stack.millis,
+            key = part.stack.key,
+            mark = act.mark,
+            who = who(part.doer, part.cause, facts),
+            verb = lower("lookup.verb.${act.name}"),
+            whoText = whoText(part.doer, part.cause, facts),
+            whatText = { total -> "$total ${NamePresenter.pretty(id)}" },
+            title = act.name,
+            what = { total -> quantity(total, name) },
+            quantity = flow.amount,
+            at = flow.place ?: (act.place as? ItemHolder.Container)?.place,
+            mode = modeOf(part.doer, flow.at, facts),
+            net = family?.let { LineNet(it, delta, name, id) },
+            visit = part.stack.visit,
+            rolledAt = part.rolledAt,
+            counted = part.stack.counted,
+            pairs = part.stack.pairs,
+        )
     }
 
-    private fun isPlayer(holder: ItemHolder): Boolean = holder is ItemHolder.Player && !holder.stash
+    /** What stacking sees of the item lines [logged] would make of [flows]: the same ones, the same keys. */
+    fun keys(flows: List<ItemFlow>, item: String?, everything: Boolean, facts: ActorFacts): List<LineKey> =
+        parts(flows, item, everything, facts).map { it.stack }
 
-    private fun keyOf(flow: ItemFlow): ItemKey = ItemKey(flow.item.material, flow.item.variant?.let(::ContentHash))
-
-    /** [stacks] as a text file: what the pages show, with the whole time instead of how long ago. */
-    fun document(stacks: List<LineStack>, command: String, nowMillis: Long, cap: Int): String {
-        val shown = stacks.take(cap)
+    /** [lines] as a text file: what the pages show, with the whole time instead of how long ago. */
+    fun document(lines: List<String>, more: Boolean, command: String, nowMillis: Long): String {
         val head = buildList {
             add("Tracel lookup${if (command.isEmpty()) "" else ": /tracel $command"}")
-            add("Made ${STAMP.format(Instant.ofEpochMilli(nowMillis))}, ${stacks.size} lines, newest first")
+            add("Made ${STAMP.format(Instant.ofEpochMilli(nowMillis))}, ${lines.size} lines, newest first")
             add("")
         }
-        val tail = if (stacks.size > shown.size) listOf(
-            "",
-            "... and ${stacks.size - shown.size} older lines more"
-        ) else emptyList()
-        return (head + shown.map(::plain) + tail).joinToString("\n")
+        val tail = if (more) listOf("", "... and older lines more") else emptyList()
+        return (head + lines + tail).joinToString("\n")
     }
 
     /** The lookup row for [stack]: a repeat shows once, with a count. */
@@ -411,6 +347,157 @@ internal object ChangeLinePresenter {
     /** @return the position string for the given coordinates. */
     fun at(x: Int, y: Int, z: Int): String = "$x, $y, $z"
 
+    /** One line of the text file for [stack]. */
+    fun plain(stack: LineStack): String {
+        val entry = stack.first
+        val net = entry.net
+        val verb = netVerb(stack)?.let { lower("lookup.verb.$it").plainEnglish() } ?: entry.verb.plainEnglish()
+        val what = if (net == null) entry.whatText(stack.quantity)
+        else "${if (stack.net != 0L) kotlin.math.abs(stack.net) else stack.gained} ${NamePresenter.pretty(net.material)}"
+        val repeat =
+            if (stack.count > 1) " (x${stack.count} since ${STAMP.format(Instant.ofEpochMilli(stack.oldest))})" else ""
+        val place = entry.at?.let { " at ${it.x},${it.y},${it.z}" }.orEmpty()
+        val time = if (entry.predates) UNKNOWN_TIME else STAMP.format(Instant.ofEpochMilli(entry.millis))
+        return "$time ${entry.whoText} $verb $what$repeat$place"
+    }
+
+    private fun by(record: HistoryRecord): Actor? = record.actor?.takeUnless { it == Actor.Natural }
+
+    private fun blockKey(record: BlockRecord, phrase: Phrase?): LineKey {
+        val sign = if (record.action == ActionKind.SIGN_EDIT) (phrase ?: phrase(record)).whatText else null
+        val half = halfOf(record)
+        return LineKey(
+            millis = record.at.toEpochMilli(),
+            key = ChangeKey(
+                by(record) ?: record.cause, record.cause, record.action, id(record.before), id(record.after),
+                record.rolledBack != null, sign,
+            ),
+            visit = null,
+            counted = half != Half.SECOND,
+            pairs = half != null,
+        )
+    }
+
+    private fun entityKey(record: EntityRecord): LineKey = LineKey(
+        millis = record.at.toEpochMilli(),
+        key = ChangeKey(
+            by(record) ?: record.cause, record.cause, record.action, record.type, "", record.rolledBack != null, null,
+        ),
+        visit = null,
+        counted = true,
+        pairs = false,
+    )
+
+    private fun line(record: BlockRecord, facts: ActorFacts, phrase: Phrase): LoggedLine {
+        val rolledAt = record.rolledBack?.toEpochMilli()
+        val stack = blockKey(record, phrase)
+        return LoggedLine(
+            millis = stack.millis,
+            key = stack.key,
+            mark = when {
+                record.cause == CauseKind.UNSEEN || record.cause == CauseKind.PREDATES -> ItemPresenter.UNSEEN
+                phrase.title == "placed" -> ItemPresenter.PLUS
+                else -> mark(record.action)
+            },
+            who = who(by(record), record.cause, facts),
+            verb = phrase.verb,
+            whoText = whoText(by(record), record.cause, facts),
+            whatText = { phrase.whatText },
+            title = phrase.title,
+            what = { phrase.what },
+            from = phrase.from,
+            to = phrase.to,
+            at = record.place,
+            mode = modeOf(by(record), record.at, facts),
+            rolledAt = rolledAt,
+            counted = stack.counted,
+            pairs = stack.pairs,
+            unseen = record.cause == CauseKind.UNSEEN,
+            predates = record.cause == CauseKind.PREDATES,
+        )
+    }
+
+    private fun line(record: EntityRecord, facts: ActorFacts, phrase: Phrase): LoggedLine {
+        val rolledAt = record.rolledBack?.toEpochMilli()
+        val stack = entityKey(record)
+        return LoggedLine(
+            millis = stack.millis,
+            key = stack.key,
+            mark = mark(record.action),
+            who = who(by(record), record.cause, facts),
+            verb = phrase.verb,
+            whoText = whoText(by(record), record.cause, facts),
+            whatText = { phrase.whatText },
+            title = phrase.title,
+            what = { phrase.what },
+            from = phrase.from,
+            to = phrase.to,
+            at = record.place,
+            mode = modeOf(by(record), record.at, facts),
+            rolledAt = rolledAt,
+            counted = stack.counted,
+            pairs = stack.pairs,
+        )
+    }
+
+    private fun eventKey(event: EventRecord, text: String): LineKey =
+        LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, text), null, true, false)
+
+    private fun eventText(event: EventRecord, raw: String): String = when (event.kind) {
+        EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> NamePresenter.pretty(raw)
+        EventKind.HIT -> HIT.matchEntire(raw)?.let { hit(it).text } ?: raw
+        EventKind.SLEEP -> NamePresenter.pretty(raw)
+        EventKind.DEATH -> capitalized(raw)
+        EventKind.SET -> edit(raw)?.first ?: raw
+        EventKind.TELEPORT -> NamePresenter.pretty(raw)
+        EventKind.TRADE -> TRADE.matchEntire(raw)?.let { deal(it).text } ?: raw
+        EventKind.CUSTOM -> Extensions.live.eventLine(raw).plainEnglish()
+        else -> raw
+    }
+
+    private fun rawText(event: EventRecord): String {
+        val name = event.name
+        return if (event.kind == EventKind.CUSTOM && name != null) ApiConversions.customText(name, event.text)
+        else event.text.orEmpty()
+    }
+
+    private fun parts(flows: List<ItemFlow>, item: String?, everything: Boolean, facts: ActorFacts): List<FlowPart> {
+        val first = flows.firstOrNull() ?: return emptyList()
+        val cause = first.cause
+        val rolledAt = first.rolledBack?.toEpochMilli()
+        if (cause.isBookkeeping || (cause == CauseKind.WEAR && !everything)) return emptyList()
+        val unseen = flows.filter { mint ->
+            mint.kind == FlowKind.MINT && isPlayer(mint.to) && flows.any { out ->
+                out !== mint && out.from == mint.to && out.item == mint.item && out.amount >= mint.amount
+            }
+        }
+        return flows.mapNotNull { flow ->
+            if (item != null && !namesItem(keyOf(flow), item)) return@mapNotNull null
+            if (unseen.any { it === flow }) return@mapNotNull null
+            val act = (if (cause == CauseKind.WEAR) ItemPresenter.Act(
+                "damaged",
+                ItemPresenter.BOTH
+            ) else ItemPresenter.of(flow, everything, byMachine(cause)))
+                ?: return@mapNotNull null
+            val doer = by(flow) ?: listOf(flow.from, flow.to).firstOrNull(::isPlayer)?.let {
+                Actor.Player((it as ItemHolder.Player).uuid)
+            }
+            val place = act.place as? ItemHolder.Container
+            val id = itemId(flow)
+            val family = ItemPresenter.family(act.name)
+            val visit = if (family?.container == true) (doer as? Actor.Player)?.let {
+                facts.visitStart(it.uuid, flow.at)?.toEpochMilli()
+            } else null
+            val key = if (visit != null) listOf(doer, "visit", visit, id, rolledAt != null)
+            else listOf(doer ?: cause, family?.name ?: act.name, id, place, rolledAt != null)
+            FlowPart(flow, act, doer, cause, id, family, rolledAt, LineKey(flow.at.toEpochMilli(), key, visit, true, false))
+        }
+    }
+
+    private fun isPlayer(holder: ItemHolder): Boolean = holder is ItemHolder.Player && !holder.stash
+
+    private fun keyOf(flow: ItemFlow): ItemKey = ItemKey(flow.item.material, flow.item.variant?.let(::ContentHash))
+
     private fun setting(raw: String): Component {
         fun effect(id: String) = if (id == "none") tr("lookup.none") else NamePresenter.effect(id)
         BEACON.matchEntire(raw)?.let { found ->
@@ -434,8 +521,6 @@ internal object ChangeLinePresenter {
 
     private fun capitalized(raw: String): String =
         raw.split(' ').joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) }
-
-    private class Blow(val text: String, val row: Component, val tip: Component)
 
     private fun edit(raw: String): Pair<String, Component>? {
         FRAME.matchEntire(raw)?.let { found ->
@@ -463,8 +548,6 @@ internal object ChangeLinePresenter {
         }
         return null
     }
-
-    private class Deal(val text: String, val row: Component)
 
     private fun deal(found: MatchResult): Deal {
         val [item, amount, price, trader] = found.destructured
@@ -527,8 +610,6 @@ internal object ChangeLinePresenter {
         else -> who(by, cause, facts).plainEnglish()
     }
 
-    private val causeTexts = ConcurrentHashMap<CauseKind, String>()
-
     private fun who(by: Actor?, cause: CauseKind, facts: ActorFacts): Component =
         if (by == null && cause == CauseKind.UNSEEN) tr("lookup.unseen")
         else if (by == null && cause == CauseKind.PREDATES) tr("lookup.predates") else (by as? Actor.Player)?.let { player ->
@@ -557,28 +638,6 @@ internal object ChangeLinePresenter {
     private fun netVerb(stack: LineStack): String? =
         stack.first.net?.let { if (stack.net > 0) it.family.plus else if (stack.net < 0) it.family.minus else "shuffled" }
 
-    private fun plain(stack: LineStack): String {
-        val entry = stack.first
-        val net = entry.net
-        val verb = netVerb(stack)?.let { lower("lookup.verb.$it").plainEnglish() } ?: entry.verb.plainEnglish()
-        val what = if (net == null) entry.whatText(stack.quantity)
-        else "${if (stack.net != 0L) kotlin.math.abs(stack.net) else stack.gained} ${NamePresenter.pretty(net.material)}"
-        val repeat =
-            if (stack.count > 1) " (x${stack.count} since ${STAMP.format(Instant.ofEpochMilli(stack.oldest))})" else ""
-        val place = entry.at?.let { " at ${it.x},${it.y},${it.z}" }.orEmpty()
-        val time = if (entry.predates) UNKNOWN_TIME else STAMP.format(Instant.ofEpochMilli(entry.millis))
-        return "$time ${entry.whoText} $verb $what$repeat$place"
-    }
-
-    private class Phrase(
-        val verb: Component,
-        val title: String,
-        val what: Component,
-        val whatText: String,
-        val from: Component? = null,
-        val to: Component? = null,
-    )
-
     private fun phrase(record: EntityRecord): Phrase {
         val blown = record.action == ActionKind.ENTITY_REMOVE && record.cause == CauseKind.EXPLOSION
         val name = leashName(record) ?: if (blown) "blown" else verbName(record.action)
@@ -589,20 +648,6 @@ internal object ChangeLinePresenter {
             NamePresenter.pretty(record.type)
         )
     }
-
-    private data class PhraseKey(
-        val action: ActionKind,
-        val byEntity: Boolean,
-        val before: String,
-        val after: String,
-        val beforeId: String,
-        val afterId: String,
-        val beforeText: String?,
-        val afterText: String?,
-    )
-
-    private const val MEMO = 16_384
-    private val phrases = ConcurrentHashMap<PhraseKey, Phrase>()
 
     // A phrase is immutable and a lookup repeats the same few, so each is built once
     private fun phrase(record: BlockRecord): Phrase {

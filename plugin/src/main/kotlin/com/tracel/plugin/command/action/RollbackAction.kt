@@ -31,7 +31,7 @@ import org.bukkit.entity.Player
 import kotlin.time.Duration.Companion.milliseconds
 
 /** How long planning may run before the player is told it has started. */
-private const val PLANNING_NOTICE_MILLIS = 2_000L
+private const val PLANNING_NOTICE_MILLIS = 3_000L
 
 /** Action responsible for orchestrating rollback operations, retries, and previews. */
 class RollbackAction internal constructor(
