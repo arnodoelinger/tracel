@@ -37,6 +37,9 @@ internal enum class ServerClass(val className: String) {
     SET_ENTITY_DATA("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket"),
     REMOVE_ENTITIES("net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket"),
     BUNDLE("net.minecraft.network.protocol.game.ClientboundBundlePacket"),
+    FLUIDS("net.minecraft.world.level.material.Fluids"),
+    FLUID("net.minecraft.world.level.material.Fluid"),
+    LEVEL_READER("net.minecraft.world.level.LevelReader"),
 
     ;
 

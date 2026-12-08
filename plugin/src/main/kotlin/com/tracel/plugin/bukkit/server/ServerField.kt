@@ -6,4 +6,5 @@ internal enum class ServerField(val id: String) {
     HEIGHTMAPS("heightmaps"),
     CAPTURE_BLOCK_STATES("captureBlockStates"),
     CAPTURE_TREE_GENERATION("captureTreeGeneration"),
+    LAVA("LAVA"),
 }

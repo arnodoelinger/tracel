@@ -106,7 +106,7 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
     fun onBreakBlock(event: BlockBreakBlockEvent) {
         val block = event.block
         if (!ReleasedCell.claim(block)) return
-        releaseBlock(block, FluidCell.playerAt(event.source) ?: FluidCell.playerAt(block))
+        releaseBlock(block, FluidCell.ownerOf(event.source) ?: FluidCell.ownerOf(block))
     }
 
     /** Shape already logged decay. */
@@ -132,7 +132,7 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
         val block = event.block
         if (!ReleasedCell.claim(block)) return
         val by = if (block.isMeltingIcicle()) null
-        else TouchCell.causeOf(block) ?: FluidCell.playerAt(block).takeIf { block.holdsFreeFluid() }
+        else TouchCell.causeOf(block) ?: FluidCell.ownerOf(block).takeIf { block.holdsFreeFluid() }
         releaseBlock(block, by)
     }
 

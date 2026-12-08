@@ -11,6 +11,7 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.WaterPlant
+import com.tracel.plugin.bukkit.block.fluidOf
 import com.tracel.plugin.bukkit.block.holdsFreeFluid
 import com.tracel.plugin.bukkit.block.isAirLike
 import com.tracel.plugin.bukkit.block.isMeltingIcicle
@@ -50,7 +51,6 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent
 import org.bukkit.event.player.PlayerBucketFillEvent
 import java.util.*
 
-private const val FLUID_RADIUS = 8
 
 /** World-shape edits listener. */
 @Unstable
@@ -143,7 +143,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(ignoreCancelled = false)
     fun onBreakBlock(event: BlockBreakBlockEvent) {
-        val by = FluidCell.playerAt(event.source) ?: FluidCell.playerAt(event.block)
+        val by = FluidCell.ownerOf(event.source) ?: FluidCell.ownerOf(event.block)
         shape.removed(
             block = event.block,
             cause = causeOr(by, CauseKind.NATURAL),
@@ -229,14 +229,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             shooter != null -> CauseKind.PROJECTILE
             player != null -> CauseKind.PLAYER_ACTION
             carried && FireCell.at(event.ignitingBlock) != null -> CauseKind.PLAYER_ACTION
-            carried && event.ignitingBlock?.let { FluidCell.playerAt(it) } != null -> CauseKind.PLAYER_ACTION
+            carried && event.ignitingBlock?.let { FluidCell.ownerOf(it) } != null -> CauseKind.PLAYER_ACTION
             else -> natural
         }
         if (cause != CauseKind.NATURAL && cause in CauseKind.NATURAL_CAUSES) FireCell.litBy(event.block, cause)
         val lighter = player
             ?: (igniter as? Player)?.uniqueId
             ?: FireCell.at(event.ignitingBlock).takeIf { event.cause == BlockIgniteEvent.IgniteCause.SPREAD }
-            ?: event.ignitingBlock?.let { FluidCell.playerAt(it) }
+            ?: event.ignitingBlock?.let { FluidCell.ownerOf(it) }
                 .takeIf { event.cause == BlockIgniteEvent.IgniteCause.LAVA }
         lighter?.let { FireCell.lit(event.block, it) }
         val by = player?.let(HolderId::Player)
@@ -311,7 +311,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             )
             return
         }
-        val by = if (event.block.type.isCoral()) FluidCell.playerAt(event.block) else null
+        val by = if (event.block.type.isCoral()) FluidCell.driedBy(event.block) else null
         shape.became(
             block = event.block,
             newState = event.newState,
@@ -363,13 +363,19 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onBucketEmpty(event: PlayerBucketEmptyEvent) {
-        FluidCell.rememberAround(event.player.uniqueId, event.block, FLUID_RADIUS)
+        val fluid = when (event.bucket) {
+            Material.LAVA_BUCKET -> Material.LAVA
+            Material.POWDER_SNOW_BUCKET -> null
+            else -> Material.WATER
+        }
+        if (fluid == null) FluidCell.stirred(event.player.uniqueId, event.block)
+        else FluidCell.poured(event.player.uniqueId, event.block, fluid)
         afterTick(event.block, ActionKind.BLOCK_CHANGE, event.player.uniqueId)
     }
 
     @Observes
     fun onBucketFill(event: PlayerBucketFillEvent) {
-        FluidCell.rememberAround(event.player.uniqueId, event.block, FLUID_RADIUS)
+        FluidCell.taken(event.player.uniqueId, event.block)
         afterTick(event.block, ActionKind.BLOCK_CHANGE, event.player.uniqueId)
     }
 
@@ -388,16 +394,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 private fun Block.leavesWater(): Boolean =
     type == Material.ICE || (blockData as? Waterlogged)?.isWaterlogged == true
 
-private fun Block.wetPlayer(): UUID? = if (holdsFreeFluid()) FluidCell.playerAt(this) else null
+private fun Block.wetPlayer(): UUID? = if (holdsFreeFluid()) FluidCell.ownerOf(this) else null
 
 private fun Material.isCoral(): Boolean = name.contains("CORAL")
 
 private fun rememberActor(player: UUID, block: Block) {
-    if (block.type.poursLikeFluid() || block.leavesWater()) {
-        FluidCell.rememberAround(player, block, FLUID_RADIUS)
-    } else {
-        TouchCell.remember(player, block)
-    }
+    TouchCell.remember(player, block)
+    val left = if (block.type == Material.ICE) Material.WATER else fluidOf(block)
+    if (left != null) FluidCell.poured(player, block, left) else FluidCell.stirred(player, block)
 }
 
 private fun gravityAbove(broken: Block): List<Block> {

@@ -32,13 +32,15 @@ import org.bukkit.event.world.PortalCreateEvent
 import org.bukkit.event.world.StructureGrowEvent
 import java.util.*
 
+private val WEATHER_FORMED = setOf(Material.ICE, Material.SNOW, Material.FROSTED_ICE)
+
 /** World-caused shape edits. */
 @Unstable
 class NaturalChangeListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onForm(event: BlockFormEvent) {
         if (event is BlockSpreadEvent || event is EntityBlockFormEvent) return
-        val by = FluidCell.playerAt(event.block)?.let(HolderId::Player)
+        val by = if (event.newState.type in WEATHER_FORMED) null else FluidCell.mixedBy(event.block)?.let(HolderId::Player)
         shape.became(event.block, event.newState, causeOr(by, CauseKind.NATURAL), by)
     }
 
@@ -116,8 +118,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
     fun onFromTo(event: BlockFromToEvent) {
         val egg = event.block.type == Material.DRAGON_EGG
         val by = if (egg) DragonEggCell.lastAt(event.block)
-        else FluidCell.playerAt(event.block) ?: FluidCell.playerAt(event.toBlock)
-        if (by != null && !egg) FluidCell.rememberAround(by, event.toBlock, 1, refresh = false)
+        else FluidCell.flowed(event.block, event.toBlock)
         val cause = causeOr(by, CauseKind.FLUID)
         val causedBy = by?.let { HolderId.Player(it) }
         if (egg) shape.reread(ActionKind.BLOCK_CHANGE, cause, causedBy, listOf(event.block, event.toBlock))
@@ -126,7 +127,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
 
     @Observes
     fun onFluidLevel(event: FluidLevelChangeEvent) {
-        val by = FluidCell.playerAt(event.block)
+        val by = FluidCell.levelChanged(event.block)
         shape.flowed(
             event.block,
             causeOr(by, CauseKind.FLUID),
