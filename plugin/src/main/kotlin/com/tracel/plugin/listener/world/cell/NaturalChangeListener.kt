@@ -14,7 +14,7 @@ import com.tracel.plugin.bukkit.block.toBlockPos
 import com.tracel.plugin.bukkit.block.toShape
 import com.tracel.plugin.bukkit.block.waterBeside
 import com.tracel.plugin.listener.TracelListener
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.FluidCell
 import com.tracel.plugin.listener.support.cell.DragonEggCell
 import com.tracel.plugin.listener.support.cell.FireCell
 import com.tracel.plugin.listener.support.flow.causeOr
@@ -38,7 +38,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
     @Observes
     fun onForm(event: BlockFormEvent) {
         if (event is BlockSpreadEvent || event is EntityBlockFormEvent) return
-        val by = ColumnCell.fluidPlayerAt(event.block)?.let(HolderId::Player)
+        val by = FluidCell.playerAt(event.block)?.let(HolderId::Player)
         shape.became(event.block, event.newState, causeOr(by, CauseKind.NATURAL), by)
     }
 
@@ -116,8 +116,8 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
     fun onFromTo(event: BlockFromToEvent) {
         val egg = event.block.type == Material.DRAGON_EGG
         val by = if (egg) DragonEggCell.lastAt(event.block)
-        else ColumnCell.fluidPlayerAt(event.block) ?: ColumnCell.fluidPlayerAt(event.toBlock)
-        if (by != null && !egg) ColumnCell.rememberFluidAround(by, event.toBlock, 1, refresh = false)
+        else FluidCell.playerAt(event.block) ?: FluidCell.playerAt(event.toBlock)
+        if (by != null && !egg) FluidCell.rememberAround(by, event.toBlock, 1, refresh = false)
         val cause = causeOr(by, CauseKind.FLUID)
         val causedBy = by?.let { HolderId.Player(it) }
         if (egg) shape.reread(ActionKind.BLOCK_CHANGE, cause, causedBy, listOf(event.block, event.toBlock))
@@ -126,7 +126,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
 
     @Observes
     fun onFluidLevel(event: FluidLevelChangeEvent) {
-        val by = ColumnCell.fluidPlayerAt(event.block)
+        val by = FluidCell.playerAt(event.block)
         shape.flowed(
             event.block,
             causeOr(by, CauseKind.FLUID),

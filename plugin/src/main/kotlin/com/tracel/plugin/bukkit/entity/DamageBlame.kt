@@ -3,7 +3,7 @@ package com.tracel.plugin.bukkit.entity
 import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -34,12 +34,12 @@ internal fun TracelServices.damageBlame(event: EntityDamageEvent): DamageBlame {
     }
     if (event is EntityDamageByBlockEvent) {
         val block = event.damager
-        val who = block?.let { ColumnCell.playerAt(it) }?.let(HolderId::Player)
+        val who = block?.let { TouchCell.touched(it) }?.let(HolderId::Player)
         return DamageBlame(who, if (blast) CauseKind.EXPLOSION else causeFor(who))
     }
-    // Environmental damage has no damager; the column is the only actor we have
+    // Environmental damage has no damager; a block touched around the victim right before is the only actor we have
     if (event.cause !in ENVIRONMENTAL) return DamageBlame(null, CauseKind.NATURAL)
-    val who = ColumnCell.playerWhoDisturbed(event.entity)?.let(HolderId::Player)
+    val who = TouchCell.hurt(event.entity, event.cause)?.let(HolderId::Player)
     return DamageBlame(who, causeFor(who))
 }
 

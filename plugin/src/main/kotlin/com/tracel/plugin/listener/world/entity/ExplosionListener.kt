@@ -11,7 +11,7 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.*
 import com.tracel.plugin.listener.TracelListener
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.bukkit.entity.explosionActor
 import com.tracel.plugin.services.TracelServices
@@ -50,7 +50,7 @@ class ExplosionListener(services: TracelServices) : TracelListener(services) {
         if (!event.explosionResult.destroys()) return
         val exploded = event.explodedBlockState
         val block = exploded.block
-        val by = ColumnCell.playerAt(block)?.let(HolderId::Player)
+        val by = TouchCell.touched(block)?.let(HolderId::Player)
             ?: services.listeners.redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
         val self = explodedCells(exploded)
         if (self.isNotEmpty()) {

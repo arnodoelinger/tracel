@@ -5,6 +5,8 @@ import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.plugin.bukkit.block.cargoSlots
+import com.tracel.plugin.bukkit.block.holdsFreeFluid
+import com.tracel.plugin.bukkit.block.isMeltingIcicle
 import com.tracel.plugin.bukkit.block.snapshot
 import com.tracel.plugin.bukkit.block.toBlockPos
 import com.tracel.plugin.bukkit.block.toHolderId
@@ -12,7 +14,8 @@ import com.tracel.plugin.bukkit.block.toPlacedBlockId
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.listener.TracelListener
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.FluidCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.ReleasedCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.flow.CREATIVE_SINK
@@ -103,7 +106,7 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
     fun onBreakBlock(event: BlockBreakBlockEvent) {
         val block = event.block
         if (!ReleasedCell.claim(block)) return
-        releaseBlock(block, ColumnCell.fluidPlayerAt(event.source) ?: ColumnCell.fluidPlayerAt(block))
+        releaseBlock(block, FluidCell.playerAt(event.source) ?: FluidCell.playerAt(block))
     }
 
     /** Shape already logged decay. */
@@ -128,7 +131,9 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
         if (!event.willDrop()) return
         val block = event.block
         if (!ReleasedCell.claim(block)) return
-        releaseBlock(block, ColumnCell.playerAt(block) ?: ColumnCell.fluidPlayerAt(block))
+        val by = if (block.isMeltingIcicle()) null
+        else TouchCell.causeOf(block) ?: FluidCell.playerAt(block).takeIf { block.holdsFreeFluid() }
+        releaseBlock(block, by)
     }
 
     private fun releaseBlock(block: Block, by: UUID?) {

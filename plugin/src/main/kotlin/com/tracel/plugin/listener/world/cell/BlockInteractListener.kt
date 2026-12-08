@@ -14,7 +14,7 @@ import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.*
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.listener.TracelListener
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.DragonEggCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.flow.CREATIVE_SOURCE
@@ -70,11 +70,11 @@ class BlockInteractListener(services: TracelServices) : TracelListener(services)
             event.player.uniqueId
         )
         if (clicked != null && (clicked.blockData is Bed || clicked.type == Material.RESPAWN_ANCHOR)) {
-            ColumnCell.remember(event.player.uniqueId, clicked)
+            TouchCell.remember(event.player.uniqueId, clicked)
             (clicked.blockData as? Bed)?.let { bed ->
                 val other =
                     if (bed.part == Bed.Part.FOOT) clicked.getRelative(bed.facing) else clicked.getRelative(bed.facing.oppositeFace)
-                ColumnCell.remember(event.player.uniqueId, other)
+                TouchCell.remember(event.player.uniqueId, other)
             }
         }
         if (event.action != Action.RIGHT_CLICK_BLOCK && event.action != Action.PHYSICAL) return

@@ -11,6 +11,7 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.WaterPlant
+import com.tracel.plugin.bukkit.block.holdsFreeFluid
 import com.tracel.plugin.bukkit.block.isAirLike
 import com.tracel.plugin.bukkit.block.isMeltingIcicle
 import com.tracel.plugin.bukkit.block.isShapedByNeighbours
@@ -23,7 +24,8 @@ import com.tracel.plugin.bukkit.entity.explosionActor
 import com.tracel.plugin.bukkit.item.isBucket
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.ChangeEcho
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.FluidCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.CrackCell
 import com.tracel.plugin.listener.support.cell.FireCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
@@ -66,7 +68,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             causedBy = player,
         )
         rememberActor(event.player.uniqueId, event.block)
-        ColumnCell.remember(event.player.uniqueId, event.block.getRelative(BlockFace.DOWN))
+        TouchCell.remember(event.player.uniqueId, event.block)
         rereadNeighbours(event.block, player)
     }
 
@@ -141,7 +143,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(ignoreCancelled = false)
     fun onBreakBlock(event: BlockBreakBlockEvent) {
-        val by = ColumnCell.fluidPlayerAt(event.source) ?: ColumnCell.fluidPlayerAt(event.block)
+        val by = FluidCell.playerAt(event.source) ?: FluidCell.playerAt(event.block)
         shape.removed(
             block = event.block,
             cause = causeOr(by, CauseKind.NATURAL),
@@ -153,7 +155,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     fun onDestroy(event: BlockDestroyEvent) {
         if (ChangeEcho.repeats(event.block, event.newState)) return
         val by = if (event.block.isMeltingIcicle()) null
-        else ColumnCell.playerAt(event.block) ?: ColumnCell.fluidPlayerAt(event.block)
+        else TouchCell.causeOf(event.block) ?: event.block.wetPlayer()
         shape.edit(
             block = event.block,
             before = event.block.toShape(),
@@ -227,14 +229,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             shooter != null -> CauseKind.PROJECTILE
             player != null -> CauseKind.PLAYER_ACTION
             carried && FireCell.at(event.ignitingBlock) != null -> CauseKind.PLAYER_ACTION
-            carried && event.ignitingBlock?.let { ColumnCell.fluidPlayerAt(it) } != null -> CauseKind.PLAYER_ACTION
+            carried && event.ignitingBlock?.let { FluidCell.playerAt(it) } != null -> CauseKind.PLAYER_ACTION
             else -> natural
         }
         if (cause != CauseKind.NATURAL && cause in CauseKind.NATURAL_CAUSES) FireCell.litBy(event.block, cause)
         val lighter = player
             ?: (igniter as? Player)?.uniqueId
             ?: FireCell.at(event.ignitingBlock).takeIf { event.cause == BlockIgniteEvent.IgniteCause.SPREAD }
-            ?: event.ignitingBlock?.let { ColumnCell.fluidPlayerAt(it) }
+            ?: event.ignitingBlock?.let { FluidCell.playerAt(it) }
                 .takeIf { event.cause == BlockIgniteEvent.IgniteCause.LAVA }
         lighter?.let { FireCell.lit(event.block, it) }
         val by = player?.let(HolderId::Player)
@@ -269,13 +271,13 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onProjectileHit(event: ProjectileHitEvent) {
         val player = (event.entity.shooter as? Player) ?: return
-        event.hitBlock?.let { ColumnCell.remember(player.uniqueId, it) }
+        event.hitBlock?.let { TouchCell.remember(player.uniqueId, it) }
     }
 
     @Observes
     fun onSpongeAbsorb(event: SpongeAbsorbEvent) {
         val touched = (event.blocks.map { it.block } + event.block).distinct()
-        val by = ColumnCell.playerAt(event.block)?.let(HolderId::Player)
+        val by = TouchCell.sameTick(event.block)?.let(HolderId::Player)
         val cause = causeOr(by, CauseKind.NATURAL)
         shape.reread(
             action = ActionKind.BLOCK_CHANGE,
@@ -309,7 +311,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             )
             return
         }
-        val by = ColumnCell.fluidPlayerAt(event.block)
+        val by = if (event.block.type.isCoral()) FluidCell.playerAt(event.block) else null
         shape.became(
             block = event.block,
             newState = event.newState,
@@ -325,9 +327,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     fun onEntityChangeBlock(event: EntityChangeBlockEvent) {
         val entity = event.entity
         val falling = entity is FallingBlock
+        // A falling block changes two cells: the one it leaves, still its own block, then the one it lands in
+        val leaving = entity is FallingBlock && event.block.type == entity.blockData.material
         val shooter = ((entity as? Projectile)?.shooter as? Player)?.uniqueId
-        val by = (entity as? Player)?.uniqueId ?: shooter
-            ?: if (falling) ColumnCell.playerWhoDisturbed(entity) else null
+        val by = (entity as? Player)?.uniqueId ?: shooter ?: when {
+            leaving -> TouchCell.causeOf(event.block)?.also { TouchCell.dropped(entity, it) }
+            falling -> TouchCell.dropperOf(entity).also { TouchCell.landed(entity) }
+            else -> null
+        }
         val cause = if (shooter != null) CauseKind.PROJECTILE
         else causeOr(by, if (falling) CauseKind.NATURAL else CauseKind.ENTITY_ACTION)
         val causedBy = by?.let { HolderId.Player(it) } ?: if (falling) null else HolderId.Entity(entity.uniqueId)
@@ -356,13 +363,13 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onBucketEmpty(event: PlayerBucketEmptyEvent) {
-        ColumnCell.rememberFluidAround(event.player.uniqueId, event.block, FLUID_RADIUS)
+        FluidCell.rememberAround(event.player.uniqueId, event.block, FLUID_RADIUS)
         afterTick(event.block, ActionKind.BLOCK_CHANGE, event.player.uniqueId)
     }
 
     @Observes
     fun onBucketFill(event: PlayerBucketFillEvent) {
-        ColumnCell.rememberFluidAround(event.player.uniqueId, event.block, FLUID_RADIUS)
+        FluidCell.rememberAround(event.player.uniqueId, event.block, FLUID_RADIUS)
         afterTick(event.block, ActionKind.BLOCK_CHANGE, event.player.uniqueId)
     }
 
@@ -381,11 +388,15 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 private fun Block.leavesWater(): Boolean =
     type == Material.ICE || (blockData as? Waterlogged)?.isWaterlogged == true
 
+private fun Block.wetPlayer(): UUID? = if (holdsFreeFluid()) FluidCell.playerAt(this) else null
+
+private fun Material.isCoral(): Boolean = name.contains("CORAL")
+
 private fun rememberActor(player: UUID, block: Block) {
     if (block.type.poursLikeFluid() || block.leavesWater()) {
-        ColumnCell.rememberFluidAround(player, block, FLUID_RADIUS)
+        FluidCell.rememberAround(player, block, FLUID_RADIUS)
     } else {
-        ColumnCell.remember(player, block)
+        TouchCell.remember(player, block)
     }
 }
 

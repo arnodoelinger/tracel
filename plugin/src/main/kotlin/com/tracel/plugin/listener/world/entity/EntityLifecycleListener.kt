@@ -28,7 +28,7 @@ import com.tracel.plugin.bukkit.entity.toBlockPos
 import com.tracel.plugin.bukkit.entity.toShape
 import com.tracel.plugin.bukkit.item.spawnsAnEntity
 import com.tracel.plugin.listener.TracelListener
-import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.DispenseCell
 import com.tracel.plugin.listener.support.flow.causeOr
 import com.tracel.plugin.services.TracelServices
@@ -223,18 +223,19 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
             val by = transformed?.who
                 ?: placedBy.remove(uuid)?.who
                 ?: summoner[entity.world.uid]?.takeIf { reason == CreatureSpawnEvent.SpawnReason.COMMAND }
-                ?: ColumnCell.playerAt(loc.block)?.let(HolderId::Player)
+                ?: TouchCell.sameTick(loc.block)?.let(HolderId::Player)
                 ?: usedNear(loc)
             markMadeBy(entity, by)
             record(ActionKind.ENTITY_SPAWN, uuid, spawned, at, by, after = true)
             return
         }
+        val touched = TouchCell.sameTick(loc.block)?.let(HolderId::Player)
         later(loc, ticks = 2L) {
             val placed = placedBy.remove(uuid)
             if (uuid in recordedSpawn) return@later
             val by = placed?.who
                 ?: summoner[loc.world.uid]
-                ?: ColumnCell.playerAt(loc.block)?.let(HolderId::Player)
+                ?: touched
                 ?: usedNear(loc)
             record(ActionKind.ENTITY_SPAWN, uuid, spawned, at, by, after = true)
         }
@@ -350,7 +351,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val block = event.clickedBlock ?: return
         if (event.item?.type?.spawnsAnEntity() != true) return
         val player = event.player
-        ColumnCell.rememberAround(player.uniqueId, block, SPAWN_REACH)
+        TouchCell.rememberAround(player.uniqueId, block, SPAWN_REACH)
         sweepForFreshSpawns(player, HolderId.Player(player.uniqueId))
     }
 
@@ -507,7 +508,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     @Observes
     fun onTntPrime(event: TNTPrimeEvent) {
         val player = event.primingEntity as? Player ?: return
-        ColumnCell.remember(player.uniqueId, event.block)
+        TouchCell.remember(player.uniqueId, event.block)
     }
 
     @Observes

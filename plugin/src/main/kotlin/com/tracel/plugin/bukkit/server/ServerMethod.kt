@@ -36,5 +36,6 @@ internal enum class ServerMethod(val id: String) {
     HAS_DIFFERENT_LIGHT_PROPERTIES("hasDifferentLightProperties"),
     GET_POS("getPos"),
     MAYBE_HAS("maybeHas"),
+    GET_REDSTONE_GAME_TIME("getRedstoneGameTime"),
     STARLIGHT_SERVER_RELIGHT_CHUNKS("starlight\$serverRelightChunks"),
 }
