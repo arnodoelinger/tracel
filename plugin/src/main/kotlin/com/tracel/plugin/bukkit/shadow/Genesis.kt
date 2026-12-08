@@ -84,6 +84,16 @@ internal class Genesis private constructor(
     fun key(x: Int, z: Int): Long = (x.toLong() shl 32) or (z.toLong() and 0xFFFFFFFFL)
 
     companion {
+        // In order
+        private val GENERATION_STEPS = listOf(
+            "STRUCTURE_STARTS",
+            "STRUCTURE_REFERENCES",
+            "NOISE_BIOMES",
+            "BIOMES",
+            "TERRAIN",
+            "FEATURES",
+        )
+
         private const val HOLDER = "net.minecraft.server.level.GenerationChunkHolder"
         private const val MADE = "net.minecraft.server.level.TracelGenesisHolder"
 
@@ -112,8 +122,9 @@ internal class Genesis private constructor(
                 context = ServerClass.CHUNK_MAP.load().getField("worldGenContext"),
                 pyramid = pyramidClass.getField("GENERATION_PYRAMID").get(null),
                 stepTo = pyramidClass.getMethod("getStepTo", statusClass),
-                statuses = listOf("STRUCTURE_STARTS", "STRUCTURE_REFERENCES", "BIOMES", "TERRAIN", "FEATURES")
-                    .map { statusClass.getField(it).get(null) },
+                statuses = GENERATION_STEPS.mapNotNull { name ->
+                    runCatching { statusClass.getField(name) }.getOrNull()?.get(null)
+                },
                 radiusOf = stepClass.getMethod("getAccumulatedRadiusOf", statusClass),
                 accumulated = stepClass.getMethod("accumulatedDependencies"),
                 dependencySize = dependencies.getMethod("size"),

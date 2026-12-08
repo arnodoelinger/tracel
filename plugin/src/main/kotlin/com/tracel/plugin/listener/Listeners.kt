@@ -8,6 +8,7 @@ import com.tracel.plugin.listener.material.item.*
 import com.tracel.plugin.listener.material.machine.CopperGolemListener
 import com.tracel.plugin.listener.material.machine.DispenseListener
 import com.tracel.plugin.listener.material.machine.HopperListener
+import com.tracel.plugin.listener.material.machine.JukeboxPlaylistListener
 import com.tracel.plugin.listener.material.machine.SmeltListener
 import com.tracel.plugin.listener.material.place.BlockListener
 import com.tracel.plugin.listener.material.place.ContainerListener
@@ -72,6 +73,7 @@ private fun itemListeners(services: TracelServices): List<TracelListener> = list
     HopperListener(services),
     DispenseListener(services),
     CopperGolemListener(services),
+    JukeboxPlaylistListener(services),
     SmeltListener(services),
 
     // Items

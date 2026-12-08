@@ -1,24 +1,25 @@
 package com.tracel.plugin.bukkit.shadow
 
+import com.tracel.api.Unstable
+
 /**
  * What a world does to itself after it is generated, so that a block that drifted there is not
  * mistaken for one somebody put there.
  *
- * Plants never count: which tree grew in a thick forest depends on the order chunks were made, and that order is gone.
- * A pit a player digs is `air`, a cave the generator carves is `cave_air`: nobody places `cave_air`, so a cell that is
- * one now is the generator's, and digging stays visible.
+ * Plants never count.
  */
+@Unstable
 internal object NaturalDrift {
     private val GROUND = setOf(
         "stone", "granite", "diorite", "andesite", "deepslate", "tuff", "calcite", "dirt", "coarse_dirt", "rooted_dirt",
         "gravel", "clay", "sand", "red_sand", "sandstone", "red_sandstone", "netherrack", "blackstone", "basalt",
         "smooth_basalt", "end_stone", "raw_iron_block", "raw_copper_block", "ancient_debris", "moss_block",
-        "dripstone_block", "pointed_dripstone",
+        "dripstone_block", "pointed_dripstone", "packed_ice", "icicle",
     )
     private val WET = setOf(
         "air", "cave_air", "water", "lava", "bubble_column", "kelp", "kelp_plant", "seagrass", "tall_seagrass",
     )
-    private val COOLED = setOf("obsidian", "cobblestone", "stone", "basalt", "magma_block")
+    private val COOLED = setOf("obsidian", "cobblestone", "stone", "basalt", "magma_block", "brittle_ice")
     private val COVERS = setOf("grass_block", "dirt", "mycelium", "podzol", "snow", "snow_block", "ice", "water")
     private val FALLS = setOf("sand", "red_sand", "gravel", "water")
     private val PLANTS = setOf(
@@ -36,7 +37,10 @@ internal object NaturalDrift {
     )
     private val PLANT_ENDINGS = listOf("_leaves", "_log", "_wood", "_sapling", "_mushroom", "_tulip", "_mushroom_block")
 
-    /** Whether a block that generation left as [was] and that now is [now] most likely got there on its own. */
+    /**
+     * Whether a block that generation left as [was] and that now is [now] most likely
+     * got there on its own.
+     */
     fun drifted(was: String, now: String): Boolean {
         val a = kind(was)
         val b = kind(now)

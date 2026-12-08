@@ -210,9 +210,9 @@ internal object ChangeLinePresenter {
             millis = part.stack.millis,
             key = part.stack.key,
             mark = act.mark,
-            who = who(part.doer, part.cause, facts),
+            who = act.by?.let(::tr) ?: who(part.doer, part.cause, facts),
             verb = lower("lookup.verb.${act.name}"),
-            whoText = whoText(part.doer, part.cause, facts),
+            whoText = act.by?.let { tr(it).plainEnglish() } ?: whoText(part.doer, part.cause, facts),
             whatText = { total -> "$total ${NamePresenter.pretty(id)}" },
             title = act.name,
             what = { total -> quantity(total, name) },
@@ -477,7 +477,7 @@ internal object ChangeLinePresenter {
             val act = (if (cause == CauseKind.WEAR) ItemPresenter.Act(
                 "damaged",
                 ItemPresenter.BOTH
-            ) else ItemPresenter.of(flow, everything, byMachine(cause)))
+            ) else ItemPresenter.of(flow, everything, byMachine(cause), playlist = cause == CauseKind.MACHINE))
                 ?: return@mapNotNull null
             val doer = by(flow) ?: listOf(flow.from, flow.to).firstOrNull(::isPlayer)?.let {
                 Actor.Player((it as ItemHolder.Player).uuid)
@@ -640,7 +640,8 @@ internal object ChangeLinePresenter {
 
     private fun phrase(record: EntityRecord): Phrase {
         val blown = record.action == ActionKind.ENTITY_REMOVE && record.cause == CauseKind.EXPLOSION
-        val name = leashName(record) ?: if (blown) "blown" else verbName(record.action)
+        val shot = record.action == ActionKind.ENTITY_REMOVE && record.cause == CauseKind.PROJECTILE
+        val name = leashName(record) ?: if (blown) "blown" else if (shot) "shot_down" else verbName(record.action)
         return Phrase(
             lower("lookup.verb.$name"),
             name,
@@ -683,12 +684,10 @@ internal object ChangeLinePresenter {
                 NamePresenter.pretty(after)
             )
 
-            airLike(record.after) -> Phrase(
-                lower("lookup.verb.$plain"),
-                plain,
-                from,
-                NamePresenter.pretty(before)
-            )
+            airLike(record.after) -> {
+                val gone = goneVerb(record, before, plain)
+                Phrase(lower("lookup.verb.$gone"), gone, from, NamePresenter.pretty(before))
+            }
 
             airLike(record.before) -> Phrase(lower("lookup.verb.placed"), "placed", to, NamePresenter.pretty(after))
             named != null -> Phrase(
@@ -741,6 +740,16 @@ internal object ChangeLinePresenter {
     private fun id(data: String): String = Extensions.live.blockName(data) ?: data.substringBefore('[')
 
     private fun airLike(data: String): Boolean = AirBlock.entries.any { it.id == data }
+
+    private fun goneVerb(record: BlockRecord, before: String, plain: String): String = when {
+        record.cause == CauseKind.PROJECTILE -> "shot_down"
+        record.cause == CauseKind.NATURAL && before.removePrefix("minecraft:") in MELTING -> "melted"
+        record.action == ActionKind.BLOCK_CHANGE -> "broke"
+        else -> plain
+    }
+
+    @Unstable
+    private val MELTING = setOf("icicle", "snow", "ice", "frosted_ice")
 
     private fun superscript(n: Int): String = n.toString().map { "⁰¹²³⁴⁵⁶⁷⁸⁹"[it - '0'] }.joinToString("")
 

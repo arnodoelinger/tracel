@@ -8,9 +8,11 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
+import com.tracel.plugin.bukkit.block.freezesWaterBeside
 import com.tracel.plugin.bukkit.block.makesBubbles
 import com.tracel.plugin.bukkit.block.toBlockPos
 import com.tracel.plugin.bukkit.block.toShape
+import com.tracel.plugin.bukkit.block.waterBeside
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.ColumnCell
 import com.tracel.plugin.listener.support.cell.DragonEggCell
@@ -151,6 +153,14 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
         }
         if (block.type.makesBubbles() || event.blockReplacedState.type.makesBubbles()) {
             bubbleColumn(block, HolderId.Player(event.player.uniqueId))
+        }
+        if (block.type.freezesWaterBeside()) {
+            shape.reread(
+                ActionKind.BLOCK_CHANGE,
+                CauseKind.PLAYER_ACTION,
+                HolderId.Player(event.player.uniqueId),
+                block.waterBeside(),
+            ) { it.before != it.after }
         }
     }
 

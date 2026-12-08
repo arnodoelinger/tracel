@@ -8,7 +8,7 @@ package com.tracel.plugin.bukkit.block
 internal val COSMETIC_PROPERTIES: Set<String> = setOf(
     "snowy", "age", "moisture", "power", "powered", "lit", "unstable", "triggered",
     "occupied", "berries", "distance", "persistent", "bloom", "can_summon", "shrieking",
-    "hatch", "eggs", "dusted", "delay", "locked", "level",
+    "hatch", "eggs", "dusted", "delay", "locked", "level", "playlist_mode",
 )
 
 /** Ground that turns into other ground by itself, by block id without a namespace. */

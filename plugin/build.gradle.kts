@@ -68,7 +68,7 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.3")
+        minecraftVersion("26.4")
         jvmArgs(
             "-Xms128M",
             "-Xmx4G",
@@ -93,7 +93,7 @@ hangarPublish {
         platforms {
             register(Platforms.PAPER) {
                 url.set("https://github.com/arnodoelinger/tracel/releases/download/v${project.version}/Tracel-${project.version}.jar")
-                platformVersions.set(listOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3"))
+                platformVersions.set(listOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4"))
                 dependencies {
                     url("WorldEdit", "https://enginehub.org/worldedit") { required.set(false) }
                     url("FastAsyncWorldEdit", "https://www.spigotmc.org/resources/13932/") { required.set(false) }

@@ -5,26 +5,31 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Block changes. */
 internal object TransitionPresenter {
-    /** [key] is the verb under `lookup.verb`; [result] says the row names the block it became, not the one it was. */
-    class Hit(val key: String, val result: Boolean)
+    private val GROWTH = listOf("small_amethyst_bud", "medium_amethyst_bud", "large_amethyst_bud", "amethyst_cluster")
+    private val TILLABLE = setOf("dirt", "grass_block", "dirt_path", "coarse_dirt")
+    private val CROPS = setOf("wheat", "carrots", "potatoes", "beetroots", "nether_wart", "sweet_berry_bush", "cocoa")
+    private val COOLED = setOf("obsidian", "cobblestone", "stone", "basalt")
+    private val ICE = setOf("ice", "frosted_ice", "brittle_ice")
+    private val CRACKING = setOf("frosted_ice", "brittle_ice")
+    private val STAGES = listOf("", "exposed_", "weathered_", "oxidized_")
+    private val QUIET_POWER = listOf("comparator", "repeater", "observer", "rail", "tripwire", "daylight", "target")
+    private val MISS = Hit("", false)
+    private val seen = ConcurrentHashMap<Triple<String, String, Boolean>, Hit>()
+
+    private const val MEMO = 16_384
 
     private class Block(val id: String, val props: Map<String, String>) {
         fun int(name: String): Int? = props[name]?.toIntOrNull()
         fun flag(name: String): Boolean? = props[name]?.toBooleanStrictOrNull()
     }
 
-    private val GROWTH = listOf("small_amethyst_bud", "medium_amethyst_bud", "large_amethyst_bud", "amethyst_cluster")
-    private val TILLABLE = setOf("dirt", "grass_block", "dirt_path", "coarse_dirt")
-    private val CROPS = setOf("wheat", "carrots", "potatoes", "beetroots", "nether_wart", "sweet_berry_bush", "cocoa")
-    private val COOLED = setOf("obsidian", "cobblestone", "stone", "basalt")
-    private val ICE = setOf("ice", "frosted_ice")
-    private val STAGES = listOf("", "exposed_", "weathered_", "oxidized_")
-    private val QUIET_POWER = listOf("comparator", "repeater", "observer", "rail", "tripwire", "daylight", "target")
-    private val MISS = Hit("", false)
-    private val seen = ConcurrentHashMap<Triple<String, String, Boolean>, Hit>()
-    private const val MEMO = 16_384
+    /**
+     * [key] is the verb under `lookup.verb`; [result] says the row names
+     * the block it became, not the one it was.
+     */
+    class Hit(val key: String, val result: Boolean)
 
-    /** [before] and [after] are block data as logged, with their state. E.g. `minecraft:wheat[age=3]`. */
+    /** [before] and [after] are block data as logged, with their state, e.g. `minecraft:wheat[age=3]`. */
     fun of(before: String, after: String, byEntity: Boolean): Hit? {
         val key = Triple(before, after, byEntity)
         val known = seen[key]
@@ -60,6 +65,8 @@ internal object TransitionPresenter {
             return if (QUIET_POWER.none(id::contains)) Hit(if (it) "activated" else "deactivated", false) else null
         }
 
+        // Cracking ice counts its cracks in age: a crack, not growth
+        if (id in CRACKING && (delta(from, to, "age") ?: 0) > 0) return Hit("cracked", false)
         val bites = delta(from, to, "bites")
         if (bites != null && bites > 0) return Hit("ate", false)
         val age = delta(from, to, "age") ?: delta(from, to, "stage") ?: delta(from, to, "honey_level")

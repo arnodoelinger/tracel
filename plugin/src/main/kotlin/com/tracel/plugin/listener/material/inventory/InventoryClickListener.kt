@@ -2,6 +2,7 @@ package com.tracel.plugin.listener.material.inventory
 
 import com.tracel.annotations.Observes
 import com.tracel.model.holder.HolderId
+import com.tracel.plugin.bukkit.block.JukeboxPlaylist
 import com.tracel.plugin.bukkit.block.toBlockPos
 import com.tracel.plugin.bukkit.item.toHolderId
 import com.tracel.plugin.bukkit.item.toItemKey
@@ -14,6 +15,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.inventory.*
 import org.bukkit.event.inventory.InventoryInteractEvent
 import org.bukkit.inventory.CraftingInventory
+import org.bukkit.inventory.Inventory
 
 /**
  * Inventory click listener.
@@ -44,7 +46,7 @@ class InventoryClickListener(services: TracelServices) : TracelListener(services
         }
         material.scheduleReconcile(
             player = player,
-            inventories = listOfNotNull(view.topInventory, view.bottomInventory)
+            inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
         )
     }
 
@@ -59,7 +61,7 @@ class InventoryClickListener(services: TracelServices) : TracelListener(services
         val view = event.view
         material.scheduleReconcile(
             player = player,
-            inventories = listOfNotNull(view.topInventory, view.bottomInventory)
+            inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
         )
     }
 
@@ -77,7 +79,10 @@ class InventoryClickListener(services: TracelServices) : TracelListener(services
         val player = event.player as? Player ?: return
         material.scheduleReconcile(
             player = player,
-            inventories = listOfNotNull(event.view.topInventory, player.inventory)
+            inventories = listOfNotNull(event.view.topInventory, player.inventory, event.view.topInventory.playlistJukebox())
         )
     }
 }
+
+// A jukebox under the chest can take the disc a click put in before the click is read: read them together
+private fun Inventory.playlistJukebox(): Inventory? = location?.block?.let(JukeboxPlaylist::player)

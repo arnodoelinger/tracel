@@ -5,8 +5,10 @@ import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
+import com.tracel.plugin.bukkit.block.freezesWaterBeside
 import com.tracel.plugin.bukkit.block.toHolderId
 import com.tracel.plugin.bukkit.block.toPlacedBlockId
+import com.tracel.plugin.bukkit.block.waterBeside
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.bukkit.block.isMovingPiston
@@ -30,7 +32,14 @@ class PistonListener(services: TracelServices) : TracelListener(services) {
 
     private fun moved(piston: Block, blocks: List<Block>, direction: BlockFace) {
         val facing = (piston.blockData as? Directional)?.facing ?: direction
-        val touched = blocks + blocks.map { it.getRelative(direction) } + piston + piston.getRelative(facing)
+        val frozen = blocks.filter { it.type.freezesWaterBeside() }.flatMap { it.getRelative(direction).waterBeside() }
+        val touched = buildList {
+            addAll(blocks)
+            blocks.mapTo(this) { it.getRelative(direction) }
+            add(piston)
+            add(piston.getRelative(facing))
+            addAll(frozen)
+        }
         val by = services.listeners.redstoneTriggers.recentPressNear(piston.world, piston.x, piston.y, piston.z)
         val cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.NATURAL
         shape.reread(ActionKind.BLOCK_CHANGE, cause, by, touched.distinct(), delayTicks = PISTON_SETTLE_TICKS) {

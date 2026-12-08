@@ -12,6 +12,7 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.block.WaterPlant
 import com.tracel.plugin.bukkit.block.isAirLike
+import com.tracel.plugin.bukkit.block.isMeltingIcicle
 import com.tracel.plugin.bukkit.block.isShapedByNeighbours
 import com.tracel.plugin.bukkit.block.poursLikeFluid
 import com.tracel.plugin.bukkit.block.toBlockPos
@@ -21,7 +22,9 @@ import com.tracel.plugin.bukkit.block.toShape
 import com.tracel.plugin.bukkit.entity.explosionActor
 import com.tracel.plugin.bukkit.item.isBucket
 import com.tracel.plugin.listener.TracelListener
+import com.tracel.plugin.listener.support.cell.ChangeEcho
 import com.tracel.plugin.listener.support.cell.ColumnCell
+import com.tracel.plugin.listener.support.cell.CrackCell
 import com.tracel.plugin.listener.support.cell.FireCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.flow.causeOr
@@ -50,8 +53,6 @@ private const val FLUID_RADIUS = 8
 /** World-shape edits listener. */
 @Unstable
 class BlockChangeListener(services: TracelServices) : TracelListener(services) {
-    companion {}
-
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
         if (event is BlockMultiPlaceEvent) return
@@ -150,7 +151,9 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onDestroy(event: BlockDestroyEvent) {
-        val by = ColumnCell.playerAt(event.block) ?: ColumnCell.fluidPlayerAt(event.block)
+        if (ChangeEcho.repeats(event.block, event.newState)) return
+        val by = if (event.block.isMeltingIcicle()) null
+        else ColumnCell.playerAt(event.block) ?: ColumnCell.fluidPlayerAt(event.block)
         shape.edit(
             block = event.block,
             before = event.block.toShape(),
@@ -293,6 +296,19 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onFade(event: BlockFadeEvent) {
+        if (ChangeEcho.repeats(event.block, event.newState.blockData)) return
+        // Brittle ice breaking is a fade and then a destroy of the same block
+        if (event.newState.type.isAir) ChangeEcho.logged(event.block, event.newState.blockData)
+        val cracker = CrackCell.behind(event.block)
+        if (cracker != null) {
+            shape.became(
+                block = event.block,
+                newState = event.newState,
+                cause = if (cracker is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.ENTITY_ACTION,
+                causedBy = cracker,
+            )
+            return
+        }
         val by = ColumnCell.fluidPlayerAt(event.block)
         shape.became(
             block = event.block,
@@ -309,9 +325,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     fun onEntityChangeBlock(event: EntityChangeBlockEvent) {
         val entity = event.entity
         val falling = entity is FallingBlock
-        val by = (entity as? Player)?.uniqueId ?: if (falling) ColumnCell.playerWhoDisturbed(entity) else null
-        val cause = causeOr(by, if (falling) CauseKind.NATURAL else CauseKind.ENTITY_ACTION)
+        val shooter = ((entity as? Projectile)?.shooter as? Player)?.uniqueId
+        val by = (entity as? Player)?.uniqueId ?: shooter
+            ?: if (falling) ColumnCell.playerWhoDisturbed(entity) else null
+        val cause = if (shooter != null) CauseKind.PROJECTILE
+        else causeOr(by, if (falling) CauseKind.NATURAL else CauseKind.ENTITY_ACTION)
         val causedBy = by?.let { HolderId.Player(it) } ?: if (falling) null else HolderId.Entity(entity.uniqueId)
+        causedBy?.let { CrackCell.cracked(event.block, it) }
+        ChangeEcho.logged(event.block, event.blockData)
         shape.edit(
             block = event.block,
             before = event.block.toShape(),

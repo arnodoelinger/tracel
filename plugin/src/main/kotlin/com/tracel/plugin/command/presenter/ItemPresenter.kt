@@ -1,5 +1,6 @@
 package com.tracel.plugin.command.presenter
 
+import com.tracel.annotations.Unstable
 import com.tracel.api.history.FlowKind
 import com.tracel.api.history.ItemFlow
 import com.tracel.api.item.ItemHolder
@@ -18,8 +19,10 @@ internal object ItemPresenter {
     private val GROUND = Family("ground", "picked_up", "dropped", false)
     private val SUPPLY = Family("supply", "received", "lost", false)
 
-    /** [name] is the verb under `lookup.verb`; [place] is the container the items went to or came from. */
-    class Act(val name: String, val mark: Component, val place: ItemHolder? = null)
+    /**
+     * [name] is the verb under `lookup.verb`; [place] is the container the items went to or came from.
+     */
+    class Act(val name: String, val mark: Component, val place: ItemHolder? = null, val by: String? = null)
 
     /**
      * Acts that undo each other: items put in and taken out, dropped and picked up, lost and received. A run of
@@ -36,7 +39,7 @@ internal object ItemPresenter {
     }
 
     /** Creates an [Act] instance based on the provided flow information and conditions. */
-    fun of(flow: ItemFlow, everything: Boolean = false, byMachine: Boolean = false): Act? {
+    fun of(flow: ItemFlow, everything: Boolean = false, byMachine: Boolean = false, playlist: Boolean = false): Act? {
         val from = flow.from
         val to = flow.to
         if (from == ItemHolder.Rollback || to == ItemHolder.Rollback) return null
@@ -59,10 +62,21 @@ internal object ItemPresenter {
                 from is ItemHolder.Dropped -> Act("picked_up", PLUS, to.takeIf(::isContainer))
                 isPlayer(from) && isContainer(to) -> Act("put", PLUS, to)
                 isContainer(from) && isPlayer(to) -> Act("took", MINUS, from)
+                playlist && stacked(from, to) -> Act("played", PLUS, to, JUKEBOX)
+                playlist && stacked(to, from) -> Act("put_back", MINUS, from, JUKEBOX)
                 byMachine && isContainer(from) && isContainer(to) -> Act("transferred", PLUS, to)
                 else -> Act("moved", BOTH, to.takeIf(::isContainer))
             }
         }
+    }
+
+    @Unstable
+    private const val JUKEBOX = "lookup.jukebox"
+
+    private fun stacked(top: ItemHolder, bottom: ItemHolder): Boolean {
+        val a = (top as? ItemHolder.Container)?.place ?: return false
+        val b = (bottom as? ItemHolder.Container)?.place ?: return false
+        return a.world == b.world && a.x == b.x && a.z == b.z && a.y == b.y + 1
     }
 
     private fun isPlayer(holder: ItemHolder) = holder is ItemHolder.Player && !holder.stash

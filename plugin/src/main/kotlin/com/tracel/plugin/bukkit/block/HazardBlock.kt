@@ -1,11 +1,13 @@
 package com.tracel.plugin.bukkit.block
 
+import com.tracel.api.Unstable
 import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialNamed
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
 /** Blocks that hurt whoever stands in or on them. A rollback moves players out of these. */
+@Unstable
 internal enum class HazardBlock(override val material: Material?) : GameMaterial {
     LAVA(Material.LAVA),
     FIRE(Material.FIRE),
@@ -18,9 +20,8 @@ internal enum class HazardBlock(override val material: Material?) : GameMaterial
     CAMPFIRE(Material.CAMPFIRE),
     SOUL_CAMPFIRE(Material.SOUL_CAMPFIRE),
     POINTED_DRIPSTONE(Material.POINTED_DRIPSTONE),
-
-    // Newer than the oldest supported version
-    SULFUR_SPIKE(materialNamed("sulfur_spike"));
+    SULFUR_SPIKE(materialNamed("sulfur_spike")),
+    ICICLE(materialNamed("icicle"));
 
     companion {
         val materials: Set<Material> = materialsOf(entries)

@@ -1,15 +1,19 @@
 package com.tracel.plugin.bukkit.block
 
+import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialNamed
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
 /**
- * Blocks the world puts down by itself: fire, snow, ice, plants that grow, sculk that spreads.
+ * Blocks the world puts down by itself: fire, snow, ice, plants that grow,
+ * sculk that spreads.
  *
- * Standing where a rollback expected something else, one of these is the world moving on, not a later build.
+ * Standing where a rollback expected something else, one of these is
+ * the world moving on, not a later build.
  */
+@Unstable
 internal enum class NaturalBlock(override val material: Material?) : GameMaterial {
     FIRE(Material.FIRE),
     SOUL_FIRE(Material.SOUL_FIRE),
@@ -46,12 +50,11 @@ internal enum class NaturalBlock(override val material: Material?) : GameMateria
     COCOA(Material.COCOA),
     SWEET_BERRY_BUSH(Material.SWEET_BERRY_BUSH),
     NETHER_WART(Material.NETHER_WART),
-
-    // Newer than the oldest supported version
-    SULFUR_SPIKE(materialNamed("sulfur_spike"));
+    SULFUR_SPIKE(materialNamed("sulfur_spike")),
+    BRITTLE_ICE(materialNamed("brittle_ice")),
+    ICICLE(materialNamed("icicle"));
 
     companion {
-        /** Every natural block this server has. */
         val materials: Set<Material> = materialsOf(entries)
     }
 }
