@@ -1,6 +1,6 @@
 package com.tracel.plugin.listener.support.cell
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.block.answerDelay
 import com.tracel.plugin.bukkit.server.BlockClock
 import com.tracel.plugin.util.concurrent.ExpiringMap

@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.server
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 import org.bukkit.World
 import java.lang.reflect.Method
 import java.util.UUID

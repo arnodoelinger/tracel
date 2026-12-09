@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.server
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 import com.tracel.plugin.services.monitoring.Telemetry
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player

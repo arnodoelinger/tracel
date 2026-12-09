@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.block
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace

@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.block
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialNamed
 import com.tracel.plugin.bukkit.materialsOf

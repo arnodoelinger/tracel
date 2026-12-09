@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.shadow
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 
 /**
  * What a world does to itself after it is generated, so that a block that drifted there is not
