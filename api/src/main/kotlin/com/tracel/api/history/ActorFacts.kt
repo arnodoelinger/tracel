@@ -16,7 +16,8 @@ import org.bukkit.GameMode
 @Unstable
 public interface ActorFacts {
     /**
-     * Reads what is not known yet about the players and mobs among the actors and holders of [records].
+     * Reads what is not known yet about the players and mobs among the actors
+     * and holders of [records].
      */
     public suspend fun learn(records: Collection<HistoryRecord>)
 

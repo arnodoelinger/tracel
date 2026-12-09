@@ -79,13 +79,15 @@ public sealed interface RollbackError {
     }
 
     /**
-     * Somewhere it must write is out of reach: [holder] is the one it could not reach, and [reason] says why.
+     * Somewhere it must write is out of reach: [holder] is the one it could not reach,
+     * and [reason] says why.
      */
     public data class Unreachable(public val holder: ItemHolder, public val reason: String) : RollbackError
 
     /**
-     * It reaches into [holder], a container of an addon that is not installed, and [reason] says what went wrong:
-     * nobody can say how to put items back there, so nothing is put back anywhere.
+     * It reaches into [holder], a container of an addon that is not installed, and [reason]
+     * says what went wrong: nobody can say how to put items back there, so nothing is put
+     * back anywhere.
      */
     public data class AddonMissing(public val holder: ItemHolder.Custom, public val reason: String) : RollbackError {
         /**

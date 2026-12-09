@@ -42,14 +42,15 @@ public sealed interface HistoryRecord {
     public val place: BlockPlace?
 
     /**
-     * Where this record sits in history. A [History] page that starts here starts just past it.
+     * Where this record sits in history. A [History] page that starts here
+     * starts just past it.
      */
     public val cursor: HistoryCursor
 }
 
 /**
- * A block changing. [before] and [after] are block data as `Bukkit.createBlockData` reads it,
- * `minecraft:oak_stairs[facing=east,...]`.
+ * A block changing. [before] and [after] are block data as
+ * `Bukkit.createBlockData` reads it, `minecraft:oak_stairs[facing=east,...]`.
  *
  * @since 1.0.x
  */
@@ -69,7 +70,8 @@ public data class BlockRecord(
 ) : HistoryRecord
 
 /**
- * An entity appearing, going away or changing in place. [place] is the block it was in.
+ * An entity appearing, going away or changing in place. [place] is the block
+ * it was in.
  *
  * @since 1.0.x
  */
@@ -91,8 +93,8 @@ public data class EntityRecord(
 ) : HistoryRecord
 
 /**
- * Items moving from one [ItemHolder] to another. One transaction that moved several stacks reads as several flows
- * with the same [cursor].
+ * Items moving from one [ItemHolder] to another. One transaction that moved
+ * several stacks reads as several flows with the same [cursor].
  *
  * @since 1.0.x
  */
@@ -112,8 +114,8 @@ public data class ItemFlow(
 ) : HistoryRecord
 
 /**
- * Something said, typed or done that moved nothing: a chat line, a join, a death. Never rolled back, so
- * [rolledBack] will be always `null`.
+ * Something said, typed or done that moved nothing: a chat line, a join, a death.
+ * Never rolled back, so [rolledBack] will be always `null`.
  *
  * @since 1.0.x
  */

@@ -51,8 +51,7 @@ public annotation class Addon(
     val description: String = "",
 
     /**
-     * Plugins that must be enabled for this addon to run. Missing one, and the addon stays off and says which;
-     * its classes that touch that plugin are never loaded.
+     * Plugins that must be enabled for this addon to run.
      */
     val requires: Array<String> = [],
 )

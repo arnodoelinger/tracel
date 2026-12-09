@@ -7,8 +7,8 @@ import com.tracel.api.Unstable
  *
  * [material] is the `Bukkit` `Material` name.
  *
- * [variant] tells a renamed or enchanted one apart from a plain one, and is `null` for a plain one;
- * wear is not part of it.
+ * [variant] tells a renamed or enchanted one apart from a plain one, and is `null` for
+ * a plain one; wear is not part of it.
  *
  * Get one off a stack with `stack.kind()` inside `HistoryReads`, or name a plain one with [of].
  *

@@ -15,9 +15,10 @@ import com.tracel.api.Unstable
  * }
  * ```
  *
- * Called off the main thread, one call at a time per addon. In order; hop to the server thread yourself when what you
- * touch needs it. A call is made at least once, for example, after a crash, the one that may not have finished is made
- * again with the same [RollbackStep.id], so keep the IDs you have done and skip a repeat.
+ * Called off the main thread, one call at a time per addon. In order; hop to the server thread
+ * yourself when what you touch needs it. A call is made at least once, for example, after a crash,
+ * the one that may not have finished is made again with the same [RollbackStep.id], so keep the IDs
+ * you have done and skip a repeat.
  *
  * Throwing leaves the step for later.
  *
@@ -69,7 +70,8 @@ public interface Reversibles {
      *
      * Steps left over from before a restart are finished right after this.
      *
-     * Its records stay after the addon is gone; a rollback that reaches one then refuses, it does not half-apply.
+     * Its records stay after the addon is gone; a rollback that reaches one then refuses,
+     * it does not half-apply.
      */
     public fun <T : Any> register(type: CustomEventType<T>, how: Reversible<T>): RegisteredEvent<T>
 }

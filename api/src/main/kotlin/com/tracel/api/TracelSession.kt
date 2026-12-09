@@ -1,7 +1,8 @@
 package com.tracel.api
 
 /**
- * Owner of what you start through the API. Close it, and everything it owns is closed with it.
+ * Owner of what you start through the API. Close it, and everything it owns
+ * is closed with it.
  *
  * Example:
  * ```
@@ -25,7 +26,8 @@ public interface TracelSession : AutoCloseable {
     public val isClosed: Boolean
 
     /**
-     * Makes [resource] close together with this session, last in first out, and returns it.
+     * Makes [resource] close together with this session, last in first out,
+     * and returns it.
      *
      * @return [resource]
      */

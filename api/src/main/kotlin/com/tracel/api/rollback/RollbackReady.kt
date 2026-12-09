@@ -6,8 +6,9 @@ import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 
 /**
- * A planned rollback, not yet applied. It holds a fingerprint of what history said when it was planned; should
- * the world move on before [apply], the answer is [RollbackError.Stale] with a fresh plan.
+ * A planned rollback, not yet applied. It holds a fingerprint of what history said when it
+ * was planned; should the world move on before [apply], the answer is [RollbackError.Stale]
+ * with a fresh plan.
  *
  * Used once: a second [apply] answers [RollbackError.Moved].
  *
@@ -77,8 +78,9 @@ public interface RollbackReady {
     public val isEmpty: Boolean
 
     /**
-     * Gets the world ready for [apply]: parses the blocks it writes and loads the chunks it touches, writing nothing.
-     * Worth it for a plan that is looked at for a while before it is applied.
+     * Gets the world ready for [apply]: parses the blocks it writes and loads the chunks
+     * it touches, writing nothing. Worth it for a plan that is looked at for a while before
+     * it is applied.
      */
     public suspend fun warm()
 
@@ -89,7 +91,8 @@ public interface RollbackReady {
 }
 
 /**
- * Items a rollback moves: [taken] lots go back, [unmade] crafts come apart, [minted] lots are made anew.
+ * Items a rollback moves: [taken] lots go back, [unmade] crafts come apart,
+ * [minted] lots are made anew.
  *
  * @since 1.0.x
  */
@@ -97,7 +100,8 @@ public interface RollbackReady {
 public data class ItemBalance(public val taken: Int, public val unmade: Int, public val minted: Int)
 
 /**
- * A block a rollback sets: [becomes] is what it will be, [was] what it is expected to be now.
+ * A block a rollback sets: [becomes] is what it will be, [was] what it is
+ * expected to be now.
  *
  * Both as block data.
  *

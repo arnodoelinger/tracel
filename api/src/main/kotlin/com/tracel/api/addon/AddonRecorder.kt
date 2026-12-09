@@ -18,19 +18,19 @@ import org.bukkit.entity.Player
 @Unstable
 public interface AddonRecorder {
     /**
-     * Runs [action] and writes down what it did to [holder]'s contents and, when one is named, to [player]'s
-     * inventory, as one move by [player].
+     * Runs [action] and writes down what it did to [holder]'s contents and, when one is
+     * named, to [player]'s inventory, as one move by [player].
      *
-     * Call it on the region thread that owns [player], or the holder's place without one: both are read before and
-     * after [action], right there.
+     * Call it on the region thread that owns [player], or the holder's place without one:
+     * both are read before and after [action], right there.
      *
      * @return what [action] returned
      */
     public fun <T> watching(holder: ItemHolder.Custom, player: Player? = null, action: () -> T): T
 
     /**
-     * A batch of block changes no `Bukkit` event will report, written down as [by]'s doing. It also flushes on its
-     * own when the addon is disabled.
+     * A batch of block changes no `Bukkit` event will report, written down as [by]'s doing.
+     * It also flushes on its own when the addon is disabled.
      */
     public fun batch(by: Actor): BlockBatch
 }

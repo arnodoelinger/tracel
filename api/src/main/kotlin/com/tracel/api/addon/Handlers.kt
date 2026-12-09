@@ -6,7 +6,8 @@ import com.tracel.api.history.RecordKind
 /**
  * A record was written. The method takes `(HistoryRecord)`.
  *
- * Fed from the same place as `watch`, so it arrives a second or two late, off the main thread.
+ * Fed from the same place as `watch`, so it arrives a second or two late,
+ * off the main thread.
  *
  * @since 1.0.x
  */
@@ -33,8 +34,8 @@ public annotation class OnRecord(
 public annotation class OnRollbackStarted
 
 /**
- * A rollback is over, done or not. The method takes `(RollbackJob, RollbackOutcome)`; the job is the one
- * `@OnRollbackStarted` got.
+ * A rollback is over, done or not. The method takes `(RollbackJob, RollbackOutcome)`;
+ * the job is the one `@OnRollbackStarted` got.
  *
  * @since 1.0.x
  */

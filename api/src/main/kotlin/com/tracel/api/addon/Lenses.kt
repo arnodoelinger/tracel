@@ -28,11 +28,14 @@ public interface BlockLens {
 }
 
 /**
- * Sees custom items for what they are: `itemsadder:ruby` instead of a `Paper` with a model number.
+ * Sees custom items for what they are: `itemsadder:ruby` instead of a `Paper`
+ * with a model number.
  *
- * Lookups show the name, and `i:itemsadder:ruby` finds every stack the lens calls that, renamed or not.
+ * Lookups show the name, and `i:itemsadder:ruby` finds every stack the lens calls that,
+ * renamed or not.
  *
- * Called from any thread, with a copy of the stack as history keeps it; a lens reads it and nothing else.
+ * Called from any thread, with a copy of the stack as history keeps it; a lens reads it
+ * and nothing else.
  *
  * @since 1.0.x
  */

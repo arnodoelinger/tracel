@@ -58,7 +58,8 @@ public sealed interface ItemHolder {
     public data class Gone(public val kind: SinkKind) : ItemHolder
 
     /**
-     * A container an addon keeps: [kind] names its type, [id] the one holder, as the type's codec spells it.
+     * A container an addon keeps: [kind] names its type, [id] the one holder,
+     * as the type's codec spells it.
      *
      * Still read after the addon is gone; then nobody knows what [id] means.
      */

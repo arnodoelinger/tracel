@@ -32,7 +32,13 @@ public interface Admin {
     public val storeBytes: Long
 
     /**
-     * How the store is doing. A late capture queue is waited out for a few seconds so its lag can be measured.
+     * Moving another plugin's history over.
+     */
+    public val migration: Migration
+
+    /**
+     * How the store is doing. A late capture queue is waited out for a few seconds
+     * so its lag can be measured.
      */
     public suspend fun status(): Res<StoreStatus, AdminError>
 
@@ -44,7 +50,8 @@ public interface Admin {
     /**
      * Takes what [request] names, a slice at a time between rollbacks.
      *
-     * [onStart] is called once the purge holds its place, and [onWait] if it must wait for a rollback to end.
+     * [onStart] is called once the purge holds its place, and [onWait] if it must wait
+     * for a rollback to end.
      */
     public suspend fun purge(
         request: PurgeRequest,
@@ -53,12 +60,14 @@ public interface Admin {
     ): Res<PurgeReport, AdminError>
 
     /**
-     * Takes all of it, once no rollback or undo is running. [onWait] is called once if one is.
+     * Takes all of it, once no rollback or undo is running. [onWait] is called
+     * once if one is.
      */
     public suspend fun purgeEverything(onWait: () -> Unit = {}): Res<PurgeSummary, AdminError>
 
     /**
-     * Writes a snapshot of the history to the export directory; [stopped] is asked while the file is checked.
+     * Writes a snapshot of the history to the export directory; [stopped] is asked while
+     * the file is checked.
      */
     public suspend fun export(stopped: () -> Boolean = { false }): Res<TransferSummary, AdminError>
 
@@ -68,7 +77,8 @@ public interface Admin {
     public suspend fun snapshot(name: String): Res<Snapshot, AdminError>
 
     /**
-     * Replaces the history with snapshot [name], and forgets what caches remember of the old one.
+     * Replaces the history with snapshot [name], and forgets what caches remember
+     * of the old one.
      *
      * [onStart] is called once the import holds its place.
      *
@@ -79,9 +89,4 @@ public interface Admin {
         control: ImportControl,
         onStart: () -> Unit = {},
     ): Res<TransferSummary, AdminError>
-
-    /**
-     * Moving another plugin's history over.
-     */
-    public val migration: Migration
 }

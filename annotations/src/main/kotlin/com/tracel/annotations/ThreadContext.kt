@@ -5,12 +5,16 @@ package com.tracel.annotations
  */
 public enum class ThreadContext {
     /**
-     * Owns the chunks around a location. Obtained via `RegionScheduler`.
+     * Owns the chunks around a location.
+     *
+     * Obtained via `RegionScheduler`.
      */
     REGION,
 
     /**
-     * Follows an entity across regions and teleports. Obtained via `Entity#getScheduler`.
+     * Follows an entity across regions and teleports.
+     *
+     * Obtained via `Entity#getScheduler`.
      */
     ENTITY,
 

@@ -22,15 +22,17 @@ public interface History {
     /**
      * Every record, read a page at a time as it is collected.
      *
-     * A read that fails ends the flow with an exception carrying the [HistoryReadError];
-     * use [page] to get it as a [Res] instead.
+     * A read that fails ends the flow with an exception carrying the
+     * [HistoryReadError]; use [page] to get it as a [Res] instead.
      */
     public val records: Flow<HistoryRecord>
 
     /**
-     * At most about [size] records older than [from], or the newest when [from] is `null`.
+     * At most about [size] records older than [from], or the newest
+     * when [from] is `null`.
      *
-     * The flows of one transaction are never split, so a page can run a little past [size].
+     * The flows of one transaction are never split, so a page can run
+     * a little past [size].
      */
     public suspend fun page(from: HistoryCursor? = null, size: Int = DEFAULT_PAGE): Res<HistoryPage, HistoryReadError>
 
@@ -40,7 +42,8 @@ public interface History {
 }
 
 /**
- * One page of a [History]: the [records], and where the next page starts, `null` after the last.
+ * One page of a [History]: the [records], and where the next page starts,
+ * `null` after the last.
  *
  * @since 1.0.x
  */

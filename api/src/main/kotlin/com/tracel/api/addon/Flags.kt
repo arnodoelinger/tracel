@@ -7,8 +7,8 @@ import com.tracel.api.world.LookupArea
 import java.util.UUID
 
 /**
- * What a flag is given: the [value] after `name:`, and where the sender stands, so `region:spawn` can mean the spawn
- * of the sender's own world.
+ * What a flag is given: the [value] after `name:`, and where the sender stands, so
+ * `region:spawn` can mean the spawn of the sender's own world.
  *
  * Both are `null` for the console.
  *
@@ -39,7 +39,8 @@ public fun interface QueryPart {
  * A `name:value` token an addon adds to `/tracel lookup`, `near` and `rollback`:
  * `region:spawn`, `town:Atlantis`.
  *
- * Both calls are made where the command is typed, so keep them quick and never read the world.
+ * Both calls are made where the command is typed, so keep them quick and never read
+ * the world.
  *
  * @since 1.0.x
  */

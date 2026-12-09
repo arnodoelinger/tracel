@@ -11,7 +11,8 @@ import kotlin.time.toJavaDuration
 import java.time.Duration as JavaDuration
 
 /**
- * What a [History] reads. Every field that is set narrows it; build one in the block a history call takes:
+ * What a [History] reads. Every field that is set narrows it; build one in the block
+ * a history call takes:
  *
  * ```
  * block.history { last(1.days); by(griefer.actor); only(RecordKind.BLOCK) }
@@ -39,11 +40,6 @@ public data class HistoryQuery(
     public val natural: Boolean = false,
     public val entity: UUID? = null,
 ) {
-    /**
-     * This query, narrowed further by [block].
-     */
-    public fun with(block: Builder.() -> Unit): HistoryQuery = Builder(this).apply(block).query
-
     /**
      * The receiver of a history block. It only builds a [HistoryQuery];
      * nothing is read until the history is.
@@ -172,6 +168,11 @@ public data class HistoryQuery(
             query = query.copy(kinds = query.kinds + RecordKind.EVENT, events = query.events + kinds)
         }
     }
+
+    /**
+     * This query, narrowed further by [block].
+     */
+    public fun with(block: Builder.() -> Unit): HistoryQuery = Builder(this).apply(block).query
 
     public companion object {
         @JvmField

@@ -6,14 +6,16 @@ import com.tracel.api.rollback.RollbackJobId
 import net.kyori.adventure.text.Component
 
 /**
- * A rollback as `@OnRollbackStarted` and `@OnRollbackFinished` see it: the same value in both.
+ * A rollback as `@OnRollbackStarted` and `@OnRollbackFinished` see it:
+ * the same value in both.
  *
  * @since 1.0.x
  */
 @Unstable
 public data class RollbackJob(
     /**
-     * Counts rollbacks since `Tracel` started. Tells two apart, nothing more; not the job number.
+     * Counts rollbacks since `Tracel` started. Tells two apart, nothing more;
+     * not the job number.
      */
     public val run: Long,
 

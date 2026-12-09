@@ -23,8 +23,9 @@ import org.bukkit.inventory.ItemStack
  * }
  * ```
  *
- * `by` is whose doing it was, the plugin's own when left out. Lookups show either with the plugin as cause.
- * A player, an entity, a block or the plugin itself can be named; another plugin cannot.
+ * `by` is whose doing it was, the plugin's own when left out. Lookups show either with
+ * the plugin as cause. A player, an entity, a block or the plugin itself can be named;
+ * another plugin cannot.
  *
  * @since 1.0.x
  */
@@ -36,7 +37,8 @@ public interface Attribution {
     public suspend fun BlockPlace.set(data: BlockData, by: Actor? = null): Res<Unit, WriteError>
 
     /**
-     * Puts [stack] into this player's inventory and writes down that it came from the plugin.
+     * Puts [stack] into this player's inventory and writes down that it came
+     * from the plugin.
      *
      * What did not fit is not given; the answer is how many that were.
      */

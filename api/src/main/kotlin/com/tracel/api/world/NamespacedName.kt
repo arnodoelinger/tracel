@@ -4,8 +4,8 @@ import com.tracel.api.Unstable
 import com.tracel.api.result.getOrNull
 
 /**
- * A namespaced name, e.g., `backpacks:backpack`. Addons name everything they add with one, so two addons never fight
- * over `backpack`.
+ * A namespaced name, e.g., `backpacks:backpack`. Addons name everything they add with one,
+ * so two addons never fight over the same name.
  *
  * @since 1.0.x
  */

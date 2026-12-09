@@ -21,7 +21,9 @@ import org.bukkit.inventory.ItemStack
  * }
  * ```
  *
- * Every call copies what it needs off the live object on the calling thread and touches the world no further.
+ * Every call copies what it needs off the live object on the calling thread and touches
+ * the world no further.
+ *
  * What comes back is plain values, safe on any thread.
  *
  * @since 1.0.x
@@ -71,10 +73,12 @@ public interface HistoryReads {
     public fun ItemStack.kind(): ItemKind
 
     /**
-     * Where this kind of item last came into being: crafted, dropped by a mob, spawned in creative. For a renamed or
-     * enchanted item that is usually the one and only time; for plain cobblestone it is just the latest.
+     * Where this kind of item last came into being: crafted, dropped by a mob,
+     * spawned in creative. For a renamed or enchanted item that is usually
+     * the one and only time; for plain cobblestone it is just the latest.
      *
-     * Reads back through history until it finds one, so a kind that never appeared reads all of it.
+     * Reads back through history until it finds one, so a kind that never
+     * appeared reads all of it.
      */
     public suspend fun ItemStack.origin(): Res<ItemFlow, HistoryReadError>
 
@@ -100,7 +104,9 @@ public interface HistoryReads {
     public suspend fun settle(): Boolean
 
     /**
-     * Records as they are written from now on, oldest first, for as long as the flow is collected.
+     * Records as they are written from now on, oldest first, for as long
+     * as the flow is collected.
+     *
      * Each arrives a second or two after it happened, once it is on disk.
      */
     public fun watch(build: HistoryQuery.Builder.() -> Unit = {}): Flow<HistoryRecord>

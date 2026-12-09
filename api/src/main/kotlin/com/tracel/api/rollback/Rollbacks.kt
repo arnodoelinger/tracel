@@ -8,7 +8,8 @@ import com.tracel.api.world.LookupArea
 import org.bukkit.entity.Player
 
 /**
- * Rolling back, for a plugin granted `rollback`. Nothing changes until a plan has been looked at and applied:
+ * Rolling back, for a plugin granted `rollback`. Nothing changes until a plan has been
+ * looked at and applied:
  * ```
  * with(rollbacks) {
  *     val ready = griefer.rollback { last(2.hours); within(spawn.around(64)) }.preview().orThrow()
@@ -43,14 +44,15 @@ public interface Rollbacks {
      * Another plugin's rollback that reaches into it gets [RollbackError.Borrowed];
      * so does a borrow that overlaps one already held.
      *
-     * The [BorrowedArea] lives as long as the block: kept and used afterward, everything made from it answers
-     * [RollbackError.Expired].
+     * The [BorrowedArea] lives as long as the block: kept and used afterward,
+     * everything made from it answers [RollbackError.Expired].
      */
     public suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Res<T, RollbackError>
 
     /**
-     * Runs [block] holding the one rollback slot, and the fluids of [area] still, from the first plan to the last
-     * apply: the previews and applies made inside take no slot of their own, so what a plan saw is what the world still
+     * Runs [block] holding the one rollback slot, and the fluids of [area] still,
+     * from the first plan to the last apply: the previews and applies made inside
+     * take no slot of their own, so what a plan saw is what the world still
      * holds when it is written. `null` for [area] holds nothing still.
      *
      * [RollbackError.Busy] when another rollback or undo holds the slot.
@@ -74,7 +76,8 @@ public interface Rollbacks {
 }
 
 /**
- * An area held by one plugin for the length of a `borrow` block. Its drafts must stay inside it.
+ * An area held by one plugin for the length of a `borrow` block. Its drafts must
+ * stay inside it.
  *
  * @since 1.0.x
  */
@@ -92,7 +95,8 @@ public interface BorrowedArea : Rollbacks {
 }
 
 /**
- * What an undo would do beyond blocks: [entityTypes] are the entities it would bring back, by type.
+ * What an undo would do beyond blocks: [entityTypes] are the entities it would
+ * bring back, by type.
  *
  * @since 1.0.x
  */

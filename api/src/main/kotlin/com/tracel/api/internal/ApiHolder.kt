@@ -16,6 +16,11 @@ import org.bukkit.plugin.Plugin
 @Internal
 public interface ApiBackend {
     /**
+     * Reading history, open to everyone.
+     */
+    public val reads: HistoryReads
+
+    /**
      * Registers an [addon] instance.
      */
     public fun registerAddon(addon: Any)
@@ -24,11 +29,6 @@ public interface ApiBackend {
      * A new session called [name].
      */
     public fun session(name: String): TracelSession
-
-    /**
-     * Reading history, open to everyone.
-     */
-    public val reads: HistoryReads
 
     /**
      * A connection for [plugin], whose own code asked for it.

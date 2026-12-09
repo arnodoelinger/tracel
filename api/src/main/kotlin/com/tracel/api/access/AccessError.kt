@@ -15,7 +15,8 @@ public sealed interface AccessError {
     public data class NotGranted(public val grant: Grant) : AccessError
 
     /**
-     * The code that asked does not belong to [plugin]: no connecting in someone else's name.
+     * The code that asked does not belong to [plugin]: no connecting in
+     * someone else's name.
      */
     public data class NotYourPlugin(public val plugin: String) : AccessError
 
@@ -25,13 +26,14 @@ public sealed interface AccessError {
     public data class NotEnabled(public val plugin: String) : AccessError
 
     /**
-     * The admin has not allowed destructive operations (`allow-destructive` in `config.toml`),
-     * to anyone.
+     * The admin has not allowed destructive operations (`allow-destructive`
+     * in `config.toml`), to anyone.
      */
     public data object DestructiveNotAllowed : AccessError
 
     /**
-     * The connection was closed, by the plugin, by its disabling, or by `Tracel` stopping.
+     * The connection was closed, by the plugin, by its disabling, or by
+     * `Tracel` stopping.
      */
     public data object Revoked : AccessError
 }

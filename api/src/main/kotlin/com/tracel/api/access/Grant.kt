@@ -3,7 +3,8 @@ package com.tracel.api.access
 import com.tracel.api.Unstable
 
 /**
- * What a plugin may do beyond reading. Every plugin holds every grant until the admin narrows it in `config.toml`:
+ * What a plugin may do beyond reading. Every plugin holds every grant until
+ * the admin narrows it in `config.toml`:
  *
  * Example:
  * ```
@@ -11,7 +12,8 @@ import com.tracel.api.Unstable
  * grants = { Arena = ["attribute"], Shop = [] }
  * ```
  *
- * There `Arena` may only write, and `Shop` may only read. A plugin cannot widen its own list.
+ * There `Arena` may only write, and `Shop` may only read. A plugin cannot widen
+ * its own list.
  *
  * @since 1.0.x
  */
@@ -23,7 +25,8 @@ public enum class Grant(public val configName: String) {
     ROLLBACK("rollback"),
 
     /**
-     * Change blocks, give items and record events, in a player's name or the plugin's own.
+     * Change blocks, give items and record events, in a player's name or
+     * the plugin's own.
      */
     ATTRIBUTE("attribute"),
 

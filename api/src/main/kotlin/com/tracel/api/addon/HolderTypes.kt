@@ -7,8 +7,9 @@ import com.tracel.api.world.NamespacedName
 import org.bukkit.inventory.ItemStack
 
 /**
- * A kind of container the addon keeps: a backpack, a machine, an auction vault. Give it slots to read and write, and
- * `Tracel` works out the rest: what moved, who moved it, and how to put it back.
+ * A kind of container the addon keeps: a backpack, a machine, an auction vault.
+ * Give it slots to read and write, and `Tracel` works out the rest: what moved,
+ * who moved it, and how to put it back.
  *
  * Example:
  * ```
@@ -21,7 +22,8 @@ import org.bukkit.inventory.ItemStack
  * }
  * ```
  *
- * [I] is the addon's own ID type. History keeps it as [encode] spells it, so that spelling must never change.
+ * [I] is the addon's own ID type. History keeps it as [encode] spells it,
+ * so that spelling must never change.
  *
  * @since 1.0.x
  */
@@ -53,8 +55,8 @@ public interface ItemHolderType<I : Any> {
     public fun write(id: I, slot: Int, item: ItemStack?)
 
     /**
-     * Where it lives: `Tracel` calls [read] and [write] on the region thread that owns this block, or on the global
-     * one for `null`.
+     * Where it lives: `Tracel` calls [read] and [write] on the region thread that owns
+     * this block, or on the global one for `null`.
      */
     public fun place(id: I): BlockPlace? = null
 }

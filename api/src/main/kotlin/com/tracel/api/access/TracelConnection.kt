@@ -9,8 +9,8 @@ import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 
 /**
- * One plugin's way in, from `Tracel.connect(plugin)`. It may do what its [grants] allow; each capability is
- * a scope, so a call it has no grant for does not even compile:
+ * One plugin's way in, from `Tracel.connect(plugin)`. It may do what its [grants] allow;
+ * each capability is a scope, so a call it has no grant for does not even compile:
  *
  * ```
  * val tracel = Tracel.connect(this).orThrow()
@@ -19,7 +19,8 @@ import com.tracel.api.write.QuietWrites
  * }
  * ```
  *
- * Everything done through it is signed with the plugin's name. Closed with the plugin, or by [close].
+ * Everything done through it is signed with the plugin's name. Closed with the plugin,
+ * or by [close].
  *
  * @since 1.0.x
  */
@@ -36,8 +37,8 @@ public interface TracelConnection : AutoCloseable {
     public val grants: Set<Grant>
 
     /**
-     * `false` once closed or once the plugin is disabled; every capability then answers
-     * [AccessError.Revoked].
+     * `false` once closed or once the plugin is disabled; every capability
+     * then answers [AccessError.Revoked].
      */
     public val isOpen: Boolean
 
@@ -52,7 +53,8 @@ public interface TracelConnection : AutoCloseable {
     public val rollbacks: Res<Rollbacks, AccessError>
 
     /**
-     * Writing to the world and to history in someone's name, with [Grant.ATTRIBUTE].
+     * Writing to the world and to history in someone's name,
+     * with [Grant.ATTRIBUTE].
      */
     public val attribution: Res<Attribution, AccessError>
 

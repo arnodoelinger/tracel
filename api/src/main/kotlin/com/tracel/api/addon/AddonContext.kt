@@ -23,13 +23,6 @@ public interface AddonContext {
     public val id: String
 
     /**
-     * Makes [resource] close together with the addon, and returns it.
-     *
-     * @return [resource]
-     */
-    public fun <T : AutoCloseable> own(resource: T): T
-
-    /**
      * Containers of the addon's own: backpacks, machines, vaults.
      */
     public val holders: HolderTypes
@@ -69,9 +62,17 @@ public interface AddonContext {
     public val reversibles: Res<Reversibles, AccessError>
 
     /**
-     * The connection of the plugin that loaded the addon: its reads, and what its grants let it do.
+     * The connection of the plugin that loaded the addon: its reads,
+     * and what its grants let it do.
      *
      * Closed with the addon.
      */
     public val connection: TracelConnection
+
+    /**
+     * Makes [resource] close together with the addon, and returns it.
+     *
+     * @return [resource]
+     */
+    public fun <T : AutoCloseable> own(resource: T): T
 }

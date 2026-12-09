@@ -18,7 +18,8 @@ import org.bukkit.plugin.Plugin
  * Tracel.onReady { ... }
  * ```
  *
- * Usable once `Tracel` has enabled; [register] and [onReady] wait for it, so they are safe to call earlier.
+ * Usable once `Tracel` has enabled; [register] and [onReady] wait for it,
+ * so they are safe to call earlier.
  *
  * @since 1.0.x
  */
@@ -43,7 +44,8 @@ public object Tracel {
     /**
      * Registers an addon: an instance of a class annotated with [Addon].
      *
-     * It is enabled once `Tracel` is up and its [Addon.requires] are met, and disabled when `Tracel` stops.
+     * It is enabled once `Tracel` is up and its [Addon.requires] are met,
+     * and disabled when `Tracel` stops.
      *
      * No [Addon] or a taken ID fails right here.
      */
@@ -79,13 +81,15 @@ public object Tracel {
     }
 
     /**
-     * A session that owns what you start through it; close it, or use [session] with a block.
+     * A session that owns what you start through it; close it, or use
+     * [session] with a block.
      */
     @JvmStatic
     public fun session(name: String): TracelSession = backend.session(name)
 
     /**
-     * Runs [block] inside a session called [name] and closes it afterward, whatever happens.
+     * Runs [block] inside a session called [name] and closes it afterward,
+     * whatever happens.
      */
     public inline fun <T> session(name: String, block: TracelSession.() -> T): T = session(name).use(block)
 }

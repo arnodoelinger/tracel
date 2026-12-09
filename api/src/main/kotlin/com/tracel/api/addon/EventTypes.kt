@@ -10,11 +10,11 @@ import com.tracel.api.write.WriteError
 import net.kyori.adventure.text.Component
 
 /**
- * An event of the addon's own, with a schema: a quest done, a crate opened. History keeps it as text; this says how
- * to write it, read it back, and show it.
+ * An event of the addon's own, with a schema: a quest done, a crate opened.
+ * History keeps it as text; this says how to write it, read it back, and show it.
  *
- * Change what [encode] writes, and raise [version]; [decode] gets the version each record was written with, so old
- * records still read.
+ * Change what [encode] writes, and raise [version]; [decode] gets the version each
+ * record was written with, so old records still read.
  *
  * @since 1.0.x
  */
