@@ -3,9 +3,13 @@ package com.tracel.engine.ledger.repository
 import com.tracel.model.lot.LotId
 import com.tracel.platform.storage.UnitOfWork
 
-/** Storage port for lots, their edges, and where they currently sit. */
+/**
+ * Storage port for lots, their edges, and where they currently sit.
+ */
 public interface LotRepository : UnitOfWork, Lots, LotEdges, AccountQueues, Placements {
-    /** Moves on every committed change. Zero where nobody counts. */
+    /**
+     * Moves on every committed change. Zero where nobody counts.
+     */
     public suspend fun version(): Long = 0L
 
     /**

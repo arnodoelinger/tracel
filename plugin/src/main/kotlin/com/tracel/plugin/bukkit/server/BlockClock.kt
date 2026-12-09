@@ -52,7 +52,9 @@ internal object BlockClock {
         read ?: if (world.environment == World.Environment.NETHER) FAST_LAVA_DELAY else LAVA_DELAY
     }
 
-    /** The tick [world] is in, on the thread that owns the place asked about. */
+    /**
+     * The tick [world] is in, on the thread that owns the place asked about.
+     */
     fun now(world: World): Long {
         val folia = folia ?: return world.gameTime
         return folia.time.invoke(folia.handle.invoke(world)) as Long

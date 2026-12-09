@@ -14,7 +14,9 @@ private const val GUARD_CHECK_MILLIS = 1_000L
 
 const val WRITES_STOPPED_GRACE_MILLIS = 30_000L
 
-/** Stops the server when something went wrong and `Tracel` cannot write history anymore. */
+/**
+ * Stops the server when something went wrong and `Tracel` cannot write history anymore.
+ */
 internal object StorageGuard {
     fun start(plugin: TracelPlugin, services: TracelServices): Job = services.scope.launch {
         val store = services.storage.store
@@ -30,7 +32,9 @@ internal object StorageGuard {
         }
     }
 
-    /** Why the server has to go down now, or `null` if it does not. */
+    /**
+     * Why the server has to go down now, or `null` if it does not.
+     */
     fun verdict(stop: WritesStop?, lost: Long, now: Long): String? = when {
         stop != null && stop.fatal ->
             "Fatal error: the disk failed (${stop.reason}). History can no longer be written."

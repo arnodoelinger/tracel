@@ -52,7 +52,9 @@ import org.bukkit.event.player.PlayerBucketFillEvent
 import java.util.*
 
 
-/** World-shape edits listener. */
+/**
+ * World-shape edits listener.
+ */
 @Unstable
 class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     @Observes

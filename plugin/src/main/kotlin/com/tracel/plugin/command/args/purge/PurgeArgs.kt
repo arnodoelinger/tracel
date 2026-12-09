@@ -3,7 +3,9 @@ package com.tracel.plugin.command.args.purge
 import com.tracel.api.admin.PurgeCategory
 import net.kyori.adventure.text.Component
 
-/** What `/tracel data purge` was asked for, once its words are read. Names are still names: the action resolves them. */
+/**
+ * What `/tracel data purge` was asked for, once its words are read. Names are still names: the action resolves them.
+ */
 internal data class PurgeArgs(
     val everything: Boolean = false,
     val categories: Set<PurgeCategory> = emptySet(),

@@ -1,6 +1,8 @@
 package com.tracel.model.world
 
-/** What a world change did to the thing it names. */
+/**
+ * What a world change did to the thing it names.
+ */
 public enum class ActionKind {
     BLOCK_PLACE,
     BLOCK_BREAK,

@@ -6,11 +6,15 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Suggestions for the file argument of `/tracel data import`. */
+/**
+ * Suggestions for the file argument of `/tracel data import`.
+ */
 internal object ExportSuggest {
     private data class Snapshot(val name: String, val kib: Long?)
 
-    /** Tab completion for snapshot files in [directory]. */
+    /**
+     * Tab completion for snapshot files in [directory].
+     */
     fun suggesting(directory: Path): SuggestionProvider<CommandSourceStack> = SuggestionProvider { _, builder ->
         builder.reply(files(directory, builder.remaining))
     }

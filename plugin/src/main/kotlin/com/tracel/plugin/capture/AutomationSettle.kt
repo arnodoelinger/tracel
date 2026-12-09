@@ -8,7 +8,9 @@ import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.inventory.Inventory
 
-/** What hoppers and droppers did, read a tick after the fact and booked together for one region. */
+/**
+ * What hoppers and droppers did, read a tick after the fact and booked together for one region.
+ */
 internal class AutomationSettle(
     private val services: TracelServices,
     private val capture: MaterialCapture,

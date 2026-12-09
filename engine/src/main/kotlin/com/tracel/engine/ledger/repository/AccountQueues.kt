@@ -7,7 +7,9 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
 import com.tracel.model.transaction.TxnId
 
-/** What each holder holds of each item, oldest lot first, and the consuming of it. */
+/**
+ * What each holder holds of each item, oldest lot first, and the consuming of it.
+ */
 public interface AccountQueues {
     /**
      * [holder]'s queue for [itemKey], oldest first, at most [limit] entries.
@@ -20,7 +22,9 @@ public interface AccountQueues {
      */
     public suspend fun accountQueue(holder: HolderId, itemKey: ItemKey, limit: Int = Int.MAX_VALUE): List<AccountLot>
 
-    /** FIFO-consume [quantity] from the live queue, oldest first, splitting the last lot. */
+    /**
+     * FIFO-consume [quantity] from the live queue, oldest first, splitting the last lot.
+     */
     public suspend fun takeFifo(
         holder: HolderId,
         itemKey: ItemKey,
@@ -28,7 +32,9 @@ public interface AccountQueues {
         txn: TxnId,
     ): List<LotPortion>
 
-    /** Same FIFO consume as [takeFifo], handed to several destinations in [owed] order. */
+    /**
+     * Same FIFO consume as [takeFifo], handed to several destinations in [owed] order.
+     */
     public suspend fun drainFifo(
         holder: HolderId,
         itemKey: ItemKey,
@@ -36,9 +42,13 @@ public interface AccountQueues {
         txn: TxnId,
     ): List<Pair<HolderId, List<LotPortion>>>
 
-    /** What [holder] holds of [itemKey] in total, without reading the queue that says so. */
+    /**
+     * What [holder] holds of [itemKey] in total, without reading the queue that says so.
+     */
     public suspend fun totalOf(holder: HolderId, itemKey: ItemKey): Long
 
-    /** Everything [holder] holds, summed per item key. The whole-account form of [totalOf]. */
+    /**
+     * Everything [holder] holds, summed per item key. The whole-account form of [totalOf].
+     */
     public suspend fun totalsAt(holder: HolderId): Map<ItemKey, Long>
 }

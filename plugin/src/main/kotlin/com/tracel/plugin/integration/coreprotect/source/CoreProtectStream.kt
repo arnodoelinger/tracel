@@ -23,13 +23,13 @@ class CoreProtectStream(
         private const val FETCH_ROWS = 2_000
     }
 
-    /** The last row taken from each table so far. */
     val marks: List<Long> get() = taken.toList()
 
-    /** How many rows are left, counting by row number: a table with holes in it says more than it has. */
     val left: Long get() = taken.indices.sumOf { (upTo[it] - taken[it]).coerceAtLeast(0) }
 
-    /** The next rows, at most [limit] of them, or none when every table is read. */
+    /**
+     * The next rows, at most [limit] of them, or none when every table is read.
+     */
     fun next(limit: Int): List<SourceRow> {
         val out = ArrayList<SourceRow>(limit)
         while (out.size < limit) {

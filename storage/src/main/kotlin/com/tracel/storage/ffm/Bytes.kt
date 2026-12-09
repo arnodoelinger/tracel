@@ -34,7 +34,9 @@ object Bytes {
     fun MemorySegment.putI32(offset: Long, value: Int) = set(I32, offset, value)
     fun MemorySegment.putI64(offset: Long, value: Long) = set(I64, offset, value)
 
-    /** Reads [length] bytes from this segment starting at [offset] into a new array. */
+    /**
+     * Reads [length] bytes from this segment starting at [offset] into a new array.
+     */
     fun MemorySegment.readBytes(offset: Long, length: Int): ByteArray {
         val out = ByteArray(length)
         MemorySegment.copy(this, I8, offset, out, 0, length)
@@ -50,11 +52,15 @@ object Bytes {
         MemorySegment.copy(source, 0, this, I8, offset, source.size)
     }
 
-    /** Computes the CRC32C checksum of [bytes]. */
+    /**
+     * Computes the CRC32C checksum of [bytes].
+     */
     fun checksum(bytes: ByteArray): Int = CRC32C().apply { update(bytes) }.value.toInt()
 }
 
-/** A key, as a byte array. */
+/**
+ * A key, as a byte array.
+ */
 class Key(val bytes: ByteArray) : Comparable<Key> {
     val size: Int get() = bytes.size
 

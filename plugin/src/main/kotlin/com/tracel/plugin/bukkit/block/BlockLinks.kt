@@ -28,6 +28,8 @@ fun Block.accountMovesTo(): HolderId.Block? {
     return HolderId.Block(WorldId(other.world.uid), other.x, other.y, other.z)
 }
 
-/** Holder identity for a placed block. */
+/**
+ * Holder identity for a placed block.
+ */
 fun Block.toPlacedBlockId(): HolderId.PlacedBlock =
     HolderId.PlacedBlock(WorldId(world.uid), x, y, z)

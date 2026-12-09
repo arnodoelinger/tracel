@@ -1,6 +1,8 @@
 package com.tracel.plugin.util.collection
 
-/** A set of longs without a boxed `Long` per element: open addressing over a primitive array. */
+/**
+ * A set of longs without a boxed `Long` per element: open addressing over a primitive array.
+ */
 internal class LongHashSet(expected: Int = 16) {
     private var keys: LongArray
     private var used: BooleanArray
@@ -16,7 +18,9 @@ internal class LongHashSet(expected: Int = 16) {
         mask = capacity - 1
     }
 
-    /** @return `true` if [value] was not in the set before. */
+    /**
+     * @return `true` if [value] was not in the set before.
+     */
     fun add(value: Long): Boolean {
         var slot = slotOf(value)
         while (used[slot]) {
@@ -37,7 +41,9 @@ internal class LongHashSet(expected: Int = 16) {
         return true
     }
 
-    /** @return `true` if [value] was in the set before. */
+    /**
+     * @return `true` if [value] was in the set before.
+     */
     operator fun contains(value: Long): Boolean {
         var slot = slotOf(value)
         while (used[slot]) {
@@ -47,12 +53,16 @@ internal class LongHashSet(expected: Int = 16) {
         return false
     }
 
-    /** Adds [value] to the set. */
+    /**
+     * Adds [value] to the set.
+     */
     operator fun plusAssign(value: Long) {
         add(value)
     }
 
-    /** Calls [visit] with every value, in no order you should rely on. */
+    /**
+     * Calls [visit] with every value, in no order you should rely on.
+     */
     inline fun forEach(visit: (Long) -> Unit) {
         val keys = keys()
         val used = used()

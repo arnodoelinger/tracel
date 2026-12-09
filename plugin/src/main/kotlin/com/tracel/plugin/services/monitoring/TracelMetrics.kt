@@ -44,7 +44,9 @@ internal object TracelMetrics {
     @Volatile
     private var metrics: Metrics? = null
 
-    /** Start Palantir. */
+    /**
+     * Start Palantir.
+     */
     fun start(plugin: JavaPlugin, services: TracelServices, settings: Settings) {
         JsonObjectBuilder().build()
         val metrics = Metrics(plugin, PLUGIN_ID)
@@ -54,7 +56,9 @@ internal object TracelMetrics {
         activity(metrics, services)
     }
 
-    /** Stop Palantir. */
+    /**
+     * Stop Palantir.
+     */
     fun stop() {
         metrics?.shutdown()
         metrics = null

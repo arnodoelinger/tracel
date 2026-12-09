@@ -31,7 +31,9 @@ import kotlin.coroutines.EmptyCoroutineContext
 private const val NOT_A_CONTAINER = "block is no longer a container"
 private val NOT_A_CONTAINER_FAILURE = ApplyResult.Failed(NOT_A_CONTAINER)
 
-/** Applies [deltas] to whatever container lives at [holder]. */
+/**
+ * Applies [deltas] to whatever container lives at [holder].
+ */
 @Unstable
 internal suspend fun MaterialRestorer.applyToContainer(
     holder: HolderId.Block,
@@ -127,13 +129,17 @@ internal suspend fun MaterialRestorer.applyToContainer(
     }
 }
 
-/** Where [holder]'s stacks sat at [asOf]. */
+/**
+ * Where [holder]'s stacks sat at [asOf].
+ */
 internal suspend fun MaterialRestorer.layoutFor(holder: HolderId, asOf: Long): List<ContainerSlotEntry>? {
     currentCoroutineContext()[Layouts]?.takeIf { it.asOf == asOf && holder in it.byHolder }?.let { return it.byHolder[holder] }
     return services.storage.containerSlots.layoutAt(holder, asOf) ?: services.storage.containerSlots.layoutAt(holder, Long.MAX_VALUE)
 }
 
-/** Layouts read before the hop onto a region or entity thread. */
+/**
+ * Layouts read before the hop onto a region or entity thread.
+ */
 internal class Layouts(
     val asOf: Long,
     val byHolder: Map<HolderId, List<ContainerSlotEntry>?>,
@@ -141,7 +147,9 @@ internal class Layouts(
     companion object Key : CoroutineContext.Key<Layouts>
 }
 
-/** [layoutFor] of all of [holders] at once, off the region thread, ready for [Layouts] to carry across the hop. */
+/**
+ * [layoutFor] of all of [holders] at once, off the region thread, ready for [Layouts] to carry across the hop.
+ */
 internal suspend fun MaterialRestorer.layoutsFor(holders: Collection<HolderId>, asOf: Long?): CoroutineContext {
     if (asOf == null || holders.isEmpty()) return EmptyCoroutineContext
     val list = holders.toList()

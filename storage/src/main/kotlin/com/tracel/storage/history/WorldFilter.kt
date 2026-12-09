@@ -1,6 +1,8 @@
 package com.tracel.storage.history
 
-/** How a lookup's material is matched against a stored block state. */
+/**
+ * How a lookup's material is matched against a stored block state.
+ */
 internal object WorldFilter {
     /**
      * Whether [blockData] is [material] or one of its [aliases]:

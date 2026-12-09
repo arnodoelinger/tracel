@@ -29,7 +29,9 @@ internal object DecodedRows {
         .weigher { _: Key, rows: Rows -> weight(rows) }
         .build()
 
-    /** The rows of the capsule in [bytes], decoded by [decode] the first time they are asked for. */
+    /**
+     * The rows of the capsule in [bytes], decoded by [decode] the first time they are asked for.
+     */
     fun of(bytes: MemorySegment, firstSeq: Long, lastSeq: Long, decode: () -> Rows): Rows {
         val key = Key(bytes.byteSize(), firstSeq, lastSeq, hash(bytes, SEED_A), hash(bytes, SEED_B))
         return cache.get(key) { decode() }

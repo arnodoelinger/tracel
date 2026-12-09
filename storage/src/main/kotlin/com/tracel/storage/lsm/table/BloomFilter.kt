@@ -7,7 +7,9 @@ import java.lang.invoke.MethodHandles
 import java.lang.invoke.VarHandle
 import java.nio.ByteOrder
 
-/** A blocked bloom filter over the segment's user keys. */
+/**
+ * A blocked bloom filter over the segment's user keys.
+ */
 class BloomFilter internal constructor(
     private val segment: MemorySegment,
     offset: Long,

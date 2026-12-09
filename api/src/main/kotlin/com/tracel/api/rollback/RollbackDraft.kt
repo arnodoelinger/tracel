@@ -11,22 +11,34 @@ import com.tracel.api.result.Res
  */
 @Unstable
 public interface RollbackDraft {
-    /** What it rolls back. */
+    /**
+     * What it rolls back.
+     */
     public val query: HistoryQuery
 
-    /** What happens to blocks somebody changed again after the history being rolled back. */
+    /**
+     * What happens to blocks somebody changed again after the history being rolled back.
+     */
     public val conflicts: ConflictPolicy
 
-    /** Whether it may make items out of nothing to stand in for ones that are gone. */
+    /**
+     * Whether it may make items out of nothing to stand in for ones that are gone.
+     */
     public val mintAllowed: Boolean
 
-    /** The same draft, with [policy] for blocks changed since. */
+    /**
+     * The same draft, with [policy] for blocks changed since.
+     */
     public fun onConflict(policy: ConflictPolicy): RollbackDraft
 
-    /** The same draft, allowed to mint. Every minted item is written down as a rollback mint. */
+    /**
+     * The same draft, allowed to mint. Every minted item is written down as a rollback mint.
+     */
     public fun allowMint(): RollbackDraft
 
-    /** Plans it, changing nothing. */
+    /**
+     * Plans it, changing nothing.
+     */
     public suspend fun preview(): Res<RollbackReady, RollbackError>
 }
 
@@ -37,9 +49,13 @@ public interface RollbackDraft {
  */
 @Unstable
 public enum class ConflictPolicy {
-    /** Leave it as it is now. */
+    /**
+     * Leave it as it is now.
+     */
     SKIP,
 
-    /** Put it back anyway, over the later change. */
+    /**
+     * Put it back anyway, over the later change.
+     */
     OVERWRITE,
 }

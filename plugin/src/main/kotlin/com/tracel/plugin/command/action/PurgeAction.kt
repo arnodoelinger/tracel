@@ -39,7 +39,9 @@ import kotlinx.coroutines.launch
  * Without `#confirm` it takes nothing: it previews, and `#confirm` is typed by hand.
  */
 class PurgeAction(private val services: TracelServices) {
-    /** Runs `/tracel data purge` with the words after it. */
+    /**
+     * Runs `/tracel data purge` with the words after it.
+     */
     fun execute(sender: CommandSender, tokens: List<String>) {
         val args = PurgeArgument.parse(tokens)
         if (args.errors.isNotEmpty()) return refuse(sender, args.errors.asReason())

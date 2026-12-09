@@ -14,22 +14,19 @@ public interface StoreAdmin {
      */
     public fun report(): StoreReport
 
-    /** How the capture queue is doing. */
     public val capture: CaptureHealth
 
-    /** What the database takes on disk right now. */
     public val liveBytes: Long
 
-    /** The format version the database is in, as shown to people. */
     public val formatVersion: String
 
-    /** Why the store refuses writes after an I / O error; `null` while it takes them. */
     public val writesStopped: WritesStop? get() = null
 
-    /** Tools for settling the store, or `null` where the store has none. */
     public val workbench: StoreWorkbench? get() = null
 
-    /** Counts what a purge of [spec] would take, and touches nothing. */
+    /**
+     * Counts what a purge of [spec] would take, and touches nothing.
+     */
     public suspend fun previewPurge(spec: PurgeSpec): PurgeReport
 
     /**
@@ -38,10 +35,14 @@ public interface StoreAdmin {
      */
     public suspend fun purgeSome(spec: PurgeSpec, around: Around = { it() }): PurgeReport
 
-    /** Deletes the whole history. */
+    /**
+     * Deletes the whole history.
+     */
     public suspend fun purgeAll(): PurgeSummary
 
-    /** Writes the whole history to [to]. */
+    /**
+     * Writes the whole history to [to].
+     */
     public suspend fun exportTo(to: Path, stopped: () -> Boolean = { false }): ExportSummary
 
     /**
@@ -63,7 +64,9 @@ public interface StoreAdmin {
     public fun closeAfter(timeoutMillis: Long, last: suspend () -> Unit): Boolean
 }
 
-/** How much history there is, by kind. */
+/**
+ * How much history there is, by kind.
+ */
 public data class StoreReport(
     public val blockRows: Long,
     public val itemRows: Long,
@@ -75,29 +78,38 @@ public data class StoreReport(
     public val rows: Long get() = blockRows + itemRows + eventRows + containerRows
 }
 
-/** The capture queue between the server threads and the storage thread. */
+/**
+ * The capture queue between the server threads and the storage thread.
+ */
 public interface CaptureHealth {
-    /** Events lost since start, because the queue and its waiting room were both full. */
     public val dropped: Long
 
-    /** How many times the queue itself was full. */
     public val ringFull: Long
 
-    /** Events captured and not yet written. */
     public val backlog: Long
 
-    /** Waits until everything captured so far is written, or [timeoutMs] runs out. */
+    /**
+     * Waits until everything captured so far is written, or [timeoutMs] runs out.
+     */
     public suspend fun awaitApplied(timeoutMs: Long): Boolean
 }
 
-/** The store stopped taking writes. */
+/**
+ * The store stopped taking writes.
+ */
 public data class WritesStop(public val since: Long, public val fatal: Boolean, public val reason: String)
 
-/** What a developer needs to make the store pack now. */
+/**
+ * What a developer needs to make the store pack now.
+ */
 public interface StoreWorkbench {
-    /** Merges what waits and presses every window to the end of today as if it were over. */
+    /**
+     * Merges what waits and presses every window to the end of today as if it were over.
+     */
     public suspend fun press()
 
-    /** Writes what memory holds and compacts every file there is. */
+    /**
+     * Writes what memory holds and compacts every file there is.
+     */
     public suspend fun compact()
 }

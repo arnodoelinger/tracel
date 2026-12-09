@@ -9,17 +9,20 @@ import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.entity.Entity
 
-/** Other region's spawn should be done. */
 private const val REATTACH_DELAY_TICKS = 5L
 
-/** Link an entity to its leash holder and vehicle. */
+/**
+ * Link an entity to its leash holder and vehicle.
+ */
 internal fun Entity.linkedAsRecorded(shape: EntityShape): Boolean {
     val tied = applyLeash(shape.extras.leashHolder)
     val seated = applyVehicle(shape.extras.vehicle)
     return tied && seated
 }
 
-/** Link an entity to its leash holder and vehicle. */
+/**
+ * Link an entity to its leash holder and vehicle.
+ */
 internal fun StructureRestorer.reattachLater(
     hull: Entity,
     shape: EntityShape,

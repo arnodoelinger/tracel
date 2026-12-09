@@ -6,7 +6,9 @@ import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.hash.IntIndex
 import java.lang.Long.compareUnsigned as compareUnsignedLongs
 
-/** Entity rows into an entity capsule, as [EntityCapsule] lays it out. */
+/**
+ * Entity rows into an entity capsule, as [EntityCapsule] lays it out.
+ */
 class EntityCapsuleEncoder(magic: Int) : AbstractCapsuleEncoder(CapsuleKind.ENTITIES, magic) {
     private val types = IntIndex(16)
     private val actors = IntIndex(16)

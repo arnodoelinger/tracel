@@ -1,6 +1,8 @@
 package com.tracel.plugin.integration.coreprotect.codes
 
-/** What a `co_item` row did: the `action` column. */
+/**
+ * What a `co_item` row did: the `action` column.
+ */
 internal object ItemAction {
     const val ITEM_DROP = 2
     const val ITEM_PICKUP = 3

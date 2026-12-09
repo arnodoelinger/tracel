@@ -17,7 +17,9 @@ import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.usage
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel preset`: saved sets of flags. */
+/**
+ * `/tracel preset`: saved sets of flags.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.presetBranch(actions: CommandActions) {
     val presets by actions::presets
     literal("preset", tr("command.preset")) {

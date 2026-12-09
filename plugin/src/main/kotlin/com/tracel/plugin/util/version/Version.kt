@@ -11,7 +11,9 @@ private val LOOSE = Regex(
         """(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?""",
 )
 
-/** A release version. */
+/**
+ * A release version.
+ */
 class Version private constructor(
     val major: Int,
     val minor: Int,

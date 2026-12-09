@@ -21,7 +21,9 @@ import com.tracel.plugin.util.runtime.messageOrName
 import com.tracel.plugin.util.runtime.rescue
 import kotlinx.coroutines.sync.withLock
 
-/** One entry of a log, before it is a record: what the lookup lines are made of, and the API's records too. */
+/**
+ * One entry of a log, before it is a record: what the lookup lines are made of, and the API's records too.
+ */
 internal sealed interface Row {
     val cursor: HistoryCursor
     val rollable: Long?
@@ -48,13 +50,19 @@ internal sealed interface Row {
  */
 internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val item: String?, val rolledBack: RolledBack)
 
-/** Where a count gets its [Lean] walks. */
+/**
+ * Where a count gets its [Lean] walks.
+ */
 internal fun interface LeanReads {
-    /** What [query] finds below [from]. */
+    /**
+     * What [query] finds below [from].
+     */
     suspend fun lean(query: HistoryQuery, from: HistoryCursor?): Res<Lean, HistoryReadError>
 }
 
-/** [rows] newest first, [next] where the page after them starts, and when a rollback took each back, by sequence. */
+/**
+ * [rows] newest first, [next] where the page after them starts, and when a rollback took each back, by sequence.
+ */
 internal class RowPage(
     val rows: List<Row>,
     val next: HistoryCursor?,
@@ -93,7 +101,9 @@ internal class HistoryRows(
         }
     }
 
-    /** What [query] finds, [size] rows older than [from]. */
+    /**
+     * What [query] finds, [size] rows older than [from].
+     */
     suspend fun page(
         query: HistoryQuery,
         from: HistoryCursor?,
@@ -101,7 +111,9 @@ internal class HistoryRows(
         walking: Walking = Walking(),
     ): Res<RowPage, HistoryReadError> = page(listOf(query), from, size, walking)
 
-    /** Every row [queries] find, newest first, in one walk. */
+    /**
+     * Every row [queries] find, newest first, in one walk.
+     */
     suspend fun all(queries: List<HistoryQuery>): Res<List<Row>, HistoryReadError> =
         page(queries, null, Int.MAX_VALUE).map { it.rows }
 

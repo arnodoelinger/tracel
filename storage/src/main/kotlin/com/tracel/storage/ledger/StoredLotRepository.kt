@@ -6,7 +6,9 @@ import com.tracel.platform.storage.UnitOfWork
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 
-/** A [LotRepository] over a [TracelStorage] and its [UnitOfWork], with a cache of [Lots] and [LotEdges]. */
+/**
+ * A [LotRepository] over a [TracelStorage] and its [UnitOfWork], with a cache of [Lots] and [LotEdges].
+ */
 class StoredLotRepository private constructor(
     private val storage: TracelStorage,
     private val parts: Parts,

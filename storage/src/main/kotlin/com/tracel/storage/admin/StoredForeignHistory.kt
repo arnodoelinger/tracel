@@ -23,7 +23,9 @@ import com.tracel.storage.history.StoredWorldLog
 import java.lang.foreign.MemorySegment
 import java.util.*
 
-/** Handles history from other plugins, filed under this one's. */
+/**
+ * Handles history from other plugins, filed under this one's.
+ */
 class StoredForeignHistory(
     private val storage: TracelStorage,
     private val world: StoredWorldLog,
@@ -34,7 +36,9 @@ class StoredForeignHistory(
     private val chrono = Chrono.of(storage)
     private val ownLanes = Lane.WORLD + Lane.ITEMS
 
-    /** Makes sure there is room below our own history, and says how much of [source] is already in. */
+    /**
+     * Makes sure there is room below our own history, and says how much of [source] is already in.
+     */
     override suspend fun room(source: Long): ImportRoom = storage.write {
         val seqKey = Tag.COUNTER[StoredCounters.SEQ]
         val own = get(seqKey)?.let(Scalar::asLong)
@@ -118,13 +122,17 @@ class StoredForeignHistory(
         written
     }
 
-    /** The sequence number below which everything imported sits. */
+    /**
+     * The sequence number below which everything imported sits.
+     */
     override suspend fun importedBelow(): Long = storage.read {
         val own = get(Tag.COUNTER[StoredCounters.SEQ])?.let(Scalar::asLong) ?: StoredCounters.SEQ_BASE
         if (own >= StoredCounters.SEQ_BASE) StoredCounters.SEQ_BASE else 0L
     }
 
-    /** Writes down what [entity] was, for an import that learned it. */
+    /**
+     * Writes down what [entity] was, for an import that learned it.
+     */
     override suspend fun noteKind(entity: UUID, kind: EntityTypeKey) {
         storage.write {
             val id = storage.interning.internHolder(this, HolderId.Entity(entity))

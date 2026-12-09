@@ -31,7 +31,9 @@ internal data class Suggestion(
     val tail: String? = null,
 )
 
-/** Names a suggester can offer. Gathered once per tab press. */
+/**
+ * Names a suggester can offer. Gathered once per tab press.
+ */
 internal data class SuggestLists(
     val onlinePlayers: List<String> = emptyList(),
     val worldNames: List<String> = emptyList(),
@@ -46,7 +48,9 @@ internal data class SuggestLists(
 private const val NEAR_REGIONS = 3
 private const val MATCHING_REGIONS = 10
 
-/** A flag an addon added, as the tab key sees it. */
+/**
+ * A flag an addon added, as the tab key sees it.
+ */
 internal class AddonFlag(
     val name: String,
     val tooltip: Component,
@@ -81,7 +85,9 @@ internal fun addonFlags(sender: CommandSender?): List<AddonFlag> = Extensions.li
     }
 }
 
-/** The token under the cursor, and the tokens already finished before it. */
+/**
+ * The token under the cursor, and the tokens already finished before it.
+ */
 internal fun splitTrailing(line: String): Pair<List<String>, String> {
     val lastSpace = line.lastIndexOf(' ')
     if (lastSpace < 0) return emptyList<String>() to line
@@ -109,7 +115,9 @@ internal fun SuggestionsBuilder.reply(suggestions: List<Suggestion>): Completabl
     return CompletableFuture.completedFuture(Suggestions(range, ordered))
 }
 
-/** Filters and ranks a list of names based on their similarity to the raw input string. */
+/**
+ * Filters and ranks a list of names based on their similarity to the raw input string.
+ */
 internal fun rank(names: List<String>, raw: String, limit: Int = Int.MAX_VALUE): List<String> {
     val needle = raw.lowercase()
     if (needle.isEmpty()) return names.take(limit)

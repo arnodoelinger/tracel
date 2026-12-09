@@ -14,7 +14,9 @@ public sealed interface LotEdge {
     public val parent: LotId
     public val quantity: Quantity
 
-    /** [parent] was partly withdrawn: it retires, replaced by [child] (the taken share) and a sibling (the rest). */
+    /**
+     * [parent] was partly withdrawn: it retires, replaced by [child] (the taken share) and a sibling (the rest).
+     */
     public data class Split(
         override val child: LotId,
         override val parent: LotId,
@@ -34,7 +36,9 @@ public sealed interface LotEdge {
         public val producedAt: HolderId,
     ) : LotEdge
 
-    /** [child] is a rollback mint standing in for [parent], which could not be physically recovered. */
+    /**
+     * [child] is a rollback mint standing in for [parent], which could not be physically recovered.
+     */
     public data class Compensate(
         override val child: LotId,
         override val parent: LotId,

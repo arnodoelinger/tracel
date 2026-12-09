@@ -51,7 +51,9 @@ import java.net.URI
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Action responsible for executing transaction and world log lookups. */
+/**
+ * Action responsible for executing transaction and world log lookups.
+ */
 class LookupAction(private val services: TracelServices) {
     private val searches = ConcurrentHashMap<Any, LookupSearch>()
     private val rows = HistoryRows(services)
@@ -74,17 +76,23 @@ class LookupAction(private val services: TracelServices) {
         )
     }
 
-    /** The command and the place of the sender's last search, for a refresh. */
+    /**
+     * The command and the place of the sender's last search, for a refresh.
+     */
     fun last(sender: CommandSender): Pair<String, Location?>? =
         searches[key(sender)]?.let { it.parsed.command to it.parsed.anchor }
 
-    /** Shows [page] of the sender's last search. */
+    /**
+     * Shows [page] of the sender's last search.
+     */
     fun turn(sender: CommandSender, page: Int) {
         val search = searches[key(sender)]
         if (search == null) sender.send("lookup.no_search") else show(sender, search, page)
     }
 
-    /** The whole of the sender's last search, encrypted and put on the `privatebin.net` server the config names. */
+    /**
+     * The whole of the sender's last search, encrypted and put on the `privatebin.net` server the config names.
+     */
     fun export(sender: CommandSender) {
         val search = searches[key(sender)] ?: return sender.send("lookup.no_search")
         sender.send("lookup.export.start")
@@ -139,10 +147,14 @@ class LookupAction(private val services: TracelServices) {
         }
     }
 
-    /** The player is gone; so is whatever they were waiting to see. */
+    /**
+     * The player is gone; so is whatever they were waiting to see.
+     */
     fun forget(player: UUID) = inspections.forget(player)
 
-    /** Executes lookup. */
+    /**
+     * Executes lookup.
+     */
     fun execute(sender: CommandSender, parsed: ParsedLookupArgs) {
         if (parsed.errors.isNotEmpty()) {
             refuse(sender, parsed.errors)

@@ -17,7 +17,9 @@ import java.lang.foreign.ValueLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** The durable half of ownership. A lease survives the process dying. */
+/**
+ * The durable half of ownership. A lease survives the process dying.
+ */
 class StoredLeases(private val storage: TracelStorage) : Leases() {
     private class Held(val lots: LongOpenHashSet, val acquiredAt: Long, val legacy: Boolean)
 

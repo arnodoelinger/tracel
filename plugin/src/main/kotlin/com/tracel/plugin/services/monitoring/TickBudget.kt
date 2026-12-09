@@ -49,7 +49,9 @@ internal class TickLedger {
     private val peakOvershoot = AtomicLong()
     private val starved = LongAdder()
 
-    /** One tick closed on one thread. */
+    /**
+     * One tick closed on one thread.
+     */
     fun tick(
         usedNanos: Long, forcedNanos: Long, overshootNanos: Long, ceiling: Long, allowedNanos: Long, lagged: Boolean,
         gcMillis: Long,
@@ -72,10 +74,14 @@ internal class TickLedger {
         peak.accumulateAndGet(usedNanos, ::maxOf)
     }
 
-    /** A unit of work that found the budget spent and went to the next tick. */
+    /**
+     * A unit of work that found the budget spent and went to the next tick.
+     */
     fun deferred() = deferred.increment()
 
-    /** What the counters say now. */
+    /**
+     * What the counters say now.
+     */
     fun read(): BudgetReport = BudgetReport(
         ticks = ticks.sum(),
         busyTicks = busy.sum(),
@@ -92,7 +98,9 @@ internal class TickLedger {
     )
 }
 
-/** What [TickLedger] counted, or the difference between two readings of it. */
+/**
+ * What [TickLedger] counted, or the difference between two readings of it.
+ */
 data class BudgetReport(
     val ticks: Long,
     val busyTicks: Long,
@@ -161,13 +169,19 @@ internal class TickBudget(
     val levelNanos: Long get() = level
     val currentTick: Int get() = tick
 
-    /** Nanoseconds taken this tick, including a turn still running. */
+    /**
+     * Nanoseconds taken this tick, including a turn still running.
+     */
     fun usedNanos(): Long = used + if (open > 0) clock() - openedAt else 0L
 
-    /** Nanoseconds left this tick; negative once it is overspent. */
+    /**
+     * Nanoseconds left this tick; negative once it is overspent.
+     */
     fun remainingNanos(): Long = allowed - usedNanos()
 
-    /** Whether nothing new may start this tick. */
+    /**
+     * Whether nothing new may start this tick.
+     */
     fun exhausted(): Boolean = remainingNanos() <= 0L
 
     /**
@@ -178,13 +192,17 @@ internal class TickBudget(
         if (open++ == 0) openedAt = clock()
     }
 
-    /** The turn that [begin] opened stops running on this thread. */
+    /**
+     * The turn that [begin] opened stops running on this thread.
+     */
     fun end() {
         if (open == 0) return
         if (--open == 0) used += clock() - openedAt
     }
 
-    /** Takes [nanos] that nobody could have been asked about. */
+    /**
+     * Takes [nanos] that nobody could have been asked about.
+     */
     fun charge(nanos: Long) {
         if (nanos <= 0L) return
         used += nanos
@@ -223,13 +241,19 @@ internal class TickBudget(
         }
     }
 
-    /** Whether a turn is running here, whose time is already being counted. */
+    /**
+     * Whether a turn is running here, whose time is already being counted.
+     */
     fun running(): Boolean = open > 0
 
-    /** The clock this budget reads. */
+    /**
+     * The clock this budget reads.
+     */
     fun now(): Long = clock()
 
-    /** Counts a unit of work that moved to the next tick. */
+    /**
+     * Counts a unit of work that moved to the next tick.
+     */
     fun deferredOne() = ledger.deferred()
 
     /**
@@ -269,7 +293,9 @@ internal class TickBudget(
         if (open > 0) openedAt = now
     }
 
-    /** Where no tick event exists (`Folia` has none per region). */
+    /**
+     * Where no tick event exists (`Folia` has none per region).
+     */
     fun sync(counter: Int?) {
         val now = clock()
         if (rolledAt != 0L) {
@@ -285,7 +311,9 @@ internal class TickBudget(
     }
 }
 
-/** Where the budgets of this server live: one per tick thread. */
+/**
+ * Where the budgets of this server live: one per tick thread.
+ */
 internal object TickBudgets {
     private val collectors = runCatching { ManagementFactory.getGarbageCollectorMXBeans() }.getOrDefault(emptyList())
 
@@ -317,7 +345,9 @@ internal object TickBudgets {
         return budget
     }
 
-    /** A tick starts on this thread. `Paper`. */
+    /**
+     * A tick starts on this thread. `Paper`.
+     */
     fun tickStarted(tick: Int) {
         ticksAnnounced = true
         val budget = here.get() ?: return
@@ -325,12 +355,16 @@ internal object TickBudgets {
         pendingLength.set(-1L)
     }
 
-    /** The tick ended, after [millis] ms. `Paper`. */
+    /**
+     * The tick ended, after [millis] ms. `Paper`.
+     */
     fun tickEnded(millis: Double) {
         pendingLength.set((millis * NANOS_PER_MILLI).toLong())
     }
 
-    /** [TickBudget.forced] for whoever is running, if anyone is metered. */
+    /**
+     * [TickBudget.forced] for whoever is running, if anyone is metered.
+     */
     inline fun <T> forced(block: () -> T): T {
         val budget = here() ?: return block()
         return budget.forced(block)

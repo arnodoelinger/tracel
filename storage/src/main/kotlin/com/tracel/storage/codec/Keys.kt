@@ -1,6 +1,8 @@
 package com.tracel.storage.codec
 
-/** Number helpers and small codes that live beside the keys. */
+/**
+ * Number helpers and small codes that live beside the keys.
+ */
 object Keys {
     const val PROGRESS_ROLLBACK: Byte = 0
     const val PROGRESS_INVOLUTION: Byte = 1
@@ -19,7 +21,9 @@ object Keys {
 
 // region Key writer & reader
 
-/** Fixed-size big-endian key builder. Sized exactly, so it never grows and never copies. */
+/**
+ * Fixed-size big-endian key builder. Sized exactly, so it never grows and never copies.
+ */
 class KeyWriter(size: Int) {
     private val bytes = ByteArray(size)
     private var at = 0
@@ -56,7 +60,9 @@ class KeyWriter(size: Int) {
     }
 }
 
-/** Reads back what [KeyWriter] wrote. */
+/**
+ * Reads back what [KeyWriter] wrote.
+ */
 object KeyReader {
     fun u32(key: ByteArray, at: Int): Int =
         ((key[at].toInt() and 0xFF) shl 24) or ((key[at + 1].toInt() and 0xFF) shl 16) or

@@ -19,7 +19,9 @@ internal data class FilterIds(
     val matchesNothing: Boolean,
 )
 
-/** Resolves [filter]'s holders and worlds against this interning table. Assigns nothing. */
+/**
+ * Resolves [filter]'s holders and worlds against this interning table. Assigns nothing.
+ */
 internal fun Interning.idsFor(unit: StorageUnit, filter: LookupFilter): FilterIds {
     val holders = filter.holders.mapNotNull { findHolderId(unit, it) }.toSet()
     val world = filter.world?.let { findWorldId(unit, it) }

@@ -21,7 +21,9 @@ internal data class Rewear(
 
 internal data class WearEnd(val history: LotId, val lot: LotId, val holder: HolderId, val fresh: Boolean)
 
-/** Every worn tool a rollback reached, back to the damage it had at [asOf]. */
+/**
+ * Every worn tool a rollback reached, back to the damage it had at [asOf].
+ */
 internal suspend fun MaterialRestorer.rewearPlan(
     plan: RollbackPlan,
     target: RollbackTarget,
@@ -66,7 +68,9 @@ internal suspend fun MaterialRestorer.rewearPlan(
     rewear(wanted, if (only == null) leaving else emptyList(), asOf)
 }
 
-/** The same after an undo: back to the damage each tool had when the job ran, [asOf]. */
+/**
+ * The same after an undo: back to the damage each tool had when the job ran, [asOf].
+ */
 internal suspend fun MaterialRestorer.rewearSteps(steps: List<InvolutionStep>, asOf: Long) {
     val ends = ArrayList<WearEnd>()
     val leaving = ArrayList<LotId>()

@@ -41,7 +41,9 @@ private const val AHEAD_FROM = 4096
 
 private val PAGE_AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
-/** [HistoryReads] over the world, transaction and event logs. */
+/**
+ * [HistoryReads] over the world, transaction and event logs.
+ */
 internal class TracelReads(
     private val services: TracelServices,
     private val rows: HistoryRows = HistoryRows(services),

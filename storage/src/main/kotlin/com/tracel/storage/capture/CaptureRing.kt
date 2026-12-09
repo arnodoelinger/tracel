@@ -68,13 +68,10 @@ class CaptureRing(
     private val parked = ConcurrentHashMap<Int, Any>()
     private val parkTokens = AtomicInteger()
 
-    /** Events that found neither a free slot nor room to wait, and were lost. */
     val dropped: Long get() = lost.get() + interning.droppedForCapacity
 
-    /** How many times an event found the ring full, whether it then found room to wait. */
     val ringFull: Long get() = ring.dropped
 
-    /** Slots capture has claimed that the drain has not applied yet, and the slots' worth of events waiting outside. */
     val backlog: Long get() = ring.claimCursor() - ring.consumerCursor() + overflowHeld.get()
 
     /**
@@ -98,16 +95,24 @@ class CaptureRing(
      */
     inline fun <T> capturing(block: () -> T): T = interning.capturing(block)
 
-    /** Numeric ID of [holder], interned on first sight. `0` if the table is full: drop the event. */
+    /**
+     * Numeric ID of [holder], interned on first sight. `0` if the table is full: drop the event.
+     */
     fun holderId(holder: HolderId): Int = interning.holderIdForCapture(holder)
 
-    /** Numeric ID of [itemKey], interned on first sight. `0` if the table is full: drop the event. */
+    /**
+     * Numeric ID of [itemKey], interned on first sight. `0` if the table is full: drop the event.
+     */
     fun itemKeyId(itemKey: ItemKey): Int = interning.itemKeyIdForCapture(itemKey)
 
-    /** Numeric ID of [world], interned on first sight. `0` if the table is full: drop the event. */
+    /**
+     * Numeric ID of [world], interned on first sight. `0` if the table is full: drop the event.
+     */
     fun worldId(world: WorldId): Int = interning.worldIdForCapture(world)
 
-    /** Numeric ID of [blockData], interned on first sight. `0` if the table is full: drop the event. */
+    /**
+     * Numeric ID of [blockData], interned on first sight. `0` if the table is full: drop the event.
+     */
     fun blockDataId(blockData: BlockDataKey): Int = interning.blockDataIdForCapture(blockData)
 
     /**
@@ -132,7 +137,9 @@ class CaptureRing(
         return claim
     }
 
-    /** Writes delta number [index] of a claim from [begin]: [holderId] gained [delta] of [itemKeyId], negative if it lost. */
+    /**
+     * Writes delta number [index] of a claim from [begin]: [holderId] gained [delta] of [itemKeyId], negative if it lost.
+     */
     fun delta(claim: Long, index: Int, holderId: Int, itemKeyId: Int, delta: Long) {
         CaptureSlot.writeDelta(
             slots = ring.payload,
@@ -175,7 +182,9 @@ class CaptureRing(
         return claim
     }
 
-    /** One coordinate of a world change claimed by [beginWorld]. */
+    /**
+     * One coordinate of a world change claimed by [beginWorld].
+     */
     fun block(claim: Long, index: Int, x: Int, y: Int, z: Int, beforeDataId: Int, afterDataId: Int) {
         CaptureSlot.writeWorldBlock(
             slots = ring.payload,
@@ -304,7 +313,9 @@ class CaptureRing(
         ring.close()
     }
 
-    /** Whether events wait outside the ring, which new events then join, so that order holds. */
+    /**
+     * Whether events wait outside the ring, which new events then join, so that order holds.
+     */
     internal fun hasOverflow(): Boolean = overflowHeld.get() > 0
 
     /**

@@ -25,7 +25,9 @@ public class FlowGraph(private val repo: LotRepository, private val maxDepth: In
      */
     public suspend fun originOf(lotId: LotId): ProvenanceNode = repo.reading { buildOrigin(lotId, depth = 0) }
 
-    /** "What happened to this item?" — walks children forward to whatever is still live, or a sink. */
+    /**
+     * "What happened to this item?" — walks children forward to whatever is still live, or a sink.
+     */
     public suspend fun fateOf(lotId: LotId): FateNode = repo.reading { buildFate(lotId, depth = 0) }
 
     private suspend fun buildOrigin(lotId: LotId, depth: Int): ProvenanceNode {

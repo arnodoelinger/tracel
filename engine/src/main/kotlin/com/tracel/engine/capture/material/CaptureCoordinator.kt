@@ -19,7 +19,9 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.BlockPos
 
-/** Balances inventory deltas, applies them to the ledger, and logs one [Transaction]. */
+/**
+ * Balances inventory deltas, applies them to the ledger, and logs one [Transaction].
+ */
 public class CaptureCoordinator(
     private val ledger: LotLedger,
     private val log: TransactionLog,
@@ -86,7 +88,9 @@ public class CaptureCoordinator(
         return applyAndLog(flows, epochMillis, cause, causedBy, at, mintShortfall)
     }
 
-    /** Rejects the whole transaction if any withdrawal cannot be satisfied. */
+    /**
+     * Rejects the whole transaction if any withdrawal cannot be satisfied.
+     */
     private suspend fun applyAndLog(
         flows: List<Flow>,
         epochMillis: Long,

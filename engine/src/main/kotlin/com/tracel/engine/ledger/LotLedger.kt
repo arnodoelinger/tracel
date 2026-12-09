@@ -352,7 +352,9 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
             lot
         }
 
-    /** The lot [job] created in place of [originalLotId], or `null` if it created none. */
+    /**
+     * The lot [job] created in place of [originalLotId], or `null` if it created none.
+     */
     public suspend fun compensationOf(originalLotId: LotId, job: RollbackJobId): LotId? =
         repo.findCompensateEdge(originalLotId, job)?.child
 
@@ -371,20 +373,30 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
      */
     public suspend fun prefetchLots(ids: Collection<LotId>): Unit = repo.prefetchLots(ids)
 
-    /** What [lotId] is a lot of. */
+    /**
+     * What [lotId] is a lot of.
+     */
     public suspend fun itemKeyOf(lotId: LotId): ItemKey = repo.lot(lotId).itemKey
 
-    /** How much [lotId] was created with, not how much of it is left in its placement. */
+    /**
+     * How much [lotId] was created with, not how much of it is left in its placement.
+     */
     public suspend fun quantityOf(lotId: LotId): Quantity = repo.lot(lotId).quantity
 
-    /** Where [lotId] is placed right now, or `null` if nowhere. */
+    /**
+     * Where [lotId] is placed right now, or `null` if nowhere.
+     */
     public suspend fun currentHolderOf(lotId: LotId): HolderId? = repo.currentHolderOf(lotId)
 
-    /** What [holder] holds of [itemKey], or `null` if nothing. */
+    /**
+     * What [holder] holds of [itemKey], or `null` if nothing.
+     */
     public suspend fun totalAt(holder: HolderId, itemKey: ItemKey): Quantity? =
         repo.totalOf(holder, itemKey).takeIf { it > 0 }?.let(::Quantity)
 
-    /** Everything [holder] holds, per item key. Items it holds none of are left out. */
+    /**
+     * Everything [holder] holds, per item key. Items it holds none of are left out.
+     */
     public suspend fun totalsAt(holder: HolderId): Map<ItemKey, Quantity> {
         val raw = repo.totalsAt(holder)
         if (raw.isEmpty()) return emptyMap()

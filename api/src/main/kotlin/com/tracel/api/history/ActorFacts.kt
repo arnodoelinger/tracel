@@ -15,15 +15,23 @@ import org.bukkit.GameMode
  */
 @Unstable
 public interface ActorFacts {
-    /** Reads what is not known yet about the players and mobs among the actors and holders of [records]. */
+    /**
+     * Reads what is not known yet about the players and mobs among the actors and holders of [records].
+     */
     public suspend fun learn(records: Collection<HistoryRecord>)
 
-    /** The type of mob [uuid], if history knows it. */
+    /**
+     * The type of mob [uuid], if history knows it.
+     */
     public fun entityType(uuid: UUID): NamespacedName?
 
-    /** The mode [player] was in at [at], if history knows it. */
+    /**
+     * The mode [player] was in at [at], if history knows it.
+     */
     public fun mode(player: UUID, at: Instant): GameMode?
 
-    /** When the container visit [player] was in at [at] began, if they were in one. */
+    /**
+     * When the container visit [player] was in at [at] began, if they were in one.
+     */
     public fun visitStart(player: UUID, at: Instant): Instant?
 }

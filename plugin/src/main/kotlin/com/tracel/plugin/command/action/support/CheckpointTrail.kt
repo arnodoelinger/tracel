@@ -29,12 +29,16 @@ internal class CheckpointTrail(each: Boolean, private val every: Long) {
 
     val handed: Long get() = stacker.handed
 
-    /** A batch is about to be read from [cursors] on. */
+    /**
+     * A batch is about to be read from [cursors] on.
+     */
     fun begin(cursors: List<HistoryCursor?>) {
         snaps += Snap(pos, cursors, stacker.snapshot(frontier))
     }
 
-    /** Takes the next line, newest first; nothing of [line] is kept. */
+    /**
+     * Takes the next line, newest first; nothing of [line] is kept.
+     */
     fun add(line: Stackable) {
         stacker.add(line, pos++)
     }

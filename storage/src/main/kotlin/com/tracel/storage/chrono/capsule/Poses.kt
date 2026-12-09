@@ -4,7 +4,9 @@ import com.tracel.storage.chrono.bits.ByteWriter
 import com.tracel.storage.chrono.bits.LittleEndian
 import com.tracel.storage.chrono.bits.SegmentReader
 
-/** Where an entity stood and which way it looked, as a capsule keeps it. */
+/**
+ * Where an entity stood and which way it looked, as a capsule keeps it.
+ */
 internal object Poses {
     private const val POSITION = 1024.0
     private const val ANGLE = 128.0f
@@ -42,7 +44,9 @@ internal object Poses {
         }
     }
 
-    /** Whether the pose in [blob] is a finite number a capsule can keep. */
+    /**
+     * Whether the pose in [blob] is a finite number a capsule can keep.
+     */
     fun fits(blob: ByteArray): Boolean {
         for (at in intArrayOf(X, Y, Z)) {
             val v = Double.fromBits(LittleEndian.LONG.get(blob, at) as Long)
@@ -55,7 +59,9 @@ internal object Poses {
         return true
     }
 
-    /** [count] poses at [cursor], each as the 32 bytes after a tag. */
+    /**
+     * [count] poses at [cursor], each as the 32 bytes after a tag.
+     */
     fun read(cursor: SegmentReader, count: Int): ByteArray {
         val length = cursor.varintInt()
         val end = cursor.at + length

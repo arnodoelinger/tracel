@@ -9,7 +9,9 @@ import com.tracel.plugin.bukkit.block.isAirLike
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 
-/** Is [block] already what [expected] wants. */
+/**
+ * Is [block] already what [expected] wants.
+ */
 internal fun StructureRestorer.matchesExpected(block: Block, expected: BlockShape): Boolean {
     val data = BlockDataCache.of(expected.data) ?: return expected == AIR && block.isEmpty
     if (data.material.isAir) return block.isEmpty
@@ -27,10 +29,14 @@ internal fun BlockData.sameState(expected: BlockData): Boolean {
     return matches(expected) || asString == expected.asString
 }
 
-/** Whether it already is [target]. */
+/**
+ * Whether it already is [target].
+ */
 internal fun BlockData.onTarget(target: BlockData): Boolean = sameState(target)
 
-/** Whether leaving [standing] alone is fine, even if it isn't a byte-exact [expected]. */
+/**
+ * Whether leaving [standing] alone is fine, even if it isn't a byte-exact [expected].
+ */
 internal fun StructureRestorer.acceptable(block: Block, standing: BlockShape, expected: BlockShape): Boolean {
     if (standing == expected) return true
     if (BlockLikeness.sameEnough(standing.data.value, expected.data.value)) return true

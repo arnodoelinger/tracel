@@ -3,7 +3,9 @@ package com.tracel.plugin.util.geometry
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 
-/** Chunk this block sits in. Same key for every block in that chunk, whatever the height. */
+/**
+ * Chunk this block sits in. Same key for every block in that chunk, whatever the height.
+ */
 internal fun BlockPos.regionKey(): Any = Triple(world, x shr 4, z shr 4)
 
 /**

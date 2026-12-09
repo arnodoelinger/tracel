@@ -73,7 +73,9 @@ private fun takeCarried(inventory: Inventory, itemKey: ItemKey, amount: Long): L
     return remaining
 }
 
-/** Whether this stack is the material the ledger means by [itemKey]. */
+/**
+ * Whether this stack is the material the ledger means by [itemKey].
+ */
 internal fun ItemStack.matches(itemKey: ItemKey): Boolean {
     if (type.name != itemKey.material) return false
     return toItemKey() == itemKey

@@ -5,15 +5,23 @@ import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.capsule.CapsuleView
 import java.util.*
 
-/** Where capsules live, as a reader sees them: by tile, by actor, by recency, one lane at a time. */
+/**
+ * Where capsules live, as a reader sees them: by tile, by actor, by recency, one lane at a time.
+ */
 interface CapsuleSource {
-    /** Capsules of [tile] on [lane], newest first. */
+    /**
+     * Capsules of [tile] on [lane], newest first.
+     */
     fun tile(tile: Tile, lane: Lane, visit: (CapsuleView) -> Boolean)
 
-    /** Capsules on [lane] that [actor] has a change in, newest first, each once. */
+    /**
+     * Capsules on [lane] that [actor] has a change in, newest first, each once.
+     */
     fun actor(actor: Int, lane: Lane, visit: (Tile, CapsuleView) -> Boolean)
 
-    /** Every capsule on [lane], newest first. */
+    /**
+     * Every capsule on [lane], newest first.
+     */
     fun recent(lane: Lane, visit: (Tile, CapsuleView) -> Boolean)
 
     companion {
@@ -21,7 +29,9 @@ interface CapsuleSource {
     }
 }
 
-/** A [CapsuleSource] on the heap. */
+/**
+ * A [CapsuleSource] on the heap.
+ */
 class MemoryCapsules : CapsuleSource {
     private class Entry(val tile: Tile, val capsule: CapsuleView)
 

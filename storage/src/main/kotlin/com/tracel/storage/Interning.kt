@@ -111,14 +111,18 @@ class Interning(
             sections.add(this)
         }
 
-        /** @return the ID for [value], or zero if it is not in this thread's cache. */
+        /**
+         * @return the ID for [value], or zero if it is not in this thread's cache.
+         */
         fun lookup(value: Any): Int {
             fresh()
             val slot = slotOf(value)
             return if (keys[slot] == value) ids[slot] else 0
         }
 
-        /** Stores the mapping from [value] to [id] in this thread's cache. */
+        /**
+         * Stores the mapping from [value] to [id] in this thread's cache.
+         */
         fun store(value: Any, id: Int) {
             fresh()
             val slot = slotOf(value)
@@ -188,7 +192,9 @@ class Interning(
         if (--cache.depth == 0) cache.since = IDLE
     }
 
-    /** `true` once no capture that started before the last swap is still running. */
+    /**
+     * `true` once no capture that started before the last swap is still running.
+     */
     fun quiescent(): Boolean {
         val now = epoch
         val iterator = sections.iterator()
@@ -204,7 +210,9 @@ class Interning(
         return true
     }
 
-    /** The value behind provisional [id] in either generation, or null once both have let it go. */
+    /**
+     * The value behind provisional [id] in either generation, or null once both have let it go.
+     */
     internal fun provisionalValue(id: Int): Any? = current.values[id] ?: retired.values[id]
 
     private fun provisional(value: Any): Int {
@@ -220,7 +228,9 @@ class Interning(
         }
     }
 
-    /** Resolves a provisional id to a real one, interning the value if it has to. */
+    /**
+     * Resolves a provisional id to a real one, interning the value if it has to.
+     */
     fun canonical(unit: StorageUnit, id: Int): Int {
         if (id >= 0) return id
         val live = current
@@ -291,7 +301,9 @@ class Interning(
         for (table in tables) table.restore(unit)
     }
 
-    /** Forgets every cached id and reads the counters again: the store under it was replaced. */
+    /**
+     * Forgets every cached id and reads the counters again: the store under it was replaced.
+     */
     fun reload(unit: StorageUnit) {
         for (table in tables) table.forget()
         current.toReal.clear()
@@ -320,7 +332,9 @@ class Interning(
     }
 }
 
-/** One kind of value and its IDs, directions. Cached. */
+/**
+ * One kind of value and its IDs, directions. Cached.
+ */
 private class Interned<T : Any>(
     private val name: String,
     private val namespace: Byte,
@@ -335,14 +349,20 @@ private class Interned<T : Any>(
     private val hashed = Long2IntOpenHashMap().apply { defaultReturnValue(0) }
     private val shared = HashMap<ByteBuffer, Int>()
 
-    /** What the shared cache already knows, without touching the store. The capture path's second look. */
+    /**
+     * What the shared cache already knows, without touching the store. The capture path's second look.
+     */
     fun cached(value: T): Int? = byValue.getIfPresent(value)
 
-    /** The ID [value] has, or null. Reads the store, writes nothing but the cache. */
+    /**
+     * The ID [value] has, or null. Reads the store, writes nothing but the cache.
+     */
     fun find(unit: StorageUnit, value: T): Int? =
         byValue.getIfPresent(value) ?: idOf(unit, pack(value))?.also { remember(unit, value, it) }
 
-    /** The ID [value] has, assigning and writing one if it has none. */
+    /**
+     * The ID [value] has, assigning and writing one if it has none.
+     */
     fun intern(unit: StorageUnit, value: T): Int {
         byValue.getIfPresent(value)?.let { return it }
         val packed = pack(value)
@@ -362,7 +382,9 @@ private class Interned<T : Any>(
         return id
     }
 
-    /** The value behind [id]. */
+    /**
+     * The value behind [id].
+     */
     fun resolve(unit: StorageUnit, id: Int): T =
         byId.getIfPresent(id) ?: decode(
             unit.get(Tag.INTERN_FORWARD[namespace, id]) ?: error("$name ID $id was never interned."),
@@ -377,7 +399,9 @@ private class Interned<T : Any>(
         }
     }
 
-    /** Restores the counter from the store. */
+    /**
+     * Restores the counter from the store.
+     */
     fun restore(unit: StorageUnit) {
         counter.set(unit.get(Tag.COUNTER[COUNTER_BASE + namespace])?.let(Scalar::asLong)?.toInt() ?: 0)
         val prefix = byteArrayOf(Tag.INTERN_FORWARD.byte, namespace)
@@ -389,7 +413,9 @@ private class Interned<T : Any>(
         }
     }
 
-    /** Whether [id] came out of [unit]'s own batch and has not landed yet. */
+    /**
+     * Whether [id] came out of [unit]'s own batch and has not landed yet.
+     */
     fun isPending(unit: StorageUnit, id: Int): Boolean = unit.batch.touches(Key(Tag.INTERN_FORWARD[namespace, id]))
 
     private fun idOf(unit: StorageUnit, packed: ByteArray): Int? {

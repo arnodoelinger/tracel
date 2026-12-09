@@ -8,7 +8,9 @@ import org.bukkit.Location
 import java.util.*
 import java.util.concurrent.atomic.AtomicLong
 
-/** Binds a hull drop to the [HolderId.PlacedEntity] that died. */
+/**
+ * Binds a hull drop to the [HolderId.PlacedEntity] that died.
+ */
 @Unstable
 class HullDrop {
     private data class Claim(
@@ -24,7 +26,9 @@ class HullDrop {
     private val next = AtomicLong()
     private val claims = ExpiringMap<Long, Claim>(ttlMillis = 1_000L)
 
-    /** What a hull spawn is bound to, and who broke it. */
+    /**
+     * What a hull spawn is bound to, and who broke it.
+     */
     data class Hull(val holder: HolderId.PlacedEntity, val by: HolderId?)
 
     /**
@@ -40,7 +44,9 @@ class HullDrop {
         claims.put(next.incrementAndGet(), Claim(world, at.x, at.y, at.z, holder, key, by))
     }
 
-    /** Bind a nearby hull spawn to the [HolderId.PlacedEntity] that [expect]ed this [key]. */
+    /**
+     * Bind a nearby hull spawn to the [HolderId.PlacedEntity] that [expect]ed this [key].
+     */
     fun take(at: Location, key: ItemKey): Hull? {
         val world = at.world?.uid ?: return null
         val radiusSq = MATCH_RADIUS * MATCH_RADIUS

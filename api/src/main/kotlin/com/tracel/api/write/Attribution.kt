@@ -30,7 +30,9 @@ import org.bukkit.inventory.ItemStack
  */
 @Unstable
 public interface Attribution {
-    /** Sets this block to [data], on the region that owns it, and writes the change down. */
+    /**
+     * Sets this block to [data], on the region that owns it, and writes the change down.
+     */
     public suspend fun BlockPlace.set(data: BlockData, by: Actor? = null): Res<Unit, WriteError>
 
     /**

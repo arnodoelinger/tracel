@@ -23,7 +23,9 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How chrono files the world's history. */
+/**
+ * How chrono files the world's history.
+ */
 data class ChronoSettings(
     val windowMillis: Long = LsmOptions.DAY_MILLIS,
     val passMillis: Long = 5_000L,
@@ -52,7 +54,9 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     internal val diagenesis =
         Diagenesis(settings.diagenesis, settings.windowMillis, settings.capsuleRows, storage.interning, fragmentTiles)
 
-    /** The writer of [lane] for [unit]: one per unit, joined to its savepoints and its commit. */
+    /**
+     * The writer of [lane] for [unit]: one per unit, joined to its savepoints and its commit.
+     */
     internal fun writer(unit: StorageUnit, lane: Lane): ChronoWriter =
         unit.participant(writerKeys[lane.id]) {
             ChronoWriter(
@@ -61,7 +65,9 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
             )
         }
 
-    /** A reader over what [unit]'s snapshot holds. */
+    /**
+     * A reader over what [unit]'s snapshot holds.
+     */
     fun reader(unit: StorageUnit): ChronoReader = ChronoReader(capsules(unit), settings.slackMillis)
 
     /**
@@ -184,12 +190,16 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         return bestMillis
     }
 
-    /** Where chrono stands. */
+    /**
+     * Where chrono stands.
+     */
     fun stats(): ChronoStats = diagenesis.stats().let { d ->
         ChronoStats(d.waitingFragments, d.runs, d.bytes, d)
     }
 
-    /** The capsules [unit]'s snapshot holds, as a reader or a walk lists them. */
+    /**
+     * The capsules [unit]'s snapshot holds, as a reader or a walk lists them.
+     */
     internal fun capsules(unit: StorageUnit): StoredCapsules = StoredCapsules(unit, diagenesis::read, fragmentTiles)
 
     /**
@@ -214,7 +224,9 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         return held
     }
 
-    /** The capsules and fragments on [lane], anywhere, that hold any of [seqs]. */
+    /**
+     * The capsules and fragments on [lane], anywhere, that hold any of [seqs].
+     */
     internal fun holding(unit: StorageUnit, lane: Lane, seqs: LongArray): List<Pair<Tile, CapsuleView>> {
         if (seqs.isEmpty()) return emptyList()
         val lowest = seqs.min()

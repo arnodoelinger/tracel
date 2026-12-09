@@ -39,13 +39,10 @@ import com.sk89q.worldedit.world.World as WeWorld
 
 private val logger = Logger.getLogger("WorldEditHook")
 
-/** A session that has gone this long without writing a block is done, as far as the log is concerned. */
 private const val IDLE_NANOS = 200_000_000L
 
-/** How often idle sessions are looked for. */
 private const val SWEEP_MILLIS = 100L
 
-/** One flush stays inside a single ring slot, so it takes the fast path. */
 private const val MAX_BATCH = 4_000
 
 /**
@@ -63,7 +60,9 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
     private val fawe = Bukkit.getPluginManager().isPluginEnabled(WorldEditSupport.FAWE)
     private var sweeper: ScheduledTask? = null
 
-    /** Subscribes to the event bus and starts looking for sessions that went quiet. */
+    /**
+     * Subscribes to the event bus and starts looking for sessions that went quiet.
+     */
     fun register() {
         WorldEdit.getInstance().eventBus.register(this)
         sweeper = Bukkit.getAsyncScheduler().runAtFixedRate(
@@ -75,7 +74,9 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
         )
     }
 
-    /** `WorldEdit` calls this once per stage of every edit session; only the one nearest the world matters. */
+    /**
+     * `WorldEdit` calls this once per stage of every edit session; only the one nearest the world matters.
+     */
     @Subscribe
     fun onEditSession(event: EditSessionEvent) {
         if (event.stage != EditSession.Stage.BEFORE_CHANGE) return

@@ -15,7 +15,9 @@ import com.tracel.storage.history.QueryProbe
 import com.tracel.storage.history.walkWanted
 import java.util.*
 
-/** The lots themselves, read through the [LotCache] that every part of the repository shares. */
+/**
+ * The lots themselves, read through the [LotCache] that every part of the repository shares.
+ */
 internal class StoredLots(
     private val storage: TracelStorage,
     private val counters: StoredCounters,
@@ -74,6 +76,8 @@ internal class StoredLots(
     }
 }
 
-/** [ids] as raw longs, ascending, which is the order every keyed walk wants them in. */
+/**
+ * [ids] as raw longs, ascending, which is the order every keyed walk wants them in.
+ */
 internal fun rawsOf(ids: List<LotId>): LongArray =
     LongArray(ids.size) { ids[it].raw }.also { Arrays.sort(it) }

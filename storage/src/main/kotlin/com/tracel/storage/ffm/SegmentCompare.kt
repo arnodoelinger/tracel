@@ -17,7 +17,9 @@ object SegmentCompare {
     private val BE_LONG: VarHandle =
         MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.BIG_ENDIAN)
 
-    /** Compares the bytes in [segment] starting at [offset] with the bytes in [other]. */
+    /**
+     * Compares the bytes in [segment] starting at [offset] with the bytes in [other].
+     */
     fun compare(segment: MemorySegment, offset: Long, length: Int, other: ByteArray): Int =
         compare(segment, offset, length, other, other.size)
 

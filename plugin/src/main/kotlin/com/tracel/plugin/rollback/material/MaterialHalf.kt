@@ -13,21 +13,33 @@ import com.tracel.plugin.rollback.result.report.RestorationReport
 import kotlinx.coroutines.CompletableDeferred
 import java.util.*
 
-/** Transaction-log half as composition sees it: make the world agree with what the ledger already did. */
+/**
+ * Transaction-log half as composition sees it: make the world agree with what the ledger already did.
+ */
 interface MaterialHalf {
-    /** Per-holder deltas, once, before the ledger runs. After unmake the output lot is gone. */
+    /**
+     * Per-holder deltas, once, before the ledger runs. After unmake the output lot is gone.
+     */
     suspend fun deltasFor(plan: RollbackPlan, target: RollbackTarget): Map<HolderId, Map<ItemKey, Long>>
 
-    /** The same for undo, which needs no ledger read at all. */
+    /**
+     * The same for undo, which needs no ledger read at all.
+     */
     fun deltasForUndo(steps: List<InvolutionStep>, noise: Set<LotId>): Map<HolderId, Map<ItemKey, Long>>
 
-    /** Abort only if a world is unloaded. Everything else is per-holder. */
+    /**
+     * Abort only if a world is unloaded. Everything else is per-holder.
+     */
     fun preflight(deltas: Map<HolderId, Map<ItemKey, Long>>): PreflightResult
 
-    /** One global census of uuid destinations. Skips hulls structure is [respawning] right now. */
+    /**
+     * One global census of uuid destinations. Skips hulls structure is [respawning] right now.
+     */
     suspend fun locate(deltas: Map<HolderId, Map<ItemKey, Long>>, respawning: Set<UUID> = emptySet()): EntityCensus
 
-    /** After ledger apply. The ledger already committed. */
+    /**
+     * After ledger apply. The ledger already committed.
+     */
     suspend fun restore(
         deltas: Map<HolderId, Map<ItemKey, Long>>,
         job: RollbackJobId,
@@ -38,7 +50,9 @@ interface MaterialHalf {
         asOf: Long? = null,
     ): RestorationReport
 
-    /** After the ledger undid. [asOf] is the original job's run time, not the historical target. */
+    /**
+     * After the ledger undid. [asOf] is the original job's run time, not the historical target.
+     */
     suspend fun undoRestore(
         steps: List<InvolutionStep>,
         job: RollbackJobId,
@@ -46,13 +60,19 @@ interface MaterialHalf {
         asOf: Long? = null
     ): RestorationReport
 
-    /** Worn tools the plan reached, back to the damage they had at [asOf]. After [restore]. */
+    /**
+     * Worn tools the plan reached, back to the damage they had at [asOf]. After [restore].
+     */
     suspend fun rewear(plan: RollbackPlan, target: RollbackTarget, job: RollbackJobId, asOf: Long)
 
-    /** The same after an undo: back to the damage they had when the job ran, [asOf]. After [undoRestore]. */
+    /**
+     * The same after an undo: back to the damage they had when the job ran, [asOf]. After [undoRestore].
+     */
     suspend fun rewearUndo(steps: List<InvolutionStep>, asOf: Long)
 
-    /** Spawn returns onto vanished drops, after the origin container is gone. */
+    /**
+     * Spawn returns onto vanished drops, after the origin container is gone.
+     */
     suspend fun respawnReturnedDrops(
         steps: List<InvolutionStep>,
         job: RollbackJobId,

@@ -7,7 +7,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 private val holdsItems = ConcurrentHashMap<String, Boolean>()
 
-/** Whether the block named by [blockData] (`minecraft:chest[facing=north]`) keeps items in it. Asked of the block itself. */
+/**
+ * Whether the block named by [blockData] (`minecraft:chest[facing=north]`) keeps items in it. Asked of the block itself.
+ */
 internal fun containerBlockNamed(blockData: String): Boolean {
     val name = blockData.substringBefore('[').substringAfter(':').uppercase()
     return holdsItems.computeIfAbsent(name) {

@@ -9,7 +9,9 @@ import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
 import java.util.UUID
 
-/** Entity capsule. */
+/**
+ * Entity capsule.
+ */
 class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
     AbstractCapsule(bytes, lane, CapsuleKind.ENTITIES, extraCounts = 1) {
     val uuidCount: Int get() = counts[0]

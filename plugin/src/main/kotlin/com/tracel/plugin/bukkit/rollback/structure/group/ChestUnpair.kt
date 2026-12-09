@@ -7,7 +7,9 @@ import org.bukkit.World
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.type.Chest
 
-/** Unpair orphaned chests. */
+/**
+ * Unpair orphaned chests.
+ */
 internal suspend fun unpairOrphanedChests(world: World, applied: List<StructureStep>, pause: suspend () -> Unit = {}) {
     for (step in applied) {
         pause()

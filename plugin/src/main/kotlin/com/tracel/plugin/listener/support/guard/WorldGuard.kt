@@ -27,7 +27,9 @@ class SelfManagedWorldGuard {
     @Volatile
     var onRestore: (() -> Unit)? = null
 
-    /** Sets the flag for the duration of [action], restoring it afterward. */
+    /**
+     * Sets the flag for the duration of [action], restoring it afterward.
+     */
     fun <T> whileRestoring(action: () -> T): T = active.during(action)
 
     /**
@@ -39,7 +41,9 @@ class SelfManagedWorldGuard {
         return active.enter()
     }
 
-    /** Restores the flag to what [enter] returned. */
+    /**
+     * Restores the flag to what [enter] returned.
+     */
     fun leave(previous: Boolean) {
         active.leave(previous)
         onRestore?.invoke()

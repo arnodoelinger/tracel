@@ -25,10 +25,14 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public interface Reversible<T : Any> {
-    /** Takes [value] back: a rollback reached it. */
+    /**
+     * Takes [value] back: a rollback reached it.
+     */
     public fun undo(step: RollbackStep, value: T)
 
-    /** Does [value] again: the rollback that took it back was undone. */
+    /**
+     * Does [value] again: the rollback that took it back was undone.
+     */
     public fun redo(step: RollbackStep, value: T)
 }
 
@@ -39,10 +43,14 @@ public interface Reversible<T : Any> {
  */
 @Unstable
 public data class RollbackStep(
-    /** The same for a repeat of this call after a crash, but different for every other call. */
+    /**
+     * The same for a repeat of this call after a crash, but different for every other call.
+     */
     public val id: String,
 
-    /** The rollback that took the record back, when known; for an undo, the one being undone. */
+    /**
+     * The rollback that took the record back, when known; for an undo, the one being undone.
+     */
     public val job: Long?,
 )
 

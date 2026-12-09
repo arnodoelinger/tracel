@@ -18,7 +18,9 @@ import java.util.zip.CRC32C
 private val LE_INT: VarHandle = MethodHandles.byteArrayViewVarHandle(IntArray::class.java, ByteOrder.LITTLE_ENDIAN)
 private val LE_LONG: VarHandle = MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.LITTLE_ENDIAN)
 
-/** Writes one [SegmentFileFormat], block by block, from internal keys handed over in ascending order. */
+/**
+ * Writes one [SegmentFileFormat], block by block, from internal keys handed over in ascending order.
+ */
 class SegmentFileBuilder(
     private val path: Path,
     expectedEntries: Int,

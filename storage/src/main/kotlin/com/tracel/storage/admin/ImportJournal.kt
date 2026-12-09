@@ -22,7 +22,9 @@ internal const val IMPORT_BATCH_ROWS = 20_000
  * exactly the rows that are there.
  */
 data class ImportProgress(val file: String, val size: Long, val rows: Long, val done: Long) {
-    /** Encodes the [ImportProgress] instance into a [ByteArray]. */
+    /**
+     * Encodes the [ImportProgress] instance into a [ByteArray].
+     */
     internal fun encode(): ByteArray {
         val name = file.toByteArray(Charsets.UTF_8)
         return ByteBuffer.allocate(4 + name.size + 24).putInt(name.size).put(name).putLong(size).putLong(rows)
@@ -48,7 +50,9 @@ data class ImportProgress(val file: String, val size: Long, val rows: Long, val 
  * the count of them, so the export file is always enough to finish what was started.
  */
 object InterruptedImport {
-    /** The import this database is in the middle of, or `null` if it is not. */
+    /**
+     * The import this database is in the middle of, or `null` if it is not.
+     */
     fun pending(storage: TracelStorage): ImportProgress? =
         StorageUnit.open(storage.engine).use { unit ->
             unit.get(Tag.META[1])?.let { value ->

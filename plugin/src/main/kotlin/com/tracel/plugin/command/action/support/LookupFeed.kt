@@ -31,7 +31,9 @@ internal class LookupFeed(
         var chunk = 0
     }
 
-    /** Where each history has been read to; a feed made from them carries on from there. */
+    /**
+     * Where each history has been read to; a feed made from them carries on from there.
+     */
     fun cursors(): List<HistoryCursor?> = lanes.map { it.last }
 
     /**

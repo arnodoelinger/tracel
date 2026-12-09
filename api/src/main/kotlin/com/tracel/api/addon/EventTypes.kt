@@ -20,19 +20,29 @@ import net.kyori.adventure.text.Component
  */
 @Unstable
 public interface CustomEventType<T : Any> {
-    /** What it is called; its namespace is the addon's ID. */
+    /**
+     * What it is called; its namespace is the addon's ID.
+     */
     public val name: NamespacedName
 
-    /** Schema version, written with every record. At least 1. */
+    /**
+     * Schema version, written with every record. At least 1.
+     */
     public val version: Int
 
-    /** [value] as text. */
+    /**
+     * [value] as text.
+     */
     public fun encode(value: T): String
 
-    /** What [encode] wrote under [version], or `null` when it cannot be read. */
+    /**
+     * What [encode] wrote under [version], or `null` when it cannot be read.
+     */
     public fun decode(version: Int, text: String): T?
 
-    /** What a lookup shows after `Steve did`: `quest Dragon Slayer`. */
+    /**
+     * What a lookup shows after `Steve did`: `quest Dragon Slayer`.
+     */
     public fun line(value: T): Component
 }
 
@@ -43,7 +53,9 @@ public interface CustomEventType<T : Any> {
  */
 @Unstable
 public interface RegisteredEvent<T : Any> {
-    /** What was registered. */
+    /**
+     * What was registered.
+     */
     public val type: CustomEventType<T>
 
     /**
@@ -53,7 +65,9 @@ public interface RegisteredEvent<T : Any> {
      */
     public suspend fun record(value: T, by: Actor? = null, at: BlockPlace? = null): Res<Unit, WriteError>
 
-    /** The value [record] holds, or `null` when it is not one of these or does not decode. */
+    /**
+     * The value [record] holds, or `null` when it is not one of these or does not decode.
+     */
     public fun read(record: EventRecord): T?
 }
 

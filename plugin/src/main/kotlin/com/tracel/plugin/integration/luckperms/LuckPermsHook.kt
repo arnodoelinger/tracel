@@ -15,7 +15,9 @@ import org.bukkit.plugin.Plugin
 internal class LuckPermsHook(private val plugin: Plugin, private val snapshots: PermissionSnapshots) : AutoCloseable {
     private var subscription: EventSubscription<UserDataRecalculateEvent>? = null
 
-    /** Starts listening to `LuckPerms`. */
+    /**
+     * Starts listening to `LuckPerms`.
+     */
     fun register() {
         Bukkit.getOnlinePlayers().forEach(snapshots::remember)
         val bus = LuckPermsProvider.get().eventBus

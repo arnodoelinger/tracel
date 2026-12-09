@@ -9,7 +9,9 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.block.data.type.Jukebox as JukeboxData
 import org.bukkit.block.data.type.Lectern as LecternData
 
-/** Sync cargo flags. */
+/**
+ * Sync cargo flags.
+ */
 @Suppress("UsePropertyAccessSyntax")
 internal fun syncCargoFlags(state: BlockState) {
     val inventory = (state as? TileStateInventoryHolder)?.inventory ?: return

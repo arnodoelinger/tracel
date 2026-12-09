@@ -3,7 +3,9 @@ package com.tracel.plugin.rollback.material
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 
-/** What each key's takes fell short by, as the holders reported it. A holder that says nothing itemised took nothing. */
+/**
+ * What each key's takes fell short by, as the holders reported it. A holder that says nothing itemised took nothing.
+ */
 internal fun shortfallOf(
     takes: Map<HolderId, Map<ItemKey, Long>>,
     results: List<Pair<HolderId, ApplyResult>>,
@@ -21,7 +23,9 @@ internal fun shortfallOf(
     return out
 }
 
-/** Gives after the takes that funded them fell short: [funded] goes out, [withheld] does not, [unspent] found no give. */
+/**
+ * Gives after the takes that funded them fell short: [funded] goes out, [withheld] does not, [unspent] found no give.
+ */
 internal class Unfunded(
     val funded: Map<HolderId, Map<ItemKey, Long>>,
     val withheld: Map<HolderId, Map<ItemKey, Long>>,

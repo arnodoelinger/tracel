@@ -17,7 +17,9 @@ import com.tracel.plugin.command.tree.tokens
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel rollback` and `/tracel rollback undo`. */
+/**
+ * `/tracel rollback` and `/tracel rollback undo`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.rollbackBranch(actions: CommandActions) {
     val rollback by actions::rollback
     val undo by actions::undo

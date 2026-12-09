@@ -13,10 +13,14 @@ import com.tracel.storage.ffm.Bytes.writeBytes
 import java.lang.foreign.MemorySegment
 import java.util.*
 
-/** A little-endian layout (records). */
+/**
+ * A little-endian layout (records).
+ */
 @Suppress("SameParameterValue")
 abstract class Record(head: Record? = null) {
-    /** Bytes of the fixed part. */
+    /**
+     * Bytes of the fixed part.
+     */
     var size: Long = head?.size ?: 0L; private set
 
     internal val blobs = ArrayList<Blob>()
@@ -35,10 +39,14 @@ abstract class Record(head: Record? = null) {
     protected fun <E : Enum<E>> enum(entries: List<E>) = field(1) { EnumAt(it, entries) }
     protected fun blob16() = field(2) { Blob(this, it, blobs.size) }.also { blobs += it }
 
-    /** Fields that repeat, one set per row, after everything declared before. */
+    /**
+     * Fields that repeat, one set per row, after everything declared before.
+     */
     protected fun rows() = Rows(size)
 
-    /** The fixed part plus [tails]. */
+    /**
+     * The fixed part plus [tails].
+     */
     fun sized(vararg tails: ByteArray): Int = (size + tails.sumOf { it.size }).toInt()
 
     inline fun build(bytes: Int = size.toInt(), fill: Writer.() -> Unit): ByteArray {
@@ -47,7 +55,9 @@ abstract class Record(head: Record? = null) {
         return out
     }
 
-    /** [fill] into a segment someone else sized, this record starting at [base]. */
+    /**
+     * [fill] into a segment someone else sized, this record starting at [base].
+     */
     inline fun write(into: MemorySegment, base: Long = 0L, fill: Writer.() -> Unit) = Writer(into, base).fill()
 }
 
@@ -61,7 +71,9 @@ class Rows internal constructor(internal val base: Long) {
     fun pad(bytes: Int) = field(bytes) { RowPad(this, it, bytes) }
     fun <E : Enum<E>> enum(entries: List<E>) = field(1) { RowEnum(this, it, entries) }
 
-    /** Bytes of a record with [count] rows. */
+    /**
+     * Bytes of a record with [count] rows.
+     */
     fun size(count: Int): Int = (base + stride * count).toInt()
 
     internal fun at(i: Int, off: Long): Long = base + stride * i + off
@@ -118,7 +130,9 @@ class EnumAt<E : Enum<E>> internal constructor(internal val at: Long, private va
     operator fun get(v: MemorySegment, base: Long): E = entries[v.i8(base + at).toInt() and 0xFF]
 }
 
-/** A `u16` length among the fixed fields; the bytes come after the fixed part, behind every earlier blob. */
+/**
+ * A `u16` length among the fixed fields; the bytes come after the fixed part, behind every earlier blob.
+ */
 class Blob internal constructor(private val record: Record, internal val lengthAt: Long, private val index: Int) {
     fun length(v: MemorySegment, base: Long = 0L): Int = v.i16(base + lengthAt).toInt() and 0xFFFF
 
@@ -133,7 +147,9 @@ class Blob internal constructor(private val record: Record, internal val lengthA
     fun slice(v: MemorySegment, base: Long = 0L): MemorySegment =
         v.asSlice(offset(v, base), length(v, base).toLong())
 
-    /** Where the record behind this one starts, when this is the last blob. */
+    /**
+     * Where the record behind this one starts, when this is the last blob.
+     */
     fun end(v: MemorySegment, base: Long = 0L): Long = offset(v, base) + length(v, base)
 }
 
@@ -160,7 +176,9 @@ class RowEnum<E : Enum<E>> internal constructor(
     operator fun get(v: MemorySegment, i: Int): E = entries[v.i8(at(i)).toInt() and 0xFF]
 }
 
-/** Writes fields: `epochMillis(millis)`. Blobs go in declaration order, each after the one before. */
+/**
+ * Writes fields: `epochMillis(millis)`. Blobs go in declaration order, each after the one before.
+ */
 class Writer(val v: MemorySegment, val base: Long) {
     operator fun I8.invoke(x: Byte) = v.putI8(base + at, x)
     operator fun U16.invoke(x: Int) = v.putI16(base + at, x.toShort())
@@ -188,7 +206,9 @@ class Writer(val v: MemorySegment, val base: Long) {
     operator fun <E : Enum<E>> RowEnum<E>.invoke(i: Int, x: E) = v.putI8(at(i), x.ordinal.toByte())
 }
 
-/** Plain stores, no slice: gaps sit on the capture path, which allocates nothing. */
+/**
+ * Plain stores, no slice: gaps sit on the capture path, which allocates nothing.
+ */
 internal fun zero(v: MemorySegment, at: Long, bytes: Int) {
     var i = 0
     while (i + 8 <= bytes) v.putI64(at + i, 0L).also { i += 8 }

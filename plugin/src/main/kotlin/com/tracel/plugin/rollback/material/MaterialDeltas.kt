@@ -9,14 +9,18 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
 
-/** Computes per-holder item deltas from [plan], reading the ledger once before it runs. */
+/**
+ * Computes per-holder item deltas from [plan], reading the ledger once before it runs.
+ */
 internal suspend fun MaterialRestorer.planDeltas(
     plan: RollbackPlan,
     target: RollbackTarget
 ): Map<HolderId, Map<ItemKey, Long>> =
     physicalDeltas(plan, target, services.storage.ledger)
 
-/** Undo deltas. */
+/**
+ * Undo deltas.
+ */
 internal fun MaterialRestorer.undoDeltas(
     steps: List<InvolutionStep>,
     noise: Set<LotId>

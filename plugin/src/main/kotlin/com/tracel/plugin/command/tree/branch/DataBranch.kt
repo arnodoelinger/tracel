@@ -15,7 +15,9 @@ import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.usage
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel data`: export, import, migrate, purge. */
+/**
+ * `/tracel data`: export, import, migrate, purge.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.dataBranch(actions: CommandActions) {
     val export by actions::export
     val import by actions::import

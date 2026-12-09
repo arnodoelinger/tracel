@@ -8,7 +8,9 @@ import org.bukkit.Location
 
 internal const val LAST_PAGE: Int = Int.MAX_VALUE
 
-/** Parsed lookup arguments. */
+/**
+ * Parsed lookup arguments.
+ */
 data class ParsedLookupArgs(
     val users: Set<String> = emptySet(),
     val item: String? = null,
@@ -34,13 +36,16 @@ data class ParsedLookupArgs(
     val parts: List<QueryPart> = emptyList(),
 )
 
-/** [query], narrowed by every flag an addon added to the command line, in the order they were typed. */
+/**
+ * [query], narrowed by every flag an addon added to the command line, in the order they were typed.
+ */
 internal fun ParsedLookupArgs.withParts(query: HistoryQuery): HistoryQuery =
     parts.fold(query) { narrowed, part -> narrowed.with(part::narrow) }
 
-/** Whether an addon's flag names an area, which stands in for `scope:` where one is needed. */
 internal val ParsedLookupArgs.partsLimitArea: Boolean get() = withParts(HistoryQuery()).area != null
 
-/** A page the way a command line writes it: a number from 1, or `last`. */
+/**
+ * A page the way a command line writes it: a number from 1, or `last`.
+ */
 internal fun pageOf(value: String): Int? =
     if (value.equals("last", ignoreCase = true)) LAST_PAGE else value.toIntOrNull()?.takeIf { it >= 1 }

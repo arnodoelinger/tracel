@@ -4,7 +4,9 @@ import com.tracel.storage.ffm.SegmentCompare
 import com.tracel.storage.spi.EngineCursor
 import java.lang.foreign.MemorySegment
 
-/** The run positioned at the smallest key, or `-1` when every run is spent. */
+/**
+ * The run positioned at the smallest key, or `-1` when every run is spent.
+ */
 internal fun minimumOf(runs: Array<AbstractRun>): Int {
     if (runs.isEmpty()) return -1
     var best = -1
@@ -20,7 +22,9 @@ internal fun minimumOf(runs: Array<AbstractRun>): Int {
     return best
 }
 
-/** From less. */
+/**
+ * From less.
+ */
 internal fun less(left: AbstractRun, right: AbstractRun): Boolean = SegmentCompare.compare(
     left.keySegment, left.keyOffset, left.keyLength,
     right.keySegment, right.keyOffset, right.keyLength,

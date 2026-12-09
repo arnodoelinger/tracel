@@ -1,6 +1,8 @@
 package com.tracel.storage.lsm.wal
 
-/** How often the write-ahead log is forced to stable storage. */
+/**
+ * How often the write-ahead log is forced to stable storage.
+ */
 sealed interface WalSyncPolicy {
     data object EveryBatch : WalSyncPolicy
 

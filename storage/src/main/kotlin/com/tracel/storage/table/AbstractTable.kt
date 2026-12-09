@@ -13,9 +13,13 @@ abstract class AbstractTable<K>(
     protected val tag: Tag,
     protected val keys: KeyCodec<K>,
 ) {
-    /** The row key of [key], interning whatever it names. */
+    /**
+     * The row key of [key], interning whatever it names.
+     */
     protected fun StorageUnit.keyOf(key: K): ByteArray = tag.get(*keys.intern(storage, this, key))
 
-    /** The row key of [key], or `null` when something it names has no id yet, so no row can exist. */
+    /**
+     * The row key of [key], or `null` when something it names has no id yet, so no row can exist.
+     */
     protected fun StorageUnit.foundKey(key: K): ByteArray? = keys.find(storage, this, key)?.let { tag.get(*it) }
 }

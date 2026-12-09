@@ -28,13 +28,19 @@ import org.bukkit.inventory.ItemStack
  */
 @Unstable
 public interface HistoryReads {
-    /** What [query] reads, newest first. */
+    /**
+     * What [query] reads, newest first.
+     */
     public fun history(query: HistoryQuery): History
 
-    /** A fresh, empty [ActorFacts], to learn from the records read through here. */
+    /**
+     * A fresh, empty [ActorFacts], to learn from the records read through here.
+     */
     public fun actorFacts(): ActorFacts
 
-    /** What happened to this block, newest first. */
+    /**
+     * What happened to this block, newest first.
+     */
     public fun Block.history(build: HistoryQuery.Builder.() -> Unit = {}): History
 
     /**
@@ -44,16 +50,24 @@ public interface HistoryReads {
      */
     public suspend fun Block.lastTouchedBy(): Res<Actor, HistoryReadError>
 
-    /** What this player did, anywhere, newest first. */
+    /**
+     * What this player did, anywhere, newest first.
+     */
     public fun Player.history(build: HistoryQuery.Builder.() -> Unit = {}): History
 
-    /** The box of blocks within [radius] of this place. */
+    /**
+     * The box of blocks within [radius] of this place.
+     */
     public fun BlockPlace.around(radius: Int): LookupArea = LookupArea.Around(this, radius)
 
-    /** What happened inside this area, newest first. */
+    /**
+     * What happened inside this area, newest first.
+     */
     public fun LookupArea.history(build: HistoryQuery.Builder.() -> Unit = {}): History
 
-    /** What kind of item this stack is, as history names it. */
+    /**
+     * What kind of item this stack is, as history names it.
+     */
     public fun ItemStack.kind(): ItemKind
 
     /**
@@ -64,7 +78,9 @@ public interface HistoryReads {
      */
     public suspend fun ItemStack.origin(): Res<ItemFlow, HistoryReadError>
 
-    /** Every move of exactly this kind of item, newest first. */
+    /**
+     * Every move of exactly this kind of item, newest first.
+     */
     public fun ItemStack.trail(build: HistoryQuery.Builder.() -> Unit = {}): History
 
     /**

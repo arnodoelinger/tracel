@@ -7,7 +7,9 @@ import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.bits.widthOf
 import com.tracel.storage.chrono.hash.IntIndex
 
-/** Flow rows into an items capsule, as [ItemsCapsule] lays it out. */
+/**
+ * Flow rows into an items capsule, as [ItemsCapsule] lays it out.
+ */
 class ItemsCapsuleEncoder : AbstractCapsuleEncoder(CapsuleKind.ITEMS, Lane.ITEMS.magic) {
     private val items = IntIndex(64)
     private val holders = IntIndex(64)

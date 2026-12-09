@@ -1,6 +1,8 @@
 package com.tracel.model.holder
 
-/** Why a unit left the ledger for good — i.e. where it was destroyed. */
+/**
+ * Why a unit left the ledger for good — i.e. where it was destroyed.
+ */
 public enum class SinkKind {
     HAZARD,
     DESPAWN,

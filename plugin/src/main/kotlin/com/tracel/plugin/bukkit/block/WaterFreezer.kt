@@ -22,8 +22,12 @@ internal enum class WaterFreezer(override val material: Material?) : GameMateria
     }
 }
 
-/** Whether this material freezes the water beside it. */
+/**
+ * Whether this material freezes the water beside it.
+ */
 internal fun Material.freezesWaterBeside(): Boolean = this in WaterFreezer.materials
 
-/** The water beside this cell, the cells a freezer here turns to ice. */
+/**
+ * The water beside this cell, the cells a freezer here turns to ice.
+ */
 internal fun Block.waterBeside(): List<Block> = SIDES.map { getRelative(it) }.filter { it.type == Material.WATER }

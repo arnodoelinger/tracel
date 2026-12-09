@@ -9,9 +9,13 @@ import com.tracel.plugin.command.suggest.flag.FlagSuggest
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import java.util.concurrent.CompletableFuture
 
-/** Suggestions for the flags of `/tracel lookup`. */
+/**
+ * Suggestions for the flags of `/tracel lookup`.
+ */
 internal object LookupSuggest : SuggestionProvider<CommandSourceStack> {
-    /** Suggests a list of completions. */
+    /**
+     * Suggests a list of completions.
+     */
     fun suggest(line: String, lists: SuggestLists): List<Suggestion> {
         val [previous, current] = splitTrailing(line)
         return FlagSuggest.complete(FlagProfile.LOOKUP, current, previous, lists)

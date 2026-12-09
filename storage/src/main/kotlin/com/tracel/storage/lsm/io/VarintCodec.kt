@@ -3,9 +3,13 @@ package com.tracel.storage.lsm.io
 import com.tracel.storage.ffm.Bytes.i8
 import java.lang.foreign.MemorySegment
 
-/** Unsigned LEB128. Record headers are three of these: `shared`, `unshared`, `valueLen+1`. */
+/**
+ * Unsigned LEB128. Record headers are three of these: `shared`, `unshared`, `valueLen+1`.
+ */
 internal object VarintCodec {
-    /** Writes [value] to [dst] starting at [at], returning the index after the last byte written. */
+    /**
+     * Writes [value] to [dst] starting at [at], returning the index after the last byte written.
+     */
     fun write(dst: ByteArray, at: Int, value: Int): Int {
         require(value >= 0) { "varint is unsigned, got $value." }
         var v = value
@@ -38,7 +42,9 @@ internal object VarintCodec {
         return ((at - offset) shl 32) or (result.toLong() and 0xFFFFFFFFL)
     }
 
-    /** [read], from an array. */
+    /**
+     * [read], from an array.
+     */
     fun read(data: ByteArray, offset: Int): Long {
         var result = 0
         var shift = 0
@@ -53,9 +59,13 @@ internal object VarintCodec {
         return ((at - offset).toLong() shl 32) or (result.toLong() and 0xFFFFFFFFL)
     }
 
-    /** @return the value of the varint. */
+    /**
+     * @return the value of the varint.
+     */
     fun valueOf(packed: Long): Int = packed.toInt()
 
-    /** @return the number of bytes read from the varint. */
+    /**
+     * @return the number of bytes read from the varint.
+     */
     fun sizeOf(packed: Long): Int = (packed ushr 32).toInt()
 }

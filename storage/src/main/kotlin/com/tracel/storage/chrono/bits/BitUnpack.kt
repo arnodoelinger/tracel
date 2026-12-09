@@ -3,12 +3,15 @@ package com.tracel.storage.chrono.bits
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 
-/** Reads what [BitPack] wrote, straight out of a segment. */
+/**
+ * Reads what [BitPack] wrote, straight out of a segment.
+ */
 object BitUnpack {
-    /** Bytes a reader may overrun past the end of a run. */
     const val PADDING: Int = 16
 
-    /** Value [i] of the run of [bits]-wide values that starts at byte [at]. */
+    /**
+     * Value [i] of the run of [bits]-wide values that starts at byte [at].
+     */
     fun get(seg: MemorySegment, at: Long, bits: Int, i: Int): Long {
         if (bits == 0) return 0L
         val bit = i.toLong() * bits
@@ -20,14 +23,18 @@ object BitUnpack {
         return (word or high) and lowMask(bits)
     }
 
-    /** [get] of a value no wider than an int. */
+    /**
+     * [get] of a value no wider than an int.
+     */
     fun int(seg: MemorySegment, at: Long, bits: Int, i: Int): Int {
         if (bits == 0) return 0
         val bit = i.toLong() * bits
         return ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and lowMask(bits)).toInt()
     }
 
-    /** The first [n] values, each at most 32 bits, into [out] from [into]. */
+    /**
+     * The first [n] values, each at most 32 bits, into [out] from [into].
+     */
     fun ints(seg: MemorySegment, at: Long, bits: Int, n: Int, out: IntArray, into: Int = 0) {
         when (bits) {
             0 -> out.fill(0, into, into + n)
@@ -150,7 +157,9 @@ object BitUnpack {
         return kept
     }
 
-    /** Narrows the first [kept] indexes of [selection] to those whose value has its bit set in [admitted]. */
+    /**
+     * Narrows the first [kept] indexes of [selection] to those whose value has its bit set in [admitted].
+     */
     fun refine(seg: MemorySegment, at: Long, bits: Int, selection: IntArray, kept: Int, admitted: LongArray): Int {
         if (bits == 0) return if (admitted[0] and 1L == 0L) 0 else kept
         var out = 0

@@ -5,21 +5,29 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 
-/** Where a dry-run resolve of a lot lands. */
+/**
+ * Where a dry-run resolve of a lot lands.
+ */
 internal sealed interface ResolvedLocation {
-    /** A lot currently held by a specific holder. */
+    /**
+     * A lot currently held by a specific holder.
+     */
     data class Holder(
         val lotId: LotId,
         val holder: HolderId,
         val quantity: Quantity,
     ) : ResolvedLocation
 
-    /** A lot was split into child lots that must be resolved separately. */
+    /**
+     * A lot was split into child lots that must be resolved separately.
+     */
     data class Split(
         val children: List<LotId>,
     ) : ResolvedLocation
 
-    /** A lot has already been settled by another rollback job. */
+    /**
+     * A lot has already been settled by another rollback job.
+     */
     data class Settled(
         val lotId: LotId,
         val byJob: RollbackJobId,

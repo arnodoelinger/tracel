@@ -14,7 +14,9 @@ class LongMap<V : Any>(expected: Int = 16) {
 
     var size: Int = 0; private set
 
-    /** Get the value for [key], or `null` if none. */
+    /**
+     * Get the value for [key], or `null` if none.
+     */
     operator fun get(key: Long): V? {
         var at = mix(key) and mask
         while (true) {
@@ -24,7 +26,9 @@ class LongMap<V : Any>(expected: Int = 16) {
         }
     }
 
-    /** Sets [key] to [value], and says what it was. */
+    /**
+     * Sets [key] to [value], and says what it was.
+     */
     fun put(key: Long, value: V): V? {
         var at = mix(key) and mask
         while (true) {
@@ -41,7 +45,9 @@ class LongMap<V : Any>(expected: Int = 16) {
         return null
     }
 
-    /** Takes [key] out, and says what it was. */
+    /**
+     * Takes [key] out, and says what it was.
+     */
     fun remove(key: Long): V? {
         var at = mix(key) and mask
         while (true) {
@@ -55,7 +61,9 @@ class LongMap<V : Any>(expected: Int = 16) {
         }
     }
 
-    /** Every key and value, in no order. */
+    /**
+     * Every key and value, in no order.
+     */
     inline fun forEach(action: (key: Long, value: V) -> Unit) {
         for (i in 0 until capacity()) {
             val v = valueAt(i) ?: continue
@@ -63,14 +71,18 @@ class LongMap<V : Any>(expected: Int = 16) {
         }
     }
 
-    /** Every value, in no order. */
+    /**
+     * Every value, in no order.
+     */
     fun values(): List<V> {
         val out = ArrayList<V>(size)
         for (v in values) if (v != null) out += v
         return out
     }
 
-    /** Forget everything, so the next [put] starts at zero again. */
+    /**
+     * Forget everything, so the next [put] starts at zero again.
+     */
     fun clear() {
         values.fill(null)
         size = 0

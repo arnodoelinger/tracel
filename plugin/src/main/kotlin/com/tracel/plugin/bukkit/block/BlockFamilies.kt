@@ -1,17 +1,14 @@
 package com.tracel.plugin.bukkit.block
 
-/**
- * Block state properties the world flips by itself: a crop ages, a lamp lights, leaves count their distance.
- *
- * Two states that differ only in these are the same block to a rollback.
- */
 internal val COSMETIC_PROPERTIES: Set<String> = setOf(
     "snowy", "age", "moisture", "power", "powered", "lit", "unstable", "triggered",
     "occupied", "berries", "distance", "persistent", "bloom", "can_summon", "shrieking",
     "hatch", "eggs", "dusted", "delay", "locked", "level", "playlist_mode",
 )
 
-/** Ground that turns into other ground by itself, by block id without a namespace. */
+/**
+ * Ground that turns into other ground by itself, by block id without a namespace.
+ */
 internal enum class GroundBlock(val id: String) {
     DIRT("dirt"),
     GRASS_BLOCK("grass_block"),
@@ -26,7 +23,6 @@ internal enum class GroundBlock(val id: String) {
     }
 }
 
-/** The prefixes a copper block id gains as it weathers. */
 internal val COPPER_WEATHER_PREFIXES: List<String> = listOf("exposed_", "weathered_", "oxidized_")
 
 /**

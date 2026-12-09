@@ -14,7 +14,9 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/** Durable ID allocation, a block at a time. */
+/**
+ * Durable ID allocation, a block at a time.
+ */
 class StoredCounters(private val storage: TracelStorage, private val blockSize: Long = DEFAULT_BLOCK_SIZE) : Counters {
     private class Reservation(var next: Long, var exhaustedAt: Long)
 
@@ -23,44 +25,61 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
 
     private val issued = AtomicLong()
 
-    /** How many sequence numbers were handed out since start: one per record written to a log. */
     override val seqIssued: Long get() = issued.get()
 
     init {
         storage.afterReplace(::forget)
     }
 
-    /** @return a new transaction ID. */
+    /**
+     * @return a new transaction ID.
+     */
     override suspend fun nextTxnId(): TxnId = TxnId(next(TXN))
 
-    /** @return a new sequence number. */
+    /**
+     * @return a new sequence number.
+     */
     override suspend fun nextSeq(): Seq = Seq(next(SEQ)).also { issued.incrementAndGet() }
 
-    /** @return the first of [count] consecutive new sequence numbers. */
+    /**
+     * @return the first of [count] consecutive new sequence numbers.
+     */
     override suspend fun nextSeqRange(count: Int): Seq {
         require(count > 0) { "a range of $count sequences is not a range." }
         if (count == 1) return nextSeq()
         return Seq(nextRange(SEQ, count)).also { issued.addAndGet(count.toLong()) }
     }
 
-    /** @return a new lot ID. */
+    /**
+     * @return a new lot ID.
+     */
     suspend fun nextLotId(): LotId = LotId(next(LOT))
 
-    /** @return a new rollback job ID. */
+    /**
+     * @return a new rollback job ID.
+     */
     override suspend fun nextRollbackJobId(): RollbackJobId = RollbackJobId(next(ROLLBACK_JOB))
 
     suspend fun nextPendingDeliveryId(): Long = next(PENDING_DELIVERY)
 
-    /** @return a new lot ID. */
+    /**
+     * @return a new lot ID.
+     */
     fun nextLotIdOn(unit: StorageUnit): LotId = LotId(nextOn(unit, LOT))
 
-    /** @return a new FIFO sequence number, inside [unit]. */
+    /**
+     * @return a new FIFO sequence number, inside [unit].
+     */
     fun nextFifoSeqOn(unit: StorageUnit): Long = nextOn(unit, PLACEMENT)
 
-    /** @return a new pack ID, inside [unit]. */
+    /**
+     * @return a new pack ID, inside [unit].
+     */
     fun nextPackIdOn(unit: StorageUnit): Long = nextOn(unit, PACK)
 
-    /** @return the transaction ID the next [nextTxnId] would hand out, without taking it. */
+    /**
+     * @return the transaction ID the next [nextTxnId] would hand out, without taking it.
+     */
     override suspend fun peekTxnId(): Long {
         lock.lock()
         val cached = try {
@@ -74,7 +93,9 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         }
     }
 
-    /** Drops the blocks held in memory: the store they were reserved from was replaced. */
+    /**
+     * Drops the blocks held in memory: the store they were reserved from was replaced.
+     */
     fun forget() {
         lock.withLock { reserved.clear() }
     }

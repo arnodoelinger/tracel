@@ -20,9 +20,13 @@ internal enum class BubbleMaker(override val material: Material?, val drag: Bool
     }
 }
 
-/** Whether this material makes a bubble column out of the water above it. */
+/**
+ * Whether this material makes a bubble column out of the water above it.
+ */
 internal fun Material.makesBubbles(): Boolean = this in BubbleMaker.materials
 
-/** Soul sand, magma, and bubble columns: a column above them has to be told when they come or go. */
+/**
+ * Soul sand, magma, and bubble columns: a column above them has to be told when they come or go.
+ */
 internal fun wakesBubbles(material: Material): Boolean =
     material.makesBubbles() || material == Material.BUBBLE_COLUMN

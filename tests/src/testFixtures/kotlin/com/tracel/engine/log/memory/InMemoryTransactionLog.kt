@@ -66,7 +66,9 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
 
     override suspend fun lotsAt(seq: Seq): List<FlowLot> = bySeq[seq.raw]?.lots.orEmpty()
 
-    /** Every transaction, in no order. For tests. */
+    /**
+     * Every transaction, in no order. For tests.
+     */
     public fun all(): Collection<Transaction> = transactions.values
 
     private fun seqView(filter: LookupFilter): NavigableMap<Long, Transaction>? {

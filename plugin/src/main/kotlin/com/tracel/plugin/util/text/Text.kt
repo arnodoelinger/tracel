@@ -22,7 +22,9 @@ import kotlin.math.abs
 
 private val MESSAGES: MessageComponentSerializer? = runCatching { MessageComponentSerializer.message() }.getOrNull()
 
-/** A message by key, translated when it reaches a player. */
+/**
+ * A message by key, translated when it reaches a player.
+ */
 fun tr(key: String, vararg args: Pair<String, Any?>): Component =
     Component.translatable(Messages.PREFIX + key, args.map { [name, value] -> argument(name, value) })
 
@@ -32,10 +34,14 @@ fun tr(key: String, vararg args: Pair<String, Any?>): Component =
  */
 fun lower(key: String): Component = Component.translatable(LowerCase.PREFIX + key)
 
-/** Sends [tr] of [key] as one chat line. */
+/**
+ * Sends [tr] of [key] as one chat line.
+ */
 fun Audience.send(key: String, vararg args: Pair<String, Any?>) = say(tr(key, *args))
 
-/** Every chat line Tracel writes: the `prefix` mark, then the line in white. */
+/**
+ * Every chat line Tracel writes: the `prefix` mark, then the line in white.
+ */
 fun Audience.say(line: ComponentLike) =
     sendMessage(Component.text().append(tr("prefix")).append(Component.text().color(NamedTextColor.WHITE).append(line)))
 
@@ -56,10 +62,14 @@ fun Audience.needed(info: Component, hint: Component, buttons: Component? = null
     ),
 )
 
-/** `running it again with #confirm`: typed by hand, never a click away. */
+/**
+ * `running it again with #confirm`: typed by hand, never a click away.
+ */
 fun confirmHint(): Component = tr("common.needed.run", "command" to "#confirm")
 
-/** What closes a preview: the next step, "#confirm" (put in the chat box, never run by a click), and a backup to take first. */
+/**
+ * What closes a preview: the next step, "#confirm" (put in the chat box, never run by a click), and a backup to take first.
+ */
 fun confirmFooter(command: String, backup: Boolean = true): Component {
     val go = tr("common.button.continue").clickEvent(ClickEvent.suggestCommand("$command #confirm"))
         .hoverEvent(HoverEvent.showText(tr("common.button.continue_hover")))
@@ -71,28 +81,42 @@ fun confirmFooter(command: String, backup: Boolean = true): Component {
     return newlines(tr("common.next.confirm"), Component.empty(), buttons)
 }
 
-/** The one line a [command] says when it is run without what it needs: how to run it. */
+/**
+ * The one line a [command] says when it is run without what it needs: how to run it.
+ */
 fun Audience.usage(command: String) = send("common.usage", "command" to command)
 
-/** Joins with [separator], plain text between the parts. */
+/**
+ * Joins with [separator], plain text between the parts.
+ */
 fun List<ComponentLike>.joined(separator: String = ", "): Component =
     Component.join(JoinConfiguration.separator(Component.text(separator)), this)
 
-/** [parts], one per chat line. */
+/**
+ * [parts], one per chat line.
+ */
 fun newlines(parts: Iterable<ComponentLike>): Component = Component.join(JoinConfiguration.newlines(), parts)
 
-/** [parts], one per chat line. */
+/**
+ * [parts], one per chat line.
+ */
 fun newlines(vararg parts: ComponentLike): Component = Component.join(JoinConfiguration.newlines(), *parts)
 
-/** [this] as English plain text, for what must not depend on the reader's language. */
+/**
+ * [this] as English plain text, for what must not depend on the reader's language.
+ */
 fun Component.plainEnglish(): String =
     PlainTextComponentSerializer.plainText().serialize(GlobalTranslator.render(this, Locale.ENGLISH))
 
-/** `large_fern` becomes `Large Fern`: [this] cut at [separators], the empty words dropped, each one capitalized. */
+/**
+ * `large_fern` becomes `Large Fern`: [this] cut at [separators], the empty words dropped, each one capitalized.
+ */
 fun String.titleWords(vararg separators: Char): String =
     split(*separators).filter(String::isNotEmpty).joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) }
 
-/** How long ago [millis] was, in the biggest unit that fits: `05s`, `12m`, `03h`, `42d`, `01y`. */
+/**
+ * How long ago [millis] was, in the biggest unit that fits: `05s`, `12m`, `03h`, `42d`, `01y`.
+ */
 fun agoText(millis: Long): Component {
     val seconds = (millis / 1000).coerceAtLeast(0)
     val [unit, n] = when {
@@ -112,7 +136,9 @@ fun agoText(millis: Long): Component {
 fun Component.asMessage(): Message = MESSAGES?.serialize(this)
     ?: LiteralMessage(plainEnglish())
 
-/** A failure told the same way everywhere: the red headline under [title], then why and what to try. */
+/**
+ * A failure told the same way everywhere: the red headline under [title], then why and what to try.
+ */
 fun Audience.failed(title: String, reason: Component, hint: Component) = say(
     newlines(
         tr(title),
@@ -122,28 +148,40 @@ fun Audience.failed(title: String, reason: Component, hint: Component) = say(
     )
 )
 
-/** A line that starts with the gray "Info:" label. */
+/**
+ * A line that starts with the gray "Info:" label.
+ */
 fun info(text: Component): Component = tr("common.label.info", "info" to text)
 
-/** A line that starts with the gray "Try:" label. */
+/**
+ * A line that starts with the gray "Try:" label.
+ */
 fun tryHint(text: Component): Component = tr("common.label.hint", "hint" to text)
 
-/** Several reasons for one failure, on the one `Reason:` line: "no time, no scope". */
+/**
+ * Several reasons for one failure, on the one `Reason:` line: "no time, no scope".
+ */
 fun List<Component>.asReason(): Component = joined()
 
-/** What an exception said when nothing better is known: no trailing period, and no capital unless it is a name (`IOException`). */
+/**
+ * What an exception said when nothing better is known: no trailing period, and no capital unless it is a name (`IOException`).
+ */
 fun unexpected(failure: Throwable): String {
     Telemetry.error(failure)
     return said(failure.messageOrName())
 }
 
-/** [message] the way [unexpected] says it, for a failure that has been counted already. */
+/**
+ * [message] the way [unexpected] says it, for a failure that has been counted already.
+ */
 fun said(message: String): String {
     val said = message.trimEnd('.', ' ')
     return if (said.length > 1 && said[1].isUpperCase()) said else said.replaceFirstChar(Char::lowercase)
 }
 
-/** The plural form of [n] in a language with [forms] forms. The first form is for 1, the second for 2, the third for 5, */
+/**
+ * The plural form of [n] in a language with [forms] forms. The first form is for 1, the second for 2, the third for 5,
+ */
 internal fun pluralForm(n: Long, forms: Int): Int {
     val abs = abs(n)
     return when (forms) {

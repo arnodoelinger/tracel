@@ -5,7 +5,9 @@ import com.tracel.model.rollback.RollbackJobId
 import com.tracel.plugin.rollback.result.report.RestorationReport
 import com.tracel.plugin.rollback.result.report.StructureReport
 
-/** Undo outcome. Refusals shared with apply: [Unreachable], [Blocked]. */
+/**
+ * Undo outcome. Refusals shared with apply: [Unreachable], [Blocked].
+ */
 sealed interface UndoResult {
     data class Done(
         val job: RollbackJobId,

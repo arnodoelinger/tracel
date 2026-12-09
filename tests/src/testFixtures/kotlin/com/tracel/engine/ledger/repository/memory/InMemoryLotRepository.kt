@@ -322,7 +322,9 @@ public class InMemoryLotRepository : LotRepository, UnitOfWork {
         private val edgesByChild = base.edgesByChild.builder()
         var remainingDelta: Long = 0L
 
-        /** Forgets where [lotId] sits, because the whole lot was taken. */
+        /**
+         * Forgets where [lotId] sits, because the whole lot was taken.
+         */
         fun dropPlacement(lotId: LotId) {
             byLot.remove(lotId)
             holderOf.remove(lotId)
@@ -394,7 +396,9 @@ public class InMemoryLotRepository : LotRepository, UnitOfWork {
         }
     }
 
-    /** The edges in [map] as a list nobody else can change. */
+    /**
+     * The edges in [map] as a list nobody else can change.
+     */
     private fun snapshotEdges(map: PersistentMap<LotId, LotEdge>?): List<LotEdge> {
         if (map.isNullOrEmpty()) return emptyList()
         return map.values.toList()

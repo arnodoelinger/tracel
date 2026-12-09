@@ -5,9 +5,13 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 
-/** The event log: what was said, what was typed, who joined and disconnected. */
+/**
+ * The event log: what was said, what was typed, who joined and disconnected.
+ */
 public interface EventLog {
-    /** Appends [event]. The log is append-only, so a sequence number that is taken is an error. */
+    /**
+     * Appends [event]. The log is append-only, so a sequence number that is taken is an error.
+     */
     public suspend fun append(event: ActorEvent)
 
     /**
@@ -16,7 +20,9 @@ public interface EventLog {
      */
     public suspend fun query(filter: LookupFilter, kinds: Set<EventKind>): List<ActorEvent>
 
-    /** What [filter] finds of [kinds], newest first by millis then sequence, strictly below ([belowMillis], [belowSeq]). */
+    /**
+     * What [filter] finds of [kinds], newest first by millis then sequence, strictly below ([belowMillis], [belowSeq]).
+     */
     public suspend fun walk(
         filter: LookupFilter,
         kinds: Set<EventKind>,

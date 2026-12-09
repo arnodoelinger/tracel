@@ -52,7 +52,9 @@ internal class ScrubFlash(
         player.scheduler.runDelayed(plugin, { gone(ids) }, null, HOLD_TICKS + FADE_TICKS + 1)
     }
 
-    /** Takes away what is still drawn. */
+    /**
+     * Takes away what is still drawn.
+     */
     fun close() {
         closed = true
         if (live.isNotEmpty()) gone(live.toIntArray())

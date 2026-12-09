@@ -20,7 +20,9 @@ import org.bukkit.entity.CopperGolem
 import org.bukkit.event.world.GenericGameEvent
 import java.util.*
 
-/** Copper golems moving items in and out of chests. */
+/**
+ * Copper golems moving items in and out of chests.
+ */
 @Unstable
 class CopperGolemListener(services: TracelServices) : TracelListener(services) {
     private class Visit(val golem: UUID, val chest: Map<ItemKey, Long>, val hand: Map<ItemKey, Long>)

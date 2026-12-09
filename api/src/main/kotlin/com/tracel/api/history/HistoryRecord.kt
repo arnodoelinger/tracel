@@ -16,22 +16,34 @@ import java.util.UUID
  */
 @Unstable
 public sealed interface HistoryRecord {
-    /** When it happened. */
+    /**
+     * When it happened.
+     */
     public val at: Instant
 
-    /** Who did it, or `null` when history does not know. */
+    /**
+     * Who did it, or `null` when history does not know.
+     */
     public val actor: Actor?
 
-    /** Why it happened. */
+    /**
+     * Why it happened.
+     */
     public val cause: CauseKind
 
-    /** When a rollback took it back, or `null` while it stands. */
+    /**
+     * When a rollback took it back, or `null` while it stands.
+     */
     public val rolledBack: Instant?
 
-    /** Where it happened, or `null` for what happened nowhere in particular. */
+    /**
+     * Where it happened, or `null` for what happened nowhere in particular.
+     */
     public val place: BlockPlace?
 
-    /** Where this record sits in history. A [History] page that starts here starts just past it. */
+    /**
+     * Where this record sits in history. A [History] page that starts here starts just past it.
+     */
     public val cursor: HistoryCursor
 }
 

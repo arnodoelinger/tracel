@@ -9,13 +9,19 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public sealed interface AccessError {
-    /** The admin narrowed this plugin's grants, and [grant] is not among them. */
+    /**
+     * The admin narrowed this plugin's grants, and [grant] is not among them.
+     */
     public data class NotGranted(public val grant: Grant) : AccessError
 
-    /** The code that asked does not belong to [plugin]: no connecting in someone else's name. */
+    /**
+     * The code that asked does not belong to [plugin]: no connecting in someone else's name.
+     */
     public data class NotYourPlugin(public val plugin: String) : AccessError
 
-    /** The plugin is not enabled, so it cannot connect. */
+    /**
+     * The plugin is not enabled, so it cannot connect.
+     */
     public data class NotEnabled(public val plugin: String) : AccessError
 
     /**
@@ -24,6 +30,8 @@ public sealed interface AccessError {
      */
     public data object DestructiveNotAllowed : AccessError
 
-    /** The connection was closed, by the plugin, by its disabling, or by `Tracel` stopping. */
+    /**
+     * The connection was closed, by the plugin, by its disabling, or by `Tracel` stopping.
+     */
     public data object Revoked : AccessError
 }

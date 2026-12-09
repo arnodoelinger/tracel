@@ -21,7 +21,7 @@ private val CHEST_KEY: ItemKey = ItemStack(MOUNT_CHEST).toItemKey()
  * Ledger account that owns this inventory.
  *
  * Player, ender chest, entity cargo, or the block at [Inventory.getLocation].
- * `null` if Bukkit has no holder and no location.
+ * `null` if `Bukkit` has no holder and no location.
  */
 @Unstable
 fun Inventory.toHolderId(): HolderId? = when (val owner = holder) {
@@ -73,7 +73,9 @@ fun Map<ItemKey, Long>.withCursor(player: HumanEntity): Map<ItemKey, Long> {
     return totals
 }
 
-/** The crafting grid this player has open, a table or their own two by two. */
+/**
+ * The crafting grid this player has open, a table or their own two by two.
+ */
 fun HumanEntity.openGrid(): CraftingInventory? =
     runCatching { openInventory.topInventory as? CraftingInventory }.getOrNull()
 
@@ -89,7 +91,9 @@ fun Player.heldTotals(): Map<ItemKey, Long> {
     return totals
 }
 
-/** The input slots of a menu [transientInputs] reads, or `null` for an inventory that is somebody's own. */
+/**
+ * The input slots of a menu [transientInputs] reads, or `null` for an inventory that is somebody's own.
+ */
 fun Inventory.transientInputSlots(): IntRange? = TransientMenu.inputsOf(type)
 
 /**

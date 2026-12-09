@@ -29,7 +29,9 @@ import java.io.ObjectStreamClass
 import java.net.URI
 import java.util.*
 
-/** The server this plugin runs on, as the translator needs it. */
+/**
+ * The server this plugin runs on, as the translator needs it.
+ */
 object ServerImportPlatform : ImportPlatform {
     private const val SIDE_LINES = 4
     private const val PROFILE = "profile:"
@@ -315,7 +317,9 @@ object ServerImportPlatform : ImportPlatform {
         }
     }
 
-    /** Attribute modifiers, each a one-entry map from the attribute to the modifier as `Bukkit` serializes it. */
+    /**
+     * Attribute modifiers, each a one-entry map from the attribute to the modifier as `Bukkit` serializes it.
+     */
     private fun modifiers(item: ItemStack, kept: List<*>?) {
         val meta = item.itemMeta
         for (entry in kept.orEmpty()) for ([attribute, modifier] in entry as? Map<*, *> ?: continue) {

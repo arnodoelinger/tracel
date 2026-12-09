@@ -16,15 +16,19 @@ import org.bukkit.inventory.ItemStack
  */
 @Unstable
 public interface BlockLens {
-    /** The custom block [data] stands for, or `null` for a plain one. */
+    /**
+     * The custom block [data] stands for, or `null` for a plain one.
+     */
     public fun name(data: BlockData): NamespacedName?
 
-    /** What custom block [name] is made of, or `null` when this lens does not know it. */
+    /**
+     * What custom block [name] is made of, or `null` when this lens does not know it.
+     */
     public fun data(name: NamespacedName): BlockData?
 }
 
 /**
- * Sees custom items for what they are: `itemsadder:ruby` instead of a paper with a model number.
+ * Sees custom items for what they are: `itemsadder:ruby` instead of a `Paper` with a model number.
  *
  * Lookups show the name, and `i:itemsadder:ruby` finds every stack the lens calls that, renamed or not.
  *
@@ -34,7 +38,9 @@ public interface BlockLens {
  */
 @Unstable
 public interface ItemLens {
-    /** The custom item [item] is, or `null` for a plain one. */
+    /**
+     * The custom item [item] is, or `null` for a plain one.
+     */
     public fun name(item: ItemStack): NamespacedName?
 }
 

@@ -7,7 +7,9 @@ import com.tracel.storage.chrono.bits.SegmentReader
 import com.tracel.storage.chrono.bits.indexWidth
 import java.lang.foreign.MemorySegment
 
-/** A block capsule. */
+/**
+ * A block capsule.
+ */
 class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, CapsuleKind.BLOCKS) {
     private val cellExtras: Extras by lazy { extrasOf(rowsToo = false) }
     private val extras: Extras by lazy { extrasOf(rowsToo = true) }
@@ -18,11 +20,15 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
     val states: IntArray by lazy { palette(CapsuleSection.SUBJECTS) }
     val layout: Layout by lazy { Layout() }
 
-    /** The state every cell held before this capsule's first change to it, by cell index. */
+    /**
+     * The state every cell held before this capsule's first change to it, by cell index.
+     */
     fun entries(): IntArray =
         IntArray(cellCount).also { BitUnpack.mapped(bytes, layout.entryAt, layout.stateBits, cellCount, states, it) }
 
-    /** The state every cell held after this capsule's last change to it, by cell index. */
+    /**
+     * The state every cell held after this capsule's last change to it, by cell index.
+     */
     fun exits(): IntArray {
         val cell = cellIndexes()
         val after = afterIndexes()
@@ -36,16 +42,24 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
 
     fun exitExtras(cellIndex: Int): ByteArray? = if (hasExtras) cellExtras.exit?.get(cellIndex) else null
 
-    /** The cell index of every row. */
+    /**
+     * The cell index of every row.
+     */
     fun cellIndexes(): IntArray = layout.cell.cumulativeInts(bytes, rowCount, layout.cellFirst, signed = true)
 
-    /** The palette index of every row's cause. */
+    /**
+     * The palette index of every row's cause.
+     */
     fun actorIndexes(): IntArray = layout.actor.decode(bytes, rowCount)
 
-    /** The palette index of every row's kind. */
+    /**
+     * The palette index of every row's kind.
+     */
     fun kindIndexes(): IntArray = layout.kind.decode(bytes, rowCount)
 
-    /** The palette index of the state every row left its cell in. */
+    /**
+     * The palette index of the state every row left its cell in.
+     */
     fun afterIndexes(): IntArray = layout.after.decode(bytes, rowCount)
 
     /**

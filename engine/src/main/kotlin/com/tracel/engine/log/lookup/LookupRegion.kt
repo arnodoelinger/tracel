@@ -21,14 +21,20 @@ public data class LookupRegion(
     public val minZ: Int = Int.MIN_VALUE,
     public val maxZ: Int = Int.MAX_VALUE,
 ) {
-    /** Whether [pos] lies in this region, in its world. */
+    /**
+     * Whether [pos] lies in this region, in its world.
+     */
     public fun contains(pos: BlockPos): Boolean = contains(pos.world, pos.x, pos.y, pos.z)
 
-    /** Whether the cell at [x], [y], [z] of [world] lies in this region. */
+    /**
+     * Whether the cell at [x], [y], [z] of [world] lies in this region.
+     */
     public fun contains(world: WorldId, x: Int, y: Int, z: Int): Boolean =
         this.world == world && containsBlock(x, y, z)
 
-    /** Whether the cell at [x], [y], [z] lies in this region, whichever world it is taken to be in. */
+    /**
+     * Whether the cell at [x], [y], [z] lies in this region, whichever world it is taken to be in.
+     */
     public fun containsBlock(x: Int, y: Int, z: Int): Boolean =
         (x shr TILE_SHIFT) in minTileX..maxTileX &&
                 (z shr TILE_SHIFT) in minTileZ..maxTileZ &&

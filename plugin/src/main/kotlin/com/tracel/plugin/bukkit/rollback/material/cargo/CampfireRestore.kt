@@ -9,7 +9,9 @@ import com.tracel.plugin.rollback.material.MaterialRestorer
 import org.bukkit.block.Campfire
 import org.bukkit.inventory.ItemStack
 
-/** Applies [deltas] to a campfire's four food slots, which live on the block state. */
+/**
+ * Applies [deltas] to a campfire's four food slots, which live on the block state.
+ */
 internal fun MaterialRestorer.applyCampfire(
     campfire: Campfire,
     deltas: Map<ItemKey, Long>,

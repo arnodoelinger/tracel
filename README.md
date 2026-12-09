@@ -1,6 +1,6 @@
 # Tracel
 
-Tracel is a logging and rollback system for Paper, Folia and their forks. Click a block to see who placed, broke or opened it.
+Tracel is a logging and rollback system for `Paper`, `Folia` and their forks. Click a block to see who placed, broke or opened it.
 
 Run one command, and every block *and every item* goes back where it came from — even if it was crafted into something else,
 stashed in an ender chest or dropped on death.
@@ -28,7 +28,7 @@ If something changed, Tracel knows who did it and when — and can undo it.
 - **Entities** — spawns, kills, tames, breeding, leashes, vehicles, etc.
 - **Players** — chat, commands, joins, deaths, teleports, hits, shots, experience
 - **Nature** — fire, growth, flowing liquids and the rest of the world acting on its own
-- **Edits** — WorldEdit, FAWE, and vanilla commands
+- **Edits** — `WorldEdit`, `FAWE`, and vanilla commands
 
 And when something slips past every event — another plugin, a datapack, a command block quietly rewriting the world, Tracel still notices the change. Even blocks changed before Tracel was installed don't go blank.
 
@@ -78,10 +78,10 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 ### For your server
 
-- **Paper, Purpur, Folia** — support for 26.1–26.4
-- **Fabric, NeoForge** — coming in Tracel 1.1.0 version
-- **CoreProtect migrator** — bring your old history
-- **WorldEdit, FAWE, Minecraft** edits get logged too
+- **`Paper`, `Purpur`, `Folia`** — support for 26.1–26.4
+- **`Fabric`, `NeoForge`** — coming in Tracel 1.1.0 version
+- **`CoreProtect` migrator** — bring your old history
+- **`WorldEdit`, `FAWE`, Minecraft** edits get logged too
 - **Auto-purge** and an informative status screen
 
 </td>
@@ -92,8 +92,8 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 <img src="https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/small-fast.png" alt="Tracel: small, fast and just crazy" align="left" width="460">
 
-- **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more
-- **2.5× smaller** than CoreProtect on DuckDB — and DuckDB is one of the most efficient databases in the world
+- **20× smaller** than `CoreProtect`. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more
+- **2.5× smaller** than `CoreProtect` on `DuckDB` — and `DuckDB` is one of the most efficient databases in the world
 - **2–7× faster** rollbacks, depending on what blew up and how much
 - **Follows every item across the server** — crafted, stashed in an ender chest or dropped on death
 
@@ -101,7 +101,7 @@ Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger
 
 # Choose your logger
 
-No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the hacker)*.
+No logger, Tracel and `CoreProtect`. We won't tell you which one to be *(be the hacker)*.
 
 <br>
 
@@ -110,10 +110,10 @@ No logger, Tracel and CoreProtect. We won't tell you which one to be *(be the ha
 # Get started
 
 Drop Tracel into `/plugins`, start the server, join as an admin. A setup wizard pops up, asks a couple of questions and
-offers to bring your CoreProtect history along. That's it, you're done.
+offers to bring your `CoreProtect` history along. That's it, you're done.
 
 - [Install Tracel](https://github.com/arnodoelinger/tracel/wiki/%C2%A71.-Installation)
-- [Coming from CoreProtect?](https://github.com/arnodoelinger/tracel/wiki/%C2%A71.-Installation#12-coming-from-coreprotect)
+- [Coming from `CoreProtect`?](https://github.com/arnodoelinger/tracel/wiki/%C2%A71.-Installation#12-coming-from-coreprotect)
 - [All commands and flags](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features)
 - [The whole wiki](https://github.com/arnodoelinger/tracel/wiki)
 

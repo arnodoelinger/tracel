@@ -39,16 +39,22 @@ internal class Diagenesis(
     @Volatile
     private var wake = true
 
-    /** A fragment of [bytes] has landed in [tile] on [lane]. */
+    /**
+     * A fragment of [bytes] has landed in [tile] on [lane].
+     */
     fun note(tile: Tile, lane: Lane, bytes: Int, now: Long) {
         tally.wrote(Generation.NEW, bytes.toLong())
         ledger.note(tile, lane, bytes, now)
     }
 
-    /** A query read [tile]. */
+    /**
+     * A query read [tile].
+     */
     fun read(tile: Tile) = ledger.read(tile)
 
-    /** A hint from the game side. */
+    /**
+     * A hint from the game side.
+     */
     fun hint(hint: Hint, now: Long) {
         when (hint) {
             is Hint.Quiet -> ledger.urgent(hint.tile)
@@ -61,7 +67,9 @@ internal class Diagenesis(
         }
     }
 
-    /** Diagenesis stats. */
+    /**
+     * Diagenesis stats.
+     */
     fun stats(): DiagenesisStats = DiagenesisStats(
         ledger.backlog(),
         tally.bytes(Generation.NEW),
@@ -71,7 +79,9 @@ internal class Diagenesis(
         tally.runs(Generation.PERMAFROST), tally.bytes(Generation.PERMAFROST),
     )
 
-    /** Notes every fragment already on disk: whatever a crash or a shutdown left unmerged. */
+    /**
+     * Notes every fragment already on disk: whatever a crash or a shutdown left unmerged.
+     */
     fun discover(unit: StorageUnit, now: Long) {
         unit.scan(Tag.CHRONO_FRAGMENT.prefix).use { cursor ->
             while (cursor.next()) {
@@ -101,10 +111,14 @@ internal class Diagenesis(
         return scored.take(limit).map { it.second to it.third }
     }
 
-    /** Silts [tile]'s fragments on [lane]. */
+    /**
+     * Silts [tile]'s fragments on [lane].
+     */
     fun silt(unit: StorageUnit, tile: Tile, lane: Lane): Int = silting.run(unit, tile, lane)
 
-    /** Whether a sweep has anything left to look at at [now]. */
+    /**
+     * Whether a sweep has anything left to look at at [now].
+     */
     fun sweeping(now: Long): Boolean = wake || !sweepDone || Math.floorDiv(now, windowMillis) != sweepWindow
 
     /**

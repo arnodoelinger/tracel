@@ -16,14 +16,18 @@ private const val KEY = "version"
  * their values, comments, and order stay as they are, new options are added, renamed ones are renamed.
  */
 internal object TomlMigrator {
-    /** The version [text] says it is, `0` if it says none, or `null` if it is not TOML that can be read. */
+    /**
+     * The version [text] says it is, `0` if it says none, or `null` if it is not TOML that can be read.
+     */
     fun versionOf(text: String): Int? {
         val parsed = Toml.parse(text)
         if (parsed.hasErrors()) return null
         return parsed.getLong("$SECTION.$KEY")?.toInt() ?: 0
     }
 
-    /** [text] brought to [current] by the [steps] after the version it is at; unchanged if it is there or past it. */
+    /**
+     * [text] brought to [current] by the [steps] after the version it is at; unchanged if it is there or past it.
+     */
     fun migrate(text: String, current: Int, steps: List<FileStep>): Migrated {
         val from = versionOf(text) ?: return Migrated(text, 0, 0)
         if (from >= current) return Migrated(text, from, from)
@@ -135,7 +139,9 @@ internal object TomlMigrator {
     }
 }
 
-/** What a version of a TOML file changed in the one before it. */
+/**
+ * What a version of a TOML file changed in the one before it.
+ */
 internal sealed interface Change {
     /**
      * Adds `key = literal` to [section], with [comment] above it, unless the section already has the key.
@@ -151,19 +157,27 @@ internal sealed interface Change {
         val before: String? = null,
     ) : Change
 
-    /** Renames a key where it stands, keeping its value, unless the new name is already taken. */
+    /**
+     * Renames a key where it stands, keeping its value, unless the new name is already taken.
+     */
     class RenameKey(val section: String, val from: String, val to: String) : Change
 }
 
-/** The changes that take a file to version [to] from the one before. */
+/**
+ * The changes that take a file to version [to] from the one before.
+ */
 internal class FileStep(val to: Int, val changes: List<Change>)
 
-/** [text] after migrating: [from] is [to] when nothing was done to it. */
+/**
+ * [text] after migrating: [from] is [to] when nothing was done to it.
+ */
 internal class Migrated(val text: String, val from: Int, val to: Int) {
     val changed: Boolean get() = from != to
 }
 
-/** What the config files changed from one version to the next. */
+/**
+ * What the config files changed from one version to the next.
+ */
 internal object FileVersions {
     val CONFIG_STEPS: List<FileStep> = listOf(
         FileStep(

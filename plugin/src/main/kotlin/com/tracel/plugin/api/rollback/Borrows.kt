@@ -15,7 +15,9 @@ import java.util.UUID
 internal class Borrows {
     private val held = ArrayList<Lease>()
 
-    /** One hold. [expired] is set when its block ends, and everything made from it stops working. */
+    /**
+     * One hold. [expired] is set when its block ends, and everything made from it stops working.
+     */
     class Lease(val plugin: String, val area: LookupArea) {
         @Volatile
         var expired: Boolean = false; private set
@@ -25,21 +27,27 @@ internal class Borrows {
         }
     }
 
-    /** Holds [area] for [plugin], or names who holds part of it already. */
+    /**
+     * Holds [area] for [plugin], or names who holds part of it already.
+     */
     @Synchronized
     fun take(plugin: String, area: LookupArea): Res<Lease, RollbackError> {
         held.firstOrNull { overlap(it.area, area) }?.let { return Res.Err(RollbackError.Borrowed(it.plugin)) }
         return Res.Ok(Lease(plugin, area).also { held += it })
     }
 
-    /** Releases [lease]. */
+    /**
+     * Releases [lease].
+     */
     @Synchronized
     fun release(lease: Lease) {
         lease.expire()
         held.remove(lease)
     }
 
-    /** Who other than [plugin] holds part of [area], or `null`. */
+    /**
+     * Who other than [plugin] holds part of [area], or `null`.
+     */
     @Synchronized
     fun heldAgainst(plugin: String, area: LookupArea): String? =
         held.firstOrNull { it.plugin != plugin && overlap(it.area, area) }?.plugin

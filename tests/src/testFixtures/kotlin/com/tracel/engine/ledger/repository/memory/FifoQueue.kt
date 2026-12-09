@@ -22,13 +22,16 @@ internal class FifoQueue {
     private var head: Node? = null
     private var tail: Node? = null
 
-    /** Whether nothing is queued. */
     val isEmpty: Boolean get() = head == null
 
-    /** The oldest entry, left in place. */
+    /**
+     * The oldest entry, left in place.
+     */
     fun peekFirst(): AccountLot? = head?.entry
 
-    /** Takes the oldest entry out and returns it. */
+    /**
+     * Takes the oldest entry out and returns it.
+     */
     fun pollFirst(): AccountLot? {
         val node = head ?: return null
         unlink(node)
@@ -50,14 +53,18 @@ internal class FifoQueue {
         insertBySeq(node)
     }
 
-    /** Puts [replacement] in the slot [retired] holds, keeping its position; the replacement may be another lot. */
+    /**
+     * Puts [replacement] in the slot [retired] holds, keeping its position; the replacement may be another lot.
+     */
     fun replaceLot(retired: LotId, replacement: AccountLot) {
         val node = byLot.remove(retired) ?: return
         node.entry = replacement
         byLot[replacement.lot.id] = node
     }
 
-    /** Takes [lotId] out wherever it stands and returns its entry, or `null` if it is not queued. */
+    /**
+     * Takes [lotId] out wherever it stands and returns its entry, or `null` if it is not queued.
+     */
     fun remove(lotId: LotId): AccountLot? {
         val node = byLot[lotId] ?: return null
         unlink(node)
@@ -87,7 +94,9 @@ internal class FifoQueue {
         }
     }
 
-    /** This queue as the immutable list that readers are shown. */
+    /**
+     * This queue as the immutable list that readers are shown.
+     */
     fun toPersistentList(): PersistentList<AccountLot> {
         val builder = persistentListOf<AccountLot>().builder()
         var cur = head
@@ -133,7 +142,9 @@ internal class FifoQueue {
         next?.prev = node
     }
 
-    /** Takes [node] out of the chain and out of [byLot]. */
+    /**
+     * Takes [node] out of the chain and out of [byLot].
+     */
     private fun unlink(node: Node) {
         val prev = node.prev
         val next = node.next

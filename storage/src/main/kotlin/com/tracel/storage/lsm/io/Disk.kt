@@ -6,27 +6,43 @@ import java.lang.foreign.MemorySegment
 import java.nio.ByteBuffer
 import java.nio.file.Path
 
-/** Every byte the engine puts on the disk or takes off. */
+/**
+ * Every byte the engine puts on the disk or takes off.
+ */
 interface Disk {
-    /** Opens [path] for appending, creating it if missing, or starting it over empty when [fresh]. */
+    /**
+     * Opens [path] for appending, creating it if missing, or starting it over empty when [fresh].
+     */
     fun write(path: Path, fresh: Boolean): Sink
 
-    /** Opens [path] for positional reads. */
+    /**
+     * Opens [path] for positional reads.
+     */
     fun read(path: Path): Source
 
-    /** Maps all of [path], read-only, for as long as [arena] lives. */
+    /**
+     * Maps all of [path], read-only, for as long as [arena] lives.
+     */
     fun map(path: Path, arena: Arena): MemorySegment
 
-    /** The size of [path] in bytes, or `-1` when there is no such file. */
+    /**
+     * The size of [path] in bytes, or `-1` when there is no such file.
+     */
     fun size(path: Path): Long
 
-    /** What is in [directory], or nothing when it does not exist. */
+    /**
+     * What is in [directory], or nothing when it does not exist.
+     */
     fun list(directory: Path): List<Path>
 
-    /** Creates [directory] and whatever parents it is missing. */
+    /**
+     * Creates [directory] and whatever parents it is missing.
+     */
     fun createDirectories(directory: Path)
 
-    /** Removes [path], if it is there. */
+    /**
+     * Removes [path], if it is there.
+     */
     fun delete(path: Path)
 
     /**
@@ -35,13 +51,19 @@ interface Disk {
      */
     fun replace(from: Path, to: Path)
 
-    /** Makes the names in [directory] survive a power cut: files created, renamed or deleted there. */
+    /**
+     * Makes the names in [directory] survive a power cut: files created, renamed or deleted there.
+     */
     fun syncDirectory(directory: Path)
 
-    /** Returns true if [path] exists. */
+    /**
+     * Returns true if [path] exists.
+     */
     fun exists(path: Path): Boolean = size(path) >= 0
 
-    /** All of [path], in one array. Small files only, which the manifest is. */
+    /**
+     * All of [path], in one array. Small files only, which the manifest is.
+     */
     fun readAll(path: Path): ByteArray = read(path).use { source ->
         val bytes = ByteArray(Math.toIntExact(source.size))
         val buffer = ByteBuffer.wrap(bytes)
@@ -51,14 +73,20 @@ interface Disk {
         bytes.copyOf(buffer.position())
     }
 
-    /** One file being appended to. */
+    /**
+     * One file being appended to.
+     */
     interface Sink : AutoCloseable {
         fun write(bytes: ByteArray, offset: Int, length: Int)
 
-        /** Forces everything written so far to stable storage. */
+        /**
+         * Forces everything written so far to stable storage.
+         */
         fun sync()
 
-        /** Closes without syncing. Closing twice is ok. */
+        /**
+         * Closes without syncing. Closing twice is ok.
+         */
         override fun close()
 
         /**
@@ -75,11 +103,15 @@ interface Disk {
         }
     }
 
-    /** One file being read. */
+    /**
+     * One file being read.
+     */
     interface Source : AutoCloseable {
         val size: Long
 
-        /** Reads into [buffer] from [at] on. */
+        /**
+         * Reads into [buffer] from [at] on.
+         */
         fun read(buffer: ByteBuffer, at: Long): Int
 
         override fun close()

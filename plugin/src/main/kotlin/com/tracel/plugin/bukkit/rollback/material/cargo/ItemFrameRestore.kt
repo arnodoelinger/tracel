@@ -5,7 +5,9 @@ import com.tracel.plugin.bukkit.rollback.material.item.*
 import com.tracel.plugin.rollback.material.MaterialRestorer
 import org.bukkit.entity.ItemFrame
 
-/** Applies [deltas] to a frame's single held item. */
+/**
+ * Applies [deltas] to a frame's single held item.
+ */
 internal fun MaterialRestorer.applyItemFrame(
     frame: ItemFrame,
     deltas: Map<ItemKey, Long>,

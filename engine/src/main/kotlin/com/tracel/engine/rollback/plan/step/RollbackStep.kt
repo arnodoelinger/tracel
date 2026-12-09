@@ -7,9 +7,13 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.TxnId
 import java.util.*
 
-/** One action the causal closure found necessary to reclaim traced material. */
+/**
+ * One action the causal closure found necessary to reclaim traced material.
+ */
 public sealed interface RollbackStep {
-    /** Take [quantity] of [lotId], currently sitting at [holder]. */
+    /**
+     * Take [quantity] of [lotId], currently sitting at [holder].
+     */
     public data class Take(
         public val lotId: LotId,
         public val quantity: Quantity,
@@ -32,10 +36,14 @@ public sealed interface RollbackStep {
 
         public val size: Int get() = lots.size
 
-        /** @return the lot at index [i]. */
+        /**
+         * @return the lot at index [i].
+         */
         public fun lotAt(i: Int): LotId = LotId(lots[i])
 
-        /** @return the [Take]s in this run, in [lots] order. */
+        /**
+         * @return the [Take]s in this run, in [lots] order.
+         */
         public fun takes(): List<Take> = List(lots.size) { Take(LotId(lots[it]), Quantity(quantities[it]), holder) }
 
         override fun equals(other: Any?): Boolean =
@@ -48,14 +56,18 @@ public sealed interface RollbackStep {
         override fun toString(): String = "TakeRun(${lots.size} lots at $holder)"
     }
 
-    /** [lotId] was burned; nothing is left to take, so a replacement is minted instead. */
+    /**
+     * [lotId] was burned; nothing is left to take, so a replacement is minted instead.
+     */
     public data class Mint(
         public val lotId: LotId,
         public val quantity: Quantity,
         public val reason: SinkKind
     ) : RollbackStep
 
-    /** Same as [Mint], but the player who owes it back is offline right now. */
+    /**
+     * Same as [Mint], but the player who owes it back is offline right now.
+     */
     public data class Debt(
         public val lotId: LotId,
         public val quantity: Quantity,

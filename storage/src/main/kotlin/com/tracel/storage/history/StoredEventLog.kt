@@ -14,7 +14,9 @@ import com.tracel.storage.chrono.capsule.EntityCapsule
 import com.tracel.storage.chrono.query.*
 import java.util.UUID
 
-/** The event log: what was said, what was typed, who joined and disconnected. */
+/**
+ * The event log: what was said, what was typed, who joined and disconnected.
+ */
 class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)) : AbstractChronoLog(storage, chrono),
     EventLog {
     override suspend fun append(event: ActorEvent) {

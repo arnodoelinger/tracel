@@ -8,7 +8,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 private val shapes = ConcurrentHashMap<BlockState, BlockShape>()
 
-/** The shape `WorldEdit`'s [state] has on the `Bukkit` side, spelled the way the rest of the log spells it. */
+/**
+ * The shape `WorldEdit`'s [state] has on the `Bukkit` side, spelled the way the rest of the log spells it.
+ */
 internal fun logShape(state: BlockState): BlockShape = shapes.getOrPut(state) {
     val raw = state.asString
     BlockShape(BlockDataKey(BlockDataCache.of(BlockDataKey(raw))?.asString ?: raw))

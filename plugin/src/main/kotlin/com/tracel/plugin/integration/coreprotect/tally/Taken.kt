@@ -1,6 +1,8 @@
 package com.tracel.plugin.integration.coreprotect.tally
 
-/** What a row became. */
+/**
+ * What a row became.
+ */
 enum class Taken {
     BLOCKS,
     ENTITIES,

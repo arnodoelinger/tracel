@@ -15,28 +15,44 @@ import com.tracel.api.world.NamespacedName
  */
 @Unstable
 public interface RollbackReady {
-    /** What it was planned from. */
+    /**
+     * What it was planned from.
+     */
     public val draft: RollbackDraft
 
-    /** Block and entity steps it takes. */
+    /**
+     * Block and entity steps it takes.
+     */
     public val blocks: Int
 
-    /** Of [blocks], the steps that put something back. */
+    /**
+     * Of [blocks], the steps that put something back.
+     */
     public val restores: Int
 
-    /** Of [blocks], the steps that take something away. */
+    /**
+     * Of [blocks], the steps that take something away.
+     */
     public val removals: Int
 
-    /** Entities it brings back. */
+    /**
+     * Entities it brings back.
+     */
     public val entities: Int
 
-    /** The entities it brings back, counted by type. */
+    /**
+     * The entities it brings back, counted by type.
+     */
     public val entityTypes: Map<NamespacedName, Int>
 
-    /** The blocks it sets, for showing them before they are. */
+    /**
+     * The blocks it sets, for showing them before they are.
+     */
     public val blockChanges: List<PlannedBlock>
 
-    /** What happens to items. */
+    /**
+     * What happens to items.
+     */
     public val balance: ItemBalance
 
     /**
@@ -45,13 +61,19 @@ public interface RollbackReady {
      */
     public val complete: Boolean
 
-    /** Records it takes back that came from a `CoreProtect` import. */
+    /**
+     * Records it takes back that came from a `CoreProtect` import.
+     */
     public val imported: Int
 
-    /** Addon records it takes back outside the world, through their `Reversible`. */
+    /**
+     * Addon records it takes back outside the world, through their `Reversible`.
+     */
     public val outside: Int
 
-    /** True when there is nothing to do. */
+    /**
+     * True when there is nothing to do.
+     */
     public val isEmpty: Boolean
 
     /**
@@ -60,7 +82,9 @@ public interface RollbackReady {
      */
     public suspend fun warm()
 
-    /** Applies it. */
+    /**
+     * Applies it.
+     */
     public suspend fun apply(): Res<RollbackApplied, RollbackError>
 }
 

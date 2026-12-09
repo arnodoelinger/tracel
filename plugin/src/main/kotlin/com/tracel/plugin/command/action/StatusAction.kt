@@ -12,9 +12,13 @@ import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 
-/** `/tracel status`: how the plugin is doing, on one screen. */
+/**
+ * `/tracel status`: how the plugin is doing, on one screen.
+ */
 class StatusAction(private val services: TracelServices) {
-    /** Reads the status, then says it. A late capture queue is waited out for a few seconds so it can be measured. */
+    /**
+     * Reads the status, then says it. A late capture queue is waited out for a few seconds so it can be measured.
+     */
     fun execute(sender: CommandSender) {
         services.scope.launch {
             when (val status = services.commandApi.admin.status()) {

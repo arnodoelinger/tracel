@@ -5,13 +5,17 @@ package com.tracel.storage.chrono.bits
  * bits of the first byte.
  */
 object BitPack {
-    /** Appends the low [bits] of the first [n] of [values]. */
+    /**
+     * Appends the low [bits] of the first [n] of [values].
+     */
     fun ints(sink: ByteWriter, values: IntArray, n: Int, bits: Int) {
         require(bits in 0..32) { "an int is 32 bits, not $bits." }
         pack(sink, n, bits) { values[it].toLong() }
     }
 
-    /** Appends the low [bits] of the first [n] of [values]. */
+    /**
+     * Appends the low [bits] of the first [n] of [values].
+     */
     fun longs(sink: ByteWriter, values: LongArray, n: Int, bits: Int) {
         require(bits in 0..64) { "a long is 64 bits, not $bits." }
         pack(sink, n, bits) { values[it] }

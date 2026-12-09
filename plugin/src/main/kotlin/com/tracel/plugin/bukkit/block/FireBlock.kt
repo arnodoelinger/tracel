@@ -4,7 +4,9 @@ import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Fire of any kind. */
+/**
+ * Fire of any kind.
+ */
 internal enum class FireBlock(override val material: Material?) : GameMaterial {
     FIRE(Material.FIRE),
     SOUL_FIRE(Material.SOUL_FIRE);
@@ -14,5 +16,7 @@ internal enum class FireBlock(override val material: Material?) : GameMaterial {
     }
 }
 
-/** Whether this material is fire. */
+/**
+ * Whether this material is fire.
+ */
 internal fun Material.isFireBlock(): Boolean = this in FireBlock.materials

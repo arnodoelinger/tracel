@@ -14,7 +14,9 @@ import org.bukkit.block.data.type.Lectern
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 
-/** Cargo surfaces, most specific first. */
+/**
+ * Cargo surfaces, most specific first.
+ */
 internal object CargoSurfaces {
     private val all: List<CargoSurface> = listOf(
         JukeboxCargo,
@@ -26,24 +28,34 @@ internal object CargoSurfaces {
         BrushableCargo,
     )
 
-    /** @return the slots this tile owns, or `null` if none. */
+    /**
+     * @return the slots this tile owns, or `null` if none.
+     */
     fun of(state: BlockState): CargoSlots? {
         for (surface in all) surface.of(state)?.let { return it }
         return null
     }
 }
 
-/** A [BlockData] flag that claims an item is inside, with the item itself gone. */
+/**
+ * A [BlockData] flag that claims an item is inside, with the item itself gone.
+ */
 internal fun interface CargoClaim {
-    /** Clears the claim from the given [data]. */
+    /**
+     * Clears the claim from the given [data].
+     */
     fun clear(data: BlockData): Boolean
 }
 
-/** Strip every occupancy flag `Paper` currently exposes. */
+/**
+ * Strip every occupancy flag `Paper` currently exposes.
+ */
 internal object CargoClaims {
     private val all = listOf(OccupiedSlotsClaim, HasRecordClaim, HasBookClaim, HasBottleClaim)
 
-    /** Clone first. */
+    /**
+     * Clone first.
+     */
     fun cleared(data: BlockData): String {
         val clone = data.clone()
         for (claim in all) claim.clear(clone)
@@ -52,7 +64,7 @@ internal object CargoClaims {
 }
 
 /**
- * Empties cargo on an unplaced tile snapshot so extras NBT does not also
+ * Empties cargo on an unplaced tile snapshot so extras `NBT` does not also
  * carry items the ledger tracks.
  */
 internal object CargoSnapshot {
@@ -80,18 +92,24 @@ internal object CargoSnapshot {
  * double-chest inventory here would dump the other half onto the floor.
  */
 internal fun interface CargoSurface {
-    /** @return the slots this tile owns, or `null` if none. */
+    /**
+     * @return the slots this tile owns, or `null` if none.
+     */
     fun of(state: BlockState): CargoSlots?
 }
 
-/** Inventory slots. */
+/**
+ * Inventory slots.
+ */
 internal class InventorySlots(private val inventory: Inventory) : CargoSlots {
     override val size: Int get() = inventory.size
     override fun get(slot: Int): ItemStack? = inventory.getItem(slot)
     override fun set(slot: Int, stack: ItemStack?) = inventory.setItem(slot, stack)
 }
 
-/** Occupied slots on a chiseled bookshelf. */
+/**
+ * Occupied slots on a chiseled bookshelf.
+ */
 internal object OccupiedSlotsClaim : CargoClaim {
     override fun clear(data: BlockData): Boolean {
         if (data !is ChiseledBookshelf) return false
@@ -100,7 +118,9 @@ internal object OccupiedSlotsClaim : CargoClaim {
     }
 }
 
-/** Disc present. */
+/**
+ * Disc present.
+ */
 internal object HasRecordClaim : CargoClaim {
     override fun clear(data: BlockData): Boolean {
         if (data !is Jukebox) return false
@@ -122,7 +142,9 @@ internal object HasBookClaim : CargoClaim {
     }
 }
 
-/** Bottles in a brewing stand. */
+/**
+ * Bottles in a brewing stand.
+ */
 internal object HasBottleClaim : CargoClaim {
     override fun clear(data: BlockData): Boolean {
         if (data !is BrewingStand) return false
@@ -131,7 +153,9 @@ internal object HasBottleClaim : CargoClaim {
     }
 }
 
-/** Live inventory of a [TileStateInventoryHolder]. */
+/**
+ * Live inventory of a [TileStateInventoryHolder].
+ */
 internal object TileHolderCargo : CargoSurface {
     override fun of(state: BlockState): CargoSlots? {
         if (!TileInventory.matches(state)) return null
@@ -152,7 +176,9 @@ internal object TileHolderCargo : CargoSurface {
  * @see TileHolderCargo
  */
 internal object TileInventory {
-    /** Whether this state has a Paper snapshot inventory. */
+    /**
+     * Whether this state has a `Paper` snapshot inventory.
+     */
     fun matches(state: BlockState): Boolean = state is TileStateInventoryHolder
 
     /**
@@ -163,13 +189,17 @@ internal object TileInventory {
     fun snapshotOf(state: BlockState): Inventory? =
         (state as? TileStateInventoryHolder)?.snapshotInventory
 
-    /** Empty every snapshot slot. No-op when [matches] is false. */
+    /**
+     * Empty every snapshot slot. No-op when [matches] is false.
+     */
     fun clearSnapshot(state: BlockState) {
         val inv = snapshotOf(state) ?: return
         clearSlots(inv)
     }
 
-    /** Write empty stacks into every index. */
+    /**
+     * Write empty stacks into every index.
+     */
     fun clearSlots(inventory: Inventory) {
         for (i in 0 until inventory.size) inventory.setItem(i, ItemStack.empty())
     }

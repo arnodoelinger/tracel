@@ -15,6 +15,8 @@ internal object ReleasedCell {
 
     private val cells = ExpiringSet<BlockPos>(TTL_MS)
 
-    /** @return `true` the first time [block] is claimed within the window. */
+    /**
+     * @return `true` the first time [block] is claimed within the window.
+     */
     fun claim(block: Block): Boolean = cells.add(block.toBlockPos())
 }

@@ -6,7 +6,9 @@ import com.tracel.plugin.bukkit.block.toBlockPos
 import com.tracel.plugin.util.concurrent.ExpiringMap
 import org.bukkit.block.Block
 
-/** Who fired a dispenser, by the cell in front of it, where the mob from its spawn egg appears. */
+/**
+ * Who fired a dispenser, by the cell in front of it, where the mob from its spawn egg appears.
+ */
 internal object DispenseCell {
     private const val TTL_MS = 2_000L
 

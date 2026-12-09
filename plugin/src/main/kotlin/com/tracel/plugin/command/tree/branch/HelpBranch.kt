@@ -8,7 +8,9 @@ import com.tracel.plugin.command.tree.sendHelp
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel help`. */
+/**
+ * `/tracel help`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.helpBranch(actions: CommandActions) {
     literal("help", tr("command.help")) {
         executesCommand { ctx -> sendHelp(ctx.source.sender, actions.plugin) }

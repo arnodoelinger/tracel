@@ -28,7 +28,9 @@ interface EngineSnapshot : AutoCloseable {
      */
     fun scan(prefix: ByteArray, from: ByteArray = prefix): EngineCursor = scan(prefix, from, null)
 
-    /** [scan], stopping before [to] when it is not `null`. */
+    /**
+     * [scan], stopping before [to] when it is not `null`.
+     */
     fun scan(prefix: ByteArray, from: ByteArray, to: ByteArray?): EngineCursor
 
     /**

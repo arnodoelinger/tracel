@@ -193,7 +193,9 @@ internal class StoredAccountQueues(
     }
 }
 
-/** Moves [holderId]'s running total of [itemKeyId] by [delta]; a total of zero is no row at all. */
+/**
+ * Moves [holderId]'s running total of [itemKeyId] by [delta]; a total of zero is no row at all.
+ */
 internal fun addToTotal(unit: StorageUnit, holderId: Int, itemKeyId: Int, delta: Long) {
     if (delta == 0L) return
     val key = Tag.TOTAL[holderId, itemKeyId]

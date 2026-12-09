@@ -10,17 +10,23 @@ import com.tracel.plugin.bukkit.block.isSnowMaterial
 import org.bukkit.World
 import org.bukkit.block.data.Snowable
 
-/** Whether [shape] is a snow shape, using the cache. */
+/**
+ * Whether [shape] is a snow shape, using the cache.
+ */
 internal fun isSnowShape(shape: BlockShape): Boolean = ShapeTraits.of(shape) and ShapeTraits.SNOW != 0
 
-/** Whether [shape] is a snow shape, without using the cache. */
+/**
+ * Whether [shape] is a snow shape, without using the cache.
+ */
 internal fun snowShapeUncached(shape: BlockShape): Boolean {
     val data = BlockDataCache.of(shape.data)
     if (data != null) return isSnowMaterial(data.material)
     return isSnowId(shape.data.value.substringBefore('[').substringAfter(':'))
 }
 
-/** Fix the snowy ground property of blocks after a rollback. */
+/**
+ * Fix the snowy ground property of blocks after a rollback.
+ */
 internal suspend fun fixSnowyGround(
     world: World,
     steps: List<StructureStep.SetBlock>,

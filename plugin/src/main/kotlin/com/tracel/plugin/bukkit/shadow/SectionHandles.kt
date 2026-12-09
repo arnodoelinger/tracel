@@ -7,7 +7,9 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 
-/** Loaded chunk's sections. */
+/**
+ * Loaded chunk's sections.
+ */
 @Suppress("UNCHECKED_CAST")
 internal class SectionHandles private constructor(
     private val worldHandle: Method,

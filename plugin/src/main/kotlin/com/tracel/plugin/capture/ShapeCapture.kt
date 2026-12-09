@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * How a listener writes the world log.
  *
- * Shape is what occupies a cell or entity UUID: block data, facing, tile / entity NBT with
+ * Shape is what occupies a cell or entity UUID: block data, facing, tile / entity `NBT` with
  * cargo stripped. It is not items. A chest placed is a shape change (air -> chest); the
  * stacks that go into it are [MaterialCapture] and the other log.
  */
@@ -37,7 +37,6 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
     private val flows = ConcurrentHashMap<Any, FlowBatch>()
     private val pending = ConcurrentHashMap<BlockPos, FlowBatch>()
 
-    /** `true` while rollback is writing the world; skip so restore does not log itself. */
     val restoring: Boolean get() = services.listeners.selfManagedWorld.isRestoring
 
     /**
@@ -130,7 +129,9 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
     }
 
-    /** One cell whose [before] and [after] shapes are already known. */
+    /**
+     * One cell whose [before] and [after] shapes are already known.
+     */
     fun edit(
         block: Block,
         before: BlockShape,
@@ -152,7 +153,9 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
     fun removed(block: Block, cause: CauseKind = CauseKind.NATURAL, causedBy: HolderId? = null) =
         edit(block, block.toShape(), AIR, ActionKind.BLOCK_BREAK, cause, causedBy)
 
-    /** This cell is becoming [newState]: current shape -> that state's shape. */
+    /**
+     * This cell is becoming [newState]: current shape -> that state's shape.
+     */
     fun became(
         block: Block,
         newState: BlockState,
@@ -255,7 +258,9 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (batch.cells.putIfAbsent(at, first) == null) pending[at] = batch
     }
 
-    /** An entity appeared, changed pose, or vanished. Same restore skip as blocks. */
+    /**
+     * An entity appeared, changed pose, or vanished. Same restore skip as blocks.
+     */
     fun entity(change: EntityChange) {
         if (restoring) return
         services.capturing.entityCapture.offer(change)

@@ -47,7 +47,9 @@ object SegmentFileFormat {
     const val FLUSH_ZSTD_LEVEL = 5
     const val COMPACTION_ZSTD_LEVEL = 19
 
-    /** Opens a segment for reading. The file is not modified, and the caller must close the reader. */
+    /**
+     * Opens a segment for reading. The file is not modified, and the caller must close the reader.
+     */
     fun open(path: Path, meta: SegmentMetadata, disk: Disk = LocalDisk): SegmentFileReader =
         open(path, meta, BlockCache(), disk)
 

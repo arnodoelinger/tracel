@@ -29,7 +29,9 @@ public class JournalExecutor(
     private val nextTxnId: suspend () -> TxnId,
     private val batchSize: Int = DEFAULT_BATCH_SIZE,
 ) {
-    /** Executes the rollback plan in batches and records completed steps in the journal. */
+    /**
+     * Executes the rollback plan in batches and records completed steps in the journal.
+     */
     public suspend fun execute(
         lease: Lease,
         plan: RollbackPlan,

@@ -9,7 +9,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
 
-/** Claim windows that bind vanilla item spawns to the block they left. */
+/**
+ * Claim windows that bind vanilla item spawns to the block they left.
+ */
 @Unstable
 class BlockDrop {
     data class ClaimedDrop(val itemKey: ItemKey, val quantity: Long, val entity: HolderId)
@@ -28,14 +30,18 @@ class BlockDrop {
     private val releases = ConcurrentHashMap<Long, Release>()
     private val nextToken = AtomicLong()
 
-    /** Open the claim window before [credit]. */
+    /**
+     * Open the claim window before [credit].
+     */
     fun open(world: World, x: Int, y: Int, z: Int): Long {
         val token = nextToken.incrementAndGet()
         releases[token] = Release(world.uid, x, y, z, ConcurrentHashMap())
         return token
     }
 
-    /** Believed stock, filled after the storage hop; the window is already open. */
+    /**
+     * Believed stock, filled after the storage hop; the window is already open.
+     */
     fun credit(token: Long, believed: Map<ItemKey, Long>) {
         val release = releases[token] ?: return
         for ([itemKey, quantity] in believed) release.remaining[itemKey] = quantity
@@ -50,7 +56,9 @@ class BlockDrop {
         return releases.values.any { it.world == world.uid && distanceSq(it, x, y, z) <= radiusSq }
     }
 
-    /** The window a drop spawning at this point will most likely be claimed by, or `null` if none is open near. */
+    /**
+     * The window a drop spawning at this point will most likely be claimed by, or `null` if none is open near.
+     */
     fun nearestToken(world: World, x: Double, y: Double, z: Double): Long? {
         val radiusSq = MATCH_RADIUS * MATCH_RADIUS
         return releases.entries
@@ -89,7 +97,9 @@ class BlockDrop {
         return quantity
     }
 
-    /** Close the window; leftover believed stock is the burn remainder (vanilla never dropped it). */
+    /**
+     * Close the window; leftover believed stock is the burn remainder (vanilla never dropped it).
+     */
     fun finish(token: Long): ReleaseResult {
         val release = releases.remove(token) ?: return ReleaseResult(emptyMap(), emptyList())
         return ReleaseResult(release.remaining.toMap(), release.claimed.toList())

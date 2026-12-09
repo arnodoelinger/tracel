@@ -39,11 +39,15 @@ internal data class RepositoryState(
         return AccountKey.pack(h, i)
     }
 
-    /** Same as [keyOrNull], for callers that know the account exists. */
+    /**
+     * Same as [keyOrNull], for callers that know the account exists.
+     */
     fun requireKey(holder: HolderId, itemKey: ItemKey): AccountKey =
         keyOrNull(holder, itemKey) ?: error("no interned account for $holder / $itemKey")
 
-    /** Gives [holder] and [itemKey] a number each if they have none, and returns the new picture with their account. */
+    /**
+     * Gives [holder] and [itemKey] a number each if they have none, and returns the new picture with their account.
+     */
     fun intern(holder: HolderId, itemKey: ItemKey): Pair<RepositoryState, AccountKey> {
         var s = this
         val h = internedHolders[holder] ?: run {
@@ -59,7 +63,9 @@ internal data class RepositoryState(
         return s to AccountKey.pack(h, i)
     }
 
-    /** Records [edge] in both directions of the lot graph. */
+    /**
+     * Records [edge] in both directions of the lot graph.
+     */
     fun putEdge(edge: LotEdge): RepositoryState {
         val byParent = (edgesByParent[edge.parent] ?: persistentHashMapOf()).putting(edge.child, edge)
         val byChild = (edgesByChild[edge.child] ?: persistentHashMapOf()).putting(edge.parent, edge)
@@ -109,25 +115,33 @@ internal data class RepositoryState(
             .dropIndexIfEmpty(holder, entry.lot.itemKey, key)
     }
 
-    /** Stores [queue] under [key], or forgets [key] when the queue is empty. */
+    /**
+     * Stores [queue] under [key], or forgets [key] when the queue is empty.
+     */
     fun withQueue(key: AccountKey, queue: FifoQueue): RepositoryState =
         copy(queues = if (queue.isEmpty) queues.removing(key) else queues.putting(key, queue.toPersistentList()))
 
-    /** Moves the total of [key] by [delta], forgetting it when it reaches zero. */
+    /**
+     * Moves the total of [key] by [delta], forgetting it when it reaches zero.
+     */
     fun addRemaining(key: AccountKey, delta: Long): RepositoryState {
         if (delta == 0L) return this
         val next = (remainingAt[key] ?: 0L) + delta
         return copy(remainingAt = if (next == 0L) remainingAt.removing(key) else remainingAt.putting(key, next))
     }
 
-    /** Records that [holder] has [itemKey] in both indexes. */
+    /**
+     * Records that [holder] has [itemKey] in both indexes.
+     */
     fun indexAdd(holder: HolderId, itemKey: ItemKey): RepositoryState {
         val items = (itemsAt[holder] ?: persistentSetOf()).adding(itemKey)
         val holders = (holdersOf[itemKey] ?: persistentSetOf()).adding(holder)
         return copy(itemsAt = itemsAt.putting(holder, items), holdersOf = holdersOf.putting(itemKey, holders))
     }
 
-    /** Drops the indexes of an account, but only once its queue is gone. */
+    /**
+     * Drops the indexes of an account, but only once its queue is gone.
+     */
     fun dropIndexIfEmpty(holder: HolderId, itemKey: ItemKey, key: AccountKey): RepositoryState {
         if (queues.containsKey(key)) return this
         return copy(
@@ -153,7 +167,9 @@ internal data class RepositoryState(
         return out ?: emptyList()
     }
 
-    /** Removes [inner] from the map under [key], and [key] too when that leaves it empty. */
+    /**
+     * Removes [inner] from the map under [key], and [key] too when that leaves it empty.
+     */
     private fun <K, I, V> dropNested(
         map: PersistentMap<K, PersistentMap<I, V>>,
         key: K,
@@ -164,7 +180,9 @@ internal data class RepositoryState(
         return if (next.isEmpty()) map.removing(key) else map.putting(key, next)
     }
 
-    /** Removes [element] from the set under [key], and [key] too when that leaves it empty. */
+    /**
+     * Removes [element] from the set under [key], and [key] too when that leaves it empty.
+     */
     fun <K, E> dropFromSet(
         map: PersistentMap<K, PersistentSet<E>>,
         key: K,

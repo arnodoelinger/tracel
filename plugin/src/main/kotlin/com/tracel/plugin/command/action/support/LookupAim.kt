@@ -22,7 +22,9 @@ internal class LookupAim(
 ) {
     private val base = from?.base ?: 0L
 
-    /** The checkpoint, or `null` when [from] is as close as it gets. */
+    /**
+     * The checkpoint, or `null` when [from] is as close as it gets.
+     */
     suspend fun find(): Res<Checkpoint?, HistoryReadError> {
         if (start <= base) return Res.Ok(null)
         val units = when (val got = rowsBefore()) {

@@ -5,11 +5,15 @@ import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.hash.IntIndex
 import com.tracel.storage.util.eachTask
 
-/** Every question chrono answers, asked of the capsules a [source] holds. */
+/**
+ * Every question chrono answers, asked of the capsules a [source] holds.
+ */
 class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
     private val gather = Gatherer(source, slackMillis)
 
-    /** What happened at [cell] of [tile] on [lane], the newest [limit] changes, in ascending sequence. */
+    /**
+     * What happened at [cell] of [tile] on [lane], the newest [limit] changes, in ascending sequence.
+     */
     fun history(tile: Tile, cell: Cell, limit: Int = Int.MAX_VALUE, lane: Lane = Lane.BLOCKS): Rows {
         val pieces = gather.tile(tile, lane, Long.MIN_VALUE)
         val parts = ArrayList<Rows>()
@@ -34,7 +38,9 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         return all.pick(IntArray(limit) { all.size - limit + it })
     }
 
-    /** Every change on [lane] in [tiles] that [sieve] lets through, by tile, each tile's in ascending sequence. */
+    /**
+     * Every change on [lane] in [tiles] that [sieve] lets through, by tile, each tile's in ascending sequence.
+     */
     fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
         val pieces = ArrayList<Pair<Tile, Piece>>()
         for (tile in tiles) for (piece in gather.tile(tile, lane, sieve.since)) pieces += tile to piece
@@ -225,7 +231,9 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         return ledger.toRewound(tile)
     }
 
-    /** [rewind] of a tile whose capsules never interleave, as a merge. */
+    /**
+     * [rewind] of a tile whose capsules never interleave, as a merge.
+     */
     private fun rewindMerging(tile: Tile, pieces: List<Piece>, since: Long, box: Box): Rewound? {
         val wholeBox = box.coversColumns(tile)
         var acc: Summary? = null

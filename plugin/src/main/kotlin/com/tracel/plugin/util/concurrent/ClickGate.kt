@@ -4,7 +4,9 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** One job per [P] at a time. */
+/**
+ * One job per [P] at a time.
+ */
 internal class ClickGate<P : Any>(
     private val repeat: Duration = 250.milliseconds,
     private val nanos: () -> Long = System::nanoTime,
@@ -20,7 +22,9 @@ internal class ClickGate<P : Any>(
         var answeredAt = 0L
     }
 
-    /** Starts the job for [target]. */
+    /**
+     * Starts the job for [target].
+     */
     fun click(who: P, target: Any, start: (done: () -> Unit) -> Unit) {
         val click = Click(target, start)
         var now: Click? = null
@@ -40,7 +44,9 @@ internal class ClickGate<P : Any>(
         now?.let { run(who, it) }
     }
 
-    /** Drops whatever [who] had running or waiting. */
+    /**
+     * Drops whatever [who] had running or waiting.
+     */
     fun forget(who: P) {
         states.remove(who)
     }

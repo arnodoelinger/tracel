@@ -23,7 +23,9 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Drains the capture ring and turns it back into ledger work. */
+/**
+ * Drains the capture ring and turns it back into ledger work.
+ */
 class CaptureDrainer(
     private val storage: TracelStorage,
     private val ring: CaptureRing,
@@ -46,10 +48,8 @@ class CaptureDrainer(
     @Volatile
     private var retireFence = 0L
 
-    /** Events successfully applied. Together with [CaptureRing.dropped], the whole capture story. */
     val events: Long get() = drainedEvents.get()
 
-    /** Events the ledger refused — untracked material, almost always. */
     val refused: Long get() = rejected.get()
 
     /**

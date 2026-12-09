@@ -1,6 +1,8 @@
 package com.tracel.engine.store
 
-/** How often the write-ahead log is forced to stable storage. */
+/**
+ * How often the write-ahead log is forced to stable storage.
+ */
 public sealed interface StoreSync {
     public data object EveryBatch : StoreSync
     public data class Interval(public val millis: Long) : StoreSync

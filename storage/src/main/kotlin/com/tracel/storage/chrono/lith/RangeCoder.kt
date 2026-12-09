@@ -3,18 +3,26 @@ package com.tracel.storage.chrono.lith
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 
-/** A binary range coder over adaptive bit models, the engine under a lithified capsule. */
+/**
+ * A binary range coder over adaptive bit models, the engine under a lithified capsule.
+ */
 internal abstract class Coder(slots: Int) {
     private val probs = IntArray(slots) { HALF_PAIR }
     private val seen = ByteArray(slots)
 
-    /** Whether values passed in are ignored and the decoded ones come back. */
+    /**
+     * Whether values passed in are ignored and the decoded ones come back.
+     */
     abstract val decoding: Boolean
 
-    /** Codes [bit] under model [slot]; says the bit. */
+    /**
+     * Codes [bit] under model [slot]; says the bit.
+     */
     abstract fun bit(slot: Int, bit: Int): Int
 
-    /** Codes [bit] at even odds, with no model. */
+    /**
+     * Codes [bit] at even odds, with no model.
+     */
     abstract fun raw(bit: Int): Int
 
     protected fun p15(slot: Int): Int {
@@ -39,21 +47,27 @@ internal abstract class Coder(slots: Int) {
         if (n < 63) seen[slot] = (n + 1).toByte()
     }
 
-    /** [bits] low bits of [v], most significant first, at even odds. */
+    /**
+     * [bits] low bits of [v], most significant first, at even odds.
+     */
     fun raw(bits: Int, v: Long): Long {
         var out = 0L
         for (s in bits - 1 downTo 0) out = (out shl 1) or raw(((v ushr s) and 1L).toInt()).toLong()
         return out
     }
 
-    /** [bits] bits of [v] down a tree of models under [base]; takes `1 shl bits` slots. */
+    /**
+     * [bits] bits of [v] down a tree of models under [base]; takes `1 shl bits` slots.
+     */
     fun tree(base: Int, bits: Int, v: Int): Int {
         var node = 1
         for (s in bits - 1 downTo 0) node = (node shl 1) or bit(base + node, (v ushr s) and 1)
         return node - (1 shl bits)
     }
 
-    /** A non-negative number, Elias-gamma style. */
+    /**
+     * A non-negative number, Elias-gamma style.
+     */
     fun gamma(base: Int, v: Long): Long {
         val x = v + 1
         val k = if (decoding) 0 else 63 - x.countLeadingZeroBits()
@@ -97,7 +111,9 @@ internal abstract class Coder(slots: Int) {
     }
 }
 
-/** Writes bits into a growing byte array, carries and all. */
+/**
+ * Writes bits into a growing byte array, carries and all.
+ */
 internal class Encoder(slots: Int) : Coder(slots) {
     private var out = ByteArray(4096)
     private var size = 0
@@ -132,7 +148,9 @@ internal class Encoder(slots: Int) : Coder(slots) {
         return bit
     }
 
-    /** The bytes so far, flushed; the coder is spent after this. */
+    /**
+     * The bytes so far, flushed; the coder is spent after this.
+     */
     fun finish(): ByteArray {
         repeat(5) { shiftLow() }
         return out.copyOf(size)
@@ -162,7 +180,9 @@ internal class Encoder(slots: Int) : Coder(slots) {
     }
 }
 
-/** Reads what an [Encoder] wrote, from [at] until [end] of [seg]; past the end it reads zeros. */
+/**
+ * Reads what an [Encoder] wrote, from [at] until [end] of [seg]; past the end it reads zeros.
+ */
 internal class Decoder(slots: Int, private val seg: MemorySegment, private var at: Long, private val end: Long) :
     Coder(slots) {
     private var range = 0xFFFF_FFFFL

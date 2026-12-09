@@ -125,13 +125,17 @@ class TracelPlugin : JavaPlugin() {
         runtime = null
     }
 
-    /** Capture failure. */
+    /**
+     * Capture failure.
+     */
     internal fun captureFailures() = CoroutineExceptionHandler { _, failure ->
         Telemetry.error(failure)
         logger.log(Level.WARNING, "Background task failed (${failure.messageOrName()}).", failure)
     }
 
-    /** If capture dies, kill the server. */
+    /**
+     * If capture dies, kill the server.
+     */
     internal fun haltIfCaptureDies(job: Job, what: String) {
         job.invokeOnCompletion { failure ->
             if (!isEnabled || stoppedOnPurpose || serverIsStopping()) return@invokeOnCompletion
@@ -141,7 +145,9 @@ class TracelPlugin : JavaPlugin() {
         }
     }
 
-    /** Item form writer. */
+    /**
+     * Item form writer.
+     */
     internal suspend fun writeItemForms(services: TracelServices) {
         val batch = PendingItemForms.drain()
         if (batch.isEmpty()) return

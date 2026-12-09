@@ -1,6 +1,8 @@
 package com.tracel.storage.chrono.diagenesis
 
-/** Weighs a tile's waiting fragments against the bytes a merge would rewrite. */
+/**
+ * Weighs a tile's waiting fragments against the bytes a merge would rewrite.
+ */
 internal class Appraiser(private val settings: DiagenesisSettings) {
     fun score(entry: Ledger.Entry, tailBytes: Long, reads: Int, now: Long): Double {
         if (entry.holdUntil > now) return 0.0

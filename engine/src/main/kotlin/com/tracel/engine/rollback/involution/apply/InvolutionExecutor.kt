@@ -44,7 +44,9 @@ public class InvolutionExecutor(
     public suspend fun checkSatisfiable(lease: Lease, steps: List<InvolutionStep>): Unit = atomically {
         val books = PendingBalances(ledger)
 
-        /** Debit [amount] of [itemKey] from [holder]. */
+        /**
+         * Debit [amount] of [itemKey] from [holder].
+         */
         suspend fun debit(holder: HolderId, itemKey: ItemKey, amount: Long) {
             val available = books.balanceOf(holder, itemKey)
             check(available >= amount) {
@@ -69,7 +71,9 @@ public class InvolutionExecutor(
         }
     }
 
-    /** Apply an [InvolutionStep] to the ledger. */
+    /**
+     * Apply an [InvolutionStep] to the ledger.
+     */
     public suspend fun apply(lease: Lease, step: InvolutionStep, txn: TxnId): Unit = atomically {
         val flows = when (step) {
             is InvolutionStep.Return -> {

@@ -31,10 +31,14 @@ internal class WalSegmentSet(
     val broken: Boolean get() = current.broken != null
     val syncs: Long get() = closedSyncs + current.syncs
 
-    /** Appends a batch to the current log, with its sequence. */
+    /**
+     * Appends a batch to the current log, with its sequence.
+     */
     fun append(sequence: Long, batch: MutationBatch) = current.append(sequence, batch)
 
-    /** Makes the last write durable, or does not, according to the configured policy. */
+    /**
+     * Makes the last write durable, or does not, according to the configured policy.
+     */
     fun sync() = current.sync()
 
     /**
@@ -57,14 +61,18 @@ internal class WalSegmentSet(
         }
     }
 
-    /** Closes the current log and opens [id]. The older ones stay: their tables are still in memory. */
+    /**
+     * Closes the current log and opens [id]. The older ones stay: their tables are still in memory.
+     */
     fun rollTo(id: Long) {
         closeCurrent()
         live.add(id)
         current = open(id)
     }
 
-    /** The same, and drops every older log — for a wipe, where those tables are being thrown away. */
+    /**
+     * The same, and drops every older log — for a wipe, where those tables are being thrown away.
+     */
     fun restartAt(id: Long) {
         closeCurrent()
         live = LongArrayList().apply { add(id) }
@@ -86,17 +94,23 @@ internal class WalSegmentSet(
         current = fresh
     }
 
-    /** This log's memtable is on disk now, so a restart no longer needs it. */
+    /**
+     * This log's memtable is on disk now, so a restart no longer needs it.
+     */
     fun forget(id: Long) {
         live.rem(id)
     }
 
-    /** Nothing is left in memory, so nothing needs replaying. Shutdown, after sealing. */
+    /**
+     * Nothing is left in memory, so nothing needs replaying. Shutdown, after sealing.
+     */
     fun clear() {
         live.clear()
     }
 
-    /** Closes the current log, and makes sure its last write is durable. A broken one is only closed. */
+    /**
+     * Closes the current log, and makes sure its last write is durable. A broken one is only closed.
+     */
     fun close() = current.close()
 
     private fun closeCurrent() {

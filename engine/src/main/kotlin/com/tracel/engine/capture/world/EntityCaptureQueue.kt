@@ -8,7 +8,9 @@ import kotlinx.coroutines.channels.Channel
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Batches entity changes into one commit. */
+/**
+ * Batches entity changes into one commit.
+ */
 public class EntityCaptureQueue(
     private val coordinator: WorldCaptureCoordinator,
     private val unit: UnitOfWork,
@@ -61,7 +63,9 @@ public class EntityCaptureQueue(
         return settled.value >= upTo
     }
 
-    /** Runs until [scope] is canceled, writing whatever has piled up as one unit of work at a time. */
+    /**
+     * Runs until [scope] is canceled, writing whatever has piled up as one unit of work at a time.
+     */
     public fun start(scope: CoroutineScope): Job = scope.launch {
         val batch = ArrayList<EntityChange>(maxBatch)
         while (isActive) {

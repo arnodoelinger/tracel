@@ -2,7 +2,9 @@ package com.tracel.plugin.command.permission
 
 import org.bukkit.permissions.Permissible
 
-/** Every permission `Tracel` asks for. */
+/**
+ * Every permission `Tracel` asks for.
+ */
 enum class Permission(val node: String) {
     LOOKUP("tracel.lookup"),
     INSPECT("tracel.inspect"),
@@ -16,5 +18,7 @@ enum class Permission(val node: String) {
     DEVELOPER("tracel.developer"),
 }
 
-/** Whether this sender holds [permission]. */
+/**
+ * Whether this sender holds [permission].
+ */
 fun Permissible.has(permission: Permission): Boolean = hasPermission(permission.node)

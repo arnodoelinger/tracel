@@ -9,18 +9,28 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public enum class FlowKind {
-    /** Items relocated from one holder to another; nothing created or destroyed. */
+    /**
+     * Items relocated from one holder to another; nothing created or destroyed.
+     */
     MOVE,
 
-    /** Items created: they come from an appeared-from-nowhere holder. */
+    /**
+     * Items created: they come from an appeared-from-nowhere holder.
+     */
     MINT,
 
-    /** Items destroyed: they go to a gone-for-good holder. */
+    /**
+     * Items destroyed: they go to a gone-for-good holder.
+     */
     BURN,
 
-    /** Items consumed as a crafting ingredient. */
+    /**
+     * Items consumed as a crafting ingredient.
+     */
     TRANSFORM_IN,
 
-    /** Items produced by crafting. */
+    /**
+     * Items produced by crafting.
+     */
     TRANSFORM_OUT,
 }

@@ -22,16 +22,12 @@ class VersionSnapshot internal constructor(
     internal val durableSequence: Long,
     internal val generation: Long,
 ) {
-    /**
-     * Newest first, so a read stops at the first segment that answers.
-     *
-     * Shallower level first, and within a level the higher file id: a segment written later
-     * shadows what it was merged from.
-     */
     internal val orderedSegments: List<SegmentFileReader> =
         segments.sortedWith(compareBy({ it.meta.level }, { -it.meta.id }))
 
-    /** The active table becomes frozen and a fresh one takes over. Nothing has reached disk yet! */
+    /**
+     * The active table becomes frozen and a fresh one takes over. Nothing has reached disk yet!
+     */
     internal fun freezing(frozenTable: MemTable, fresh: MemTable, at: Long): VersionSnapshot =
         VersionSnapshot(fresh, frozen + frozenTable, segments, lastSequence, durableSequence, at)
 
@@ -52,7 +48,9 @@ class VersionSnapshot internal constructor(
         return VersionSnapshot(active, left, segments + produced, lastSequence, maxOf(durableSequence, durable), at)
     }
 
-    /** Several segments became [produced]. Identity comparison: two segments can carry equal metadata. */
+    /**
+     * Several segments became [produced]. Identity comparison: two segments can carry equal metadata.
+     */
     internal fun compacted(
         inputs: List<SegmentFileReader>,
         produced: List<SegmentFileReader>,
@@ -67,7 +65,9 @@ class VersionSnapshot internal constructor(
             at,
         )
 
-    /** Closes the active and frozen tables. The segments are immutable and do not need closing. */
+    /**
+     * Closes the active and frozen tables. The segments are immutable and do not need closing.
+     */
     internal fun closeMemTables() {
         active.closeQuietly()
         frozen.forEach { it.closeQuietly() }
@@ -91,7 +91,9 @@ class VersionSnapshot internal constructor(
         return runs as Array<AbstractRun>
     }
 
-    /** The skip lists alone, in the same order. A point read tries these before touching a file. */
+    /**
+     * The skip lists alone, in the same order. A point read tries these before touching a file.
+     */
     internal fun memTables(): List<MemTable> =
         if (frozen.isEmpty()) listOf(active) else listOf(active) + frozen.asReversed()
 }

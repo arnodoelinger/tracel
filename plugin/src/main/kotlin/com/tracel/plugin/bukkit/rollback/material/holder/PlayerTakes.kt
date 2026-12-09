@@ -7,7 +7,9 @@ import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.rollback.material.MaterialRestorer
 import org.bukkit.entity.Player
 
-/** Take remaining [Moves.owed] from the cursor. */
+/**
+ * Take remaining [Moves.owed] from the cursor.
+ */
 internal fun MaterialRestorer.takeFromCursor(player: Player, moves: Moves) {
     if (moves.shortfalls <= 0L) return
     val cursor = player.itemOnCursor
@@ -22,7 +24,9 @@ internal fun MaterialRestorer.takeFromCursor(player: Player, moves: Moves) {
     moves.forgive(key, take.toLong())
 }
 
-/** Take what is still owed from the crafting grid the player has open. */
+/**
+ * Take what is still owed from the crafting grid the player has open.
+ */
 internal fun takeFromGrid(player: Player, moves: Moves) {
     if (moves.shortfalls <= 0L) return
     val grid = player.openGrid() ?: return

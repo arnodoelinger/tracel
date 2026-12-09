@@ -25,13 +25,17 @@ class CoreProtectImport(
     private val platform: ImportPlatform,
     private val slice: suspend (suspend () -> Unit) -> Unit,
 ) {
-    /** What importing [database] would do, without doing it. */
+    /**
+     * What importing [database] would do, without doing it.
+     */
     suspend fun outlook(database: CoreProtectDatabase): ImportOutlook = withContext(Dispatchers.IO) {
         val room = foreign.room(database.fingerprint())
         ImportOutlook(database.version(), room.mark, database.lastRows(), database.span(), room.ownSince)
     }
 
-    /** Imports what is left of [database]. [progress] hears about every batch; [stop] is asked between them. */
+    /**
+     * Imports what is left of [database]. [progress] hears about every batch; [stop] is asked between them.
+     */
     suspend fun run(
         database: CoreProtectDatabase,
         stop: () -> Boolean,

@@ -7,7 +7,9 @@ import com.tracel.engine.rollback.journal.Journal
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.platform.concurrency.SingleWriterGuard
 
-/** In-memory [Journal], the reference the stored one is checked against. */
+/**
+ * In-memory [Journal], the reference the stored one is checked against.
+ */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 public class InMemoryJournal : Journal {

@@ -7,7 +7,9 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.*
 
-/** Local disk implementation of [Disk], using the filesystem and memory-mapped files. */
+/**
+ * Local disk implementation of [Disk], using the filesystem and memory-mapped files.
+ */
 object LocalDisk : Disk {
     // Warning: only FileOutputStream here
     override fun write(path: Path, fresh: Boolean): Disk.Sink = Appender(FileOutputStream(path.toFile(), !fresh))

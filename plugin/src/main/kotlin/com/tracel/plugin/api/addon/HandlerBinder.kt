@@ -16,7 +16,9 @@ import com.tracel.plugin.util.runtime.messageOrName
 import java.util.logging.Level
 import java.util.logging.Logger
 
-/** Turns an addon's annotated methods into what it is subscribed to. */
+/**
+ * Turns an addon's annotated methods into what it is subscribed to.
+ */
 internal fun interface AddonBinder {
     /**
      * What [addon] needs bound on every enable, or `null` when it has nothing for this binder.
@@ -26,15 +28,21 @@ internal fun interface AddonBinder {
     fun prepare(addon: Any): AddonBinding?
 }
 
-/** Subscriptions to make for one enable; the scope owns them, so they end with it. */
+/**
+ * Subscriptions to make for one enable; the scope owns them, so they end with it.
+ */
 internal fun interface AddonBinding {
     fun bind(scope: AddonScope)
 }
 
-/** Records to hear, [only] these kinds or every one when empty; closing ends it. */
+/**
+ * Records to hear, [only] these kinds or every one when empty; closing ends it.
+ */
 internal typealias RecordFeed = (only: Set<RecordKind>, sink: (HistoryRecord) -> Unit) -> AutoCloseable
 
-/** Binds `@OnRecord`, `@OnRollbackStarted`, `@OnRollbackFinished`, `@OnUndo` and `@OnInspect`. */
+/**
+ * Binds `@OnRecord`, `@OnRollbackStarted`, `@OnRollbackFinished`, `@OnUndo` and `@OnInspect`.
+ */
 internal class HandlerBinder(
     private val extensions: Extensions,
     private val records: RecordFeed,

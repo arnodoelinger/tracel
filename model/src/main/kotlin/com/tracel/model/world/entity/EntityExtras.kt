@@ -11,7 +11,9 @@ import java.util.*
  * @see [BlockExtras].
  */
 public sealed interface EntityExtras {
-    /** Opaque. */
+    /**
+     * Opaque.
+     */
     public class Opaque(bytes: ByteArray) : OpaqueBytes(bytes), EntityExtras
 
     /**
@@ -41,7 +43,6 @@ public sealed interface EntityExtras {
     public data class Riding(public val vehicle: UUID, public val rest: EntityExtras?) : EntityExtras
 }
 
-/** @return the opaque snapshot in here, however many links are wrapped around it. */
 public val EntityExtras?.opaque: EntityExtras.Opaque?
     get() = when (this) {
         is EntityExtras.Opaque -> this
@@ -50,7 +51,6 @@ public val EntityExtras?.opaque: EntityExtras.Opaque?
         else -> null
     }
 
-/** @return what this entity is tied to, or `null` for nothing. */
 public val EntityExtras?.leashHolder: UUID?
     get() = when (this) {
         is EntityExtras.Leashed -> holder
@@ -58,7 +58,6 @@ public val EntityExtras?.leashHolder: UUID?
         else -> null
     }
 
-/** @return what this entity is riding, or `null` for nothing. */
 public val EntityExtras?.vehicle: UUID?
     get() = when (this) {
         is EntityExtras.Riding -> vehicle
@@ -66,10 +65,14 @@ public val EntityExtras?.vehicle: UUID?
         else -> null
     }
 
-/** [extras] with [holder] on it, or [extras] unchanged when there is no leash to record. */
+/**
+ * [extras] with [holder] on it, or [extras] unchanged when there is no leash to record.
+ */
 public fun leashed(extras: EntityExtras?, holder: UUID?): EntityExtras? =
     if (holder == null) extras else EntityExtras.Leashed(holder, extras)
 
-/** [extras] with [vehicle] on it, or [extras] unchanged when this entity is riding nothing. */
+/**
+ * [extras] with [vehicle] on it, or [extras] unchanged when this entity is riding nothing.
+ */
 public fun riding(extras: EntityExtras?, vehicle: UUID?): EntityExtras? =
     if (vehicle == null) extras else EntityExtras.Riding(vehicle, extras)

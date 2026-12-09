@@ -4,7 +4,9 @@ import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 
-/** One way this entity can hold items the ledger already accounts for. */
+/**
+ * One way this entity can hold items the ledger already accounts for.
+ */
 internal interface CargoSurface {
     /**
      * Whether this surface owns cargo on [entity].
@@ -23,7 +25,7 @@ internal interface CargoSurface {
     /**
      * Strips this surface's cargo from the hull.
      *
-     * A no-op leaves NBT items in place; the ledger then delivers a second copy.
+     * A no-op leaves `NBT` items in place; the ledger then delivers a second copy.
      */
     fun empty(entity: Entity)
 
@@ -52,13 +54,17 @@ internal interface CargoSurface {
     fun resync(entity: Entity, plugin: Plugin) {}
 }
 
-/** Copies the item stack if it is not `null`, not air, and has a positive amount. */
+/**
+ * Copies the item stack if it is not `null`, not air, and has a positive amount.
+ */
 internal fun ItemStack?.copyIfPresent(): ItemStack? {
     if (this == null || type.isAir || amount <= 0) return null
     return clone()
 }
 
-/** Clones [stack] into [add] when it is a real item. */
+/**
+ * Clones [stack] into [add] when it is a real item.
+ */
 internal fun addIfPresent(stack: ItemStack?, add: (ItemStack?) -> Unit) {
     val copy = stack.copyIfPresent() ?: return
     add(copy)

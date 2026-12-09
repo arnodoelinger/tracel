@@ -34,10 +34,14 @@ public enum class CauseKind {
 
     ;
 
-    /** A rollback's or an undo's own bookkeeping: history does not show it as what happened. */
+    /**
+     * A rollback's or an undo's own bookkeeping: history does not show it as what happened.
+     */
     public val isBookkeeping: Boolean get() = this == ROLLBACK || this == INVOLUTION
 
-    /** The world on its own. Hidden from history unless the query asks for it. */
+    /**
+     * The world on its own. Hidden from history unless the query asks for it.
+     */
     public val isNatural: Boolean get() = this in NATURAL_CAUSES
 
     public companion object {

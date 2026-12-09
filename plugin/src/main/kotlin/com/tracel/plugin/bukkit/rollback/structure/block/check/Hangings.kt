@@ -12,10 +12,11 @@ import org.bukkit.entity.LeashHitch
 import java.util.*
 import kotlin.math.floor
 
-/** A painting's box stops a hair short of the next cell. Without the inset it would claim that cell too */
 private const val INSET = 1.0E-3
 
-/** Cells a painting or item frame that stays sits in. A solid block written there pops it, drop and all. */
+/**
+ * Cells a painting or item frame that stays sits in. A solid block written there pops it, drop and all.
+ */
 internal suspend fun hangingCells(
     world: World,
     chunks: Set<Long>,

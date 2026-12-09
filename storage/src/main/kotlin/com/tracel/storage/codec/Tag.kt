@@ -4,7 +4,9 @@ import com.tracel.storage.codec.Field.*
 import com.tracel.storage.spi.EngineCursor
 import java.util.*
 
-/** How a key field is laid out. Big-endian always, so unsigned byte order is numeric order. */
+/**
+ * How a key field is laid out. Big-endian always, so unsigned byte order is numeric order.
+ */
 enum class Field(val size: Int) {
     U8(1),
     U32(4),
@@ -99,7 +101,9 @@ enum class Tag(val byte: Byte, private vararg val fields: Field) {
 
     val prefix: ByteArray get() = byteArrayOf(byte)
 
-    /** The key of [parts], or the prefix of one when they stop short of the last field. */
+    /**
+     * The key of [parts], or the prefix of one when they stop short of the last field.
+     */
     operator fun get(vararg parts: Any): ByteArray {
         require(parts.size <= fields.size) { "$label takes ${fields.size} fields, got ${parts.size}." }
         var size = 1
@@ -116,7 +120,9 @@ enum class Tag(val byte: Byte, private vararg val fields: Field) {
         return writer.done()
     }
 
-    /** [get] for the single number that most keys are looked up by, without boxing it. */
+    /**
+     * [get] for the single number that most keys are looked up by, without boxing it.
+     */
     operator fun get(first: Long): ByteArray {
         require(fields.isNotEmpty()) { "$label has no fields." }
         return number(KeyWriter(1 + fields[0].size).tag(byte), fields[0], first).done()

@@ -53,7 +53,9 @@ internal class LookupSearch(
     @Volatile
     private var touched = System.currentTimeMillis()
 
-    /** What the sender sees of the page asked for: [page] of [total], the search counted to [stacks]. */
+    /**
+     * What the sender sees of the page asked for: [page] of [total], the search counted to [stacks].
+     */
     class View(val page: Int, val rows: List<LineStack>, val total: Int, val stacks: Long, val more: Boolean)
 
     /**
@@ -95,7 +97,9 @@ internal class LookupSearch(
         return Res.Ok(Export(lines, walk.truncated))
     }
 
-    /** Stops reading and lets go of what was read. */
+    /**
+     * Stops reading and lets go of what was read.
+     */
     fun close() {
         counted.cancel()
         ahead?.cancel()

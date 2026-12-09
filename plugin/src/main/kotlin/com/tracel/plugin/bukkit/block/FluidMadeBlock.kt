@@ -6,7 +6,9 @@ import com.tracel.plugin.bukkit.materialNamed
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** What water and lava leave behind where they meet, freeze or cool. */
+/**
+ * What water and lava leave behind where they meet, freeze or cool.
+ */
 @Unstable
 internal enum class FluidMadeBlock(override val material: Material?) : GameMaterial {
     COBBLESTONE(Material.COBBLESTONE),

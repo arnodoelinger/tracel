@@ -1,6 +1,8 @@
 package com.tracel.plugin.bukkit.command
 
-/** Vanilla commands that write blocks without a block event. */
+/**
+ * Vanilla commands that write blocks without a block event.
+ */
 internal enum class StructureCommand(val literal: String) {
     SETBLOCK("setblock"),
     FILL("fill"),

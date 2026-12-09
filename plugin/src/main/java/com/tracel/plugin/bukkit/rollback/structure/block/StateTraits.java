@@ -54,7 +54,7 @@ final class StateTraits {
     }
 
     /**
-     * NMS state of a {@code Bukkit} block data, or {@code null} when
+     * `NMS` state of a {@code Bukkit} block data, or {@code null} when
      * {@code data} is null, {@code fuse.dead} is true, or the data is
      * not a server block data.
      */

@@ -51,9 +51,13 @@ public interface BlockBatch : AutoCloseable {
      */
     public fun block(place: BlockPlace, before: BlockData, after: BlockData)
 
-    /** Writes down everything noted so far. */
+    /**
+     * Writes down everything noted so far.
+     */
     public fun flush()
 
-    /** Flushes, and the batch is done: later notes are dropped. */
+    /**
+     * Flushes, and the batch is done: later notes are dropped.
+     */
     override fun close()
 }

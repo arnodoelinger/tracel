@@ -17,7 +17,9 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public sealed interface Res<out T, out E> {
-    /** It worked. */
+    /**
+     * It worked.
+     */
     public data class Ok<out T>(public val value: T) : Res<T, Nothing>
 
     /**
@@ -145,13 +147,17 @@ public class ResScope<E> @PublishedApi internal constructor() {
     @PublishedApi
     internal var ended: Boolean = false
 
-    /** The value of an [Res.Ok], or the end of the block with this [Res.Err]. */
+    /**
+     * The value of an [Res.Ok], or the end of the block with this [Res.Err].
+     */
     public fun <T> Res<T, E>.bind(): T = when (this) {
         is Res.Ok -> value
         is Res.Err -> fail(error)
     }
 
-    /** Leaves the block with [error]. */
+    /**
+     * Leaves the block with [error].
+     */
     public fun fail(error: E): Nothing {
         check(!ended) { "This res { } block has already ended; its scope does not outlive it." }
         throw ShortCircuit(this, error)

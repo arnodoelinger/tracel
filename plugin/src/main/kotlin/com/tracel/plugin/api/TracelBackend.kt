@@ -28,7 +28,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val FEED_RETRY_MILLIS = 5_000L
 
-/** What stands behind `Tracel`'s public API while the plugin runs. */
+/**
+ * What stands behind `Tracel`'s public API while the plugin runs.
+ */
 internal class TracelBackend(
     private val plugin: Plugin,
     private val services: TracelServices,
@@ -59,14 +61,18 @@ internal class TracelBackend(
     private fun connection(owner: Plugin): PluginConnection =
         PluginConnection(owner, services, borrows, reads, { running }, connections::remove).also { connections += it }
 
-    /** Publishes the API and enables the addons that registered early. */
+    /**
+     * Publishes the API and enables the addons that registered early.
+     */
     fun open() {
         running = true
         addons.start()
         ApiHolder.attach(this)
     }
 
-    /** Disables every addon, then withdraws the API. */
+    /**
+     * Disables every addon, then withdraws the API.
+     */
     override fun close() {
         ApiHolder.detach()
         running = false

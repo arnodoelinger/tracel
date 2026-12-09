@@ -10,17 +10,25 @@ import com.tracel.model.rollback.RollbackJobId
  * after the last.
  */
 public interface Journal {
-    /** Records that step [stepIndex] of [job] has finished. */
+    /**
+     * Records that step [stepIndex] of [job] has finished.
+     */
     public suspend fun markCompleted(job: RollbackJobId, stepIndex: Int)
 
-    /** Records that steps [from] up to, but not including, [until] have finished. */
+    /**
+     * Records that steps [from] up to, but not including, [until] have finished.
+     */
     public suspend fun markCompleted(job: RollbackJobId, from: Int, until: Int) {
         for (index in from until until) markCompleted(job, index)
     }
 
-    /** Whether step [stepIndex] of [job] has finished. */
+    /**
+     * Whether step [stepIndex] of [job] has finished.
+     */
     public suspend fun isCompleted(job: RollbackJobId, stepIndex: Int): Boolean
 
-    /** The finished steps of [job] among the first [count], counted from step 0. */
+    /**
+     * The finished steps of [job] among the first [count], counted from step 0.
+     */
     public suspend fun completed(job: RollbackJobId, count: Int): Set<Int>
 }

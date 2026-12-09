@@ -1,6 +1,8 @@
 package com.tracel.model.world.entity
 
-/** What an entity looks like. */
+/**
+ * What an entity looks like.
+ */
 public data class EntityShape(
     public val type: EntityTypeKey,
     public val x: Double,

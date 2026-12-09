@@ -4,7 +4,9 @@ import com.tracel.api.world.BlockPlace
 import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
 
-/** A line of the log, block, or item, before the lines that repeat are folded into one. */
+/**
+ * A line of the log, block, or item, before the lines that repeat are folded into one.
+ */
 internal class LoggedLine(
     override val millis: Long,
     override val key: Any,

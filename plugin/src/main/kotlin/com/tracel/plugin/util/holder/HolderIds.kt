@@ -6,7 +6,9 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import java.util.*
 
-/** Where this holder sits, when it sits anywhere a block does. */
+/**
+ * Where this holder sits, when it sits anywhere a block does.
+ */
 fun HolderId.blockPos(): BlockPos? = when (this) {
     is HolderId.AtBlock -> pos
     is HolderId.Entity,
@@ -22,7 +24,9 @@ fun HolderId.blockPos(): BlockPos? = when (this) {
         -> null
 }
 
-/** Which world this holder is in, when it names one. */
+/**
+ * Which world this holder is in, when it names one.
+ */
 fun HolderId.worldId(): WorldId? = when (this) {
     is HolderId.AtBlock -> world
     is HolderId.Entity,
@@ -38,7 +42,9 @@ fun HolderId.worldId(): WorldId? = when (this) {
         -> null
 }
 
-/** The entity this holder is about, when it is one that can simply stop existing. */
+/**
+ * The entity this holder is about, when it is one that can simply stop existing.
+ */
 fun HolderId.entityUuid(): UUID? = when (this) {
     is HolderId.Entity -> uuid
     is HolderId.PlacedEntity -> uuid

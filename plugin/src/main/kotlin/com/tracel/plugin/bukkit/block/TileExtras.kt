@@ -33,7 +33,9 @@ internal object BannerExtras {
     }
 }
 
-/** What a sign said, read back from the tile extras the log kept for it. */
+/**
+ * What a sign said, read back from the tile extras the log kept for it.
+ */
 internal object SignText {
     private val plain = PlainTextComponentSerializer.plainText()
 

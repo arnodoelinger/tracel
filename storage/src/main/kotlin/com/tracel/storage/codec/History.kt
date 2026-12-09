@@ -26,7 +26,9 @@ object History {
         override fun categoryOfDeleted(key: ByteArray): Int = deletedCategoryOf(key)
     }
 
-    /** The kind of history a row with this [tag] and this first byte of value is, or [SegmentClassifier.STATE]. */
+    /**
+     * The kind of history a row with this [tag] and this first byte of value is, or [SegmentClassifier.STATE].
+     */
     fun categoryOf(tag: Int, valueFirst: Int): Int = when (tag.toByte()) {
         Tag.WCHG.byte, Tag.WCHG_AT.byte, Tag.WCHG_AT_SECTION.byte, Tag.WCHG_ENTITY.byte -> BLOCKS
         Tag.CHRONO_CAPSULE.byte, Tag.CHRONO_FRAGMENT.byte -> Lane.ofMagic(valueFirst)
@@ -51,7 +53,9 @@ object History {
         else -> SegmentClassifier.STATE
     }
 
-    /** The kind of history a lane's capsules are. Modes are state. */
+    /**
+     * The kind of history a lane's capsules are. Modes are state.
+     */
     fun categoryOf(lane: Lane): Int = when (lane) {
         Lane.BLOCKS, Lane.ENTITIES -> BLOCKS
         Lane.EVENTS -> EVENTS
@@ -60,7 +64,9 @@ object History {
         Lane.MODES -> SegmentClassifier.STATE
     }
 
-    /** The sequence number the record behind this row has, or `-1` for a row that is not tied to one. */
+    /**
+     * The sequence number the record behind this row has, or `-1` for a row that is not tied to one.
+     */
     fun seqOf(key: ByteArray, value: MemorySegment?): Long = when (key[0]) {
         Tag.WCHG.byte, Tag.TXN.byte, Tag.TXN_LOT.byte, Tag.EVENT.byte -> KeyReader.u64(key, 1)
         Tag.TXN_BY_ID.byte -> value?.let(Scalar::asLong) ?: -1L
@@ -87,7 +93,9 @@ object History {
         else -> true
     }
 
-    /** The settings an engine needs to keep history in windows and index rows out of the filters. */
+    /**
+     * The settings an engine needs to keep history in windows and index rows out of the filters.
+     */
     fun configured(config: LsmOptions): LsmOptions =
         config.copy(classifier = classifier, pointRead = ::pointRead)
 

@@ -17,7 +17,9 @@ internal object CrackCell {
 
     private const val TTL_MS = 30_000L
 
-    /** [by] cracked [block]. */
+    /**
+     * [by] cracked [block].
+     */
     fun cracked(block: Block, by: HolderId) {
         if (block.type.cracksUnderfoot()) crackers.put(block.toBlockPos(), by)
     }

@@ -5,7 +5,9 @@ import com.tracel.model.item.ItemKey
 import com.tracel.plugin.util.concurrent.ExpiringMap
 import java.util.*
 
-/** Temporary storage for items dropped directly from container slots. */
+/**
+ * Temporary storage for items dropped directly from container slots.
+ */
 internal object ContainerDrop {
     data class Pending(val from: HolderId, val itemKey: ItemKey)
 

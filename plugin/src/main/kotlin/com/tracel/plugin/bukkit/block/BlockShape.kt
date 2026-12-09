@@ -31,19 +31,27 @@ private val rebuiltExtras = ConcurrentHashMap<ByteBuffer, ItemStack>()
 @Unstable
 private const val MAX_REBUILT_EXTRAS = 2_048
 
-/** World-log coordinate of this block. */
+/**
+ * World-log coordinate of this block.
+ */
 fun Block.toBlockPos(): BlockPos = BlockPos(WorldId(world.uid), x, y, z)
 
-/** World-log coordinate of this block state. */
+/**
+ * World-log coordinate of this block state.
+ */
 fun BlockState.toBlockPos(): BlockPos = BlockPos(WorldId(world.uid), x, y, z)
 
-/** Pose for the world log: block data plus tile extras without cargo. */
+/**
+ * Pose for the world log: block data plus tile extras without cargo.
+ */
 fun Block.toShape(): BlockShape {
     if (!type.mayHaveBlockEntity(this)) return BlockShape(BlockDataKey(blockData.asString))
     return captureShape(getState(true))
 }
 
-/** Same as [Block.toShape], from an already-loaded state. */
+/**
+ * Same as [Block.toShape], from an already-loaded state.
+ */
 fun BlockState.toShape(): BlockShape {
     if (this !is TileState) return BlockShape(BlockDataKey(blockData.asString))
     return captureShape(this)
@@ -63,14 +71,20 @@ fun Block.toShape(
     }
 }
 
-/** Whether [block] of this material is a tile entity. */
+/**
+ * Whether [block] of this material is a tile entity.
+ */
 internal fun Material.mayHaveBlockEntity(block: Block): Boolean =
     hasBlockEntity.getOrPut(this) { block.getState(false) is TileState }
 
-/** @return whether this block has a tile entity. */
+/**
+ * @return whether this block has a tile entity.
+ */
 fun Block.mayHaveTile(): Boolean = type.mayHaveBlockEntity(this)
 
-/** Writes this shape onto [block]. Physics off unless asked. */
+/**
+ * Writes this shape onto [block]. Physics off unless asked.
+ */
 fun BlockShape.applyTo(block: Block, physics: Boolean = false) {
     val data = BlockDataCache.of(data) ?: run {
         Warnings.once(logger, "state:${data.value}") { "Unknown block state ${data.value}. Left alone." }
@@ -83,7 +97,9 @@ fun BlockShape.applyTo(block: Block, physics: Boolean = false) {
     }
 }
 
-/** Tile extras with cargo stripped. */
+/**
+ * Tile extras with cargo stripped.
+ */
 internal fun captureShape(state: BlockState): BlockShape {
     if (ChiseledBookshelfCapture.skipTileExtras(state)) {
         return BlockShape(BlockDataKey(CargoClaims.cleared(state.blockData)))
@@ -99,7 +115,9 @@ internal fun captureShape(state: BlockState): BlockShape {
     )
 }
 
-/** Banner patterns or `BlockStateMeta` NBT, or `null` if capture failed. */
+/**
+ * Banner patterns or `BlockStateMeta` `NBT`, or `null` if capture failed.
+ */
 private fun tileExtras(state: BlockState, live: BlockState = state): BlockExtras? = runCatching {
     BannerExtras.of(state) ?: SkullExtras.of(state) ?: BlockStateMetaExtras.of(state, live)
 }.getOrElse {

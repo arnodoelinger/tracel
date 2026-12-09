@@ -20,7 +20,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.bukkit.Location
 
-/** Respawn a consumed drop. */
+/**
+ * Respawn a consumed drop.
+ */
 internal suspend fun MaterialRestorer.spawnReturnedDrops(
     work: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,
     respawnAt: Map<HolderId.ItemEntity, HolderId>,
@@ -62,7 +64,9 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
     out
 }
 
-/** Spawns one drop pile at [at] for every positive key in [deltas], tracked in [sink] for later spill accounting. */
+/**
+ * Spawns one drop pile at [at] for every positive key in [deltas], tracked in [sink] for later spill accounting.
+ */
 internal fun MaterialRestorer.spawnReturnedDrop(
     vanished: HolderId.ItemEntity,
     deltas: Map<ItemKey, Long>,

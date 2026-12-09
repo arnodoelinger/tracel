@@ -4,15 +4,23 @@ import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 
-/** How lots became and begat one another: the edges of the lot graph. */
+/**
+ * How lots became and begat one another: the edges of the lot graph.
+ */
 public interface LotEdges {
-    /** Records that [edge] happened, linking a parent lot to a child lot. */
+    /**
+     * Records that [edge] happened, linking a parent lot to a child lot.
+     */
     public suspend fun recordEdge(edge: LotEdge)
 
-    /** Forgets the edge from [parent] to [child]. */
+    /**
+     * Forgets the edge from [parent] to [child].
+     */
     public suspend fun removeEdge(parent: LotId, child: LotId)
 
-    /** Edges where [lotId] is the parent - how its life continued after creation. */
+    /**
+     * Edges where [lotId] is the parent - how its life continued after creation.
+     */
     public suspend fun edgesFrom(lotId: LotId): List<LotEdge>
 
     /**
@@ -44,10 +52,14 @@ public interface LotEdges {
         return out
     }
 
-    /** Edges where [lotId] is the child - how it came to exist. */
+    /**
+     * Edges where [lotId] is the child - how it came to exist.
+     */
     public suspend fun edgesInto(lotId: LotId): List<LotEdge>
 
-    /** [edgesInto] for many lots in one snapshot. Same reason as [edgesFromAll]. */
+    /**
+     * [edgesInto] for many lots in one snapshot. Same reason as [edgesFromAll].
+     */
     public suspend fun edgesIntoAll(ids: Collection<LotId>): Map<LotId, List<LotEdge>> {
         if (ids.isEmpty()) return emptyMap()
         val out = HashMap<LotId, List<LotEdge>>(ids.size)

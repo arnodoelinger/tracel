@@ -18,5 +18,4 @@ internal enum class HangingEntity(val id: String, val dropsWhenBlockReturns: Boo
     }
 }
 
-/** The end of the entity type of a block in flight: sand falling, a block a piston let go of. */
 internal const val FALLING_BLOCK_SUFFIX: String = ":falling_block"

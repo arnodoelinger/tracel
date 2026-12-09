@@ -5,14 +5,18 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
 
-/** Net physical change per real holder undoing [steps] implies. */
+/**
+ * Net physical change per real holder undoing [steps] implies.
+ */
 public fun physicalDeltasForUndo(
     steps: List<InvolutionStep>,
     noise: Set<LotId>? = null
 ): Map<HolderId, Map<ItemKey, Long>> {
     val deltas = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
 
-    /** Add the given amount of the given item key to the given holder. */
+    /**
+     * Add the given amount of the given item key to the given holder.
+     */
     fun add(holder: HolderId, itemKey: ItemKey, amount: Long) = deltas.addDelta(holder, itemKey, amount)
 
     val returned = HashMap<Pair<HolderId, ItemKey>, Long>()

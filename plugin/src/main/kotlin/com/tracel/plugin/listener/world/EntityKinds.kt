@@ -14,7 +14,9 @@ import java.time.Duration
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** What every mob in the world is, for the storage thread to ask the first time it writes one down. */
+/**
+ * What every mob in the world is, for the storage thread to ask the first time it writes one down.
+ */
 internal class EntityKinds : EntityKindSource, Listener {
     private val living = ConcurrentHashMap<UUID, EntityTypeKey>()
     private val gone = Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(1)).maximumSize(GONE_KEPT)
@@ -23,7 +25,9 @@ internal class EntityKinds : EntityKindSource, Listener {
     companion {
         private const val GONE_KEPT = 50_000L
 
-        /** What kind of mob [type] is, as the log keeps it: `minecraft:zombie`. */
+        /**
+         * What kind of mob [type] is, as the log keeps it: `minecraft:zombie`.
+         */
         fun keyOf(type: EntityType): EntityTypeKey = EntityTypeKey(type.key().asString())
     }
 

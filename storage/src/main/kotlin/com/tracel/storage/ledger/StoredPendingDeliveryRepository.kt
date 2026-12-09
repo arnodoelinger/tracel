@@ -15,7 +15,9 @@ import com.tracel.storage.table.ValueCodec
 import java.lang.foreign.MemorySegment
 import java.util.*
 
-/** A durable queue of [PendingDelivery]s, keyed by the player who is owed. */
+/**
+ * A durable queue of [PendingDelivery]s, keyed by the player who is owed.
+ */
 class StoredPendingDeliveryRepository(storage: TracelStorage, counters: StoredCounters) : PendingDeliveryRepository {
     private val queue = ClaimQueue(storage, Tag.PENDING, KeyCodec.uuid, Owed, counters::nextPendingDeliveryId)
 

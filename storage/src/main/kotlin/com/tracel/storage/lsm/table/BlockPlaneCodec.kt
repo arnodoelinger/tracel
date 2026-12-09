@@ -14,7 +14,9 @@ import java.nio.ByteOrder
  * ```
  */
 internal object BlockPlaneCodec {
-    /** [raw] as planes. Its restart table is dropped: [decode] can count to 32 on its own. */
+    /**
+     * [raw] as planes. Its restart table is dropped: [decode] can count to 32 on its own.
+     */
     fun encode(raw: ByteArray, length: Int): ByteArray {
         val restarts = LE_INT.get(raw, length - 4) as Int
         val end = length - 4 - restarts * 4
@@ -47,7 +49,9 @@ internal object BlockPlaneCodec {
         return out.done()
     }
 
-    /** The block [encode] was given. */
+    /**
+     * The block [encode] was given.
+     */
     fun decode(planes: ByteArray): ByteArray {
         var at = 0
         val rows = VarintCodec.read(planes, at).also { at += VarintCodec.sizeOf(it) }.let(VarintCodec::valueOf)

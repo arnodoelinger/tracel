@@ -21,16 +21,24 @@ import java.nio.file.Path
  */
 @Unstable
 public interface Admin {
-    /** Where snapshots are written and read. */
+    /**
+     * Where snapshots are written and read.
+     */
     public val exportDirectory: Path
 
-    /** The disk the history takes right now. */
+    /**
+     * The disk the history takes right now.
+     */
     public val storeBytes: Long
 
-    /** How the store is doing. A late capture queue is waited out for a few seconds so its lag can be measured. */
+    /**
+     * How the store is doing. A late capture queue is waited out for a few seconds so its lag can be measured.
+     */
     public suspend fun status(): Res<StoreStatus, AdminError>
 
-    /** What [request] would take, once the last captures are on disk. Takes nothing. */
+    /**
+     * What [request] would take, once the last captures are on disk. Takes nothing.
+     */
     public suspend fun previewPurge(request: PurgeRequest): Res<PurgeReport, AdminError>
 
     /**
@@ -44,13 +52,19 @@ public interface Admin {
         onWait: () -> Unit = {},
     ): Res<PurgeReport, AdminError>
 
-    /** Takes all of it, once no rollback or undo is running. [onWait] is called once if one is. */
+    /**
+     * Takes all of it, once no rollback or undo is running. [onWait] is called once if one is.
+     */
     public suspend fun purgeEverything(onWait: () -> Unit = {}): Res<PurgeSummary, AdminError>
 
-    /** Writes a snapshot of the history to the export directory; [stopped] is asked while the file is checked. */
+    /**
+     * Writes a snapshot of the history to the export directory; [stopped] is asked while the file is checked.
+     */
     public suspend fun export(stopped: () -> Boolean = { false }): Res<TransferSummary, AdminError>
 
-    /** The snapshot called [name] in the export directory. */
+    /**
+     * The snapshot called [name] in the export directory.
+     */
     public suspend fun snapshot(name: String): Res<Snapshot, AdminError>
 
     /**
@@ -66,6 +80,8 @@ public interface Admin {
         onStart: () -> Unit = {},
     ): Res<TransferSummary, AdminError>
 
-    /** Moving another plugin's history over. */
+    /**
+     * Moving another plugin's history over.
+     */
     public val migration: Migration
 }

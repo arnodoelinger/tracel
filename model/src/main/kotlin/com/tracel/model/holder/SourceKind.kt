@@ -1,6 +1,8 @@
 package com.tracel.model.holder
 
-/** Why a unit was minted — i.e. why it entered the ledger with no prior lot. */
+/**
+ * Why a unit was minted — i.e. why it entered the ledger with no prior lot.
+ */
 public enum class SourceKind {
     MOB_DROP,
     CRAFT,

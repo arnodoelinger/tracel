@@ -49,7 +49,9 @@ internal fun StorageUnit.fetchSlices(
     return concatenated(parts)
 }
 
-/** [fetchSlices] for one slice on this thread. */
+/**
+ * [fetchSlices] for one slice on this thread.
+ */
 internal fun StorageUnit.fetchSlice(
     tag: Tag,
     sorted: LongArray,
@@ -78,7 +80,9 @@ internal fun StorageUnit.fetchSlice(
     return out
 }
 
-/** Walks the [tag] family for the keys in `sorted[from until to]`, one cursor for all of them. */
+/**
+ * Walks the [tag] family for the keys in `sorted[from until to]`, one cursor for all of them.
+ */
 internal inline fun StorageUnit.walkWanted(
     tag: Tag,
     sorted: LongArray,
@@ -103,7 +107,9 @@ internal inline fun StorageUnit.walkWanted(
     }
 }
 
-/** How many cursors to split a batch of [n] keys across. */
+/**
+ * How many cursors to split a batch of [n] keys across.
+ */
 internal fun sliceCount(n: Int): Int =
     minOf(maxOf(1, n / MIN_SCAN_BATCH), Runtime.getRuntime().availableProcessors())
 

@@ -5,7 +5,9 @@ import org.bukkit.configuration.file.YamlConfiguration
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Finds the database `CoreProtect` itself would open, by reading its folder the way it does. */
+/**
+ * Finds the database `CoreProtect` itself would open, by reading its folder the way it does.
+ */
 @Unstable
 object CoreProtectLocator {
     private const val FOLDER = "CoreProtect"

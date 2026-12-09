@@ -12,7 +12,9 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason
 import org.bukkit.event.entity.EntityPlaceEvent
 import org.bukkit.inventory.ItemStack
 
-/** Hull macher. */
+/**
+ * Hull macher.
+ */
 internal fun interface HullMatch {
     /**
      * Whether this matcher owns [entity].
@@ -22,14 +24,18 @@ internal fun interface HullMatch {
     fun matches(entity: Entity): Boolean
 }
 
-/** @return whether this removal is a world-log row. */
+/**
+ * @return whether this removal is a world-log row.
+ */
 enum class RemovalKind {
     Ignore,
     SceneryOnly,
     BlamedOnly,
     Record;
 
-    /** @return whether this kind of removal is a world-log row. */
+    /**
+     * @return whether this kind of removal is a world-log row.
+     */
     fun records(scenery: Boolean, blamed: Boolean): Boolean = when (this) {
         Ignore -> false
         SceneryOnly -> scenery
@@ -44,13 +50,19 @@ enum class RemovalKind {
  * @see [SpawnReason]
  */
 enum class SpawnKind {
-    /** Egg, command, breeding already in the world. Log now. */
+    /**
+     * Egg, command, breeding already in the world. Log now.
+     */
     Immediate,
 
-    /** [SpawnReason.DEFAULT]. Wait for [EntityPlaceEvent]. */
+    /**
+     * [SpawnReason.DEFAULT]. Wait for [EntityPlaceEvent].
+     */
     Placed,
 
-    /** Natural, portal, shoulder. Not ours. */
+    /**
+     * Natural, portal, shoulder. Not ours.
+     */
     World,
 }
 
@@ -60,17 +72,25 @@ enum class SpawnKind {
  * @see [Entity]
  */
 enum class WorldHull {
-    /** Players and ground items. */
+    /**
+     * Players and ground items.
+     */
     Skip,
 
-    /** Placed scenery. Logged whoever put it there. */
+    /**
+     * Placed scenery. Logged whoever put it there.
+     */
     Scenery,
 
-    /** Mobs. Logged only when a person made them. */
+    /**
+     * Mobs. Logged only when a person made them.
+     */
     Creature,
 }
 
-/** How the world log treats this hull. Players and ground items are never a shape. */
+/**
+ * How the world log treats this hull. Players and ground items are never a shape.
+ */
 fun Entity.worldHull(): WorldHull = when {
     this is Player || this is Item -> WorldHull.Skip
     Scenery.matches(this) -> WorldHull.Scenery
@@ -78,7 +98,9 @@ fun Entity.worldHull(): WorldHull = when {
     else -> WorldHull.Skip
 }
 
-/** Placed scenery: boats, hangings, TNT, displays. Wildlife is not. */
+/**
+ * Placed scenery: boats, hangings, TNT, displays. Wildlife is not.
+ */
 fun Entity.isScenery(): Boolean = worldHull() == WorldHull.Scenery
 
 /**
@@ -88,10 +110,14 @@ fun Entity.isScenery(): Boolean = worldHull() == WorldHull.Scenery
  */
 fun Entity.logsWorldShape(): Boolean = worldHull() != WorldHull.Skip
 
-/** True if a player can pick this arrow up. */
+/**
+ * True if a player can pick this arrow up.
+ */
 fun AbstractArrow.isReclaimable(): Boolean = pickupStatus == AbstractArrow.PickupStatus.ALLOWED
 
-/** The item this hull is if the registry has one. */
+/**
+ * The item this hull is if the registry has one.
+ */
 fun Entity.hullItemKey(): ItemKey? {
     val material = Material.matchMaterial(type.key.toString()) ?: return null
     if (!material.isItem) return null

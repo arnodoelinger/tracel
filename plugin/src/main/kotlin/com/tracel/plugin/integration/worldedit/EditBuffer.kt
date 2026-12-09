@@ -17,10 +17,11 @@ import com.tracel.plugin.bukkit.block.isAirLike
 internal class EditBuffer(private val world: WorldId) {
     private val edits = LinkedHashMap<Long, BlockEdit>()
 
-    /** How many cells are waiting. */
     val size: Int get() = edits.size
 
-    /** @return `true` if this is the first cell since the buffer was last emptied. */
+    /**
+     * @return `true` if this is the first cell since the buffer was last emptied.
+     */
     fun note(x: Int, y: Int, z: Int, before: BlockShape, after: BlockShape): Boolean {
         val wasEmpty = edits.isEmpty()
         val key = packCell(x, y, z)
@@ -29,7 +30,9 @@ internal class EditBuffer(private val world: WorldId) {
         return wasEmpty
     }
 
-    /** Takes everything out, grouped by what it did to its cell. Cells that came back to where they were are dropped. */
+    /**
+     * Takes everything out, grouped by what it did to its cell. Cells that came back to where they were are dropped.
+     */
     fun drain(): Map<ActionKind, List<BlockEdit>> {
         val grouped = LinkedHashMap<ActionKind, MutableList<BlockEdit>>()
         for (edit in edits.values) {
@@ -43,7 +46,9 @@ internal class EditBuffer(private val world: WorldId) {
 
     companion {
 
-        /** @return what kind of change this edit represents. */
+        /**
+         * @return what kind of change this edit represents.
+         */
         internal fun actionOf(edit: BlockEdit): ActionKind = when {
             edit.before.isAirLike -> ActionKind.BLOCK_PLACE
             edit.after.isAirLike -> ActionKind.BLOCK_BREAK

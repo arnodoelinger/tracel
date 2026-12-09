@@ -114,7 +114,9 @@ internal object InventoryCargo : CargoSurface {
     }
 }
 
-/** What a mob picked up or was handed. */
+/**
+ * What a mob picked up or was handed.
+ */
 internal object MobEquipmentCargo : CargoSurface {
     override fun matches(entity: Entity): Boolean = entity is Mob && entity !is ArmorStand && entity !is AbstractHorse
 
@@ -151,7 +153,9 @@ internal object MobEquipmentCargo : CargoSurface {
     }
 }
 
-/** Hide, then show the entity, so clients notice metadata the server already applied. */
+/**
+ * Hide, then show the entity, so clients notice metadata the server already applied.
+ */
 @Unstable
 internal fun Entity.hideThenShow(plugin: Plugin) {
     val viewers = viewersForCargo()
@@ -162,6 +166,8 @@ internal fun Entity.hideThenShow(plugin: Plugin) {
     }, {}, 1L)
 }
 
-/** Players who already have this entity. Empty means nobody to resync. */
+/**
+ * Players who already have this entity. Empty means nobody to resync.
+ */
 internal fun Entity.viewersForCargo(): Collection<Player> =
     runCatching { trackedBy }.getOrDefault(emptySet())

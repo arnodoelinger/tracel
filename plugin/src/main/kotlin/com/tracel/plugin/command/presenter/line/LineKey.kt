@@ -1,6 +1,8 @@
 package com.tracel.plugin.command.presenter.line
 
-/** What stacking looks at in a line, and nothing else. */
+/**
+ * What stacking looks at in a line, and nothing else.
+ */
 internal class LineKey(
     override val millis: Long,
     override val key: Any,

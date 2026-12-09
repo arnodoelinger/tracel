@@ -89,7 +89,9 @@ public class InvolutionPlanner(private val repo: LotRepository) {
         }
     }
 
-    /** Undoing a compensation, with the lot the compensation actually minted. */
+    /**
+     * Undoing a compensation, with the lot the compensation actually minted.
+     */
     private suspend fun retract(
         books: Books,
         job: RollbackJobRecord,
@@ -111,19 +113,25 @@ private class Books(private val repo: LotRepository, private val byLot: Boolean)
     private val incoming = HashMap<Pair<HolderId, ItemKey>, Long>()
     private val taken = HashMap<Pair<HolderId, LotId>, Long>()
 
-    /** @return the available quantity of the given item key at the given holder. */
+    /**
+     * @return the available quantity of the given item key at the given holder.
+     */
     suspend fun available(holder: HolderId, itemKey: ItemKey): Long {
         val account = holder to itemKey
         val have = actual.getOrPut(account) { repo.totalOf(holder, itemKey) }
         return have + (incoming[account] ?: 0L)
     }
 
-    /** Credit the given holder with the given quantity of the given item key. */
+    /**
+     * Credit the given holder with the given quantity of the given item key.
+     */
     fun credit(holder: HolderId, itemKey: ItemKey, amount: Long) {
         incoming.merge(holder to itemKey, amount, Long::plus)
     }
 
-    /** Debit the given holder with the given quantity of the given item key. */
+    /**
+     * Debit the given holder with the given quantity of the given item key.
+     */
     fun tookFrom(holder: HolderId, lot: LotId?, amount: Long) {
         if (lot != null) taken.merge(holder to lot, amount, Long::plus)
     }

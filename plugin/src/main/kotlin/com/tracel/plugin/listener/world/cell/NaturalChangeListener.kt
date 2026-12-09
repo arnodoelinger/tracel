@@ -34,7 +34,9 @@ import java.util.*
 
 private val WEATHER_FORMED = setOf(Material.ICE, Material.SNOW, Material.FROSTED_ICE)
 
-/** World-caused shape edits. */
+/**
+ * World-caused shape edits.
+ */
 @Unstable
 class NaturalChangeListener(services: TracelServices) : TracelListener(services) {
     @Observes

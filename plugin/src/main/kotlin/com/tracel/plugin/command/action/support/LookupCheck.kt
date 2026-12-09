@@ -39,7 +39,9 @@ internal class LookupCheck(
 
     private class Batch(val cursors: List<HistoryCursor?>, val keys: LookupKeys.Keys, val ended: Boolean)
 
-    /** Walks to the end of history. */
+    /**
+     * Walks to the end of history.
+     */
     suspend fun run(): Res<Long, HistoryReadError> = rescue({ failure ->
         Telemetry.error(failure)
         Res.Err(HistoryReadError.Failed(failure.messageOrName()))

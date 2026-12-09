@@ -24,7 +24,9 @@ internal class LineStack(val first: LoggedLine) {
         oldest = minOf(oldest, line.millis)
     }
 
-    /** Adds a logged entry to the stack. */
+    /**
+     * Adds a logged entry to the stack.
+     */
     fun add(line: LoggedLine) {
         if (line.counted) count++
         quantity += line.quantity

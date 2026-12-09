@@ -24,27 +24,37 @@ internal class SegmentRetirement(private val disk: Disk) {
     private val segments = ArrayList<Pair<SegmentFileReader, Long>>()
     private val tables = ArrayList<Pair<MemTable, Long>>()
 
-    /** Records a reader taking hold of [generation] as of sequence [at]. */
+    /**
+     * Records a reader taking hold of [generation] as of sequence [at].
+     */
     fun pin(generation: Long, at: Long) = synchronized(pins) {
         generations.put(generation, generations.get(generation) + 1)
         sequences.put(at, sequences.get(at) + 1)
     }
 
-    /** The mirror of [pin]. The caller sweeps afterwards, under the engine's lock. */
+    /**
+     * The mirror of [pin]. The caller sweeps afterwards, under the engine's lock.
+     */
     fun release(generation: Long, at: Long) = synchronized(pins) {
         unpin(generations, generation)
         unpin(sequences, at)
     }
 
-    /** The oldest sequence any open reader can still see — the horizon a merge collapses to. */
+    /**
+     * The oldest sequence any open reader can still see — the horizon a merge collapses to.
+     */
     fun horizon(): Long = synchronized(pins) { if (sequences.isEmpty()) Long.MAX_VALUE else sequences.firstLongKey() }
 
-    /** Hands [segment] over, to be unmapped and deleted once nobody is reading generation [at]. */
+    /**
+     * Hands [segment] over, to be unmapped and deleted once nobody is reading generation [at].
+     */
     fun retire(segment: SegmentFileReader, at: Long) {
         segments += segment to at
     }
 
-    /** The same for a skip list, which costs off-heap memory rather than a file. */
+    /**
+     * The same for a skip list, which costs off-heap memory rather than a file.
+     */
     fun retire(table: MemTable, at: Long) {
         tables += table to at
     }
@@ -79,7 +89,9 @@ internal class SegmentRetirement(private val disk: Disk) {
         }
     }
 
-    /** Lets go of everything, readers or not. Shutdown, when nobody is left to be reading. */
+    /**
+     * Lets go of everything, readers or not. Shutdown, when nobody is left to be reading.
+     */
     fun closeAll() {
         segments.forEach { [reader, _] -> reader.closeQuietly() }
         tables.forEach { [table, _] -> table.closeQuietly() }

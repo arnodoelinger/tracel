@@ -8,7 +8,9 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
 
-/** Flows a craft would log: ingredients consumed, product minted. */
+/**
+ * Flows a craft would log: ingredients consumed, product minted.
+ */
 public fun craftFlows(ingredients: List<Ingredient>, product: Product): List<Flow> =
     ingredients.map {
         Flow(

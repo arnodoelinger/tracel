@@ -119,7 +119,9 @@ internal class TracelAttribution(
         rescue({ failure -> Res.Err(WriteError.Failed(failure.messageOrName())) }) { work() }
 }
 
-/** [QuietWrites] for one plugin: the same guard a rollback writes behind, so listeners look away. */
+/**
+ * [QuietWrites] for one plugin: the same guard a rollback writes behind, so listeners look away.
+ */
 internal class TracelQuiet(
     private val services: TracelServices,
     private val alive: () -> Boolean,

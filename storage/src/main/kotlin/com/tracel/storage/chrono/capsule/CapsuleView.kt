@@ -5,7 +5,9 @@ import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.Rows
 import java.lang.foreign.MemorySegment
 
-/** One run of a tile's history, as every query reads it, whichever lane wrote it. */
+/**
+ * One run of a tile's history, as every query reads it, whichever lane wrote it.
+ */
 interface CapsuleView {
     val bytes: MemorySegment
     val lane: Lane
@@ -21,15 +23,23 @@ interface CapsuleView {
     val kinds: IntArray
     val cells: IntArray
 
-    /** The index of [cell] in [cells], or -1. */
+    /**
+     * The index of [cell] in [cells], or -1.
+     */
     fun indexOfCell(cell: Cell): Int
 
-    /** Every row's sequence, ascending. */
+    /**
+     * Every row's sequence, ascending.
+     */
     fun seqs(): LongArray
 
-    /** Every row's wall-clock time, in sequence order. */
+    /**
+     * Every row's wall-clock time, in sequence order.
+     */
     fun millis(): LongArray
 
-    /** Every row, whole, in ascending sequence. */
+    /**
+     * Every row, whole, in ascending sequence.
+     */
     fun rows(): Rows
 }

@@ -28,7 +28,9 @@ internal class Throttle(
     private var inTurn = false
     private var asked = 0
 
-    /** Waits, a tick at a time, until this tick has budget to start with. */
+    /**
+     * Waits, a tick at a time, until this tick has budget to start with.
+     */
     suspend fun admit() {
         while (true) {
             val here = TickBudgets.here()
@@ -38,14 +40,18 @@ internal class Throttle(
         }
     }
 
-    /** Opens a turn and raises the self-write flag. */
+    /**
+     * Opens a turn and raises the self-write flag.
+     */
     fun enter() {
         previous = guard.enter()
         budget = TickBudgets.here()?.also(TickBudget::begin)
         inTurn = true
     }
 
-    /** Closes a turn and restores the self-write flag. */
+    /**
+     * Closes a turn and restores the self-write flag.
+     */
     fun leave() {
         if (!inTurn) return
         budget?.end()
@@ -78,7 +84,9 @@ internal class Throttle(
      */
     suspend fun yieldIfSpent(afterHop: () -> Unit = {}) = yieldIfSpent(1, afterHop)
 
-    /** [yieldIfSpent] for a step worth [weight] plain ones. */
+    /**
+     * [yieldIfSpent] for a step worth [weight] plain ones.
+     */
     suspend fun yieldIfSpent(weight: Int, afterHop: () -> Unit = {}) {
         if (!spent(weight)) return
         nextTick()

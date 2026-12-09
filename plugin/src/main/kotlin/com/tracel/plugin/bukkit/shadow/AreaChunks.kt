@@ -2,7 +2,9 @@ package com.tracel.plugin.bukkit.shadow
 
 import com.tracel.api.world.LookupArea
 
-/** The chunks a lookup area covers, as chunk keys, nearest its middle first; a whole world is none. */
+/**
+ * The chunks a lookup area covers, as chunk keys, nearest its middle first; a whole world is none.
+ */
 internal object AreaChunks {
     fun of(area: LookupArea, limit: Int): List<Long> {
         val [minX, minZ, maxX, maxZ] = when (area) {

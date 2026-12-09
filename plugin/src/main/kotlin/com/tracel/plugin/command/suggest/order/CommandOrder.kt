@@ -2,7 +2,9 @@ package com.tracel.plugin.command.suggest.order
 
 import com.mojang.brigadier.suggestion.Suggestions
 
-/** The order the subcommands are listed in, most used first. */
+/**
+ * The order the subcommands are listed in, most used first.
+ */
 internal object CommandOrder {
     private val LEVELS: Map<List<String>, List<String>> = mapOf(
         emptyList<String>() to listOf(
@@ -27,7 +29,9 @@ internal object CommandOrder {
         ),
     )
 
-    /** [suggestions] for what was typed in [buffer], put in order if `/tracel` or `/tr` was where it stood. */
+    /**
+     * [suggestions] for what was typed in [buffer], put in order if `/tracel` or `/tr` was where it stood.
+     */
     fun order(buffer: String, suggestions: Suggestions): Suggestions {
         val words = buffer.trimStart().removePrefix("/").split(' ')
         if (words.size < 2 || words.first().lowercase() !in ROOTS) return suggestions

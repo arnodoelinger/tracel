@@ -10,7 +10,9 @@ import java.io.File
 import java.io.InputStream
 import java.util.*
 
-/** `Tracel`'s texts. */
+/**
+ * `Tracel`'s texts.
+ */
 object Messages {
     const val PREFIX = "tracel."
 
@@ -18,7 +20,9 @@ object Messages {
 
     private var store: MiniMessageTranslationStore? = null
 
-    /** Loads or reloads every language. */
+    /**
+     * Loads or reloads every language.
+     */
     fun load(plugin: Plugin) {
         install(LOCALES.associateWith { locale ->
             val name = "lang/${locale.language}.json"
@@ -26,7 +30,9 @@ object Messages {
         })
     }
 
-    /** Replaces whatever was loaded with [tables]: prefixed keys to `MiniMessage`, by language. */
+    /**
+     * Replaces whatever was loaded with [tables]: prefixed keys to `MiniMessage`, by language.
+     */
     internal fun install(tables: Map<Locale, Map<String, String>>) {
         val fresh = MiniMessageTranslationStore.create(Key.key("tracel", "messages"))
         fresh.defaultLocale(Locale.ENGLISH)
@@ -37,14 +43,18 @@ object Messages {
         store = fresh
     }
 
-    /** Unloads the language store. */
+    /**
+     * Unloads the language store.
+     */
     fun unload() {
         store?.let(GlobalTranslator.translator()::removeSource)
         GlobalTranslator.translator().removeSource(LowerCase)
         store = null
     }
 
-    /** Merges the bundled and edited language files. */
+    /**
+     * Merges the bundled and edited language files.
+     */
     internal fun merged(bundled: InputStream?, edited: File, complain: (String) -> Unit): Map<String, String> {
         val out = HashMap<String, String>()
         bundled?.use { out += read(it) }
@@ -56,7 +66,9 @@ object Messages {
         return out.mapKeys { PREFIX + it.key }
     }
 
-    /** Reads a language file. */
+    /**
+     * Reads a language file.
+     */
     internal fun read(input: InputStream): Map<String, String> =
         input.reader(Charsets.UTF_8).use { flatten(JsonParser.parseReader(it), "") }
 

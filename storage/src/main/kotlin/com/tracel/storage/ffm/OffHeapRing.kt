@@ -90,7 +90,9 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
         }
     }
 
-    /** Byte offset of the payload of the slot backing [sequence]. */
+    /**
+     * Byte offset of the payload of the slot backing [sequence].
+     */
     fun payloadOffset(sequence: Long): Long = ((sequence and mask) shl SLOT_SHIFT) + PAYLOAD_OFFSET
 
     /**
@@ -101,14 +103,20 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
         setRelease(slots, (sequence and mask) shl SLOT_SHIFT, sequence + 1)
     }
 
-    /** True once [sequence] has been published. Acquire-paired with [publish]. */
+    /**
+     * True once [sequence] has been published. Acquire-paired with [publish].
+     */
     fun isPublished(sequence: Long): Boolean =
         getAcquire(slots, (sequence and mask) shl SLOT_SHIFT) == sequence + 1
 
-    /** The producers' cursor — the first sequence nobody has claimed yet. */
+    /**
+     * The producers' cursor — the first sequence nobody has claimed yet.
+     */
     fun claimCursor(): Long = getVolatile(control, CLAIM_OFFSET)
 
-    /** The consumer's cursor — the first sequence it has not yet consumed. */
+    /**
+     * The consumer's cursor — the first sequence it has not yet consumed.
+     */
     fun consumerCursor(): Long = getVolatile(control, RELEASE_OFFSET)
 
     /**

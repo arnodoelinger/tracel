@@ -15,7 +15,9 @@ import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.usage
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel scrub` and `/tracel scrub stop`. */
+/**
+ * `/tracel scrub` and `/tracel scrub stop`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.scrubBranch(actions: CommandActions) {
     val scrub by actions::scrub
     val store by actions::store

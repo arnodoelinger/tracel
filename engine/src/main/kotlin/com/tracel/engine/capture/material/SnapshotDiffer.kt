@@ -63,11 +63,15 @@ public class SnapshotDiffer(
         }
     }
 
-    /** Replaces [prior] with [next] only if nobody got there first. */
+    /**
+     * Replaces [prior] with [next] only if nobody got there first.
+     */
     private fun swap(holder: HolderId, prior: Snapshot?, next: Snapshot): Boolean =
         if (prior == null) snapshots.putIfAbsent(holder, next) == null else snapshots.replace(holder, prior, next)
 
-    /** Whether [holder] has a snapshot [diffIfSeeded] would accept. */
+    /**
+     * Whether [holder] has a snapshot [diffIfSeeded] would accept.
+     */
     public fun seeded(holder: HolderId): Boolean = snapshots[holder]?.seeded == true
 
     private fun deltasBetween(
@@ -94,7 +98,9 @@ public class SnapshotDiffer(
         snapshots[holder] = Snapshot(current, seeded = true)
     }
 
-    /** Forgets [holder]'s snapshot for when a holder stops being watched (unloaded, deleted). */
+    /**
+     * Forgets [holder]'s snapshot for when a holder stops being watched (unloaded, deleted).
+     */
     public fun forget(holder: HolderId) {
         snapshots.remove(holder)
     }
@@ -122,7 +128,9 @@ public class SnapshotDiffer(
         }
     }
 
-    /** Forgets every snapshot. */
+    /**
+     * Forgets every snapshot.
+     */
     public fun forgetAll() {
         snapshots.clear()
     }

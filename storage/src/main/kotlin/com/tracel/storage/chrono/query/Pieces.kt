@@ -8,7 +8,9 @@ import com.tracel.storage.chrono.capsule.CapsuleView
 
 private const val STALE_RUN = 8
 
-/** One capsule of a tile's history as a walk sees it. */
+/**
+ * One capsule of a tile's history as a walk sees it.
+ */
 internal class Piece(val capsule: CapsuleView) {
     private var decoded: Rows? = null
 
@@ -26,9 +28,13 @@ internal class Piece(val capsule: CapsuleView) {
     fun rows(): Rows = decoded ?: capsule.rows().also { decoded = it }
 }
 
-/** Gathers pieces from the source, in the order and up to the age a question needs. */
+/**
+ * Gathers pieces from the source, in the order and up to the age a question needs.
+ */
 internal class Gatherer(private val source: CapsuleSource, private val slackMillis: Long) {
-    /** Every piece of [tile] on [lane] with a change at or after [since], oldest first. */
+    /**
+     * Every piece of [tile] on [lane] with a change at or after [since], oldest first.
+     */
     fun tile(tile: Tile, lane: Lane, since: Long): List<Piece> {
         val out = ArrayList<Piece>()
         val floor = floorOf(since)

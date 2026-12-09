@@ -24,7 +24,9 @@ private const val CRAFTER_SLOTS = 9
  * @see [BlockStateMeta]
  */
 internal object BlockStateMetaExtras {
-    /** [live] is the placed state [state] was copied from: a copy keeps no crafter slot states. */
+    /**
+     * [live] is the placed state [state] was copied from: a copy keeps no crafter slot states.
+     */
     fun of(state: BlockState, live: BlockState = state): BlockExtras? {
         val carrier = ItemStack(PlacementItem.of(state))
         val meta = carrier.itemMeta as? BlockStateMeta ?: return NameableExtras.of(state)
@@ -43,7 +45,9 @@ internal object BlockStateMetaExtras {
     }
 }
 
-/** Just the custom name, when the tile cannot be serialized in full. */
+/**
+ * Just the custom name, when the tile cannot be serialized in full.
+ */
 internal object NameableExtras {
     fun of(state: BlockState): BlockExtras? {
         val nameable = state as? Nameable ?: return null
@@ -56,7 +60,9 @@ internal object NameableExtras {
     }
 }
 
-/** The item a player would use to place this block. */
+/**
+ * The item a player would use to place this block.
+ */
 internal object PlacementItem {
     fun of(state: BlockState): Material {
         val placed = runCatching { state.blockData.placementMaterial }.getOrNull()

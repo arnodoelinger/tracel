@@ -9,7 +9,9 @@ internal const val MILLIS_PER_WEEK = 7 * MILLIS_PER_DAY
 private val DURATION = Regex("""((\d+)(ms|[smhdw]))+""")
 private val DURATION_PART = Regex("""(\d+)(ms|[smhdw])""")
 
-/** `1h30m` reads as ninety minutes. An overflow is no duration, not a window that wraps into the future. */
+/**
+ * `1h30m` reads as ninety minutes. An overflow is no duration, not a window that wraps into the future.
+ */
 internal fun parseDuration(text: String): Long? {
     if (!DURATION.matches(text)) return null
     var total = 0L
@@ -30,7 +32,9 @@ internal fun parseDuration(text: String): Long? {
     return total
 }
 
-/** `90s`, `12m`, `3h`, `2d`: the biggest unit that is still at least one. */
+/**
+ * `90s`, `12m`, `3h`, `2d`: the biggest unit that is still at least one.
+ */
 internal fun shortSpan(millis: Long): String {
     val s = millis / MILLIS_PER_SECOND
     return when {

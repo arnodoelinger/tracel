@@ -23,7 +23,9 @@ internal fun MutableMap<LotId, HolderId>.rootedAt(
     put(lot, source)
 }
 
-/** [rootedAt] for one flow of a transaction. */
+/**
+ * [rootedAt] for one flow of a transaction.
+ */
 internal fun MutableMap<LotId, HolderId>.rootedByFlow(
     lot: LotId,
     from: HolderId,

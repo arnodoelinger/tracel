@@ -43,7 +43,9 @@ import org.bukkit.block.BlockFace
 import org.bukkit.entity.Entity
 import java.util.*
 
-/** Apply group structure, a slice of a tick at a time. */
+/**
+ * Apply group structure, a slice of a tick at a time.
+ */
 @Unstable
 internal suspend fun StructureRestorer.applyGroup(
     world: World,

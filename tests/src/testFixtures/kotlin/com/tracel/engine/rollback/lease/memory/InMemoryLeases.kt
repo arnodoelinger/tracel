@@ -8,7 +8,9 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.platform.concurrency.SingleWriterGuard
 
-/** In-memory [Leases]. */
+/**
+ * In-memory [Leases].
+ */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 public class InMemoryLeases(private val clock: () -> Long = System::currentTimeMillis) : Leases() {

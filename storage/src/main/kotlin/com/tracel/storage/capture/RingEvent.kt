@@ -12,7 +12,9 @@ internal sealed interface RingEvent {
     val causedBy: Int
     val epochMillis: Long
 
-    /** Item changes: parallel arrays, [holders]`[i]` gained [amounts]`[i]` of [itemKeys]`[i]`, negative if it lost. */
+    /**
+     * Item changes: parallel arrays, [holders]`[i]` gained [amounts]`[i]` of [itemKeys]`[i]`, negative if it lost.
+     */
     class Items(
         override val cause: Int,
         override val causedBy: Int,
@@ -50,7 +52,9 @@ internal sealed interface RingEvent {
     ) : RingEvent
 }
 
-/** Events copied out of the ring, and the cursor to release once they are durable. */
+/**
+ * Events copied out of the ring, and the cursor to release once they are durable.
+ */
 internal class Collected(val events: List<RingEvent>, val end: Long)
 
 /**

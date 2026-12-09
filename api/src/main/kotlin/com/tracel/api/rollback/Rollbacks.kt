@@ -22,13 +22,19 @@ import org.bukkit.entity.Player
  */
 @Unstable
 public interface Rollbacks {
-    /** A draft undoing what this player did, narrowed by [build]. */
+    /**
+     * A draft undoing what this player did, narrowed by [build].
+     */
     public fun Player.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft
 
-    /** A draft undoing what happened in this area, narrowed by [build]. */
+    /**
+     * A draft undoing what happened in this area, narrowed by [build].
+     */
     public fun LookupArea.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft
 
-    /** A draft undoing what [query] finds. */
+    /**
+     * A draft undoing what [query] finds.
+     */
     public fun rollback(query: HistoryQuery): RollbackDraft
 
     /**
@@ -51,13 +57,19 @@ public interface Rollbacks {
      */
     public suspend fun <T> hold(area: LookupArea?, block: suspend () -> T): Res<T, RollbackError>
 
-    /** Undoes rollback [job], one this plugin made earlier, even before a restart. */
+    /**
+     * Undoes rollback [job], one this plugin made earlier, even before a restart.
+     */
     public suspend fun undo(job: RollbackJobId): Res<RollbackUndone, RollbackError>
 
-    /** What undoing [job] would bring back, for asking first. */
+    /**
+     * What undoing [job] would bring back, for asking first.
+     */
     public suspend fun undoPreview(job: RollbackJobId): Res<UndoPreview, RollbackError>
 
-    /** The newest rollback of this plugin that is not undone yet, or `null`. */
+    /**
+     * The newest rollback of this plugin that is not undone yet, or `null`.
+     */
     public suspend fun latest(): RollbackJobId?
 }
 
@@ -68,10 +80,14 @@ public interface Rollbacks {
  */
 @Unstable
 public interface BorrowedArea : Rollbacks {
-    /** What is held. */
+    /**
+     * What is held.
+     */
     public val area: LookupArea
 
-    /** True once the `borrow` block has ended. */
+    /**
+     * True once the `borrow` block has ended.
+     */
     public val isExpired: Boolean
 }
 
@@ -82,6 +98,8 @@ public interface BorrowedArea : Rollbacks {
  */
 @Unstable
 public data class UndoPreview(public val job: RollbackJobId, public val entityTypes: Map<NamespacedName, Int>) {
-    /** How many entities it brings back. */
+    /**
+     * How many entities it brings back.
+     */
     public val entities: Int get() = entityTypes.values.sum()
 }

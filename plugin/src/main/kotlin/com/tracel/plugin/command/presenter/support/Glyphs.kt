@@ -19,10 +19,14 @@ internal object Glyphs {
         '{' to 5, '}' to 5, '|' to 2, '~' to 7, '@' to 7,
     )
 
-    /** How many pixels [text] takes in the default chat font. */
+    /**
+     * How many pixels [text] takes in the default chat font.
+     */
     fun width(text: String): Int = text.sumOf { NARROW[it] ?: 6.toInt() }
 
-    /** [text] cut to fit [room] pixels, ending in `...` when something had to go. */
+    /**
+     * [text] cut to fit [room] pixels, ending in `...` when something had to go.
+     */
     fun clip(text: String, room: Int): String {
         if (width(text) <= room) return text
         var cut = text

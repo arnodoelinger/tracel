@@ -19,7 +19,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
-/** Wakes the fluids in and around everything a job wrote, once per region, after the freeze is off. */
+/**
+ * Wakes the fluids in and around everything a job wrote, once per region, after the freeze is off.
+ */
 internal suspend fun StructureRestorer.settleWritten(written: List<StructureStep>, asItStood: LookupRegion?) {
     val blocks = written.filterIsInstance<StructureStep.SetBlock>()
     if (blocks.isEmpty()) return
@@ -61,7 +63,9 @@ internal suspend fun StructureRestorer.settleWritten(written: List<StructureStep
     }
 }
 
-/** One fluid tick for each of [cells] the freeze stopped mid-move, on the region that owns it, flag down. */
+/**
+ * One fluid tick for each of [cells] the freeze stopped mid-move, on the region that owns it, flag down.
+ */
 
 internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>) {
     if (cells.isEmpty()) return

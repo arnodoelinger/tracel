@@ -35,7 +35,9 @@ import java.util.UUID
  * Block changes listener.
  */
 class BlockListener(services: TracelServices) : TracelListener(services) {
-    /** Block place. */
+    /**
+     * Block place.
+     */
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
         val itemKey = event.itemInHand.toItemKey()
@@ -69,7 +71,9 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
         }
     }
 
-    /** Block break. */
+    /**
+     * Block break.
+     */
     @Observes
     fun onBreak(event: BlockBreakEvent) {
         val block = event.block
@@ -109,7 +113,9 @@ class BlockListener(services: TracelServices) : TracelListener(services) {
         releaseBlock(block, FluidCell.ownerOf(event.source) ?: FluidCell.ownerOf(block))
     }
 
-    /** Shape already logged decay. */
+    /**
+     * Shape already logged decay.
+     */
     @Observes
     fun onLeavesDecay(event: LeavesDecayEvent) {
         val block = event.block

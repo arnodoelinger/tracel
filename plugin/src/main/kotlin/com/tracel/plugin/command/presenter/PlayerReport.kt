@@ -13,7 +13,9 @@ import com.tracel.plugin.command.presenter.line.TransitionPresenter
 import com.tracel.plugin.util.geometry.chunkKey
 import java.util.*
 
-/** What one player did in a window, counted. */
+/**
+ * What one player did in a window, counted.
+ */
 internal data class PlayerReport(
     val records: Int,
     val placed: Int,

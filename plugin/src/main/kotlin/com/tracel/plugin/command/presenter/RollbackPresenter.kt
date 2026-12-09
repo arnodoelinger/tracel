@@ -24,21 +24,29 @@ import java.util.*
 object RollbackPresenter {
     private const val INSTANT_MILLIS = 300L
 
-    /** `/tracel rollback` usage. */
+    /**
+     * `/tracel rollback` usage.
+     */
     fun usage(sender: CommandSender) = sender.usage("rollback")
 
-    /** A rollback that did not start or did not finish, told like every other failure: why, and what to do. */
+    /**
+     * A rollback that did not start or did not finish, told like every other failure: why, and what to do.
+     */
     fun refused(sender: CommandSender, reason: Component, hint: Component) =
         sender.failed("rollback.failed", reason, hint)
 
-    /** Why a rollback or an undo stopped at a holder it could not reach. */
+    /**
+     * Why a rollback or an undo stopped at a holder it could not reach.
+     */
     fun unreachable(holder: ItemHolder, reason: String): Component = tr(
         "rollback.reason.unreachable",
         "holder" to ChangeLinePresenter.holder(ActorHolders.holderId(holder)),
         "reason" to reason,
     )
 
-    /** A preview of what a rollback would do, with a link to apply it. */
+    /**
+     * A preview of what a rollback would do, with a link to apply it.
+     */
     fun preview(sender: CommandSender, ready: RollbackReady, halves: Component, ghosts: Int, ghostSeconds: Int) {
         if (ready.isEmpty) {
             sender.send("rollback.nothing", "halves" to halves)
@@ -78,7 +86,9 @@ object RollbackPresenter {
         sender.say(newlines(lines))
     }
 
-    /** The undo, told like a rollback: what came back and how long it took. */
+    /**
+     * The undo, told like a rollback: what came back and how long it took.
+     */
     fun reportUndo(sender: CommandSender, done: RollbackUndone, tookMillis: Long) {
         val lines = buildList {
             add(tr("undo.done.title"))
@@ -89,14 +99,20 @@ object RollbackPresenter {
         sender.say(newlines(lines))
     }
 
-    /** A rollback that did not start or did not finish, told like every other failure: why, and what to do. */
+    /**
+     * A rollback that did not start or did not finish, told like every other failure: why, and what to do.
+     */
     fun refusedUndo(sender: CommandSender, reason: Component, hint: Component) =
         sender.failed("undo.failed", reason, hint)
 
-    /** What [ready] would do, in words. */
+    /**
+     * What [ready] would do, in words.
+     */
     fun summary(ready: RollbackReady): List<Component> = counts(ready).all()
 
-    /** @return a component describing the most common type of resurrection in [spawns], counted by type. */
+    /**
+     * @return a component describing the most common type of resurrection in [spawns], counted by type.
+     */
     fun mostly(spawns: Map<NamespacedName, Int>): Component {
         val counted = spawns.entries.groupingBy { it.key.value }.fold(0) { sum, entry -> sum + entry.value }
         val [type, count] = counted.maxByOrNull { it.value } ?: return tr("rollback.mostly.mixed")

@@ -41,7 +41,9 @@ import org.bukkit.event.block.BlockPlaceEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** Clicks that mutate block state without place / break / grow. */
+/**
+ * Clicks that mutate block state without place / break / grow.
+ */
 @Unstable
 class BlockInteractListener(services: TracelServices) : TracelListener(services) {
     private val before = ConcurrentHashMap<UUID, Pair<Block, BlockShape>>()

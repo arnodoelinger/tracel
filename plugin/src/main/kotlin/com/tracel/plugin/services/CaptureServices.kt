@@ -12,7 +12,9 @@ import com.tracel.plugin.capture.MaterialCapture
 import com.tracel.plugin.capture.PendingCaptures
 import com.tracel.plugin.capture.ShapeCapture
 
-/** The write path of the log: what listeners hand over, and the queues that carry it to storage. */
+/**
+ * The write path of the log: what listeners hand over, and the queues that carry it to storage.
+ */
 class CaptureServices(services: TracelServices) {
     private val storage = services.storage
 

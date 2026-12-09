@@ -15,7 +15,9 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Projectile
 import kotlinx.coroutines.withContext
 
-/** One holder's move. */
+/**
+ * One holder's move.
+ */
 internal suspend fun MaterialRestorer.applyTo(
     holder: HolderId,
     deltas: Map<ItemKey, Long>,
@@ -33,11 +35,15 @@ internal suspend fun MaterialRestorer.applyTo(
     dispatch(holder, ordered, forms, job, sink, asOf, worn)
 }
 
-/** Runs [work] and turns any thrown failure into [ApplyResult.Failed]. */
+/**
+ * Runs [work] and turns any thrown failure into [ApplyResult.Failed].
+ */
 internal suspend fun MaterialRestorer.reported(work: suspend () -> ApplyResult): ApplyResult =
     rescueAll({ failure -> ApplyResult.Failed(failure.messageOrName()) }) { work() }
 
-/** Routes one holder's move to the restore logic for its kind. */
+/**
+ * Routes one holder's move to the restore logic for its kind.
+ */
 internal suspend fun MaterialRestorer.dispatch(
     holder: HolderId,
     deltas: Map<ItemKey, Long>,

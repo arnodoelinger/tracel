@@ -16,7 +16,9 @@ import kotlinx.coroutines.*
 
 private const val FIRST_RUN_DELAY_MILLIS = 5L * MILLIS_PER_MINUTE
 
-/** Every `interval`, deletes what is older than `keep-*` for each category, for as long as the plugin lives. */
+/**
+ * Every `interval`, deletes what is older than `keep-*` for each category, for as long as the plugin lives.
+ */
 internal fun startAutoPurge(plugin: TracelPlugin, services: TracelServices, settings: AutoPurgeSettings): Job? {
     if (!settings.enabled) return null
     val keep = settings.keep.mapNotNull { [category, millis] -> millis?.let { category to it } }

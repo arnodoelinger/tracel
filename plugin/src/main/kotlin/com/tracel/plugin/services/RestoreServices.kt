@@ -12,7 +12,9 @@ import com.tracel.plugin.rollback.outside.OutsideRollbacks
 import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.rollback.structure.fluid.FluidFreeze
 
-/** The side of the plugin that puts the world back. */
+/**
+ * The side of the plugin that puts the world back.
+ */
 class RestoreServices(services: TracelServices) {
     val restorer: MaterialRestorer = MaterialRestorer(services)
     val structureRestorer: StructureRestorer = StructureRestorer(services)
@@ -24,6 +26,8 @@ class RestoreServices(services: TracelServices) {
     internal val fluidFreeze: FluidFreeze = FluidFreeze()
     val worldQuery: WorldQuery = WorldQuery(::playerIsOnline)
 
-    /** Tables the rollback path would otherwise build on a region thread the first time it needs them. */
+    /**
+     * Tables the rollback path would otherwise build on a region thread the first time it needs them.
+     */
     fun warmRollback() = warmFluidShapes()
 }

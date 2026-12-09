@@ -177,7 +177,9 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
         return NOT_FOUND
     }
 
-    /** The first node whose internal key is not less than [internalKey]. */
+    /**
+     * The first node whose internal key is not less than [internalKey].
+     */
     fun seek(internalKey: ByteArray): Long = seek(internalKey, internalKey.size)
 
     /**
@@ -201,10 +203,14 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
         return next
     }
 
-    /** The next node at [level] after [node], or 0 if there is none. */
+    /**
+     * The next node at [level] after [node], or 0 if there is none.
+     */
     fun nextOf(node: Long, level: Int): Long = NEXT.getAcquire(data, node + 16L + (level shl 3)) as Long
 
-    /** The header of [node], which encodes its key length and height. */
+    /**
+     * The header of [node], which encodes its key length and height.
+     */
     fun header(node: Long): Long = data.i64(node)
 
     /**
@@ -213,7 +219,9 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
      */
     fun keyOffsetOf(node: Long, header: Long): Long = node + 16L + ((header ushr 32) shl 3)
 
-    /** The length of the key bytes of node, which is the header's low 32 bits. */
+    /**
+     * The length of the key bytes of node, which is the header's low 32 bits.
+     */
     fun keyLengthOf(header: Long): Int = header.toInt()
 
     /** The offset of the key bytes of [node], which is 16 bytes past the node's start plus
@@ -241,7 +249,9 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
      */
     fun isDeletion(node: Long): Boolean = data.i32(node + 8) == -1
 
-    /** @return the value bytes of [node], or null if it is a deletion. */
+    /**
+     * @return the value bytes of [node], or null if it is a deletion.
+     */
     fun valueOf(node: Long): MemorySegment? {
         val header = data.i64(node)
         val length = data.i32(node + 8)
@@ -249,7 +259,9 @@ class MemTable(capacityBytes: Long) : AutoCloseable {
         return data.asSlice(keyOffsetOf(node, header) + keyLengthOf(header), length.toLong()).asReadOnly()
     }
 
-    /** @return the user key bytes of [node]. */
+    /**
+     * @return the user key bytes of [node].
+     */
     fun userKeyBytes(node: Long): ByteArray {
         val header = data.i64(node)
         return data.readBytes(keyOffsetOf(node, header), header.toInt() - InternalKeys.TRAILER_BYTES)

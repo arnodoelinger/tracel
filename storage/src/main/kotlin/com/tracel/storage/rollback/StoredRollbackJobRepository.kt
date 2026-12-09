@@ -22,7 +22,9 @@ import com.tracel.storage.util.eachRow
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
 import java.lang.foreign.MemorySegment
 
-/** A rollback plan, stored one step per record under `rbStep | job | index`. */
+/**
+ * A rollback plan, stored one step per record under `rbStep | job | index`.
+ */
 class StoredRollbackJobRepository(private val storage: TracelStorage) : RollbackJobRepository {
     companion {
         private const val CONSOLE = 0
@@ -32,7 +34,9 @@ class StoredRollbackJobRepository(private val storage: TracelStorage) : Rollback
 
         private const val SECTION_FROM = 2
 
-        /** Writes [parts] in runs of at most [STEPS_PER_RECORD] and [BYTES_PER_RECORD], calling [write] for each run. */
+        /**
+         * Writes [parts] in runs of at most [STEPS_PER_RECORD] and [BYTES_PER_RECORD], calling [write] for each run.
+         */
         private inline fun runs(parts: List<ByteArray>, write: (Int, ByteArray) -> Unit) {
             var index = 0
             var from = 0

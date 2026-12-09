@@ -25,10 +25,14 @@ import com.tracel.api.write.QuietWrites
  */
 @Unstable
 public interface TracelConnection : AutoCloseable {
-    /** The plugin's name, as lookups show it: `Arena (plugin)`. */
+    /**
+     * The plugin's name, as lookups show it: `Arena (plugin)`.
+     */
     public val plugin: String
 
-    /** What it may do: every grant, unless the admin narrowed it. */
+    /**
+     * What it may do: every grant, unless the admin narrowed it.
+     */
     public val grants: Set<Grant>
 
     /**
@@ -37,16 +41,24 @@ public interface TracelConnection : AutoCloseable {
      */
     public val isOpen: Boolean
 
-    /** Reading history, open to everyone. */
+    /**
+     * Reading history, open to everyone.
+     */
     public val reads: HistoryReads
 
-    /** Rolling back, with [Grant.ROLLBACK]. */
+    /**
+     * Rolling back, with [Grant.ROLLBACK].
+     */
     public val rollbacks: Res<Rollbacks, AccessError>
 
-    /** Writing to the world and to history in someone's name, with [Grant.ATTRIBUTE]. */
+    /**
+     * Writing to the world and to history in someone's name, with [Grant.ATTRIBUTE].
+     */
     public val attribution: Res<Attribution, AccessError>
 
-    /** Writing to the world past history, with [Grant.QUIET]. */
+    /**
+     * Writing to the world past history, with [Grant.QUIET].
+     */
     public val quiet: Res<QuietWrites, AccessError>
 
     /**

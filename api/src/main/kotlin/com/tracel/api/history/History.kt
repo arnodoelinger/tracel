@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.Flow
  */
 @Unstable
 public interface History {
-    /** What this history reads. */
+    /**
+     * What this history reads.
+     */
     public val query: HistoryQuery
 
     /**

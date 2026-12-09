@@ -3,7 +3,9 @@ package com.tracel.storage.chrono.capsule
 import com.tracel.storage.chrono.bits.*
 import java.lang.foreign.MemorySegment
 
-/** The pieces both lanes' capsules are built from. */
+/**
+ * The pieces both lanes' capsules are built from.
+ */
 object Parts {
     private const val EXCEPTION_BYTES = 3L
     private const val PACKED = 0
@@ -99,7 +101,9 @@ object Parts {
         }
     }
 
-    /** A [writeIndexes] column. */
+    /**
+     * A [writeIndexes] column.
+     */
     class Indexes(
         private val mode: Int,
         private val at: Long,

@@ -36,12 +36,16 @@ internal class PasteShape(
     }
 }
 
-/** [PasteShape]s by state string. */
+/**
+ * [PasteShape]s by state string.
+ */
 @Unstable
 internal object PasteShapes {
     private val cache = ConcurrentHashMap<String, PasteShape>()
 
-    /** The resolved [shape]. Its extras play no part; a shape with extras is not written by the section writer. */
+    /**
+     * The resolved [shape]. Its extras play no part; a shape with extras is not written by the section writer.
+     */
     fun of(shape: BlockShape): PasteShape = cache.getOrPut(shape.data.value) { resolve(shape) }
 
     private fun resolve(shape: BlockShape): PasteShape {

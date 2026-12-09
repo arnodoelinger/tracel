@@ -42,7 +42,9 @@ internal fun anchorPoint(
     )
 }
 
-/** Cardinal (or up / down) from recorded yaw / pitch. Hangings only accept these. */
+/**
+ * Cardinal (or up / down) from recorded yaw / pitch. Hangings only accept these.
+ */
 internal fun facingFromPose(yaw: Float, pitch: Float): Facing = when {
     pitch <= -45f -> Facing.UP
     pitch >= 45f -> Facing.DOWN

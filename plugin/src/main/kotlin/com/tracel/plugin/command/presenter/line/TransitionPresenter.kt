@@ -3,7 +3,9 @@ package com.tracel.plugin.command.presenter.line
 import com.tracel.plugin.util.collection.putOrReset
 import java.util.concurrent.ConcurrentHashMap
 
-/** Block changes. */
+/**
+ * Block changes.
+ */
 internal object TransitionPresenter {
     private val GROWTH = listOf("small_amethyst_bud", "medium_amethyst_bud", "large_amethyst_bud", "amethyst_cluster")
     private val TILLABLE = setOf("dirt", "grass_block", "dirt_path", "coarse_dirt")
@@ -29,7 +31,9 @@ internal object TransitionPresenter {
      */
     class Hit(val key: String, val result: Boolean)
 
-    /** [before] and [after] are block data as logged, with their state, e.g. `minecraft:wheat[age=3]`. */
+    /**
+     * [before] and [after] are block data as logged, with their state, e.g. `minecraft:wheat[age=3]`.
+     */
     fun of(before: String, after: String, byEntity: Boolean): Hit? {
         val key = Triple(before, after, byEntity)
         val known = seen[key]

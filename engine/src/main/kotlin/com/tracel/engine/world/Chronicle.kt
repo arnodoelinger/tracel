@@ -20,26 +20,40 @@ public interface Chronicle {
      */
     public suspend fun rewind(region: LookupRegion, since: Long): List<Rewound>
 
-    /** One [rewind] per moment of [moments], oldest moment first: the frames of a timelapse. */
+    /**
+     * One [rewind] per moment of [moments], oldest moment first: the frames of a timelapse.
+     */
     public suspend fun frames(region: LookupRegion, moments: List<Long>): List<List<Rewound>>
 
-    /** Changes in [region] at or after [since] that did not start where the change before them left the cell. */
+    /**
+     * Changes in [region] at or after [since] that did not start where the change before them left the cell.
+     */
     public suspend fun unlogged(region: LookupRegion, since: Long): List<Unlogged>
 
-    /** Files away what [world]'s tile at [tileX], [tileZ] has: nothing will change there for a while. */
+    /**
+     * Files away what [world]'s tile at [tileX], [tileZ] has: nothing will change there for a while.
+     */
     public suspend fun quiet(world: WorldId, tileX: Int, tileZ: Int)
 
-    /** [world] is going away for now: its history can be sealed and frozen, once. */
+    /**
+     * [world] is going away for now: its history can be sealed and frozen, once.
+     */
     public suspend fun retire(world: WorldId)
 
-    /** Pulls the history of [world]'s tile at [tileX], [tileZ] close: somebody is about to look. */
+    /**
+     * Pulls the history of [world]'s tile at [tileX], [tileZ] close: somebody is about to look.
+     */
     public suspend fun warm(world: WorldId, tileX: Int, tileZ: Int)
 
-    /** Where the chronicle stands. */
+    /**
+     * Where the chronicle stands.
+     */
     public suspend fun stats(): ChronicleStats
 }
 
-/** One cell: [then], before the moment asked about, and [now]. */
+/**
+ * One cell: [then], before the moment asked about, and [now].
+ */
 public data class Rewound(public val at: BlockPos, public val then: BlockShape, public val now: BlockShape)
 
 /**
@@ -54,7 +68,9 @@ public data class Unlogged(
     public val found: BlockShape,
 )
 
-/** Capsules still in memory, capsules filed, and how big they came out. */
+/**
+ * Capsules still in memory, capsules filed, and how big they came out.
+ */
 public data class ChronicleStats(
     public val liveCapsules: Int,
     public val liveChanges: Long,

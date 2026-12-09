@@ -14,7 +14,9 @@ import com.tracel.plugin.command.tree.tokens
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel near`. */
+/**
+ * `/tracel near`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.nearBranch(actions: CommandActions) {
     val lookup by actions::lookup
     val store by actions::store

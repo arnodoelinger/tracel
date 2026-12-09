@@ -9,10 +9,14 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public sealed interface HistoryReadError {
-    /** History holds no such thing. */
+    /**
+     * History holds no such thing.
+     */
     public data object NotFound : HistoryReadError
 
-    /** The query asks something history cannot answer yet, and [reason] says what. */
+    /**
+     * The query asks something history cannot answer yet, and [reason] says what.
+     */
     public data class Unsupported(public val reason: String) : HistoryReadError
 
     /**

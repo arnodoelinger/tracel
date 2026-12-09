@@ -5,7 +5,9 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/** Last chunk a tracked entity was seen in. */
+/**
+ * Last chunk a tracked entity was seen in.
+ */
 class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
     private val at = ConcurrentHashMap<UUID, HolderId.Block>()
     private val order = if (capacity > 0) ConcurrentLinkedQueue<UUID>() else null
@@ -16,7 +18,9 @@ class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
         private const val LAST_KEPT = 50_000
     }
 
-    /** Remember an entity's position. */
+    /**
+     * Remember an entity's position.
+     */
     fun remember(uuid: UUID, pos: HolderId.Block) {
         val known = at.put(uuid, pos) != null
         val order = order ?: return
@@ -27,16 +31,22 @@ class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
         }
     }
 
-    /** Stop tracking an entity; where it stood is still on hand through [lastKnown]. */
+    /**
+     * Stop tracking an entity; where it stood is still on hand through [lastKnown].
+     */
     fun forget(uuid: UUID) {
         val was = at.remove(uuid) ?: return
         if (last.size >= LAST_KEPT) last.clear()
         last[uuid] = was
     }
 
-    /** @return the entity's last known position. */
+    /**
+     * @return the entity's last known position.
+     */
     fun at(uuid: UUID): HolderId.Block? = at[uuid]
 
-    /** @return where the entity stood, gone or not: what a vanished hull was owed lands there. */
+    /**
+     * @return where the entity stood, gone or not: what a vanished hull was owed lands there.
+     */
     fun lastKnown(uuid: UUID): HolderId.Block? = at[uuid] ?: last[uuid]
 }

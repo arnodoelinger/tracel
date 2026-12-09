@@ -19,7 +19,9 @@ import com.tracel.model.rollback.RollbackJobId
 internal object ActorHolders {
     private const val TRACEL = "Tracel"
 
-    /** Who did it, as the API says it; `null` for what nobody did, [Actor.Natural] for the world's own doings. */
+    /**
+     * Who did it, as the API says it; `null` for what nobody did, [Actor.Natural] for the world's own doings.
+     */
     fun actor(holder: HolderId?, cause: ModelCause): Actor? = when (holder) {
         null -> if (cause.isNatural) Actor.Natural else null
         is HolderId.Player -> Actor.Player(holder.uuid)
@@ -34,7 +36,9 @@ internal object ActorHolders {
         is HolderId.Source, is HolderId.Sink -> if (cause.isNatural) Actor.Natural else null
     }
 
-    /** The holders a lookup for [actor] reads, or why it cannot. */
+    /**
+     * The holders a lookup for [actor] reads, or why it cannot.
+     */
     fun holders(actor: Actor): Res<Set<HolderId>, HistoryReadError> = when (actor) {
         is Actor.Player -> Res.Ok(setOf(HolderId.Player(actor.uuid)))
         is Actor.Entity -> Res.Ok(
@@ -48,7 +52,9 @@ internal object ActorHolders {
         is Actor.Addon -> Res.Ok(setOf(HolderId.Custom(actor.kind.toString(), actor.id)))
     }
 
-    /** Where items sat, as the API says it. */
+    /**
+     * Where items sat, as the API says it.
+     */
     fun holder(id: HolderId): ItemHolder = when (id) {
         is HolderId.Block -> ItemHolder.Container(ApiConversions.place(id.pos))
         is HolderId.PlacedBlock -> ItemHolder.PlacedBlock(ApiConversions.place(id.pos))
@@ -64,7 +70,9 @@ internal object ActorHolders {
         is HolderId.Custom -> ItemHolder.Custom(ApiConversions.kind(id.kind), id.id)
     }
 
-    /** The holder an [ItemHolder] stands for, so that what names holders can name it. */
+    /**
+     * The holder an [ItemHolder] stands for, so that what names holders can name it.
+     */
     fun holderId(holder: ItemHolder): HolderId = when (holder) {
         is ItemHolder.Container -> HolderId.Block(ApiConversions.pos(holder.place))
         is ItemHolder.PlacedBlock -> HolderId.PlacedBlock(ApiConversions.pos(holder.place))

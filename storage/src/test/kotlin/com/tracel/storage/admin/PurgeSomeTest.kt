@@ -101,7 +101,9 @@ class PurgeSomeTest {
         stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 630, listOf(ContainerSlotEntry(1, diamond, 1)))
     }
 
-    /** Every row of [lanes] that capsules and fragments hold, as (lane, seq, whether it is the one a transaction counts by). */
+    /**
+     * Every row of [lanes] that capsules and fragments hold, as (lane, seq, whether it is the one a transaction counts by).
+     */
     private fun StorageUnit.capsuled(vararg lanes: Lane): List<Triple<Lane, Long, Boolean>> {
         val out = ArrayList<Triple<Lane, Long, Boolean>>()
         for (tag in listOf(Tag.CHRONO_CAPSULE, Tag.CHRONO_FRAGMENT)) {

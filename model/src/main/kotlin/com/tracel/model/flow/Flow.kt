@@ -4,7 +4,9 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 
-/** One line of a transaction. */
+/**
+ * One line of a transaction.
+ */
 public data class Flow(
     public val itemKey: ItemKey,
     public val quantity: Quantity,

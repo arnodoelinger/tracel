@@ -8,21 +8,27 @@ import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.bukkit.block.isAirLike
 import java.util.*
 
-/** Hulls the ledger will fill. */
+/**
+ * Hulls the ledger will fill.
+ */
 internal fun filledByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
     deltas.asSequence()
         .filter { [_, moved] -> moved.values.any { it > 0L } }
         .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
         .toHashSet()
 
-/** Hulls this job withdraws from. */
+/**
+ * Hulls this job withdraws from.
+ */
 internal fun emptiedByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
     deltas.asSequence()
         .filter { [_, moved] -> moved.values.any { it < 0L } }
         .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
         .toHashSet()
 
-/** Hulls among [uuids] the ledger still credits. */
+/**
+ * Hulls among [uuids] the ledger still credits.
+ */
 internal suspend fun TracelServices.heldByLedger(uuids: Collection<UUID>): Set<UUID> {
     if (uuids.isEmpty()) return emptySet()
     val held = HashSet<UUID>(uuids.size)
@@ -34,7 +40,9 @@ internal suspend fun TracelServices.heldByLedger(uuids: Collection<UUID>): Set<U
     return held
 }
 
-/** The holder the ledger books this step's hull or container under, and the placed one a job's plan names it by. */
+/**
+ * The holder the ledger books this step's hull or container under, and the placed one a job's plan names it by.
+ */
 internal fun StructureStep.cargoHolders(): Pair<HolderId, HolderId>? = when {
     this is StructureStep.RemoveEntity -> HolderId.Entity(entity) to HolderId.PlacedEntity(entity)
 

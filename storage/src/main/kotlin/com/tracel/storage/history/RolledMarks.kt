@@ -4,7 +4,9 @@ import com.tracel.engine.log.RolledAt
 import com.tracel.storage.codec.RolledSet
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 
-/** When each of [asked] was taken back, read straight off the bucket bitmaps */
+/**
+ * When each of [asked] was taken back, read straight off the bucket bitmaps
+ */
 internal class RolledMarks(
     private val asked: LongArray,
     private val buckets: Long2ObjectOpenHashMap<List<Mark>>,

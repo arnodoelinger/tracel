@@ -1,6 +1,8 @@
 package com.tracel.plugin.integration.coreprotect.codes
 
-/** What a `co_block` row did: the `action` column. */
+/**
+ * What a `co_block` row did: the `action` column.
+ */
 internal object BlockAction {
     const val BREAK = 0
     const val PLACE = 1

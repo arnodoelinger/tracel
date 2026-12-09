@@ -2,7 +2,9 @@ package com.tracel.plugin.bukkit.inventory
 
 import org.bukkit.event.inventory.InventoryType
 
-/** Menus nobody owns but the player using them: what sits in their inputs goes back to the player on close. */
+/**
+ * Menus nobody owns but the player using them: what sits in their inputs goes back to the player on close.
+ */
 internal enum class TransientMenu(val type: InventoryType, val inputs: IntRange) {
     ANVIL(InventoryType.ANVIL, 0..1),
     GRINDSTONE(InventoryType.GRINDSTONE, 0..1),

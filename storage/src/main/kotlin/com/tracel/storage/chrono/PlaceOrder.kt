@@ -1,8 +1,12 @@
 package com.tracel.storage.chrono
 
-/** The order the edits of one batch get their sequence in: tile by tile, then cell by cell. */
+/**
+ * The order the edits of one batch get their sequence in: tile by tile, then cell by cell.
+ */
 internal object PlaceOrder {
-    /** Indexes `0 until n`, by the block at `x(i)`, `y(i)`, `z(i)`. */
+    /**
+     * Indexes `0 until n`, by the block at `x(i)`, `y(i)`, `z(i)`.
+     */
     inline fun of(n: Int, x: (Int) -> Int, y: (Int) -> Int, z: (Int) -> Int): IntArray {
         val tile = LongArray(n)
         val cell = IntArray(n)

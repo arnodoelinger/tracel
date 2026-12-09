@@ -21,7 +21,9 @@ interface KeyValueEngine : AutoCloseable {
 
     // Reads and writes
 
-    /** Applies [batch] atomically. */
+    /**
+     * Applies [batch] atomically.
+     */
     fun write(batch: MutationBatch, durable: Boolean)
 
     /**
@@ -30,10 +32,11 @@ interface KeyValueEngine : AutoCloseable {
      */
     fun snapshot(): EngineSnapshot
 
-    /** Sends everything still buffered to stable storage. */
+    /**
+     * Sends everything still buffered to stable storage.
+     */
     fun sync()
 
-    /** Why [write] is refusing right now, or `null` while it takes writes. */
     val stopped: WritesStopped? get() = null
 
     // Maintenance
@@ -44,21 +47,31 @@ interface KeyValueEngine : AutoCloseable {
      */
     fun flush()
 
-    /** Flushes and compacts everything, then waits for it. */
+    /**
+     * Flushes and compacts everything, then waits for it.
+     */
     fun compactEverything()
 
-    /** Throws the whole store away and leaves an empty one behind. */
+    /**
+     * Throws the whole store away and leaves an empty one behind.
+     */
     fun wipe() = wipe(null)
 
-    /** Throws everything away, and leaves [keep] in its place. */
+    /**
+     * Throws everything away, and leaves [keep] in its place.
+     */
     fun wipe(keep: MutationBatch?)
 
-    /** Numbers worth putting in a bug report. */
+    /**
+     * Numbers worth putting in a bug report.
+     */
     fun stats(): EngineStats
 
     // Segments of history
 
-    /** The segments of history of one [category], newest window last. */
+    /**
+     * The segments of history of one [category], newest window last.
+     */
     fun history(category: Int): List<HistorySegment>
 
     /**
@@ -90,7 +103,9 @@ interface KeyValueEngine : AutoCloseable {
     fun editSegment(id: Long, edit: (key: ByteArray, value: MemorySegment?) -> SegmentEdit): Rewritten
 }
 
-/** What [KeyValueEngine.editSegment] does with one row. */
+/**
+ * What [KeyValueEngine.editSegment] does with one row.
+ */
 sealed interface SegmentEdit {
     data object Keep : SegmentEdit
 

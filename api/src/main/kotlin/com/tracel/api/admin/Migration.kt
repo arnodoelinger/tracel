@@ -11,7 +11,9 @@ import java.time.Instant
  */
 @Unstable
 public interface MigrationSource {
-    /** Where it lives, as the admin should read it. */
+    /**
+     * Where it lives, as the admin should read it.
+     */
     override fun toString(): String
 }
 
@@ -22,10 +24,14 @@ public interface MigrationSource {
  */
 @Unstable
 public data class MigrationOutlook(
-    /** Rows still to read. */
+    /**
+     * Rows still to read.
+     */
     public val rowsLeft: Long,
 
-    /** The span the source covers, when it says. */
+    /**
+     * The span the source covers, when it says.
+     */
     public val span: Pair<Instant, Instant>?,
 )
 
@@ -54,10 +60,14 @@ public data class MigrationOutcome(
  */
 @Unstable
 public interface Migration {
-    /** The `CoreProtect` database on this server, or [AdminError.NoSource]. */
+    /**
+     * The `CoreProtect` database on this server, or [AdminError.NoSource].
+     */
     public fun locate(): Res<MigrationSource, AdminError>
 
-    /** What [source] holds that has not been moved yet. */
+    /**
+     * What [source] holds that has not been moved yet.
+     */
     public suspend fun outlook(source: MigrationSource): Res<MigrationOutlook, AdminError>
 
     /**

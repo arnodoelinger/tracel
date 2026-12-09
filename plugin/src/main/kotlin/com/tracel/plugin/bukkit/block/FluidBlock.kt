@@ -4,7 +4,9 @@ import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Blocks that are nothing but fluid. */
+/**
+ * Blocks that are nothing but fluid.
+ */
 internal enum class FluidBlock(override val material: Material?, val id: String, val pours: Boolean) : GameMaterial {
     WATER(Material.WATER, "water", pours = true),
     LAVA(Material.LAVA, "lava", pours = true),
@@ -17,11 +19,17 @@ internal enum class FluidBlock(override val material: Material?, val id: String,
     }
 }
 
-/** Whether this material is a fluid block: water, lava, a bubble column. */
+/**
+ * Whether this material is a fluid block: water, lava, a bubble column.
+ */
 internal fun Material.isFluidBlock(): Boolean = this in FluidBlock.materials
 
-/** Whether the block called [id], without a namespace, is a fluid block. */
+/**
+ * Whether the block called [id], without a namespace, is a fluid block.
+ */
 internal fun isFluidId(id: String): Boolean = id in FluidBlock.ids
 
-/** Whether this material is water or lava. */
+/**
+ * Whether this material is water or lava.
+ */
 internal fun Material.poursLikeFluid(): Boolean = this in FluidBlock.pouring

@@ -12,7 +12,9 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("EntityState")
 
-/** Copies `Paper` capabilities from a deserialized ghost onto the live hull. */
+/**
+ * Copies `Paper` capabilities from a deserialized ghost onto the live hull.
+ */
 internal fun applyShapeInPlace(entity: Entity, extras: EntityExtras.Opaque?) {
     extras ?: return
     val at = entity.location
@@ -26,7 +28,9 @@ internal fun applyShapeInPlace(entity: Entity, extras: EntityExtras.Opaque?) {
     InPlaceStates.apply(entity, ghost)
 }
 
-/** Builds an entity from recorded NBT. */
+/**
+ * Builds an entity from recorded `NBT`.
+ */
 @Unstable
 internal fun deserializeEntity(nbt: ByteArray, world: World, preserveUUID: Boolean): Entity? = runCatching {
     @Suppress("DEPRECATION")

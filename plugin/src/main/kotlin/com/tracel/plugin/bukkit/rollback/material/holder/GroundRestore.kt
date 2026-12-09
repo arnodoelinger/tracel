@@ -23,7 +23,9 @@ import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.Item
 import kotlinx.coroutines.*
 
-/** Restore ground items. */
+/**
+ * Restore ground items.
+ */
 internal suspend fun MaterialRestorer.restoreGroundItems(
     work: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,
     gone: Set<HolderId>,
@@ -104,11 +106,15 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     return out
 }
 
-/** Whether it's in the region. */
+/**
+ * Whether it's in the region.
+ */
 internal suspend inline fun MaterialRestorer.inRegion(work: suspend () -> ApplyResult.Failed?): ApplyResult =
     rescueAll({ moved -> ApplyResult.Failed(moved.messageOrName()) }) { work() ?: ApplyResult.Ok }
 
-/** Shrinks or removes a live ground item pile by [deltas]. A ground item can only ever be a single-key take. */
+/**
+ * Shrinks or removes a live ground item pile by [deltas]. A ground item can only ever be a single-key take.
+ */
 internal fun MaterialRestorer.takeGroundItem(
     holder: HolderId.ItemEntity,
     deltas: Map<ItemKey, Long>,

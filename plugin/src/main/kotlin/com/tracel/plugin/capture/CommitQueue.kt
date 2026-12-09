@@ -24,7 +24,9 @@ internal class CommitQueue(private val services: TracelServices) {
     private val commits = Channel<Commit>(Channel.UNLIMITED)
     private val committer = AtomicBoolean()
 
-    /** Queues [work] for the next batch. [what] names it in the log if it fails. */
+    /**
+     * Queues [work] for the next batch. [what] names it in the log if it fails.
+     */
     fun committing(what: String, work: suspend () -> Unit) {
         val ticket = services.capturing.pendingCaptures.owed()
         if (committer.compareAndSet(false, true)) startCommitter()

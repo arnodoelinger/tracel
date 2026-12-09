@@ -6,11 +6,15 @@ import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.block.Block
 
-/** Rescue spots. */
+/**
+ * Rescue spots.
+ */
 internal suspend fun StructureRestorer.safeSpotNear(world: World, from: Location, up: Int): Location? =
     spotBetween(world, from, 0, up) ?: spotBetween(world, from, -SEARCH_DOWN, -1)
 
-/** Rescue spot near the given location. */
+/**
+ * Rescue spot near the given location.
+ */
 internal suspend fun StructureRestorer.surfaceSpotNear(world: World, from: Location): Location? {
     val cx = from.blockX
     val cz = from.blockZ

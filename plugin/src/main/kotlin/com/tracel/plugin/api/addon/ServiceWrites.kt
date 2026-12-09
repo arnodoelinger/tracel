@@ -38,7 +38,9 @@ private val logger = Logger.getLogger("TracelAddons")
 
 private const val MAX_BATCH = 4_000
 
-/** [AddonWrites] over the running plugin's capture. */
+/**
+ * [AddonWrites] over the running plugin's capture.
+ */
 internal class ServiceWrites(
     private val services: TracelServices,
     private val extensions: Extensions,

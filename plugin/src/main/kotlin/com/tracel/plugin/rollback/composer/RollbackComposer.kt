@@ -16,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-/** How many of a player's latest rollbacks a button may still point at. */
 private const val UNDO_LOOKBACK = 64
 
 /**

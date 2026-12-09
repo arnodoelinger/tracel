@@ -30,7 +30,9 @@ public class WearCapture(
     private val nextTxnId: suspend () -> TxnId,
     private val nextSeq: suspend () -> Seq,
 ) {
-    /** @return `null` when [holder] has no lot of [itemKey] to pin the change on. */
+    /**
+     * @return `null` when [holder] has no lot of [itemKey] to pin the change on.
+     */
     public suspend fun record(
         holder: HolderId,
         itemKey: ItemKey,

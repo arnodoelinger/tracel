@@ -10,7 +10,9 @@ import com.tracel.platform.concurrency.SingleWriterGuard
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** In-memory [WearLog], the reference the stored one is checked against. */
+/**
+ * In-memory [WearLog], the reference the stored one is checked against.
+ */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 public class InMemoryWearLog : WearLog {

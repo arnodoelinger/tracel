@@ -51,7 +51,9 @@ class RedstoneTrigger {
         detonations.removeIf { now - it.atMillis > EXPLOSION_CHAIN_WINDOW_MILLIS }
     }
 
-    /** A dispenser went off at [location], on account of [causedBy]: whoever pressed it, or the dispenser itself. */
+    /**
+     * A dispenser went off at [location], on account of [causedBy]: whoever pressed it, or the dispenser itself.
+     */
     fun recordDispense(location: Location, causedBy: HolderId) {
         val now = System.currentTimeMillis()
         val origin = location.toExplosionOrigin() ?: return
@@ -59,7 +61,9 @@ class RedstoneTrigger {
         dispenses.removeIf { now - it.atMillis > DISPENSE_WINDOW_MILLIS }
     }
 
-    /** Who a dispenser's output near [location] is to be put down to: its flow, its shot, what it let loose. */
+    /**
+     * Who a dispenser's output near [location] is to be put down to: its flow, its shot, what it let loose.
+     */
     fun recentDispenseNear(location: Location): HolderId? {
         val world = location.world ?: return null
         val now = System.currentTimeMillis()

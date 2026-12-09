@@ -60,7 +60,9 @@ object RollbackArgument {
         )
     }
 
-    /** A rollback with no time or no place undoes the history of the server, so it is refused. */
+    /**
+     * A rollback with no time or no place undoes the history of the server, so it is refused.
+     */
     internal fun missingBounds(
         parsed: ParsedLookupArgs,
         wholeWorld: Boolean = false,

@@ -7,7 +7,9 @@ import com.tracel.engine.rollback.structure.CompositeRollbackPlan
 import com.tracel.model.holder.HolderId
 import com.tracel.model.lot.LotId
 
-/** Planned, not yet applied rollback. */
+/**
+ * Planned, not yet applied rollback.
+ */
 data class Planned(
     val composite: CompositeRollbackPlan,
     val target: RollbackTarget,

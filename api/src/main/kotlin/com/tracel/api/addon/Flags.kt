@@ -24,7 +24,9 @@ public data class FlagInput(public val value: String, public val world: UUID?, p
  */
 @Unstable
 public fun interface QueryPart {
-    /** Narrows what [query] reads. It only builds; nothing is read yet. */
+    /**
+     * Narrows what [query] reads. It only builds; nothing is read yet.
+     */
     public fun narrow(query: HistoryQuery.Builder)
 
     public companion object {
@@ -43,10 +45,14 @@ public fun interface QueryPart {
  */
 @Unstable
 public interface QueryFlag {
-    /** What comes before the colon: lower case letters, digits, `_` and `-`. */
+    /**
+     * What comes before the colon: lower case letters, digits, `_` and `-`.
+     */
     public val name: String
 
-    /** What the tab key shows beside the flag's name. */
+    /**
+     * What the tab key shows beside the flag's name.
+     */
     public val description: String
 
     /**
@@ -72,15 +78,21 @@ public class FlagBuilder internal constructor() {
     private var parser: (FlagInput) -> Res<QueryPart, String> = { Res.Err("this flag takes no value") }
     private var suggester: (FlagInput) -> List<String> = { emptyList() }
 
-    /** What the flag says in the tab list. */
+    /**
+     * What the flag says in the tab list.
+     */
     public var description: String = ""
 
-    /** How a value becomes a part of the query. */
+    /**
+     * How a value becomes a part of the query.
+     */
     public fun parse(parse: (FlagInput) -> Res<QueryPart, String>) {
         parser = parse
     }
 
-    /** What the tab key offers for a value typed so far. */
+    /**
+     * What the tab key offers for a value typed so far.
+     */
     public fun suggest(suggest: (FlagInput) -> List<String>) {
         suggester = suggest
     }
@@ -117,6 +129,8 @@ public fun flag(name: String, build: FlagBuilder.() -> Unit): QueryFlag = FlagBu
  */
 @Unstable
 public interface Flags {
-    /** Registers [flag] until the addon is disabled. */
+    /**
+     * Registers [flag] until the addon is disabled.
+     */
     public fun register(flag: QueryFlag)
 }

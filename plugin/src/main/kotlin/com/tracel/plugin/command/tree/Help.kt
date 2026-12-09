@@ -8,7 +8,9 @@ import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.plugin.Plugin
 
-/** Sends the lines of `/tracel help` this sender may use. */
+/**
+ * Sends the lines of `/tracel help` this sender may use.
+ */
 internal fun sendHelp(sender: CommandSender, plugin: Plugin) {
     val meta = plugin.pluginMeta
     val lines = mutableListOf(

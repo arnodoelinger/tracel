@@ -10,10 +10,14 @@ import java.lang.foreign.MemorySegment
  * One writer and one reader of each.
  */
 internal object ChainTail {
-    /** One blob to write: [index] counts within its [side]. */
+    /**
+     * One blob to write: [index] counts within its [side].
+     */
     class Extra(val side: ExtraSide, val index: Int, val bytes: ByteArray)
 
-    /** The breaks: how many, then each as the gap in rows and the palette index of the state it started from. */
+    /**
+     * The breaks: how many, then each as the gap in rows and the palette index of the state it started from.
+     */
     fun writeBreaks(sink: ByteWriter, count: Int, rows: IntArray, states: IntArray, rank: IntArray) {
         sink.varint(count.toLong())
         var previous = -1
@@ -24,7 +28,9 @@ internal object ChainTail {
         }
     }
 
-    /** The extras, sorted by side and index: a count, then (side, index gap, length, bytes). */
+    /**
+     * The extras, sorted by side and index: a count, then (side, index gap, length, bytes).
+     */
     fun writeExtras(sink: ByteWriter, extras: List<Extra>) {
         sink.varint(extras.size.toLong())
         var side: ExtraSide? = null
@@ -61,7 +67,9 @@ internal object ChainTail {
         return Breaks(rows, states)
     }
 
-    /** The extras behind the breaks at [at]; with [rowsToo] `false` it stops after the cells', which come first. */
+    /**
+     * The extras behind the breaks at [at]; with [rowsToo] `false` it stops after the cells', which come first.
+     */
     fun readExtras(seg: MemorySegment, at: Long, cellCount: Int, rowCount: Int, rowsToo: Boolean): Extras {
         val cursor = SegmentReader(seg, at)
         val breaks = cursor.varintInt()

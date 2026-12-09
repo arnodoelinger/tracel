@@ -6,7 +6,9 @@ import com.tracel.storage.chrono.bits.BitUnpack
 import com.tracel.storage.chrono.bits.ByteWriter
 import com.tracel.storage.chrono.bits.RadixSort
 
-/** What every encoder shares. */
+/**
+ * What every encoder shares.
+ */
 abstract class AbstractCapsuleEncoder(private val kind: CapsuleKind, private val magic: Int) {
     protected val sink = ByteWriter(16 * 1024)
     private val offsets = IntArray(CapsuleSection.COUNT + 1)
@@ -14,12 +16,16 @@ abstract class AbstractCapsuleEncoder(private val kind: CapsuleKind, private val
     private var lastSeqAtLeast = Long.MIN_VALUE
     private var maxMillisAtLeast = Long.MIN_VALUE
 
-    /** What one pass over the rows found, which the header and the cell table both need. */
+    /**
+     * What one pass over the rows found, which the header and the cell table both need.
+     */
     protected class Extent(val yFloor: Int, val minMillis: Long, val maxMillis: Long) {
         val floorKey: Int get() = yFloor shl 8
     }
 
-    /** Encodes [rows], which may come in any order, as one capsule of [window]. */
+    /**
+     * Encodes [rows], which may come in any order, as one capsule of [window].
+     */
     fun encode(
         rows: Rows,
         window: Long,
@@ -40,13 +46,19 @@ abstract class AbstractCapsuleEncoder(private val kind: CapsuleKind, private val
         return sink.toByteArray(BitUnpack.PADDING)
     }
 
-    /** Forgets the last capsule's palettes. */
+    /**
+     * Forgets the last capsule's palettes.
+     */
     protected abstract fun clear()
 
-    /** Writes the whole capsule, [order] being the rows in sequence order. */
+    /**
+     * Writes the whole capsule, [order] being the rows in sequence order.
+     */
     protected abstract fun write(rows: Rows, order: IntArray, extent: Extent)
 
-    /** The prelude, with the offsets left to [encode], then the header; [counts] follow the cell count. */
+    /**
+     * The prelude, with the offsets left to [encode], then the header; [counts] follow the cell count.
+     */
     protected fun writeHeader(
         flags: Int,
         rows: Rows,
@@ -72,18 +84,26 @@ abstract class AbstractCapsuleEncoder(private val kind: CapsuleKind, private val
         sink.signed(extent.yFloor.toLong())
     }
 
-    /** Says [section] starts here. */
+    /**
+     * Says [section] starts here.
+     */
     protected fun mark(section: CapsuleSection) {
         offsets[section.ordinal] = sink.size
     }
 
-    /** A sorted palette, as [Parts.writePalette] has it. */
+    /**
+     * A sorted palette, as [Parts.writePalette] has it.
+     */
     protected fun writePalette(sorted: IntArray) = Parts.writePalette(sink, sorted)
 
-    /** Keys relative to the floor, so a ground-level build pays for its own sixteen rows, not for -64. */
+    /**
+     * Keys relative to the floor, so a ground-level build pays for its own sixteen rows, not for -64.
+     */
     protected fun writeCellTable(sorted: IntArray, extent: Extent) = Parts.writeCells(sink, sorted, extent.floorKey)
 
-    /** The sequence and the clock, as gaps. */
+    /**
+     * The sequence and the clock, as gaps.
+     */
     protected fun writeTimeline(rows: Rows, order: IntArray, extent: Extent) {
         val n = order.size
         Parts.writeGaps(sink, n, signed = false) { rows.seq[order[it]] }

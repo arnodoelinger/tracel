@@ -17,7 +17,6 @@ class ImportOutlook(
     val span: Pair<Long, Long>?,
     val ownSince: Long?,
 ) {
-    /** The rows of each table still to read, counted by row number. */
     val left: List<Long> =
         lastRows.mapIndexed { i, last -> (last - (resumed?.rows?.getOrNull(i) ?: 0L)).coerceAtLeast(0) }
 }

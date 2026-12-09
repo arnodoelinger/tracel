@@ -9,7 +9,9 @@ import com.tracel.model.holder.HolderId
 public fun List<Flow>.isBalanced(): Boolean =
     groupBy { it.itemKey }.values.all { sameItem -> sameItem.netDeltaByHolder().values.sum() == 0L }
 
-/** Net change per holder for one item key's worth of flows. */
+/**
+ * Net change per holder for one item key's worth of flows.
+ */
 public fun List<Flow>.netDeltaByHolder(): Map<HolderId, Long> {
     val net = LinkedHashMap<HolderId, Long>()
     for ([_, quantity, source, destination] in this) {

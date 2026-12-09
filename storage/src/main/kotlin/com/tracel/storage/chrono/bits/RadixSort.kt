@@ -2,9 +2,13 @@ package com.tracel.storage.chrono.bits
 
 import java.util.*
 
-/** Sorter. */
+/**
+ * Sorter.
+ */
 object RadixSort {
-    /** The order that puts the first [n] of [keys] in ascending order, ties kept in place. */
+    /**
+     * The order that puts the first [n] of [keys] in ascending order, ties kept in place.
+     */
     fun ascending(keys: LongArray, n: Int): IntArray {
         var order = IntArray(n) { it }
         if (n < 2) return order

@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 @Unstable
 private const val STALE_RETRIES = 3
 
-/** Preflight both halves, then freeze and hand off. Nothing moves until both preflights pass. */
+/**
+ * Preflight both halves, then freeze and hand off. Nothing moves until both preflights pass.
+ */
 internal suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boolean): RollbackResult {
     val composite = planned.composite
     val allStructure = composite.create + composite.destroy
@@ -61,7 +63,9 @@ internal suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boo
     return RollbackResult.Stale
 }
 
-/** Reserve, run both waits, then restore whatever structure moved if the ledger failed. */
+/**
+ * Reserve, run both waits, then restore whatever structure moved if the ledger failed.
+ */
 private suspend fun RollbackComposer.applyReserved(
     planned: Planned,
     strict: Boolean,

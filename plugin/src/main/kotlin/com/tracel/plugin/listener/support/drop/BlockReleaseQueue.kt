@@ -67,7 +67,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
         outstanding.hold(token)
     }
 
-    /** The claim [hold] promised for [token] is in. */
+    /**
+     * The claim [hold] promised for [token] is in.
+     */
     fun claimed(token: Long) {
         outstanding.release(token)
     }
@@ -92,7 +94,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
         return true
     }
 
-    /** Region-thread open: the claim window must exist before the next tick's vanilla spawn. */
+    /**
+     * Region-thread open: the claim window must exist before the next tick's vanilla spawn.
+     */
     fun open(
         releases: List<BlockRelease>,
         cause: CauseKind,
@@ -116,7 +120,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
         )
     }
 
-    /** Starts a coroutine, runs `pass()`. */
+    /**
+     * Starts a coroutine, runs `pass()`.
+     */
     fun start(scope: CoroutineScope): Job = scope.launch {
         while (isActive) {
             delay(TICK_MILLIS.milliseconds)
@@ -145,7 +151,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
         }
     }
 
-    /** Credit believed stock into still-open windows, then close those whose claim window has elapsed. */
+    /**
+     * Credit believed stock into still-open windows, then close those whose claim window has elapsed.
+     */
     suspend fun pass() {
         val uncredited = open.filter { it.believed == null }
         if (uncredited.isNotEmpty()) {

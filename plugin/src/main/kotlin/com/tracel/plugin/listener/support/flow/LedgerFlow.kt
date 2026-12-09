@@ -64,7 +64,9 @@ internal fun releaseFlows(
     return mints + moves + burns
 }
 
-/** Generates flows for minting items during world generation, based on the provided totals and destination holder. */
+/**
+ * Generates flows for minting items during world generation, based on the provided totals and destination holder.
+ */
 internal fun worldgenMintFlows(
     totals: Map<ItemKey, Long>,
     into: HolderId,
@@ -72,10 +74,14 @@ internal fun worldgenMintFlows(
     Flow(itemKey, Quantity(amount), WORLDGEN_SOURCE, into, FlowKind.MINT)
 }
 
-/** @return `true` if the holder is a player, indicating that ignorance of its contents is permanent. */
+/**
+ * @return `true` if the holder is a player, indicating that ignorance of its contents is permanent.
+ */
 internal fun ignoranceIsPermanent(holder: HolderId): Boolean = holder is HolderId.Player
 
-/** A holder's contents destroyed in place, with nothing dropped. */
+/**
+ * A holder's contents destroyed in place, with nothing dropped.
+ */
 internal fun destroyedFlows(
     holder: HolderId,
     believed: Map<ItemKey, Long>,

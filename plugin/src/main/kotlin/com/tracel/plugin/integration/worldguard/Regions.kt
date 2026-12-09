@@ -27,13 +27,17 @@ internal data class RegionBox(
     val area: LookupArea; get() = if (whole) LookupArea.World(world.uid) else LookupArea.Cube(min, max)
 }
 
-/** Looks regions up when `WorldGuard` is on the server. */
+/**
+ * Looks regions up when `WorldGuard` is on the server.
+ */
 internal object Regions {
     private const val PLUGIN = "WorldGuard"
 
     val available: Boolean get() = Bukkit.getPluginManager().isPluginEnabled(PLUGIN)
 
-    /** The region called [name], in [prefer] if it has one, else in the first world that does. */
+    /**
+     * The region called [name], in [prefer] if it has one, else in the first world that does.
+     */
     fun find(name: String, prefer: World?): RegionBox? = guarded {
         val worlds = listOfNotNull(prefer) + Bukkit.getWorlds().filter { it != prefer }
         worlds.firstNotNullOfOrNull { WorldGuardRegions.find(it, name) }

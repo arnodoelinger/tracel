@@ -13,7 +13,9 @@ import com.tracel.plugin.util.whereabouts.GroundWhereabouts
 
 private const val WHEREABOUTS_KEPT = 200_000
 
-/** What listeners keep between events. Nothing here needs the rest of the services to be built. */
+/**
+ * What listeners keep between events. Nothing here needs the rest of the services to be built.
+ */
 class ListenerState(groundPositions: GroundPositions) {
     val redstoneTriggers: RedstoneTrigger = RedstoneTrigger()
     val whereabouts: EntityWhereabouts = EntityWhereabouts(capacity = WHEREABOUTS_KEPT)

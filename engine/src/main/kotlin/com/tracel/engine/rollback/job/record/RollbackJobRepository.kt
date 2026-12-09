@@ -18,7 +18,9 @@ public interface RollbackJobRepository {
         public const val UNDO_DEPTH: Int = 20
     }
 
-    /** Persists a finished job and pushes it on the undo stack, unless it is there already. */
+    /**
+     * Persists a finished job and pushes it on the undo stack, unless it is there already.
+     */
     public suspend fun save(record: RollbackJobRecord)
 
     /**
@@ -27,23 +29,35 @@ public interface RollbackJobRepository {
      */
     public suspend fun begin(record: RollbackJobRecord): SaveHandle = SaveHandle(record, 0)
 
-    /** Completes what [begin] started: attaches [destroy] to its record and saves it. */
+    /**
+     * Completes what [begin] started: attaches [destroy] to its record and saves it.
+     */
     public suspend fun finish(handle: SaveHandle, destroy: List<StructureStep>) {
         save(handle.record.copy(destroy = destroy))
     }
 
-    /** Job by [id], while its record is kept: [markUndone] and eviction past [UNDO_DEPTH] forget it. */
+    /**
+     * Job by [id], while its record is kept: [markUndone] and eviction past [UNDO_DEPTH] forget it.
+     */
     public suspend fun find(id: RollbackJobId): RollbackJobRecord?
 
-    /** Ids on anyone's undo stack, newest first, at most [limit]. */
+    /**
+     * Ids on anyone's undo stack, newest first, at most [limit].
+     */
     public suspend fun undoable(limit: Int = 1): List<RollbackJobId>
 
-    /** Ids on [by]'s own undo stack, newest first, at most [limit]. */
+    /**
+     * Ids on [by]'s own undo stack, newest first, at most [limit].
+     */
     public suspend fun undoableBy(by: HolderId?, limit: Int = 1): List<RollbackJobId>
 
-    /** Whether [id] is still on an undo stack, and so can be undone. */
+    /**
+     * Whether [id] is still on an undo stack, and so can be undone.
+     */
     public suspend fun isUndoable(id: RollbackJobId): Boolean
 
-    /** Takes [id] off the undo stack and forgets its record. An undone job has nothing left to undo. */
+    /**
+     * Takes [id] off the undo stack and forgets its record. An undone job has nothing left to undo.
+     */
     public suspend fun markUndone(id: RollbackJobId)
 }

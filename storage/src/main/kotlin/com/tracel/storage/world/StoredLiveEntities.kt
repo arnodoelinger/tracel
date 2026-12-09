@@ -6,7 +6,9 @@ import com.tracel.storage.table.KeyCodec
 import com.tracel.storage.table.StoredKeySet
 import java.util.*
 
-/** One empty row per entity that is still in the world. */
+/**
+ * One empty row per entity that is still in the world.
+ */
 class StoredLiveEntities(storage: TracelStorage) : StoredKeySet<UUID>(
     storage = storage,
     tag = Tag.LIVE_ENTITY,

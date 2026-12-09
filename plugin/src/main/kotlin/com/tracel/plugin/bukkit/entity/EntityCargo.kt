@@ -5,23 +5,31 @@ import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 
-/** Ledger-tracked stacks this hull is carrying. Clones; air skipped. */
+/**
+ * Ledger-tracked stacks this hull is carrying. Clones; air skipped.
+ */
 internal fun Entity.cargoStacks(): List<ItemStack> = CargoSurfaces.collect(this)
 
 /**
  * Removes all ledger-tracked cargo from this entity.
  *
- * Never skip. A no-op here leaves NBT cargo in the hull; the ledger then delivers a second copy.
+ * Never skip. A no-op here leaves `NBT` cargo in the hull; the ledger then delivers a second copy.
  */
 internal fun Entity.emptyCargo() = CargoSurfaces.empty(this)
 
-/** Pushes restored cargo to players who already track this entity. */
+/**
+ * Pushes restored cargo to players who already track this entity.
+ */
 internal fun Entity.resyncCargoViewers(plugin: Plugin) = CargoSurfaces.resync(this, plugin)
 
-/** Same as [emptyCargo]; named for call sites that strip before a snapshot or spawn. */
+/**
+ * Same as [emptyCargo]; named for call sites that strip before a snapshot or spawn.
+ */
 internal fun stripCargo(entity: Entity) = entity.emptyCargo()
 
-/** Per-surface snapshots so [restoreCargoSurfaces] can put them back after NBT capture. */
+/**
+ * Per-surface snapshots so [restoreCargoSurfaces] can put them back after `NBT` capture.
+ */
 internal fun Entity.saveCargoSurfaces() = CargoSurfaces.save(this)
 
 /**
@@ -33,7 +41,9 @@ internal fun Entity.restoreCargoSurfaces(saved: Map<CargoSurface, Any?>) {
     CargoSurfaces.restore(this, saved)
 }
 
-/** Surfaces a pose snapshot strips. */
+/**
+ * Surfaces a pose snapshot strips.
+ */
 internal fun Entity.shapeCargoSurfaces(): List<CargoSurface> =
     CargoSurfaces.matching(this).filter { it !== ChestedCargo }
 

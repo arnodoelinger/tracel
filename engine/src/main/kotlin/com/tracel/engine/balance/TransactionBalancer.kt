@@ -14,7 +14,9 @@ import com.tracel.model.item.Quantity
  * list of [Flow]s, without needing to know why the change happened.
  */
 public class TransactionBalancer {
-    /** Balances a list of [InventoryDelta]s into a list of [Flow]s. */
+    /**
+     * Balances a list of [InventoryDelta]s into a list of [Flow]s.
+     */
     public fun balance(deltas: List<InventoryDelta>): List<Flow> =
         deltas.filter { it.delta != 0L }
             .groupBy { it.itemKey }

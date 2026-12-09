@@ -24,15 +24,18 @@ interface RollbackGenius {
      */
     fun claimGate(): Boolean
 
-    /** Hands the slot [claimGate] took back. */
+    /**
+     * Hands the slot [claimGate] took back.
+     */
     fun releaseGate()
 
     val isRunning: Boolean
 
-    /** How many records each rollback applying right now takes back. An undo has no entry. */
     val activeRollbacks: List<Long> get() = emptyList()
 
-    /** Plan only. */
+    /**
+     * Plan only.
+     */
     suspend fun plan(
         filter: LookupFilter,
         structure: Boolean = true,
@@ -45,15 +48,23 @@ interface RollbackGenius {
      */
     suspend fun <T> holdingStill(region: LookupRegion?, work: suspend () -> T): T
 
-    /** Preflight then apply. [strict]: skip cells the world has moved on from. */
+    /**
+     * Preflight then apply. [strict]: skip cells the world has moved on from.
+     */
     suspend fun apply(planned: Planned, strict: Boolean = false): RollbackResult
 
-    /** Mirror of apply: put-back structure, material, take-away last. */
+    /**
+     * Mirror of apply: put-back structure, material, take-away last.
+     */
     suspend fun undo(job: RollbackJobId): UndoResult
 
-    /** [by]'s most recent job that has not been undone. */
+    /**
+     * [by]'s most recent job that has not been undone.
+     */
     suspend fun lastUndoable(by: HolderId?): RollbackJobId?
 
-    /** Whether [job] is one of [by]'s and has not been undone yet. */
+    /**
+     * Whether [job] is one of [by]'s and has not been undone yet.
+     */
     suspend fun isUndoable(by: HolderId?, job: RollbackJobId): Boolean
 }

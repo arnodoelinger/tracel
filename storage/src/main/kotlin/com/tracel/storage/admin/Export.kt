@@ -25,7 +25,9 @@ private const val VERSION = Versions.Format.EXPORT
 
 internal const val TIME_KEY_SIZE = 17
 
-/** The whole history as one file you can carry. */
+/**
+ * The whole history as one file you can carry.
+ */
 suspend fun exportTo(storage: TracelStorage, to: Path, stopped: () -> Boolean = { false }): ExportSummary =
     withContext(Dispatchers.IO) {
         val temporary = to.resolveSibling("${to.fileName}.writing")
@@ -117,7 +119,9 @@ suspend fun importFrom(
     ExportSummary(rows, Files.size(from), from)
 }
 
-/** Streams every row of the export at [from] through [row], and checks the count it ends on. */
+/**
+ * Streams every row of the export at [from] through [row], and checks the count it ends on.
+ */
 internal fun eachExportedRow(from: Path, row: (ByteArray, ByteArray) -> Unit): Long {
     var rows = 0L
     var stated = -1L

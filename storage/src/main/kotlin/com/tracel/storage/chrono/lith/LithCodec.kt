@@ -8,7 +8,9 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
 
-/** The body of a lithified capsule: one tile's block rows, and coded event by event. */
+/**
+ * The body of a lithified capsule: one tile's block rows, and coded event by event.
+ */
 internal object LithCodec {
     private val DX = IntArray(26)
     private val DY = IntArray(26)
@@ -96,7 +98,9 @@ internal object LithCodec {
         return out
     }
 
-    /** Where the encoder looks for points: [bursts] by moment, and where the tile sits in the world. */
+    /**
+     * Where the encoder looks for points: [bursts] by moment, and where the tile sits in the world.
+     */
     class RayHints(val originX: Int, val originZ: Int, val bursts: Bursts)
 
     /**
@@ -126,7 +130,9 @@ internal object LithCodec {
         }
     }
 
-    /** One pass over the rows. */
+    /**
+     * One pass over the rows.
+     */
     private class Walk(
         private val c: Coder,
         private val ySpan: Int,

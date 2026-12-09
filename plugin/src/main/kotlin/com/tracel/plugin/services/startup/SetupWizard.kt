@@ -56,7 +56,9 @@ private const val SHOW_AFTER_TICKS = 20L
  */
 @Suppress("UnstableApiUsage")
 internal class SetupWizard(private val services: TracelServices, private val state: SetupState) {
-    /** Starts the setup for [player]. */
+    /**
+     * Starts the setup for [player].
+     */
     fun open(player: Player) = show(player, welcome(player, SetupChoices()))
 
     private fun welcome(player: Player, choices: SetupChoices): Dialog = dialog(
@@ -268,7 +270,9 @@ internal class SetupWizard(private val services: TracelServices, private val sta
     private fun text(player: Player, key: String): Component = GlobalTranslator.render(tr(key), player.locale())
 }
 
-/** What the setup collected, one screen at a time. */
+/**
+ * What the setup collected, one screen at a time.
+ */
 internal class SetupChoices {
     val keepMonths: MutableMap<PurgeCategory, Int> =
         PurgeCategory.entries.associateWithTo(mutableMapOf()) { FOREVER }
@@ -300,18 +304,24 @@ internal class SetupChoices {
     }
 }
 
-/** Whether the welcome setup still waits to be run. It is a marker file, so a restart does not lose it. */
+/**
+ * Whether the welcome setup still waits to be run. It is a marker file, so a restart does not lose it.
+ */
 internal class SetupState(dataFolder: Path) {
     val pending: Boolean get() = Files.exists(marker)
 
     private val marker = dataFolder.resolve(MARKER)
 
-    /** Marks a fresh install as waiting for its setup. */
+    /**
+     * Marks a fresh install as waiting for its setup.
+     */
     fun begin() {
         runCatching { Files.createFile(marker) }
     }
 
-    /** The setup is done. */
+    /**
+     * The setup is done.
+     */
     fun finish() {
         runCatching { Files.deleteIfExists(marker) }
     }
@@ -321,11 +331,15 @@ internal class SetupState(dataFolder: Path) {
     }
 }
 
-/** Shows the welcome setup to an operator who joins while it is still waiting. */
+/**
+ * Shows the welcome setup to an operator who joins while it is still waiting.
+ */
 internal class SetupListener(private val services: TracelServices, private val state: SetupState) : Listener {
     private val wizard = SetupWizard(services, state)
 
-    /** Shows the welcome setup to an operator who joins while it is still waiting. */
+    /**
+     * Shows the welcome setup to an operator who joins while it is still waiting.
+     */
     @Observes
     fun onJoin(event: PlayerJoinEvent) {
         val player = event.player

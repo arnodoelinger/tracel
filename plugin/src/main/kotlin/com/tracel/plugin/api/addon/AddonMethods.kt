@@ -3,16 +3,19 @@ package com.tracel.plugin.api.addon
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 
-/** An annotated addon method and the values it may be handed. Only the addon's own methods are reflected. */
+/**
+ * An annotated addon method and the values it may be handed. Only the addon's own methods are reflected.
+ */
 internal class AddonMethod(private val target: Any, private val method: Method) {
-    /** Name for messages. */
     val description: String get() = "${target.javaClass.name}.${method.name}"
 
     init {
         method.isAccessible = true
     }
 
-    /** Checks every parameter can be filled from [available], in order; throws a message saying what fits if not. */
+    /**
+     * Checks every parameter can be filled from [available], in order; throws a message saying what fits if not.
+     */
     fun requireParameters(annotation: String, vararg available: Class<*>) {
         val params = method.parameterTypes
         require(params.size <= available.size && params.indices.all { params[it].isAssignableFrom(available[it]) }) {
@@ -22,7 +25,9 @@ internal class AddonMethod(private val target: Any, private val method: Method) 
         }
     }
 
-    /** Calls the method with the leading part of [args] it asks for. What the addon throws comes out as is. */
+    /**
+     * Calls the method with the leading part of [args] it asks for. What the addon throws comes out as is.
+     */
     fun call(vararg args: Any?) {
         try {
             method.invoke(target, *args.copyOf(method.parameterCount))
@@ -32,7 +37,9 @@ internal class AddonMethod(private val target: Any, private val method: Method) 
     }
 }
 
-/** Methods carrying [annotation] on [addon]'s class and its superclasses. */
+/**
+ * Methods carrying [annotation] on [addon]'s class and its superclasses.
+ */
 internal fun <A : Annotation> findAnnotated(addon: Any, annotation: Class<A>): List<Pair<AddonMethod, A>> {
     val found = ArrayList<Pair<AddonMethod, A>>()
     var type: Class<*>? = addon.javaClass

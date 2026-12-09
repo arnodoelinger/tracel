@@ -8,7 +8,9 @@ import com.tracel.storage.lsm.table.SegmentMergeWriter
 import com.tracel.storage.lsm.version.Manifest
 import java.nio.file.Path
 
-/** What replaying the write-ahead logs left behind. */
+/**
+ * What replaying the write-ahead logs left behind.
+ */
 internal class RecoveryResult(
     val active: MemTable,
     val sealed: List<SegmentFileReader>,
@@ -37,7 +39,9 @@ internal fun replayWals(
     var active = MemTable(config.memtableBytes)
     val sealed = ArrayList<SegmentFileReader>()
 
-    /** Seals a full memtable to a segment and closes it. */
+    /**
+     * Seals a full memtable to a segment and closes it.
+     */
     fun seal(table: MemTable) {
         sealed += writer.seal(table, { nextFileId++ }, horizon = Long.MAX_VALUE)
         table.close()

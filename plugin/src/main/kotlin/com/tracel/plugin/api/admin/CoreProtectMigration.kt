@@ -23,7 +23,9 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.logging.Level
 
-/** [Migration] over what `CoreProtect` left in its folder. */
+/**
+ * [Migration] over what `CoreProtect` left in its folder.
+ */
 internal class CoreProtectMigration(
     private val services: TracelServices,
     private val signer: String,

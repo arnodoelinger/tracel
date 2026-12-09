@@ -15,7 +15,9 @@ import com.tracel.api.history.RecordKind
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented
 public annotation class OnRecord(
-    /** Kinds of record to hear about; every kind when left empty. */
+    /**
+     * Kinds of record to hear about; every kind when left empty.
+     */
     val only: Array<RecordKind> = [],
 )
 

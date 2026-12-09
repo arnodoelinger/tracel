@@ -7,10 +7,8 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("WorldEditSupport")
 
-/** Plugin names that bring the `WorldEdit` API. `FAWE` is first: when both are there, `FAWE` is the one running. */
 private val PLUGINS = listOf(WorldEditSupport.FAWE, "WorldEdit")
 
-/** What `FAWE` compares an extent's class name against: any entry of `extent.allowed-plugins` it contains is let through. */
 private const val EXTENT_PACKAGE = "com.tracel.plugin"
 
 /**
@@ -20,7 +18,6 @@ private const val EXTENT_PACKAGE = "com.tracel.plugin"
  * `WorldEdit` plugin is known to be enabled, so a server without one never sees a missing class.
  */
 internal object WorldEditSupport {
-    /** `FAWE`'s plugin name. */
     const val FAWE = "FastAsyncWorldEdit"
 
     /**
@@ -79,9 +76,10 @@ internal object WorldEditSupport {
         }
     }
 
-    /** Whether [name] is one of the plugins [attach] looks for. */
+    /**
+     * Whether [name] is one of the plugins [attach] looks for.
+     */
     fun isWorldEdit(name: String): Boolean = name in PLUGINS
 }
 
-/** The class `FAWE` sees, lowercased the way it compares: the extent the hook wraps with. */
 private const val EXTENT_CLASS = "com.tracel.plugin.integration.worldedit.worldedithook\$loggingextent"

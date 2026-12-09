@@ -8,13 +8,19 @@ import com.tracel.plugin.util.collection.LongHashSet
  * and never in a crease where one part rests against another, so a block on a platform grows out of it.
  */
 internal object Outline {
-    /** A straight line of [length] blocks from the corner ([x], [y], [z]) along [axis]. */
+    /**
+     * A straight line of [length] blocks from the corner ([x], [y], [z]) along [axis].
+     */
     class Line(val axis: Axis, val x: Int, val y: Int, val z: Int, val length: Int)
 
-    /** Line axis. */
+    /**
+     * Line axis.
+     */
     enum class Axis { X, Y, Z }
 
-    /** The lines around the packed [blocks], each as long as it can be. */
+    /**
+     * The lines around the packed [blocks], each as long as it can be.
+     */
     fun of(blocks: Collection<Long>): List<Line> {
         val solid = LongHashSet(blocks.size)
         for (pos in blocks) solid.add(pos)

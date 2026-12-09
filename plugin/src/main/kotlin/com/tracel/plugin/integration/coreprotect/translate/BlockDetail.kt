@@ -1,8 +1,12 @@
 package com.tracel.plugin.integration.coreprotect.translate
 
-/** What a block entity carried that its block state does not say. */
+/**
+ * What a block entity carried that its block state does not say.
+ */
 sealed interface BlockDetail {
-    /** Both sides of a sign: eight lines, front first, the way a client would show them with `§` codes. */
+    /**
+     * Both sides of a sign: eight lines, front first, the way a client would show them with `§` codes.
+     */
     class Sign(
         val lines: List<String>,
         val color: Int,

@@ -12,7 +12,9 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import java.lang.foreign.ValueLayout
 import java.nio.file.Path
 
-/** Sorted input in, one immutable segment out. The only thing in this engine that creates a file. */
+/**
+ * Sorted input in, one immutable segment out. The only thing in this engine that creates a file.
+ */
 internal class SegmentMergeWriter(
     private val directory: Path,
     private val disk: Disk,

@@ -18,11 +18,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.*
 
-/** The lines of `/tracel status`. */
+/**
+ * The lines of `/tracel status`.
+ */
 internal object StatusPresenter {
     private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
 
-    /** The whole status, one line per fact. */
+    /**
+     * The whole status, one line per fact.
+     */
     fun render(status: StoreStatus, development: Boolean = false): Component = Component.join(
         JoinConfiguration.newlines(),
         buildList {

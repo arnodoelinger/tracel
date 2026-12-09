@@ -5,7 +5,9 @@ import it.unimi.dsi.fastutil.longs.LongArrayList
 private const val MIN_PAGE_SLICE = 256
 private const val MAX_PAGE_SLICE = 1 shl 20
 
-/** The candidates as a sorted array. Indexes hand back what they find, not what anyone asked for. */
+/**
+ * The candidates as a sorted array. Indexes hand back what they find, not what anyone asked for.
+ */
 internal fun ascending(candidates: LongArrayList): LongArray {
     val seqs = candidates.toLongArray()
     java.util.Arrays.sort(seqs)
@@ -14,13 +16,17 @@ internal fun ascending(candidates: LongArrayList): LongArray {
     return if (kept == seqs.size) seqs else seqs.copyOf(kept)
 }
 
-/** Candidates [pageAccepted] kept, ascending, with the record each one was accepted on. */
+/**
+ * Candidates [pageAccepted] kept, ascending, with the record each one was accepted on.
+ */
 internal class Accepted(capacity: Int = 16) {
     val seqs = LongArrayList(capacity)
     val records = ArrayList<java.lang.foreign.MemorySegment>(capacity)
 }
 
-/** [parts] back to back, in order. They have to be disjoint and ascending already. */
+/**
+ * [parts] back to back, in order. They have to be disjoint and ascending already.
+ */
 internal fun concatenated(parts: Array<Accepted?>): Accepted {
     var n = 0
     for (part in parts) n += part!!.seqs.size
@@ -32,7 +38,9 @@ internal fun concatenated(parts: Array<Accepted?>): Accepted {
     return out
 }
 
-/** The newest-first page of the candidates the record-level filter keeps. */
+/**
+ * The newest-first page of the candidates the record-level filter keeps.
+ */
 internal fun pageAccepted(
     seqs: LongArray,
     offset: Int,

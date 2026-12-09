@@ -17,7 +17,9 @@ import com.tracel.storage.codec.Tag
 import java.util.*
 import java.util.concurrent.atomic.AtomicLong
 
-/** What the log cannot say about who did a thing: a mob's type and a player's game mode. */
+/**
+ * What the log cannot say about who did a thing: a mob's type and a player's game mode.
+ */
 class StoredActorFacts(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)) :
     AbstractChronoLog(storage, chrono), ActorFacts {
     override suspend fun noteMode(player: UUID, mode: Int, millis: Long) {

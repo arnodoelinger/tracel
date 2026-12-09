@@ -7,7 +7,9 @@ import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.capsule.LithCapsule
 import com.tracel.storage.chrono.lith.Voids
 
-/** Silt into stratum, stratum into glacier, glacier into permafrost. */
+/**
+ * Silt into stratum, stratum into glacier, glacier into permafrost.
+ */
 internal class Lithify(
     private val filer: Filer,
     private val settings: DiagenesisSettings,

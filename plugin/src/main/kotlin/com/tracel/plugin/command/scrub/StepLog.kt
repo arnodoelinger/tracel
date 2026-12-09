@@ -7,26 +7,36 @@ import java.nio.file.Files
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 
-/** What the steps of a scrub changed. */
+/**
+ * What the steps of a scrub changed.
+ */
 internal class StepLog : AutoCloseable {
     private val path = Files.createTempFile("tracel-scrub-", ".bin").also { it.toFile().deleteOnExit() }
     private val channel = FileChannel.open(path, READ, WRITE)
     private val pending = ByteBuffer.allocate(BATCH * ENTRY)
 
-    /** How many entries there are, the ones still in the write buffer included. */
+    /**
+     * How many entries there are, the ones still in the write buffer included.
+     */
     var entries = 0L; private set
 
-    /** Append a part. */
+    /**
+     * Append a part.
+     */
     fun append(pos: Long, before: Int, after: Int) {
         if (!pending.hasRemaining()) drain()
         pending.putLong(pos).putInt(before).putInt(after)
         entries++
     }
 
-    /** Puts everything written so far where it can be read. */
+    /**
+     * Puts everything written so far where it can be read.
+     */
     fun flush() = drain()
 
-    /** Visits the entries from [from] up to [to]: from the first to the last, or backwards with [reverse]. */
+    /**
+     * Visits the entries from [from] up to [to]: from the first to the last, or backwards with [reverse].
+     */
     fun scan(from: Long, to: Long, reverse: Boolean, visit: (pos: Long, before: Int, after: Int) -> Unit) {
         val count = (to - from).toInt()
         if (count <= 0) return

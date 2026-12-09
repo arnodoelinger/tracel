@@ -7,7 +7,9 @@ import java.lang.foreign.ValueLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** One cube of one tile. */
+/**
+ * One cube of one tile.
+ */
 class VoidMap(val millis: Long, val cubeY: Int, val bits: LongArray) {
     fun empty(y: Int, z: Int, x: Int): Boolean {
         val i = ((y shl 4) or z) shl 4 or x
@@ -15,7 +17,9 @@ class VoidMap(val millis: Long, val cubeY: Int, val bits: LongArray) {
     }
 }
 
-/** The empty cells a tile's capsule knows of. */
+/**
+ * The empty cells a tile's capsule knows of.
+ */
 class Voids(val maps: List<VoidMap>) {
     private val byCube = HashMap<Int, VoidMap>(maps.size * 2).also { m ->
         for (v in maps) {
@@ -26,10 +30,14 @@ class Voids(val maps: List<VoidMap>) {
 
     val isEmpty: Boolean get() = maps.isEmpty()
 
-    /** Whether the cell at height [y], [z], [x] of the tile was empty before the capsule; `false` when unknown. */
+    /**
+     * Whether the cell at height [y], [z], [x] of the tile was empty before the capsule; `false` when unknown.
+     */
     fun empty(y: Int, z: Int, x: Int): Boolean = byCube[Math.floorDiv(y, 16)]?.empty(y and 15, z, x) ?: false
 
-    /** The maps of both, this one's first where both have a moment and cube. */
+    /**
+     * The maps of both, this one's first where both have a moment and cube.
+     */
     operator fun plus(other: Voids): Voids {
         if (other.isEmpty) return this
         if (isEmpty) return other
@@ -39,7 +47,9 @@ class Voids(val maps: List<VoidMap>) {
         return Voids(out)
     }
 
-    /** The earliest map of every cube between [loCube] and [hiCube] taken from [since] to [until]. */
+    /**
+     * The earliest map of every cube between [loCube] and [hiCube] taken from [since] to [until].
+     */
     fun only(since: Long, until: Long, loCube: Int, hiCube: Int): Voids =
         Voids(byCube.values.filter { it.millis in since..until && it.cubeY in loCube..hiCube }.sortedBy { it.cubeY })
 

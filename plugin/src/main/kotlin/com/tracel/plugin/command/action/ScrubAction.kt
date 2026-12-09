@@ -25,9 +25,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
-/** `/tracel scrub`: the mouse wheel as a time machine for the blocks around you. */
+/**
+ * `/tracel scrub`: the mouse wheel as a time machine for the blocks around you.
+ */
 internal class ScrubAction(private val services: TracelServices) {
-    /** Reads the blocks the flags name and puts [sender] into the scrub of them. */
+    /**
+     * Reads the blocks the flags name and puts [sender] into the scrub of them.
+     */
     fun execute(sender: CommandSender, parsed: ParsedLookupArgs) {
         if (sender !is Player) return sender.send("scrub.players_only")
         if (parsed.errors.isNotEmpty()) return refuse(sender, parsed.errors.asReason())
@@ -43,7 +47,9 @@ internal class ScrubAction(private val services: TracelServices) {
         }
     }
 
-    /** Ends the scrub of [sender], or the read of it that is still going. */
+    /**
+     * Ends the scrub of [sender], or the read of it that is still going.
+     */
     fun stop(sender: CommandSender) {
         if (sender !is Player) return sender.send("scrub.players_only")
         if (services.scrubs.cancelRead(sender)) return sender.send("scrub.stopped")

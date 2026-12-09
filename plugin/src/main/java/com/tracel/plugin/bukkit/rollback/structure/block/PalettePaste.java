@@ -227,7 +227,7 @@ public final class PalettePaste {
     }
 
     /**
-     * NMS state of {@code data}, or {@code null} when incompatible or unavailable.
+     * `NMS` state of {@code data}, or {@code null} when incompatible or unavailable.
      */
     public Object stateOf(BlockData data) {
         return traits.stateOf(data);
@@ -262,7 +262,7 @@ public final class PalettePaste {
     }
 
     /**
-     * Bukkit {@link Material} of {@code state}.
+     * `Bukkit` {@link Material} of {@code state}.
      */
     public Material material(Object state) {
         return traits.material(state);

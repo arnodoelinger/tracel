@@ -33,7 +33,9 @@ data class Manifest(
     val walIds: List<Long>,
     val segments: List<SegmentMetadata>,
 ) {
-    /** Writes this manifest to disk, atomically, of course, replacing any previous manifest. */
+    /**
+     * Writes this manifest to disk, atomically, of course, replacing any previous manifest.
+     */
     fun write(directory: Path, disk: Disk) {
         var size = MAGIC.size + 4 + 8 + 8 + 4 + walIds.size * 8 + 4
         for ([_, _, _, _, firstKey, lastKey] in segments) {
@@ -146,18 +148,26 @@ data class Manifest(
             }
         }
 
-        /** @return the path to the segments directory, creating it if necessary. */
+        /**
+         * @return the path to the segments directory, creating it if necessary.
+         */
         fun segmentsDirectory(directory: Path): Path = directory.resolve(SEGMENTS)
 
-        /** @return the path to a segment file with the given id. */
+        /**
+         * @return the path to a segment file with the given id.
+         */
         fun segmentPath(directory: Path, id: Long): Path =
             segmentsDirectory(directory).resolve("%08d%s".format(id, SEGMENT_SUFFIX))
 
-        /** @return the path to a write-ahead log file with the given id. */
+        /**
+         * @return the path to a write-ahead log file with the given id.
+         */
         fun walPath(directory: Path, id: Long): Path =
             directory.resolve("%08d%s".format(id, LOG_SUFFIX))
 
-        /** Removes any files in the directory that are not referenced by the manifest. */
+        /**
+         * Removes any files in the directory that are not referenced by the manifest.
+         */
         fun sweep(directory: Path, disk: Disk, manifest: Manifest, writing: Set<Long> = emptySet()) {
             val liveWals = manifest.walIds.mapTo(HashSet()) { walPath(directory, it).fileName }
             for (path in disk.list(directory)) {

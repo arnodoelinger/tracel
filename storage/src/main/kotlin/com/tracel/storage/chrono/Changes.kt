@@ -14,7 +14,9 @@ import com.tracel.storage.chrono.query.Found
 import com.tracel.storage.codec.Extras
 import java.util.*
 
-/** Rows back into the model, every ID resolved once per unit. */
+/**
+ * Rows back into the model, every ID resolved once per unit.
+ */
 internal class Changes(private val interning: Interning, private val unit: StorageUnit) {
     private val worlds = HashMap<Int, WorldId>()
     private val holders = HashMap<Int, HolderId>()

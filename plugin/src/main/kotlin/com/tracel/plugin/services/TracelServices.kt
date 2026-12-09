@@ -104,9 +104,13 @@ class TracelServices(
     internal val borrows: Borrows = Borrows()
     internal val commandApi: CommandApi by lazy { CommandApi(this) }
 
-    /** Tables the rollback path would otherwise build on a region thread the first time it needs them. */
+    /**
+     * Tables the rollback path would otherwise build on a region thread the first time it needs them.
+     */
     fun warmRollback() = restoring.warmRollback()
 
-    /** Checks a player who logged out inside what a rollback has since written. */
+    /**
+     * Checks a player who logged out inside what a rollback has since written.
+     */
     suspend fun rescueJoined(player: Player) = restoring.structureRestorer.rescueJoined(player)
 }

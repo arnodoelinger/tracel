@@ -33,9 +33,13 @@ import com.tracel.plugin.api.Owned
 
 private val FLAG_NAME = Regex("[a-z0-9_-]+")
 
-/** What an addon's registries need from a running `Tracel`: writing history down. */
+/**
+ * What an addon's registries need from a running `Tracel`: writing history down.
+ */
 internal interface AddonWrites {
-    /** The recorder for addon [addon]; batches it hands out are owned by [owned]. */
+    /**
+     * The recorder for addon [addon]; batches it hands out are owned by [owned].
+     */
     fun recorder(addon: String, owned: Owned): AddonRecorder
 
     /**
@@ -44,7 +48,9 @@ internal interface AddonWrites {
      */
     fun reconcile(kind: String) {}
 
-    /** Writes a custom event [name] with [text], as [by]'s doing or [addon]'s own. */
+    /**
+     * Writes a custom event [name] with [text], as [by]'s doing or [addon]'s own.
+     */
     suspend fun record(
         addon: String,
         name: NamespacedName,

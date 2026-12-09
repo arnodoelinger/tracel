@@ -44,21 +44,29 @@ data class ApiSettings(
     val slowpokes: Set<String> = emptySet(),
     val allowDestructive: Boolean = false,
 ) {
-    /** What [plugin] may do: everything, unless the admin listed it. */
+    /**
+     * What [plugin] may do: everything, unless the admin listed it.
+     */
     fun grantsOf(plugin: String): Set<Grant> = grants[plugin.lowercase()] ?: Grant.entries.toSet()
 
-    /** Whether addon [id] keeps running when it stalls or hangs. */
+    /**
+     * Whether addon [id] keeps running when it stalls or hangs.
+     */
     fun excuses(id: String): Boolean = id.lowercase() in slowpokes
 }
 
-/** The automatic purge: off unless asked, and how long each category of history is [keep]t. */
+/**
+ * The automatic purge: off unless asked, and how long each category of history is [keep]t.
+ */
 data class AutoPurgeSettings(
     val enabled: Boolean = false,
     val intervalMillis: Long = DEFAULT_PURGE_INTERVAL_MILLIS,
     val keep: Map<PurgeCategory, Long?> = PurgeCategory.entries.associateWith { DEFAULT_PURGE_KEEP_MILLIS },
 )
 
-/** What gets written to the history. Every kind is on unless it is turned off. */
+/**
+ * What gets written to the history. Every kind is on unless it is turned off.
+ */
 data class LoggingSettings(
     val blocks: Boolean = true,
     val items: Boolean = true,
@@ -70,14 +78,18 @@ data class LoggingSettings(
     val predates: Boolean = true,
 )
 
-/** Where a lookup export goes. */
+/**
+ * Where a lookup export goes.
+ */
 data class PasteSettings(
     val url: String = DEFAULT_PASTE_URL,
     val expire: String = DEFAULT_PASTE_EXPIRE,
     val burn: Boolean = false,
 )
 
-/** How far a scope may reach. */
+/**
+ * How far a scope may reach.
+ */
 object ScopeLimits {
     const val MAX_BLOCK_RADIUS: Int = 1024
     const val MAX_CHUNK_RADIUS: Int = MAX_BLOCK_RADIUS shr 4
@@ -86,5 +98,7 @@ object ScopeLimits {
     var rollbackMaxBlocks: Int? = MAX_BLOCK_RADIUS
 }
 
-/** Whether to look for a newer `Tracel` on `GitHub` and tell operators about it. */
+/**
+ * Whether to look for a newer `Tracel` on `GitHub` and tell operators about it.
+ */
 data class UpdateSettings(val check: Boolean = true)

@@ -24,7 +24,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
-/** Update redstone around what the restore wrote with physics off. */
+/**
+ * Update redstone around what the restore wrote with physics off.
+ */
 @Unstable
 internal suspend fun StructureRestorer.wakeRedstoneAt(positions: Sequence<BlockPos>) {
     val distinct = positions.distinct().toList()
@@ -57,7 +59,9 @@ internal suspend fun StructureRestorer.wakeRedstoneAt(positions: Sequence<BlockP
     }
 }
 
-/** Redstone cells. */
+/**
+ * Redstone cells.
+ */
 internal fun Iterable<StructureStep>.redstoneCells(): Sequence<BlockPos> = asSequence()
     .filterIsInstance<StructureStep.SetBlock>()
     .filter { step ->

@@ -8,13 +8,10 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
 import java.util.Locale
 
-/** Aliases the root command answers to, besides its namespaced form. */
 private val ROOTS = setOf("tracel", "tr")
 
-/** The `Bukkit` namespace a player can put in front of a command. */
 private const val NAMESPACE = "tracel:"
 
-/** What the one command with no help line asks for. */
 private const val TELEPORT = "tp"
 
 /**
@@ -27,7 +24,9 @@ internal class CommandGuard : Listener {
     private val needs: Map<String, Permission> =
         HelpTopic.entries.associate { it.key to it.permission } + (TELEPORT to Permission.LOOKUP)
 
-    /** Refuses a known subcommand the player lacks the permission for. */
+    /**
+     * Refuses a known subcommand the player lacks the permission for.
+     */
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onCommand(event: PlayerCommandPreprocessEvent) {
         val words = event.message.removePrefix("/").trim().split(' ').filter { it.isNotEmpty() }

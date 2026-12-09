@@ -4,7 +4,9 @@ import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Snow that turns the ground under it snowy. */
+/**
+ * Snow that turns the ground under it snowy.
+ */
 internal enum class SnowBlock(override val material: Material?, val id: String) : GameMaterial {
     SNOW(Material.SNOW, "snow"),
     SNOW_BLOCK(Material.SNOW_BLOCK, "snow_block"),
@@ -16,8 +18,12 @@ internal enum class SnowBlock(override val material: Material?, val id: String) 
     }
 }
 
-/** Whether [material] is a snow material. */
+/**
+ * Whether [material] is a snow material.
+ */
 internal fun isSnowMaterial(material: Material): Boolean = material in SnowBlock.materials
 
-/** Whether the block called [id], without a namespace, is snow. */
+/**
+ * Whether the block called [id], without a namespace, is snow.
+ */
 internal fun isSnowId(id: String): Boolean = id in SnowBlock.ids

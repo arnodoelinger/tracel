@@ -19,13 +19,17 @@ import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
-/** `/tracel preset`: save a line of flags under a name and use it as `@name`. */
+/**
+ * `/tracel preset`: save a line of flags under a name and use it as `@name`.
+ */
 internal class PresetAction(private val store: PresetStore, private val nothing: NothingWeCanDo) {
     companion {
         private const val MAX_PERSONAL = 50
     }
 
-    /** Lists what [sender] can use, each a click away from the command line. */
+    /**
+     * Lists what [sender] can use, each a click away from the command line.
+     */
     fun list(sender: CommandSender) {
         val visible = store.visibleTo((sender as? Player)?.uniqueId)
         if (visible.isEmpty()) {
@@ -50,7 +54,9 @@ internal class PresetAction(private val store: PresetStore, private val nothing:
         report(sender, tr("preset.list.title"), Component.empty(), *entries.toTypedArray())
     }
 
-    /** Shows what [name] holds. */
+    /**
+     * Shows what [name] holds.
+     */
     fun show(sender: CommandSender, name: String) {
         val preset = store.find(name, (sender as? Player)?.uniqueId)
         if (preset == null) {
@@ -68,7 +74,9 @@ internal class PresetAction(private val store: PresetStore, private val nothing:
         )
     }
 
-    /** Saves [flags] as [name], for [sender]; the console has no presets of its own, so what it saves is the server's. */
+    /**
+     * Saves [flags] as [name], for [sender]; the console has no presets of its own, so what it saves is the server's.
+     */
     fun save(sender: CommandSender, name: String, flags: List<String>) {
         val lower = name.lowercase()
         if (!PresetStore.validName(lower)) {
@@ -109,7 +117,9 @@ internal class PresetAction(private val store: PresetStore, private val nothing:
         )
     }
 
-    /** Hands one of [sender]'s own presets to the server. */
+    /**
+     * Hands one of [sender]'s own presets to the server.
+     */
     fun share(sender: CommandSender, name: String) {
         val owner = (sender as? Player)?.uniqueId
         val lower = name.lowercase()
@@ -140,7 +150,9 @@ internal class PresetAction(private val store: PresetStore, private val nothing:
         )
     }
 
-    /** Takes one of the server's presets back as [sender]'s own. */
+    /**
+     * Takes one of the server's presets back as [sender]'s own.
+     */
     fun unshare(sender: CommandSender, name: String) {
         val owner = (sender as? Player)?.uniqueId
         val lower = name.lowercase()
@@ -172,7 +184,9 @@ internal class PresetAction(private val store: PresetStore, private val nothing:
         )
     }
 
-    /** Deletes [name]; a server preset needs a permission. */
+    /**
+     * Deletes [name]; a server preset needs a permission.
+     */
     fun delete(sender: CommandSender, name: String) {
         val owner = (sender as? Player)?.uniqueId
         val lower = name.lowercase()

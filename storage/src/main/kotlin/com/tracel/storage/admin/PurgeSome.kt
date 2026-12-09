@@ -21,7 +21,6 @@ private val IMMEDIATELY: Around = { it() }
 
 private val logger = Logger.getLogger("com.tracel.storage.admin.PurgeSome")
 
-/** The kind of history in the store that [this] category covers. */
 internal val PurgeCategory.history: Int
     get() = when (this) {
         PurgeCategory.BLOCKS -> History.BLOCKS
@@ -30,7 +29,9 @@ internal val PurgeCategory.history: Int
         PurgeCategory.EVENTS -> History.EVENTS
     }
 
-/** Counts what a purge of [spec] would take, and touches nothing. */
+/**
+ * Counts what a purge of [spec] would take, and touches nothing.
+ */
 suspend fun previewPurge(storage: TracelStorage, spec: PurgeSpec): PurgeReport =
     purge(storage, spec, apply = false, IMMEDIATELY)
 
@@ -46,7 +47,9 @@ suspend fun previewPurge(storage: TracelStorage, spec: PurgeSpec): PurgeReport =
 suspend fun purgeSome(storage: TracelStorage, spec: PurgeSpec, around: Around = IMMEDIATELY): PurgeReport =
     purge(storage, spec, apply = true, around)
 
-/** IDs of what the filter names, or [MISSING] if the store never heard of it, which matches nothing. */
+/**
+ * IDs of what the filter names, or [MISSING] if the store never heard of it, which matches nothing.
+ */
 private class Wanted(val before: Long?, val world: Int?, val player: Int?) {
     fun accepts(epoch: Long, worldId: Int, causedBy: Int): Boolean =
         (before == null || epoch < before) &&

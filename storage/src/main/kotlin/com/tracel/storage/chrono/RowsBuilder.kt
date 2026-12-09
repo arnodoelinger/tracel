@@ -21,7 +21,9 @@ class RowsBuilder(initial: Int = 64) {
     private var uuidLow: LongArray? = null
     private var aux: Array<IntArray>? = null
 
-    /** Adds one row. An empty blob is no blob. */
+    /**
+     * Adds one row. An empty blob is no blob.
+     */
     fun add(
         seq: Long, millis: Long, cell: Int, actor: Int, kind: Int, before: Int, after: Int,
         beforeExtras: ByteArray? = null, afterExtras: ByteArray? = null,
@@ -30,7 +32,9 @@ class RowsBuilder(initial: Int = 64) {
         extras(i, beforeExtras, afterExtras)
     }
 
-    /** Adds one entity row. */
+    /**
+     * Adds one entity row.
+     */
     fun addEntity(
         seq: Long, millis: Long, cell: Int, actor: Int, kind: Int, type: Int, high: Long, low: Long,
         beforeShape: ByteArray?, afterShape: ByteArray?,
@@ -40,7 +44,9 @@ class RowsBuilder(initial: Int = 64) {
         longs(i, high, low)
     }
 
-    /** Adds one flow of a transaction. */
+    /**
+     * Adds one flow of a transaction.
+     */
     fun addFlow(
         seq: Long, millis: Long, cell: Int, causedBy: Int, kind: Int, item: Int, source: Int, destination: Int,
         flowIndex: Int, quantity: Long, txn: Long, lots: ByteArray?, home: Tile,
@@ -51,7 +57,9 @@ class RowsBuilder(initial: Int = 64) {
         ints(i, destination, flowIndex, home.world, home.x, home.z)
     }
 
-    /** Copies row [i] of [rows] in, whichever kind of row it is. */
+    /**
+     * Copies row [i] of [rows] in, whichever kind of row it is.
+     */
     fun add(rows: Rows, i: Int) {
         val at =
             row(rows.seq[i], rows.millis[i], rows.cell[i], rows.actor[i], rows.kind[i], rows.before[i], rows.after[i])
@@ -60,7 +68,9 @@ class RowsBuilder(initial: Int = 64) {
         rows.aux?.let { cols -> ints(at, *IntArray(cols.size) { cols[it][i] }) }
     }
 
-    /** Forgets every row from [n] on. */
+    /**
+     * Forgets every row from [n] on.
+     */
     fun truncate(n: Int) {
         require(n in 0..size) { "cannot cut $size rows back to $n." }
         beforeExtras?.fill(null, n, size)
@@ -68,10 +78,14 @@ class RowsBuilder(initial: Int = 64) {
         size = n
     }
 
-    /** Clear the builder. */
+    /**
+     * Clear the builder.
+     */
     fun clear(): Unit = truncate(0)
 
-    /** The rows so far, sharing the builder's arrays: read them before adding more. */
+    /**
+     * The rows so far, sharing the builder's arrays: read them before adding more.
+     */
     fun rows(): Rows =
         Rows(size, seq, millis, cell, actor, kind, before, after, beforeExtras, afterExtras, uuidHigh, uuidLow, aux)
 

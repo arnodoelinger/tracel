@@ -36,7 +36,9 @@ import java.util.*
 
 // region World changes
 
-/** The 32 bytes every world change starts with. */
+/**
+ * The 32 bytes every world change starts with.
+ */
 object Wchg : Record() {
     const val BLOCK: Byte = 0
     const val ENTITY: Byte = 1
@@ -220,7 +222,9 @@ object Extras {
 
 class SectionExtras(val index: Int, val before: ByteArray, val after: ByteArray)
 
-/** Where a structure step or a structure section is. */
+/**
+ * Where a structure step or a structure section is.
+ */
 object StructHead : Record() {
     val kind = i8()
     val world = i32()
@@ -242,7 +246,9 @@ object Section {
     const val WORLD_TAIL = 40L
     const val STRUCT_TAIL = 17L
 
-    /** A world section: the head, then the seq its first edit took. */
+    /**
+     * A world section: the head, then the seq its first edit took.
+     */
     object Change : Record(Wchg) {
         val baseSeq = i64()
     }
@@ -298,7 +304,9 @@ object Section {
     fun after(v: MemorySegment, index: Int, tail: Long = WORLD_TAIL): Int =
         paletteAt(v, slot(v, count(v, tail) + index, tail), tail)
 
-    /** Every before index, then every after index. */
+    /**
+     * Every before index, then every after index.
+     */
     fun slots(v: MemorySegment, tail: Long = WORLD_TAIL): IntArray = IntArray(count(v, tail) * 2) { slot(v, it, tail) }
 
     inline fun forEachPosition(v: MemorySegment, tail: Long = WORLD_TAIL, action: (index: Int, packed: Int) -> Unit) {
@@ -320,7 +328,9 @@ object Section {
         }
     }
 
-    /** The index of [packed] among the positions, or -1. */
+    /**
+     * The index of [packed] among the positions, or -1.
+     */
     fun indexOf(v: MemorySegment, packed: Int, tail: Long = WORLD_TAIL): Int {
         val at = positionsAt(v, tail)
         if (!isBitmap(v, tail)) {
@@ -350,7 +360,9 @@ object Section {
         return null
     }
 
-    /** Every position's extras, first one wins; `null` when there are none at all. */
+    /**
+     * Every position's extras, first one wins; `null` when there are none at all.
+     */
     fun extrasAll(v: MemorySegment, tail: Long = WORLD_TAIL): Array<SectionExtras?>? {
         if (v.i32(Tail.extrasAt[v, tail].toLong()) == 0) return null
         val out = arrayOfNulls<SectionExtras>(count(v, tail))
@@ -453,7 +465,9 @@ object Section {
 
 // region Rollback plans
 
-/** Structure steps and rollback steps as they sit in a job's plan. */
+/**
+ * Structure steps and rollback steps as they sit in a job's plan.
+ */
 object Rollback {
     private const val SET_BLOCK: Byte = 0
     private const val SPAWN_ENTITY: Byte = 1
@@ -581,7 +595,9 @@ object Rollback {
         )
     }
 
-    /** Decodes [v] into the steps it holds, one or a whole section of them, onto [out]. */
+    /**
+     * Decodes [v] into the steps it holds, one or a whole section of them, onto [out].
+     */
     fun decodeStructureInto(
         v: MemorySegment,
         world: (Int) -> WorldId,

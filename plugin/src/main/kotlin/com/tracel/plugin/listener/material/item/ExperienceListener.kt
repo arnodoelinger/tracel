@@ -16,7 +16,9 @@ import org.bukkit.entity.ExperienceOrb
 import org.bukkit.event.entity.EntityRemoveEvent
 import org.bukkit.event.entity.EntitySpawnEvent
 
-/** Experience orbs, booked just like ground items. */
+/**
+ * Experience orbs, booked just like ground items.
+ */
 class ExperienceListener(services: TracelServices) : TracelListener(services) {
 
     @Observes

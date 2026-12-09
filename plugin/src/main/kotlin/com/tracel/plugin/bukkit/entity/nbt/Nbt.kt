@@ -4,7 +4,9 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 
-/** NBT tag type numbers, the ones this plugin has to tell apart. */
+/**
+ * `NBT` tag type numbers, the ones this plugin has to tell apart.
+ */
 internal object NbtType {
     const val END = 0
     const val BYTE = 1
@@ -27,12 +29,16 @@ internal object NbtType {
  */
 internal class NbtField(val type: Int, val name: String, val payload: ByteArray)
 
-/** A compound taken apart one level deep: its root name and its fields in file order. */
+/**
+ * A compound taken apart one level deep: its root name and its fields in file order.
+ */
 internal class NbtCompound(val rootName: String, val fields: List<NbtField>) {
     operator fun get(name: String): NbtField? = fields.firstOrNull { it.name == name }
 }
 
-/** Just enough NBT to cut fields out of a compound and put others in. */
+/**
+ * Just enough `NBT` to cut fields out of a compound and put others in.
+ */
 internal object Nbt {
     private const val MAX_DEPTH = 64
 

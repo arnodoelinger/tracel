@@ -19,7 +19,9 @@ private val NOT_AN_ITEM = ByteArray(0)
 private val KEYS = ConcurrentHashMap<ItemStack, ItemKey>()
 private val HEX = HexFormat.of()
 
-/** Key this stack under in the ledger. */
+/**
+ * Key this stack under in the ledger.
+ */
 fun ItemStack.toItemKey(): ItemKey {
     if (!hasItemMeta()) return ItemKey(type.name)
 
@@ -54,7 +56,9 @@ fun ItemStack.toItemKey(): ItemKey {
     return key
 }
 
-/** Keys decided before a purge would skip remembering their forms again. */
+/**
+ * Keys decided before a purge would skip remembering their forms again.
+ */
 internal fun forgetItemKeys() = KEYS.clear()
 
 private fun plainBytesOf(material: Material): ByteArray? =

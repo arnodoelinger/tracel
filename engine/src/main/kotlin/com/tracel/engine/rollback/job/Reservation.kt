@@ -20,7 +20,9 @@ public sealed interface Reservation {
         public val plan: RollbackPlan,
     ) : Reservation
 
-    /** Some of the lots are leased to other jobs; [conflicts] says which, and to whom. Nothing is held. */
+    /**
+     * Some of the lots are leased to other jobs; [conflicts] says which, and to whom. Nothing is held.
+     */
     public data class Blocked(public val conflicts: Map<LotId, RollbackJobId>) : Reservation
 
     /**

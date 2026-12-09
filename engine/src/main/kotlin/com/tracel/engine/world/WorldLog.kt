@@ -19,7 +19,9 @@ import com.tracel.model.world.WorldId
  * Nothing is edited or removed once appended. Changes come back newest first.
  */
 public interface WorldLog {
-    /** Appends [change]. Throws if its sequence is already taken, because the log never overwrites. */
+    /**
+     * Appends [change]. Throws if its sequence is already taken, because the log never overwrites.
+     */
     public suspend fun append(change: WorldChange)
 
     /**
@@ -41,7 +43,9 @@ public interface WorldLog {
         return written
     }
 
-    /** Notes that the changes of one moment in [world] spread out from the point [x], [y], [z]. */
+    /**
+     * Notes that the changes of one moment in [world] spread out from the point [x], [y], [z].
+     */
     public suspend fun noteBurst(world: WorldId, epochMillis: Long, x: Double, y: Double, z: Double) {}
 
     /**
@@ -57,10 +61,14 @@ public interface WorldLog {
      */
     public fun wantsEmpty(world: WorldId, epochMillis: Long, x: Int, y: Int, z: Int): Boolean = true
 
-    /** What happened at [pos], newest first, at most [limit] of it. */
+    /**
+     * What happened at [pos], newest first, at most [limit] of it.
+     */
     public suspend fun at(pos: BlockPos, limit: Int = 100): List<WorldChange>
 
-    /** Changes that [filter] lets through, newest first, after its offset and up to its limit. */
+    /**
+     * Changes that [filter] lets through, newest first, after its offset and up to its limit.
+     */
     public suspend fun query(filter: LookupFilter): List<WorldChange>
 
     /**

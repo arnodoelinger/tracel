@@ -8,7 +8,9 @@ import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
-/** Entities only one client knows of. */
+/**
+ * Entities only one client knows of.
+ */
 @Unstable
 internal object ClientEntities {
     private class Handles {
@@ -33,25 +35,34 @@ internal object ClientEntities {
     private var broken = false
     private val handles: Handles? by lazy { runCatching { Handles() }.onFailure(::fail).getOrNull() }
 
-    /** Whether this server can be sent such entities at all. */
     val works: Boolean get() = !broken && handles != null
 
-    /** The ID the client knows [entity] by. */
+    /**
+     * The ID the client knows [entity] by.
+     */
     fun id(entity: Entity): Int = entity.entityId
 
-    /** The packets that make [entity] appear at the block corner ([x], [y], [z]), as it is set up now. */
+    /**
+     * The packets that make [entity] appear at the block corner ([x], [y], [z]), as it is set up now.
+     */
     fun appear(entity: Entity, x: Int, y: Int, z: Int): List<Any> = guard(emptyList()) { h ->
         val handle = h.entity.invoke(entity)
         listOf(h.add.newInstance(handle, 0, h.pos.newInstance(x, y, z)), state(h, entity, handle))
     }
 
-    /** The packet that tells the client everything [entity] is now. */
+    /**
+     * The packet that tells the client everything [entity] is now.
+     */
     fun update(entity: Entity): Any? = guard(null) { h -> state(h, entity, h.entity.invoke(entity)) }
 
-    /** The packet that takes the entities [ids] away again. */
+    /**
+     * The packet that takes the entities [ids] away again.
+     */
     fun gone(ids: IntArray): Any? = guard(null) { h -> h.remove.newInstance(ids) }
 
-    /** Sends [packets] to [player], in bundles so that the client takes each in one frame. */
+    /**
+     * Sends [packets] to [player], in bundles so that the client takes each in one frame.
+     */
     fun send(player: Player, packets: List<Any>) {
         if (packets.isEmpty()) return
         guard(Unit) { h ->

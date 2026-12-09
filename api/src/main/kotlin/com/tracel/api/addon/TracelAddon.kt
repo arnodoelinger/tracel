@@ -11,9 +11,13 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public interface TracelAddon {
-    /** The addon was enabled. */
+    /**
+     * The addon was enabled.
+     */
     public fun onEnable(context: AddonContext) {}
 
-    /** The addon is being disabled. */
+    /**
+     * The addon is being disabled.
+     */
     public fun onDisable() {}
 }

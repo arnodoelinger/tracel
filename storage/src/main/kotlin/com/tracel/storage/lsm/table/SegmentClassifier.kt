@@ -11,7 +11,9 @@ fun interface SegmentClassifier {
      */
     fun categoryOf(keyTag: Int, valueFirst: Int): Int
 
-    /** Where a deletion of [key] goes. */
+    /**
+     * Where a deletion of [key] goes.
+     */
     fun categoryOfDeleted(key: ByteArray): Int = categoryOf(key[0].toInt() and 0xFF, -1)
 
     companion {

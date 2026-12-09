@@ -7,7 +7,9 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.entity.EntityShape
 import java.util.*
 
-/** One entity appearing, changing or going away, as the region thread saw it. */
+/**
+ * One entity appearing, changing or going away, as the region thread saw it.
+ */
 public data class EntityChange(
     public val action: ActionKind,
     public val cause: CauseKind,

@@ -28,7 +28,9 @@ internal fun Block.drifted(expected: BlockShape): Boolean {
     )
 }
 
-/** World moved on from [expected] by itself: fluid, fire, gravity, growth, weathering, a state flip. */
+/**
+ * World moved on from [expected] by itself: fluid, fire, gravity, growth, weathering, a state flip.
+ */
 @Unstable
 internal fun drifted(
     type: Material,

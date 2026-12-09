@@ -67,7 +67,9 @@ internal class Highlights(private val plugin: Plugin) {
         return entries.size
     }
 
-    /** Takes the ghosts away now. */
+    /**
+     * Takes the ghosts away now.
+     */
     fun clear(player: Player) {
         player.scheduler.run(plugin, { clearGhost(player) }, null)
     }

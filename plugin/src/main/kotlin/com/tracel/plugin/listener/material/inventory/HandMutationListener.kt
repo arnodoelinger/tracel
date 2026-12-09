@@ -17,7 +17,9 @@ import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.player.*
 import org.bukkit.inventory.InventoryHolder
 
-/** Hand mutations listener. */
+/**
+ * Hand mutations listener.
+ */
 @Unstable
 class HandMutationListener(services: TracelServices) : TracelListener(services) {
     @Observes

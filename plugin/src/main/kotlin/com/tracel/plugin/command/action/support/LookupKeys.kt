@@ -22,7 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
-/** The stack keys of a lookup. */
+/**
+ * The stack keys of a lookup.
+ */
 internal class LookupKeys(
     private val rows: LeanReads,
     private val facts: ActorFacts,
@@ -33,10 +35,14 @@ internal class LookupKeys(
     private val lines = LookupLines(parsed, facts)
     private val lanes = queries.mapIndexed { n, query -> Lane(query, from.getOrNull(n)) }
 
-    /** Where each query has been read to, as a feed of its histories would say it. */
+    /**
+     * Where each query has been read to, as a feed of its histories would say it.
+     */
     fun cursors(): List<HistoryCursor?> = lanes.map { if (it.any) HistoryCursor(it.lastMillis, it.lastSeq) else null }
 
-    /** Keys of at least [units] more rows into [out]; `false` once the walk is over. */
+    /**
+     * Keys of at least [units] more rows into [out]; `false` once the walk is over.
+     */
     suspend fun next(units: Int, out: Keys): Res<Boolean, HistoryReadError> {
         var taken = 0
         while (taken < units) {
@@ -53,7 +59,9 @@ internal class LookupKeys(
         return Res.Ok(true)
     }
 
-    /** What a batch of keys is. */
+    /**
+     * What a batch of keys is.
+     */
     class Keys(capacity: Int) {
         var size = 0; private set
         var millis = LongArray(capacity); private set
@@ -78,7 +86,9 @@ internal class LookupKeys(
             size++
         }
 
-        /** Key [i], in [line]: one line read again and again, for whoever copies what it keeps. */
+        /**
+         * Key [i], in [line]: one line read again and again, for whoever copies what it keeps.
+         */
         fun at(i: Int, line: Line): Line {
             line.millis = millis[i]
             line.key = keys[i]!!
@@ -98,7 +108,9 @@ internal class LookupKeys(
         }
     }
 
-    /** A [Stackable] for the stacker to read, and forget. */
+    /**
+     * A [Stackable] for the stacker to read, and forget.
+     */
     class Line : Stackable {
         override var millis = 0L
         override var key: Any = Unit
@@ -134,7 +146,9 @@ internal class LookupKeys(
         fun newer(other: Lane): Boolean =
             headMillis > other.headMillis || (headMillis == other.headMillis && headSeq > other.headSeq)
 
-        /** Fills what ran out and finds the head; an error if a read failed. */
+        /**
+         * Fills what ran out and finds the head; an error if a read failed.
+         */
         suspend fun ready(): HistoryReadError? {
             val lean = lean ?: rows.lean(query, start).getOrElse { return it }.also { lean = it }
             if (!worldDone && w >= (world?.size ?: 0)) {
@@ -240,7 +254,9 @@ internal class LookupKeys(
         }
     }
 
-    /** Keys by kin, two longs each: open addressing, nothing boxed. */
+    /**
+     * Keys by kin, two longs each: open addressing, nothing boxed.
+     */
     private class KinMemo {
         private var a = LongArray(INITIAL)
         private var b = LongArray(INITIAL)

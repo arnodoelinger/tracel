@@ -7,7 +7,9 @@ package com.tracel.engine.log.lookup
  * not the engine's: the log is handed a matcher that knows.
  */
 public fun interface NameMatcher {
-    /** Whether the [stored] name is the one [wanted] asks for. */
+    /**
+     * Whether the [stored] name is the one [wanted] asks for.
+     */
     public fun matches(stored: String, wanted: String): Boolean
 
     companion {

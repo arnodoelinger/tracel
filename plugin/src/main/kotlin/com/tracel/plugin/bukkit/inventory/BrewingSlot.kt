@@ -4,7 +4,9 @@ import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Where things go in a brewing stand. */
+/**
+ * Where things go in a brewing stand.
+ */
 internal enum class BrewingSlot(val slots: List<Int>) {
     BOTTLES(listOf(0, 1, 2)),
     INGREDIENT(listOf(3)),
@@ -19,7 +21,9 @@ internal enum class BrewingSlot(val slots: List<Int>) {
     }
 }
 
-/** What a brewing stand's bottle slots take. */
+/**
+ * What a brewing stand's bottle slots take.
+ */
 internal enum class BrewingBottle(override val material: Material?) : GameMaterial {
     POTION(Material.POTION),
     SPLASH_POTION(Material.SPLASH_POTION),
@@ -27,13 +31,10 @@ internal enum class BrewingBottle(override val material: Material?) : GameMateri
     GLASS_BOTTLE(Material.GLASS_BOTTLE);
 
     companion {
-        /** Every bottle this server has. */
         val materials: Set<Material> = materialsOf(entries)
     }
 }
 
-/** What a brewing stand burns. */
 internal val BREWING_FUEL: Material = Material.BLAZE_POWDER
 
-/** How many brews one piece of [BREWING_FUEL] pays for. */
 internal const val BREWING_FUEL_CHARGES: Int = 20

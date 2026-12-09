@@ -20,7 +20,9 @@ import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockDispenseArmorEvent
 import org.bukkit.event.block.BlockDispenseEvent
 
-/** Dispense listener. */
+/**
+ * Dispense listener.
+ */
 @Unstable
 class DispenseListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.HIGHEST) // A monitor cannot cancel

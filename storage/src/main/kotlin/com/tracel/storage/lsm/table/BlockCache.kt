@@ -14,7 +14,9 @@ internal class BlockCache(maxBytes: Long = 32L shl 20) {
         .weigher { _: BlockId, value: ByteArray -> value.size }
         .build<BlockId, ByteArray>()
 
-    /** Returns the cached block for [segmentId] at [offset], or calls [decode] to load it. */
+    /**
+     * Returns the cached block for [segmentId] at [offset], or calls [decode] to load it.
+     */
     fun get(segmentId: Long, offset: Long, decode: () -> ByteArray): ByteArray =
         cache.get(BlockId(segmentId, offset)) { decode() }
 

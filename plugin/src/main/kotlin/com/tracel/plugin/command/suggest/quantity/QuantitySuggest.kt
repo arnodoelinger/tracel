@@ -12,7 +12,9 @@ private val COMPLETE = Regex("""^(?:\d+[smhdw])+$""")
 
 private val PRESET = Regex("""^(\d+)([a-z])$""")
 
-/** Suggestions for a number-then-unit value, in the order they should appear. */
+/**
+ * Suggestions for a number-then-unit value, in the order they should appear.
+ */
 internal fun suggestQuantity(
     prefix: String,
     raw: String,
@@ -46,7 +48,9 @@ internal fun suggestQuantity(
     return out.values.toList()
 }
 
-/** Presets built from [values] such as `5b` or `10m`, each described by its own unit. */
+/**
+ * Presets built from [values] such as `5b` or `10m`, each described by its own unit.
+ */
 internal fun presetsOf(values: List<String>, units: List<QuantityUnit>): List<Pair<String, Component>> =
     values.mapNotNull { value ->
         val [amount, suffix] = PRESET.matchEntire(value)?.destructured ?: return@mapNotNull null

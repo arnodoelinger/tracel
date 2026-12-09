@@ -7,7 +7,9 @@ import com.tracel.plugin.bukkit.block.isAirLike
 import com.tracel.plugin.bukkit.entity.FALLING_BLOCK_SUFFIX
 import com.tracel.plugin.bukkit.entity.HangingEntity
 
-/** What the structure planner has to know about the vanilla world. */
+/**
+ * What the structure planner has to know about the vanilla world.
+ */
 internal object VanillaWorldRules : WorldRules {
     override fun isEmpty(shape: BlockShape): Boolean = shape.isAirLike
 

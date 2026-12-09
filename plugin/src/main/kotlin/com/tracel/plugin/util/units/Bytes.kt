@@ -5,16 +5,24 @@ import java.util.Locale
 internal const val BYTES_PER_MIB = 1L shl 20
 internal const val BYTES_PER_GIB = 1L shl 30
 
-/** [this] in mebibytes. */
+/**
+ * [this] in mebibytes.
+ */
 internal fun Long.toMib(): Double = this / BYTES_PER_MIB.toDouble()
 
-/** [this] in gibibytes. */
+/**
+ * [this] in gibibytes.
+ */
 internal fun Long.toGib(): Double = this / BYTES_PER_GIB.toDouble()
 
-/** [bytes] as mebibytes with one decimal, the way [locale] writes numbers. */
+/**
+ * [bytes] as mebibytes with one decimal, the way [locale] writes numbers.
+ */
 internal fun formatMib(locale: Locale, bytes: Long): String = "%.1f".format(locale, bytes.toMib())
 
-/** [n] with thousands separators, the way [locale] writes them. */
+/**
+ * [n] with thousands separators, the way [locale] writes them.
+ */
 internal fun formatCount(locale: Locale, n: Long): String = "%,d".format(locale, n)
 
 internal fun parseBytes(value: String): Long? {

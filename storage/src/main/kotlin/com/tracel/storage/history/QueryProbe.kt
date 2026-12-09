@@ -3,7 +3,9 @@ package com.tracel.storage.history
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.LongAdder
 
-/** What a query actually touched, next to what it returned. */
+/**
+ * What a query actually touched, next to what it returned.
+ */
 object QueryProbe {
     private val indexRowsAdder = LongAdder()
     private val keptAdder = LongAdder()

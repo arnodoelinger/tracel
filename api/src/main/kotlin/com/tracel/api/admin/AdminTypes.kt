@@ -14,16 +14,24 @@ import java.util.UUID
  */
 @Unstable
 public enum class PurgeCategory {
-    /** Block and entity changes in the world. */
+    /**
+     * Block and entity changes in the world.
+     */
     BLOCKS,
 
-    /** Item movements. */
+    /**
+     * Item movements.
+     */
     ITEMS,
 
-    /** Container layouts over time, and the visits that opened them. */
+    /**
+     * Container layouts over time, and the visits that opened them.
+     */
     CONTAINERS,
 
-    /** What was said and typed, and who joined and disconnected. */
+    /**
+     * What was said and typed, and who joined and disconnected.
+     */
     EVENTS,
 }
 
@@ -74,13 +82,19 @@ public data class PurgeReport(
     public val oldest: Instant?,
     public val newest: Instant?,
 ) {
-    /** Records matched, all categories. */
+    /**
+     * Records matched, all categories.
+     */
     public val matched: Long get() = tallies.values.sumOf { it.matched }
 
-    /** Rows taken, indexes included. */
+    /**
+     * Rows taken, indexes included.
+     */
     public val rows: Long get() = tallies.values.sumOf { it.rows }
 
-    /** Disk freed. */
+    /**
+     * Disk freed.
+     */
     public val bytes: Long get() = tallies.values.sumOf { it.bytes }
 }
 

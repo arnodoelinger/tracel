@@ -7,10 +7,14 @@ package com.tracel.storage
  * Joined through [StorageUnit.participant]; storage thread only, like the unit.
  */
 interface UnitParticipant {
-    /** Where the participant is now, to come back to. */
+    /**
+     * Where the participant is now, to come back to.
+     */
     fun savepoint(): Int
 
-    /** Back to [savepoint]: everything gathered after it is forgotten. */
+    /**
+     * Back to [savepoint]: everything gathered after it is forgotten.
+     */
     fun rollbackTo(savepoint: Int)
 
     /**

@@ -16,16 +16,12 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-/** A handler still running after this long is hung, and its addon goes. */
 internal const val HANG_MILLIS = 5_000L
 
-/** A handler the caller waits on that takes longer than this gets a warning. */
 internal const val SLOW_MILLIS = 50L
 
-/** A handler the caller waits on that takes longer than this gets its addon disabled. */
 internal const val STALL_MILLIS = 1_000L
 
-/** Calls queued for one addon at most; more than that are dropped, not buffered without end. */
 internal const val LANE_CAPACITY = 4_096
 
 private const val WATCH_MILLIS = 250L
@@ -87,7 +83,6 @@ internal class AddonGuard(
         }
     }
 
-    /** Whether the addon was disabled for misbehaving. */
     val isTripped: Boolean get() = tripped.get()
 
     /**
@@ -141,5 +136,7 @@ internal class AddonGuard(
     }
 }
 
-/** An addon that was disabled for misbehaving was asked to run again. */
+/**
+ * An addon that was disabled for misbehaving was asked to run again.
+ */
 internal class AddonTripped(addon: String) : IllegalStateException("Addon \"$addon\" was disabled for misbehaving.")

@@ -32,7 +32,9 @@ import org.bukkit.entity.Player
 import java.time.Instant
 import kotlinx.coroutines.launch
 
-/** `/tracel player <name>`: what a player did, on one screen. */
+/**
+ * `/tracel player <name>`: what a player did, on one screen.
+ */
 internal class PlayerAction(private val services: TracelServices) {
     companion {
         private const val DEFAULT_WINDOW = MILLIS_PER_DAY

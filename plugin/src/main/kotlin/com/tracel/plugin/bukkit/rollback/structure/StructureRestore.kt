@@ -30,10 +30,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
-/** How many times steps that changed regions mid-restore are sent on before they are reported as skipped. */
 private const val MAX_REDISPATCH = 3
 
-/** Apply [steps]. Grouped by chunk, all dispatched at once. */
+/**
+ * Apply [steps]. Grouped by chunk, all dispatched at once.
+ */
 internal suspend fun StructureRestorer.restoreSteps(
     steps: List<StructureStep>,
     force: Boolean,

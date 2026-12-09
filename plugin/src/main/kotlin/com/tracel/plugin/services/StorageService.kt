@@ -67,6 +67,5 @@ class StorageService(
     val itemForms: ItemForms,
     val blockNotes: BlockNotes,
     val liveEntities: LiveEntities,
-    /** History by place: what an area looked like at any moment. */
     val chronicle: Chronicle,
 )

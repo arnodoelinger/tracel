@@ -3,7 +3,9 @@ package com.tracel.storage.chrono.query
 import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.Tile
 
-/** Changes found in one tile, as rows, in ascending sequence. */
+/**
+ * Changes found in one tile, as rows, in ascending sequence.
+ */
 class Found(val tile: Tile, val rows: Rows)
 
 /**

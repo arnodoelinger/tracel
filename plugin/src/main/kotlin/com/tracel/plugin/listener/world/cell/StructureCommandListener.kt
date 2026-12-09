@@ -54,14 +54,18 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
         )
     }
 
-    /** Players already hit [onPlayerCommand]; this is `stdin` only. */
+    /**
+     * Players already hit [onPlayerCommand]; this is `stdin` only.
+     */
     @Observes
     fun onServerCommand(event: ServerCommandEvent) {
         if (event.sender is Player) return
         handleConsole(event.command, event.sender)
     }
 
-    /** Listen [RemoteServerCommandEvent]. */
+    /**
+     * Listen [RemoteServerCommandEvent].
+     */
     @Observes
     fun onRemoteCommand(event: RemoteServerCommandEvent) = handleConsole(event.command, event.sender)
 

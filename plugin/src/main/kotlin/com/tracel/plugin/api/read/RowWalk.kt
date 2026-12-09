@@ -9,7 +9,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 
-/** Where a reader is. */
+/**
+ * Where a reader is.
+ */
 internal class Walking {
     val lock = Mutex()
     var walk: RowWalk? = null
@@ -31,7 +33,9 @@ internal class RowWalk(walks: List<HistoryWalk<Row>>) {
         var ahead: Deferred<List<Row>>? = null
     }
 
-    /** [size] rows, newest first, fewer only at the end. */
+    /**
+     * [size] rows, newest first, fewer only at the end.
+     */
     suspend fun next(size: Int): List<Row> {
         val out = ArrayList<Row>(minOf(size, MAX_ASK))
         while (out.size < size) {

@@ -9,7 +9,9 @@ import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 
-/** Items capsule. */
+/**
+ * Items capsule.
+ */
 class ItemsCapsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.ITEMS, CapsuleKind.ITEMS) {
     val items: IntArray by lazy { palette(CapsuleSection.SUBJECTS) }
 

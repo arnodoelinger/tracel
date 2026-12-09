@@ -21,7 +21,9 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.platform.storage.UnitOfWork
 
-/** Physically applies one [RollbackStep] against the ledger. */
+/**
+ * Physically applies one [RollbackStep] against the ledger.
+ */
 public class RollbackExecutor(
     private val ledger: LotLedger,
     private val log: TransactionLog,
@@ -33,7 +35,9 @@ public class RollbackExecutor(
      */
     public suspend fun prefetch(steps: List<RollbackStep>): Unit = ledger.prefetchLots(lotsNamedBy(steps))
 
-    /** Applies every one of [steps] and logs them as one transaction. */
+    /**
+     * Applies every one of [steps] and logs them as one transaction.
+     */
     public suspend fun applyAll(
         job: RollbackJobId,
         steps: List<RollbackStep>,
@@ -138,7 +142,9 @@ public class RollbackExecutor(
         }
     }
 
-    /** Applies a rollback step to the world, and logs it. */
+    /**
+     * Applies a rollback step to the world, and logs it.
+     */
     public suspend fun apply(job: RollbackJobId, step: RollbackStep, txn: TxnId): Unit = atomically {
         val flows = applyOne(job, step, txn, dest = null)
         log.append(Transaction(txn, nextSeq(), System.currentTimeMillis(), CauseKind.ROLLBACK, causedBy = null, flows))

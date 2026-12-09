@@ -71,7 +71,9 @@ object Scalar {
     }
 }
 
-/** One durability change of one tool lot. */
+/**
+ * One durability change of one tool lot.
+ */
 object Wear : Record() {
     val epochMillis = i64()
     val before = i32()
@@ -80,7 +82,9 @@ object Wear : Record() {
     fun mark(millis: Long, was: Int, now: Int) = build { epochMillis(millis); before(was); after(now) }
 }
 
-/** A container's full slot layout (a chest, a barrel, etc.). */
+/**
+ * A container's full slot layout (a chest, a barrel, etc.).
+ */
 object ContainerSlot : Record() {
     val epochMillis = i64()
     val count = i32()
@@ -199,10 +203,14 @@ object RbJob : Record() {
             target(targetMillis); hasTarget(targeted); executed(executedMillis)
         }
 
-    /** `null` for a job without a target time. Older records stop before it. */
+    /**
+     * `null` for a job without a target time. Older records stop before it.
+     */
     fun targetTime(v: MemorySegment): Long? = if (v.byteSize() < size || !hasTarget[v]) null else target[v]
 
-    /** When the rollback ran; `0` on older records. */
+    /**
+     * When the rollback ran; `0` on older records.
+     */
     fun executedAt(v: MemorySegment): Long = if (v.byteSize() < size) 0L else executed[v]
 }
 
@@ -340,7 +348,9 @@ object Index {
     }
 }
 
-/** Which sequence numbers of one bucket a rollback took back. */
+/**
+ * Which sequence numbers of one bucket a rollback took back.
+ */
 object RolledSet {
     const val SPAN = 4096
 
@@ -356,7 +366,9 @@ object RolledSet {
 
     fun millis(value: MemorySegment): Long = value.i64(0)
 
-    /** The set in [value] as bits, one word for every 64 slots; nothing for no value. */
+    /**
+     * The set in [value] as bits, one word for every 64 slots; nothing for no value.
+     */
     fun slots(value: MemorySegment?): LongArray {
         val words = LongArray(WORDS)
         if (value == null) return words
@@ -381,7 +393,9 @@ object RolledSet {
 
     fun has(words: LongArray, slot: Int): Boolean = words[slot ushr 6] and (1L shl (slot and 63)) != 0L
 
-    /** [words] taken back at [millis], in whichever of the two forms is smaller. */
+    /**
+     * [words] taken back at [millis], in whichever of the two forms is smaller.
+     */
     fun encode(millis: Long, words: LongArray): ByteArray {
         var runs = 0
         var inside = false
@@ -419,7 +433,9 @@ object RolledSet {
     private fun u8(value: MemorySegment, at: Long): Int = value.i8(at).toInt() and 0xFF
 }
 
-/** `gzip` members kept inflated. */
+/**
+ * `gzip` members kept inflated.
+ */
 internal object Gzipped {
     /**
      * The inflated form of [bytes], or `null` if they are not one `gzip` member that
@@ -443,7 +459,9 @@ internal object Gzipped {
         return plain.takeIf { deflate(it).contentEquals(bytes) }
     }
 
-    /** [plain] gzipped the way the JDK does it, which is the way it came in. */
+    /**
+     * [plain] gzipped the way the `JDK` does it, which is the way it came in.
+     */
     fun deflate(plain: ByteArray): ByteArray {
         val out = ByteArrayOutputStream(plain.size / 3 + 32)
         GZIPOutputStream(out).use { it.write(plain) }

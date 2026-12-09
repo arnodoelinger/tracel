@@ -5,7 +5,6 @@ import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.codec.*
 import java.lang.foreign.MemorySegment
 
-/** How many lots one pack holds at most. */
 internal const val PACK_CAP = 256
 
 /**
@@ -26,13 +25,17 @@ internal class LotPack(
     val tail: Long get() = fifo[size - 1]
     val sum: Long get() = remaining.sum()
 
-    /** The index of [lot] in [lots], or `-1` if it is not there. */
+    /**
+     * The index of [lot] in [lots], or `-1` if it is not there.
+     */
     fun indexOf(lot: Long): Int {
         for (i in lots.indices) if (lots[i] == lot) return i
         return -1
     }
 
-    /** The entries [keep] says stay, or `null` when none do. */
+    /**
+     * The entries [keep] says stay, or `null` when none do.
+     */
     fun keeping(keep: BooleanArray): LotPack? {
         val n = keep.count { it }
         if (n == 0) return null
@@ -47,7 +50,9 @@ internal class LotPack(
         return LotPack(id, holderId, itemKeyId, l, r, f)
     }
 
-    /** @return a pack with the same entries as this. */
+    /**
+     * @return a pack with the same entries as this.
+     */
     fun at(holderId: Int): LotPack = LotPack(id, holderId, itemKeyId, lots, remaining, fifo)
 }
 
@@ -56,7 +61,9 @@ internal class LotPack(
  * keyed by its newest entry; `pack` says where a pack is; `lotPack` says which pack a lot is in.
  */
 internal class LotPacks(private val counters: StoredCounters) {
-    /** Decodes a memory segment into a [LotPack] object, extracting lot, remaining, and FIFO values. */
+    /**
+     * Decodes a memory segment into a [LotPack] object, extracting lot, remaining, and FIFO values.
+     */
     fun decode(holderId: Int, itemKeyId: Int, value: MemorySegment): LotPack {
         val n = PackRecord.count[value]
         val lots = LongArray(n)
@@ -70,7 +77,9 @@ internal class LotPacks(private val counters: StoredCounters) {
         return LotPack(PackRecord.id[value], holderId, itemKeyId, lots, remaining, fifo)
     }
 
-    /** Reads a pack from the given storage unit using its ID. */
+    /**
+     * Reads a pack from the given storage unit using its ID.
+     */
     fun read(unit: StorageUnit, packId: Long): LotPack? {
         val location = unit.get(Tag.PACK[packId]) ?: return null
         val holderId = PackLocation.holderId[location]
@@ -80,15 +89,21 @@ internal class LotPacks(private val counters: StoredCounters) {
         return decode(holderId, itemKeyId, slot)
     }
 
-    /** Retrieves a pack from the specified storage unit that corresponds to the given lot. */
+    /**
+     * Retrieves a pack from the specified storage unit that corresponds to the given lot.
+     */
     fun of(unit: StorageUnit, lot: Long): LotPack? =
         unit.get(Tag.LOT_PACK[lot])?.let { read(unit, Scalar.asLong(it)) }
 
-    /** Retrieves the holder ID of the pack with the given ID. */
+    /**
+     * Retrieves the holder ID of the pack with the given ID.
+     */
     fun holderIdOf(unit: StorageUnit, packId: Long): Int? =
         unit.get(Tag.PACK[packId])?.let { PackLocation.holderId[it] }
 
-    /** [old] becomes [new], or goes. Lot pointers are the caller's. */
+    /**
+     * [old] becomes [new], or goes. Lot pointers are the caller's.
+     */
     fun swap(unit: StorageUnit, old: LotPack, new: LotPack?) {
         val slotMoved =
             new == null || new.holderId != old.holderId || new.itemKeyId != old.itemKeyId || new.tail != old.tail
@@ -100,7 +115,9 @@ internal class LotPacks(private val counters: StoredCounters) {
         if (new != null) write(unit, new)
     }
 
-    /** Puts entries, oldest first, into an account's queue. */
+    /**
+     * Puts entries, oldest first, into an account's queue.
+     */
     fun insert(
         unit: StorageUnit,
         holderId: Int,
@@ -131,7 +148,9 @@ internal class LotPacks(private val counters: StoredCounters) {
         )
     }
 
-    /** Moves a whole pack to [holderId]: its rows only, unless it would interleave with what is there. */
+    /**
+     * Moves a whole pack to [holderId]: its rows only, unless it would interleave with what is there.
+     */
     fun move(unit: StorageUnit, pack: LotPack, holderId: Int) {
         if (pack.holderId == holderId) return
         if (overlapping(unit, holderId, pack.itemKeyId, pack.head, pack.tail).isEmpty()) {

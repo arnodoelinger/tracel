@@ -13,7 +13,9 @@ import org.bukkit.entity.Tameable
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.InventoryHolder
 
-/** Every in-place setter, in an order that does not fight itself. */
+/**
+ * Every in-place setter, in an order that does not fight itself.
+ */
 @Unstable
 internal object InPlaceStates {
     // Warning: do not change the order
@@ -101,7 +103,9 @@ internal object HangingState : InPlaceState {
  * @see [Entity]
  */
 internal fun interface InPlaceState {
-    /** Apply capability. */
+    /**
+     * Apply capability.
+     */
     fun apply(live: Entity, ghost: Entity)
 }
 

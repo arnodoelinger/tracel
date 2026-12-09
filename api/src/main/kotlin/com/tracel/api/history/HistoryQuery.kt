@@ -39,7 +39,9 @@ public data class HistoryQuery(
     public val natural: Boolean = false,
     public val entity: UUID? = null,
 ) {
-    /** This query, narrowed further by [block]. */
+    /**
+     * This query, narrowed further by [block].
+     */
     public fun with(block: Builder.() -> Unit): HistoryQuery = Builder(this).apply(block).query
 
     /**
@@ -47,48 +49,68 @@ public data class HistoryQuery(
      * nothing is read until the history is.
      */
     public class Builder(start: HistoryQuery = HistoryQuery()) {
-        /** What has been built so far. */
+        /**
+         * What has been built so far.
+         */
         public var query: HistoryQuery = start; private set
 
-        /** Only what happened at [instant] or later. */
+        /**
+         * Only what happened at [instant] or later.
+         */
         public fun since(instant: Instant) {
             query = query.copy(since = instant)
         }
 
-        /** Only what happened at [instant] or earlier. */
+        /**
+         * Only what happened at [instant] or earlier.
+         */
         public fun until(instant: Instant) {
             query = query.copy(until = instant)
         }
 
-        /** Only the last [duration], counted from now. */
+        /**
+         * Only the last [duration], counted from now.
+         */
         public fun last(duration: Duration): Unit = last(duration.toJavaDuration())
 
-        /** Only the last [duration], counted from now. */
+        /**
+         * Only the last [duration], counted from now.
+         */
         public fun last(duration: JavaDuration) {
             since(Instant.now().minus(duration))
         }
 
-        /** Only inside [area]. */
+        /**
+         * Only inside [area].
+         */
         public fun within(area: LookupArea) {
             query = query.copy(area = area)
         }
 
-        /** Only what one of [actors] did. */
+        /**
+         * Only what one of [actors] did.
+         */
         public fun by(vararg actors: Actor) {
             query = query.copy(by = query.by + actors)
         }
 
-        /** Nothing [actors] did. */
+        /**
+         * Nothing [actors] did.
+         */
         public fun notBy(vararg actors: Actor) {
             query = query.copy(notBy = query.notBy + actors)
         }
 
-        /** Only for one of [causes]. Naming a natural one reads it even without [natural]. */
+        /**
+         * Only for one of [causes]. Naming a natural one reads it even without [natural].
+         */
         public fun causes(vararg causes: CauseKind) {
             query = query.copy(causes = query.causes + causes)
         }
 
-        /** Nothing for [causes]. */
+        /**
+         * Nothing for [causes].
+         */
         public fun exceptCauses(vararg causes: CauseKind) {
             query = query.copy(notCauses = query.notCauses + causes)
         }
@@ -101,37 +123,51 @@ public data class HistoryQuery(
             query = query.copy(blockCauses = causes.toSet())
         }
 
-        /** Only block and entity records that did one of [actions]. */
+        /**
+         * Only block and entity records that did one of [actions].
+         */
         public fun actions(vararg actions: ActionKind) {
             query = query.copy(actions = query.actions + actions)
         }
 
-        /** Only blocks and items of [material], any variant: `diamond_ore`, `DIAMOND`. */
+        /**
+         * Only blocks and items of [material], any variant: `diamond_ore`, `DIAMOND`.
+         */
         public fun material(material: String) {
             query = query.copy(item = ItemKind.of(material), exactItem = false)
         }
 
-        /** Only items of exactly [kind], the same name and enchantments included. */
+        /**
+         * Only items of exactly [kind], the same name and enchantments included.
+         */
         public fun item(kind: ItemKind) {
             query = query.copy(item = kind, exactItem = true)
         }
 
-        /** History reads the world's own doings too: fire, water, growth. */
+        /**
+         * History reads the world's own doings too: fire, water, growth.
+         */
         public fun natural() {
             query = query.copy(natural = true)
         }
 
-        /** Only records of [kinds]. */
+        /**
+         * Only records of [kinds].
+         */
         public fun only(vararg kinds: RecordKind) {
             query = query.copy(kinds = kinds.toSet())
         }
 
-        /** Only what happened to or with the entity [uuid], as far as history ties records to one. */
+        /**
+         * Only what happened to or with the entity [uuid], as far as history ties records to one.
+         */
         public fun entity(uuid: UUID) {
             query = query.copy(entity = uuid)
         }
 
-        /** Events as well, of [kinds] or every kind when none are named. */
+        /**
+         * Events as well, of [kinds] or every kind when none are named.
+         */
         public fun events(vararg kinds: EventKind) {
             query = query.copy(kinds = query.kinds + RecordKind.EVENT, events = query.events + kinds)
         }

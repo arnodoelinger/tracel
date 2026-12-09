@@ -13,7 +13,9 @@ import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** One player scrubbing the past with the mouse wheel. */
+/**
+ * One player scrubbing the past with the mouse wheel.
+ */
 internal class Scrub(
     private val plugin: Plugin,
     private val player: Player,
@@ -33,7 +35,9 @@ internal class Scrub(
     private val overlay = HashMap<Long, IntIntMap>()
     private val over = AtomicBoolean()
 
-    /** Begins listening to the wheel and drawing what it asks for. */
+    /**
+     * Begins listening to the wheel and drawing what it asks for.
+     */
     fun start() {
         task = player.scheduler.runAtFixedRate(plugin, { tick() }, { end(restore = false) }, 1L, 1L)
         bar()
@@ -74,12 +78,16 @@ internal class Scrub(
         playing = timeline.size > 0
     }
 
-    /** What the player touched, so what they see may have been put back. */
+    /**
+     * What the player touched, so what they see may have been put back.
+     */
     fun touched() {
         dirty = true
     }
 
-    /** The server sent the player chunk ([chunkX], [chunkZ]), and with it the real blocks. */
+    /**
+     * The server sent the player chunk ([chunkX], [chunkZ]), and with it the real blocks.
+     */
     fun sent(chunkX: Int, chunkZ: Int) {
         if (over.get()) return
         player.scheduler.runDelayed(plugin, { if (!over.get()) redraw(Packed.chunk(chunkX, chunkZ)) }, null, SENT_TICKS)
@@ -226,26 +234,18 @@ internal class Scrub(
         private const val HOTBAR = 9
         private const val COARSE = 10
 
-        /** Slack on top of the ping before a refused slot is taken as landed: one tick and some jitter. */
         private const val SETTLE_MILLIS = 75L
 
-        /**
-         * Most block changes one tick moves;
-         * a bigger notch is spread over the ticks that follow, a single step is never cut.
-         */
         private const val BUDGET = 8_192L
 
         private const val PLAY_TICKS = 2L
         private const val BAR_TICKS = 20L
         private const val REFRESH_TICKS = 40L
 
-        /** How many chunks around the player that reaches. */
         private const val NEAR = 2
 
-        /** Ticks to wait after the server sent a chunk, so the fake blocks land after it. */
         private const val SENT_TICKS = 2L
 
-        /** Blocks one region task reads back. */
         private const val RESYNC_BATCH = 8_192
     }
 }

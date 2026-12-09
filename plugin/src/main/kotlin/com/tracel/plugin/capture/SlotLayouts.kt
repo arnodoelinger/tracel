@@ -8,7 +8,9 @@ import com.tracel.plugin.services.TracelServices
 import org.bukkit.inventory.Inventory
 import java.util.concurrent.ConcurrentHashMap
 
-/** Which slot a container's stacks sit in, written down whenever it changes. */
+/**
+ * Which slot a container's stacks sit in, written down whenever it changes.
+ */
 internal class SlotLayouts(private val services: TracelServices, private val commits: CommitQueue) {
     private val lastSeenSlots = ConcurrentHashMap<HolderId, List<ContainerSlotEntry>>()
 
@@ -27,7 +29,9 @@ internal class SlotLayouts(private val services: TracelServices, private val com
         rememberSlots(holder, slots)
     }
 
-    /** The same for a plain [inventory]. */
+    /**
+     * The same for a plain [inventory].
+     */
     fun capture(holder: HolderId, inventory: Inventory) {
         val contents = inventory.contents
         val slots = ArrayList<ContainerSlotEntry>(contents.size)

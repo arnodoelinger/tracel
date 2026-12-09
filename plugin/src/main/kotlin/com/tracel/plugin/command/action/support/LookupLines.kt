@@ -16,7 +16,9 @@ import com.tracel.plugin.command.presenter.line.LoggedLine
  * What a lookup shows of a record, or of the flows of one transaction.
  */
 internal class LookupLines(private val parsed: ParsedLookupArgs, private val facts: ActorFacts) {
-    /** The lines the pages show for [unit]. */
+    /**
+     * The lines the pages show for [unit].
+     */
     fun lines(unit: List<HistoryRecord>): List<LoggedLine> = when (val record = unit.first()) {
         is BlockRecord -> if (hidden(record)) emptyList() else listOf(ChangeLinePresenter.logged(record, facts))
         is EntityRecord -> if (ChangeLinePresenter.isKeptOnly(record)) emptyList() else listOf(ChangeLinePresenter.logged(record, facts))
@@ -24,7 +26,9 @@ internal class LookupLines(private val parsed: ParsedLookupArgs, private val fac
         is ItemFlow -> ChangeLinePresenter.logged(flows(unit), parsed.item, parsed.natural, facts)
     }
 
-    /** What stacking sees of the lines of [unit], with nothing built. */
+    /**
+     * What stacking sees of the lines of [unit], with nothing built.
+     */
     fun keys(unit: List<HistoryRecord>): List<LineKey> = when (val record = unit.first()) {
         is BlockRecord -> if (hidden(record)) emptyList() else listOf(ChangeLinePresenter.key(record))
         is EntityRecord -> if (ChangeLinePresenter.isKeptOnly(record)) emptyList() else listOf(ChangeLinePresenter.key(record))

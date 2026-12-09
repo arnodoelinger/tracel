@@ -15,9 +15,13 @@ import com.tracel.model.lot.LotId
  * into a very tidy theft.
  */
 public sealed interface RollbackTarget {
-    /** Everything lands at [holder]. */
+    /**
+     * Everything lands at [holder].
+     */
     public data class Uniform(public val holder: HolderId) : RollbackTarget
 
-    /** Everything traced from a root lot lands at that root's own holder in [byRoot]. */
+    /**
+     * Everything traced from a root lot lands at that root's own holder in [byRoot].
+     */
     public data class PerRoot(public val byRoot: Map<LotId, HolderId>) : RollbackTarget
 }

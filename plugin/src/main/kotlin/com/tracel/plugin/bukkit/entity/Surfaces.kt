@@ -6,7 +6,9 @@ import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 
-/** Every cargo surface, in the order vanilla actually mutates the entity. */
+/**
+ * Every cargo surface, in the order vanilla actually mutates the entity.
+ */
 internal object CargoSurfaces {
     private val all: List<CargoSurface> = listOf(
         InventoryCargo,
@@ -16,25 +18,32 @@ internal object CargoSurfaces {
         ChestedCargo,
     )
 
-    /** Ticks to wait before the second push. One is not enough for mule chests and stand equipment. */
     private const val RESYNC_DELAY_TICKS = 2L
 
-    /** Surfaces that own cargo on [entity]. Several may match the same hull. */
+    /**
+     * Surfaces that own cargo on [entity]. Several may match the same hull.
+     */
     fun matching(entity: Entity): List<CargoSurface> = all.filter { it.matches(entity) }
 
-    /** Ledger-tracked stacks from every matching surface, clones, air skipped. */
+    /**
+     * Ledger-tracked stacks from every matching surface, clones, air skipped.
+     */
     fun collect(entity: Entity): List<ItemStack> = buildList {
         for (surface in matching(entity)) {
             surface.collect(entity) { stack -> if (stack != null) add(stack) }
         }
     }
 
-    /** Strips every matching surface. Skip one and the ledger delivers a second copy. */
+    /**
+     * Strips every matching surface. Skip one and the ledger delivers a second copy.
+     */
     fun empty(entity: Entity) {
         for (surface in matching(entity)) surface.empty(entity)
     }
 
-    /** Per-surface snapshots keyed by the surface that produced them. */
+    /**
+     * Per-surface snapshots keyed by the surface that produced them.
+     */
     fun save(entity: Entity): Map<CargoSurface, Any?> =
         matching(entity).associateWith { it.save(entity) }
 

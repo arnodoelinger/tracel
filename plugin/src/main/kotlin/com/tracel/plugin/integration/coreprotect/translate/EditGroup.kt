@@ -11,7 +11,9 @@ import com.tracel.model.world.packCell
 
 private const val MAX_GROUP = 4_096
 
-/** Edits that happened together — same action, actor and moment — up to [MAX_GROUP] of them and one per cell. */
+/**
+ * Edits that happened together — same action, actor and moment — up to [MAX_GROUP] of them and one per cell.
+ */
 internal class EditGroup(
     val action: ActionKind,
     val cause: CauseKind,

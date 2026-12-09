@@ -3,9 +3,10 @@ package com.tracel.plugin.bukkit
 import org.bukkit.Material
 import java.util.*
 
-/** One line of a game list. */
+/**
+ * One line of a game list.
+ */
 internal interface GameMaterial {
-    /** The material this line names, or `null` when this server's Minecraft does not have it. */
     val material: Material?
 }
 
@@ -17,7 +18,9 @@ internal interface GameMaterial {
  */
 internal fun materialNamed(name: String): Material? = Material.matchMaterial(name)
 
-/** The materials of [entries] that this server has. */
+/**
+ * The materials of [entries] that this server has.
+ */
 internal fun materialsOf(entries: List<GameMaterial>): Set<Material> {
     val found = EnumSet.noneOf(Material::class.java)
     for (entry in entries) entry.material?.let(found::add)

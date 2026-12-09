@@ -38,7 +38,9 @@ public data class LookupFilter(
     public fun admitsTime(epochMillis: Long): Boolean =
         (since == null || epochMillis >= since) && (until == null || epochMillis <= until)
 
-    /** Whether [cause] is one of [among], or [among] is empty, and is not one of [excludedCauses]. */
+    /**
+     * Whether [cause] is one of [among], or [among] is empty, and is not one of [excludedCauses].
+     */
     public fun admitsCause(cause: CauseKind, among: Set<CauseKind> = causes): Boolean =
         (among.isEmpty() || cause in among) && (excludedCauses.isEmpty() || cause !in excludedCauses)
 }

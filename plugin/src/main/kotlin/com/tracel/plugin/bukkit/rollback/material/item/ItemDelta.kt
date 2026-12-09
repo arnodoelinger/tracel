@@ -13,7 +13,9 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import java.util.concurrent.ConcurrentHashMap
 
-/** Apply one key. Overflow as stacks, shortfall named. */
+/**
+ * Apply one key. Overflow as stacks, shortfall named.
+ */
 internal fun MaterialRestorer.applyDelta(
     itemKey: ItemKey,
     delta: Long,
@@ -48,7 +50,9 @@ internal fun MaterialRestorer.applyDelta(
 private val rebuiltForms = ConcurrentHashMap<ByteArray, ItemStack>()
 private const val MAX_REBUILT_FORMS = 4_096
 
-/** [amount] of [itemKey], rebuilt from [form] if there is one and plain if there is not. */
+/**
+ * [amount] of [itemKey], rebuilt from [form] if there is one and plain if there is not.
+ */
 internal fun MaterialRestorer.stackFor(itemKey: ItemKey, amount: Int, form: ByteArray?): ItemStack? {
     if (form != null) {
         val rebuilt =
@@ -68,7 +72,9 @@ internal fun MaterialRestorer.stackFor(itemKey: ItemKey, amount: Int, form: Byte
     return ItemStack(material, amount)
 }
 
-/** Decorated forms once, off region threads. */
+/**
+ * Decorated forms once, off region threads.
+ */
 internal suspend fun MaterialRestorer.formsFor(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray> {
     val decorated = deltas.values.flatMap { it.keys }.filter { it.decoration != null }.distinct()
     if (decorated.isEmpty()) return emptyMap()

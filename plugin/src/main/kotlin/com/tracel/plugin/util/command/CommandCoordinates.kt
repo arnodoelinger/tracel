@@ -2,7 +2,9 @@ package com.tracel.plugin.util.command
 
 import kotlin.math.floor
 
-/** A block coordinate parsed from command tokens. */
+/**
+ * A block coordinate parsed from command tokens.
+ */
 internal data class ParsedBlockPos(val x: Int, val y: Int, val z: Int)
 
 /**

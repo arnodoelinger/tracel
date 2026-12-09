@@ -17,9 +17,13 @@ import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 
-/** Action responsible for taking back the most recent rollback. */
+/**
+ * Action responsible for taking back the most recent rollback.
+ */
 class UndoAction internal constructor(private val services: TracelServices, private val nothing: NothingWeCanDo) {
-    /** Undoes rollback. */
+    /**
+     * Undoes rollback.
+     */
     fun execute(sender: CommandSender, confirmed: Boolean = false, job: Long? = null) {
         services.scope.launch { runUndo(sender, confirmed, job?.let(::RollbackJobId)) }
     }

@@ -3,7 +3,9 @@ package com.tracel.plugin.bukkit.block
 import com.tracel.plugin.util.geometry.Facing
 import org.bukkit.block.BlockFace
 
-/** This side of a block as `Bukkit` names it. */
+/**
+ * This side of a block as `Bukkit` names it.
+ */
 internal fun Facing.toBlockFace(): BlockFace = when (this) {
     Facing.NORTH -> BlockFace.NORTH
     Facing.EAST -> BlockFace.EAST

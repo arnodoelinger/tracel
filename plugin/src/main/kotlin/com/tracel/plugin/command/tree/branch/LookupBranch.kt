@@ -14,7 +14,9 @@ import com.tracel.plugin.command.tree.*
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel lookup`: a search, a page turn, a refresh or an export. */
+/**
+ * `/tracel lookup`: a search, a page turn, a refresh or an export.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.lookupBranch(actions: CommandActions) {
     val lookup by actions::lookup
     val store by actions::store

@@ -21,12 +21,14 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("EntityShapes")
 
-/** Block this entity occupies. Used as the world-log coordinate, not the exact pose. */
+/**
+ * Block this entity occupies. Used as the world-log coordinate, not the exact pose.
+ */
 fun Entity.toBlockPos(): BlockPos =
     BlockPos(WorldId(world.uid), location.blockX, location.blockY, location.blockZ)
 
 /**
- * Pose for the world log: type, location, facing, NBT without cargo.
+ * Pose for the world log: type, location, facing, `NBT` without cargo.
  *
  * Cargo is the ledger's. Serializing with items still in the hull would duplicate them
  * into the world log and deliver a second copy on restore.
@@ -42,7 +44,7 @@ fun Entity.toShape(): EntityShape = EntityShape(
 )
 
 /**
- * Falling-block extras if this is sand in the air; otherwise opaque NBT plus
+ * Falling-block extras if this is sand in the air; otherwise opaque `NBT` plus
  * leash / vehicle UUIDs.
  */
 private fun entityExtras(entity: Entity): EntityExtras? {
@@ -56,9 +58,9 @@ private fun entityExtras(entity: Entity): EntityExtras? {
 @Unstable
 @Suppress("DEPRECATION")
 /**
- * NBT of the empty hull. Cargo is stripped first and put back in `finally`.
+ * `NBT` of the empty hull. Cargo is stripped first and put back in `finally`.
  *
- * If emptying fails, nothing is recorded: a pose with items in NBT is a dupe waiting to happen.
+ * If emptying fails, nothing is recorded: a pose with items in `NBT` is a dupe waiting to happen.
  * If the blob is larger than the world-log extras budget (minus leash / vehicle bytes), the
  * hull restores without detail rather than truncating.
  */
@@ -96,7 +98,9 @@ private fun snapshotOf(entity: Entity, leashed: Boolean, riding: Boolean): Entit
     null
 }
 
-/** What the attribute [id] is for this species, or `null` for an entity without it. */
+/**
+ * What the attribute [id] is for this species, or `null` for an entity without it.
+ */
 private fun attributeDefault(entity: Entity, id: String): Double? {
     val attribute = NamespacedKey.fromString(id)?.let { Registry.ATTRIBUTE.get(it) } ?: return null
     return (entity as? Attributable)?.getAttribute(attribute)?.defaultValue

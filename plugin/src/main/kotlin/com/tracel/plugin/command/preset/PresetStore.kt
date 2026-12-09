@@ -10,7 +10,9 @@ import java.nio.file.StandardCopyOption
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** Presets on disk as TOML, like the config. */
+/**
+ * Presets on disk as TOML, like the config.
+ */
 internal class PresetStore(
     private val file: Path,
     private val onUpdated: (version: Int) -> Unit = {},
@@ -23,25 +25,33 @@ internal class PresetStore(
         }
     }
 
-    /** The preset [name] as [owner] sees it: their own, else the server's. */
+    /**
+     * The preset [name] as [owner] sees it: their own, else the server's.
+     */
     fun find(name: String, owner: UUID?): Preset? =
         (owner?.let { presets[key(it, name.lowercase())] }) ?: presets[key(null, name.lowercase())]
 
-    /** Everything [owner] can use, their own first, alphabetical; a personal preset hides the server's namesake. */
+    /**
+     * Everything [owner] can use, their own first, alphabetical; a personal preset hides the server's namesake.
+     */
     fun visibleTo(owner: UUID?): List<Preset> {
         val mine = presets.values.filter { owner != null && it.owner == owner }
         val shared = presets.values.filter { it.owner == null && mine.none { own -> own.name == it.name } }
         return (mine.sortedBy { it.name } + shared.sortedBy { it.name })
     }
 
-    /** Saves [preset], replacing one with the same name and owner. */
+    /**
+     * Saves [preset], replacing one with the same name and owner.
+     */
     @Synchronized
     fun save(preset: Preset) {
         presets[key(preset.owner, preset.name)] = preset
         persist()
     }
 
-    /** @return whether there was one to delete. */
+    /**
+     * @return whether there was one to delete.
+     */
     @Synchronized
     fun delete(name: String, owner: UUID?): Boolean {
         val gone = presets.remove(key(owner, name.lowercase())) != null

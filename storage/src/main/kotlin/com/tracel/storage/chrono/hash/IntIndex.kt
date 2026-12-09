@@ -1,6 +1,8 @@
 package com.tracel.storage.chrono.hash
 
-/** Int keys to dense indexes, numbered in the order they were first seen: the palette builder. */
+/**
+ * Int keys to dense indexes, numbered in the order they were first seen: the palette builder.
+ */
 class IntIndex(expected: Int = 16) {
     private var mask = tableSize(expected) - 1
     private var keys = IntArray(mask + 1)
@@ -9,10 +11,14 @@ class IntIndex(expected: Int = 16) {
 
     var size: Int = 0; private set
 
-    /** Sorted keys and, by index, where each key landed among them. */
+    /**
+     * Sorted keys and, by index, where each key landed among them.
+     */
     class Ranked(val sorted: IntArray, val rank: IntArray)
 
-    /** The index of [key], or -1. */
+    /**
+     * The index of [key], or -1.
+     */
     fun indexOf(key: Int): Int {
         var at = mix(key) and mask
         while (true) {
@@ -23,7 +29,9 @@ class IntIndex(expected: Int = 16) {
         }
     }
 
-    /** The index of [key], numbering it next if it is new. */
+    /**
+     * The index of [key], numbering it next if it is new.
+     */
     fun add(key: Int): Int {
         var at = mix(key) and mask
         while (true) {
@@ -90,7 +98,9 @@ class IntIndex(expected: Int = 16) {
     }
 }
 
-/** Murmur3's finalizer. */
+/**
+ * Murmur3's finalizer.
+ */
 internal fun mix(key: Int): Int {
     var h = key
     h = h xor (h ushr 16)
@@ -100,7 +110,9 @@ internal fun mix(key: Int): Int {
     return h xor (h ushr 16)
 }
 
-/** The 64-bit finalizer, for long keys. */
+/**
+ * The 64-bit finalizer, for long keys.
+ */
 internal fun mix(key: Long): Int {
     var h = key
     h = h xor (h ushr 33)

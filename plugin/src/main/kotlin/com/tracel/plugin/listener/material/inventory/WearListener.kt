@@ -10,7 +10,9 @@ import org.bukkit.event.player.PlayerItemMendEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 
-/** Durability the item key does not carry, written down against the tool's lot. */
+/**
+ * Durability the item key does not carry, written down against the tool's lot.
+ */
 class WearListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onDamage(event: PlayerItemDamageEvent) = worn(event.player, event.item, event.damage)

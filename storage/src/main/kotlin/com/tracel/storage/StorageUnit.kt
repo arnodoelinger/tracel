@@ -84,12 +84,16 @@ class StorageUnit(
         return made
     }
 
-    /** Runs [action] once the batch has landed. A unit that throws never does. */
+    /**
+     * Runs [action] once the batch has landed. A unit that throws never does.
+     */
     fun afterCommit(action: () -> Unit) {
         (onCommit ?: ArrayList<() -> Unit>().also { onCommit = it }) += action
     }
 
-    /** Scan. */
+    /**
+     * Scan.
+     */
     fun scan(prefix: ByteArray, from: ByteArray = prefix, to: ByteArray? = null): EngineCursor {
         if (batch.isEmpty()) return snapshot.scan(prefix, from, to)
         return OverlayCursor(batch, snapshot.scan(prefix, from, to), prefix, from, to)
@@ -125,7 +129,9 @@ class StorageUnit(
         }
     }
 
-    /** Runs [action] if the batch never lands: whatever was cached off it is a lie. */
+    /**
+     * Runs [action] if the batch never lands: whatever was cached off it is a lie.
+     */
     fun afterAbort(action: () -> Unit) {
         (onAbort ?: ArrayList<() -> Unit>().also { onAbort = it }) += action
     }

@@ -27,7 +27,9 @@ internal class InventoryReads(private val services: TracelServices, private val 
     private val diedAt = ConcurrentHashMap<UUID, Long>()
     private val craftsOwed = ConcurrentHashMap<UUID, Long>()
 
-    /** One inventory read per player per tick. */
+    /**
+     * One inventory read per player per tick.
+     */
     fun scheduleReconcile(
         player: Player,
         inventories: Collection<Inventory> = listOf(player.inventory),
@@ -38,30 +40,42 @@ internal class InventoryReads(private val services: TracelServices, private val 
         armInventoryRead(player)
     }
 
-    /** Updates the timestamp for when a craft is owed to a specific [player]. */
+    /**
+     * Updates the timestamp for when a craft is owed to a specific [player].
+     */
     fun craftOwed(player: UUID) {
         craftsOwed[player] = System.currentTimeMillis()
     }
 
-    /** Removes the specified [player] from the list of players who are owed crafts. */
+    /**
+     * Removes the specified [player] from the list of players who are owed crafts.
+     */
     fun craftBooked(player: UUID) {
         craftsOwed.remove(player)
     }
 
-    /** [player] just died: the reads their death queued would book the dropped pockets as burned. */
+    /**
+     * [player] just died: the reads their death queued would book the dropped pockets as burned.
+     */
     fun died(player: UUID) {
         diedAt[player] = System.currentTimeMillis()
         pendingInventories.remove(player)
     }
 
-    /** [player] is back from death: empty pockets until the queued delivery lands, a read now burns what it owes. */
+    /**
+     * [player] is back from death: empty pockets until the queued delivery lands, a read now burns what it owes.
+     */
     fun respawned(player: UUID) = died(player)
 
-    /** Whether a queued click read will diff [holder]: it accounts for what the click moved in or out of it. */
+    /**
+     * Whether a queued click read will diff [holder]: it accounts for what the click moved in or out of it.
+     */
     fun reconcilePending(holder: HolderId): Boolean =
         pendingInventories.values.any { queue -> queue.any { it.toHolderId() == holder } }
 
-    /** Snapshot without booking a transaction. */
+    /**
+     * Snapshot without booking a transaction.
+     */
     fun scheduleRebaseline(player: Player) {
         pendingRebaseline.add(player.uniqueId)
         armInventoryRead(player)

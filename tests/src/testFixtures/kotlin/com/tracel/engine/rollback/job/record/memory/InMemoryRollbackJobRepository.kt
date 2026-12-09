@@ -9,7 +9,9 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.platform.concurrency.SingleWriterGuard
 
-/** In-memory [RollbackJobRepository]. */
+/**
+ * In-memory [RollbackJobRepository].
+ */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 public class InMemoryRollbackJobRepository : RollbackJobRepository {

@@ -17,7 +17,9 @@ import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.usage
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel player`. */
+/**
+ * `/tracel player`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.playerBranch(actions: CommandActions) {
     val store by actions::store
     val player by actions::player

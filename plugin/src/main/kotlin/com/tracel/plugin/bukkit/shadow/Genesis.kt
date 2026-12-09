@@ -15,7 +15,9 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.concurrent.CompletableFuture
 
-/** A chunk as the world generated it, made again without touching the world. */
+/**
+ * A chunk as the world generated it, made again without touching the world.
+ */
 @Unstable
 internal class Genesis private constructor(
     private val worldHandle: Method,

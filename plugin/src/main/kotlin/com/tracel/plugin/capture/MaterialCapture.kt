@@ -55,39 +55,59 @@ class MaterialCapture internal constructor(private val services: TracelServices)
 
     private fun committing(what: String, work: suspend () -> Unit) = commits.committing(what, work)
 
-    /** One inventory read per player per tick. */
+    /**
+     * One inventory read per player per tick.
+     */
     fun scheduleReconcile(
         player: Player,
         inventories: Collection<Inventory> = listOf(player.inventory),
         cause: CauseKind = CauseKind.PLAYER_ACTION,
     ) = reads.scheduleReconcile(player, inventories, cause)
 
-    /** Updates the timestamp for when a craft is owed to a specific [player]. */
+    /**
+     * Updates the timestamp for when a craft is owed to a specific [player].
+     */
     fun craftOwed(player: UUID) = reads.craftOwed(player)
 
-    /** Removes the specified [player] from the list of players who are owed crafts. */
+    /**
+     * Removes the specified [player] from the list of players who are owed crafts.
+     */
     fun craftBooked(player: UUID) = reads.craftBooked(player)
 
-    /** [player] just died: the reads their death queued would book the dropped pockets as burned. */
+    /**
+     * [player] just died: the reads their death queued would book the dropped pockets as burned.
+     */
     fun died(player: UUID) = reads.died(player)
 
-    /** [player] is back from death: empty pockets until the queued delivery lands, a read now burns what it owes. */
+    /**
+     * [player] is back from death: empty pockets until the queued delivery lands, a read now burns what it owes.
+     */
     fun respawned(player: UUID) = reads.respawned(player)
 
-    /** Whether a queued click read will diff [holder]: it accounts for what the click moved in or out of it. */
+    /**
+     * Whether a queued click read will diff [holder]: it accounts for what the click moved in or out of it.
+     */
     fun reconcilePending(holder: HolderId): Boolean = reads.reconcilePending(holder)
 
-    /** Snapshot without booking a transaction. */
+    /**
+     * Snapshot without booking a transaction.
+     */
     fun scheduleRebaseline(player: Player) = reads.scheduleRebaseline(player)
 
-    /** Books what automation really did to [inventories], read a tick later and diffed together. */
+    /**
+     * Books what automation really did to [inventories], read a tick later and diffed together.
+     */
     fun settleLater(at: Location, cause: CauseKind, inventories: Map<HolderId, Inventory>) =
         automation.settleLater(at, cause, inventories)
 
-    /** Captures the layout of occupied slots in a cargo container and records it for the given holder. */
+    /**
+     * Captures the layout of occupied slots in a cargo container and records it for the given holder.
+     */
     fun captureSlotLayout(holder: HolderId, cargo: CargoSlots) = slotLayouts.capture(holder, cargo)
 
-    /** Whether [holder] already has a snapshot, so [seedOnOpen] has nothing to do: skip reading its contents. */
+    /**
+     * Whether [holder] already has a snapshot, so [seedOnOpen] has nothing to do: skip reading its contents.
+     */
     fun seeded(holder: HolderId): Boolean = services.capturing.differ.seeded(holder)
 
     /**
@@ -201,7 +221,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         }
     }
 
-    /** Records multiple inventory deltas into the material tracking ledger. */
+    /**
+     * Records multiple inventory deltas into the material tracking ledger.
+     */
     fun many(
         cause: CauseKind,
         causedBy: HolderId?,
@@ -265,7 +287,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         services.releaseAsTrackedDrops(holder, at, cause, causedBy, epochMillis, removed, andThen)
     }
 
-    /** Lots of a broken [holder] now live at [to]. Storage work: call from a coroutine, never the event thread. */
+    /**
+     * Lots of a broken [holder] now live at [to]. Storage work: call from a coroutine, never the event thread.
+     */
     suspend fun relocate(holder: HolderId, to: HolderId) {
         services.atomically { services.storage.repo.relocate(holder, to) }
         forget(to)
@@ -362,7 +386,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         }
     }
 
-    /** Records a positional inventory update into the material tracking ledger. */
+    /**
+     * Records a positional inventory update into the material tracking ledger.
+     */
     fun positioned(
         cause: CauseKind,
         causedBy: HolderId?,
@@ -372,7 +398,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         mintShortfallAt: HolderId? = null,
     ) = services.recordAt(cause, causedBy, epochMillis, at, deltas, mintShortfallAt)
 
-    /** Records a direct material flow transaction into the tracking ledger. */
+    /**
+     * Records a direct material flow transaction into the tracking ledger.
+     */
     fun direct(
         flows: List<Flow>,
         cause: CauseKind,
@@ -407,7 +435,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         forget(holder)
     }
 
-    /** A tool lost or regained durability. */
+    /**
+     * A tool lost or regained durability.
+     */
     fun worn(player: Player, stack: ItemStack, before: Int, after: Int) {
         val holder = HolderId.Player(player.uniqueId)
         val itemKey = stack.toItemKey()
@@ -416,7 +446,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         committing("wear by $holder") { services.capturing.wearCapture.record(holder, itemKey, before, after, epochMillis, at) }
     }
 
-    /** Records a crafting action into the material tracking ledger. */
+    /**
+     * Records a crafting action into the material tracking ledger.
+     */
     suspend fun crafted(
         ingredients: List<Ingredient>,
         product: Product,
@@ -565,7 +597,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         }
     }
 
-    /** [released] for piles of [itemKey], in the commit queue and with both piles topped up first. */
+    /**
+     * [released] for piles of [itemKey], in the commit queue and with both piles topped up first.
+     */
     fun releasedPile(
         cause: CauseKind,
         causedBy: HolderId?,
@@ -623,7 +657,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         services.capturing.differ.rebaseline(HolderId.Player(player.uniqueId), player.heldTotals())
     }
 
-    /** Forgets the snapshot associated with the specified holder. */
+    /**
+     * Forgets the snapshot associated with the specified holder.
+     */
     fun forget(holder: HolderId) {
         services.capturing.differ.forget(holder)
     }

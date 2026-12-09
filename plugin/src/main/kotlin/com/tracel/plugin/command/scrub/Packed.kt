@@ -4,7 +4,9 @@ import com.tracel.model.world.packPair
 import com.tracel.model.world.pairHi
 import com.tracel.model.world.pairLo
 
-/** A block position in one `Long`, and a chunk and the spot in it in an `Int`. */
+/**
+ * A block position in one `Long`, and a chunk and the spot in it in an `Int`.
+ */
 internal object Packed {
     private const val BITS = 0x3FFFFFFL
     private const val FLOOR = 2048
@@ -35,7 +37,9 @@ internal object Packed {
     fun localZ(chunk: Long, local: Int): Int = (chunkZ(chunk) shl 4) + (local and 15)
 }
 
-/** `Int` keys, to `Int` values, without a box in sight. */
+/**
+ * `Int` keys, to `Int` values, without a box in sight.
+ */
 internal class IntIntMap {
     private var keys = IntArray(INITIAL) { EMPTY }
     private var values = IntArray(INITIAL)

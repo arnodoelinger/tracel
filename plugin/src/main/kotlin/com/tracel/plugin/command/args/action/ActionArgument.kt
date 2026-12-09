@@ -4,11 +4,15 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.EventKind
 import com.tracel.model.world.ActionKind
 
-/** Parses the `action:` / `a:` flag's alias / enum names into an [ActionFilter]. */
+/**
+ * Parses the `action:` / `a:` flag's alias / enum names into an [ActionFilter].
+ */
 object ActionArgument {
     val NAMES: List<String> = ALIASES.flatMap { it.names }.distinct()
 
-    /** Parse action. */
+    /**
+     * Parse action.
+     */
     fun parse(names: Set<String>): ActionFilter {
         if (names.isEmpty()) return ActionFilter()
 

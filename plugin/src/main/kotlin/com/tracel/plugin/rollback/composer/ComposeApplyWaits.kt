@@ -19,7 +19,9 @@ import com.tracel.plugin.util.runtime.attempt
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.*
 
-/** What the first wait left behind. */
+/**
+ * What the first wait left behind.
+ */
 internal class FirstWait(
     val outcome: RollbackOutcome?,
     val created: StructureReport,
@@ -28,7 +30,9 @@ internal class FirstWait(
     val ledgerFailure: Throwable?,
 )
 
-/** First wait: ledger, un-contested creates, and prompt destroys run together. */
+/**
+ * First wait: ledger, un-contested creates, and prompt destroys run together.
+ */
 internal suspend fun RollbackComposer.ledgerAndStructure(
     planned: Planned,
     strict: Boolean,
@@ -82,10 +86,14 @@ internal suspend fun RollbackComposer.ledgerAndStructure(
     return FirstWait(outcome, created, destroyedPrompt, census, ledgerFailure)
 }
 
-/** What the material wait left behind: the contested destroy and what moved. */
+/**
+ * What the material wait left behind: the contested destroy and what moved.
+ */
 internal class MaterialWait(val extra: StructureReport, val material: RestorationReport)
 
-/** Items after the ledger, contested destroy after the cargo it waits on, the job record last. */
+/**
+ * Items after the ledger, contested destroy after the cargo it waits on, the job record last.
+ */
 internal suspend fun RollbackComposer.materialAndContested(
     planned: Planned,
     strict: Boolean,

@@ -26,7 +26,9 @@ internal object ShapeTraits {
 
     private val cache = ConcurrentHashMap<String, Int>()
 
-    /** The bitwise combination of traits for [shape], cached by its state string. */
+    /**
+     * The bitwise combination of traits for [shape], cached by its state string.
+     */
     fun of(shape: BlockShape): Int = cache.getOrPut(shape.data.value) { compute(shape) }
 
     private fun compute(shape: BlockShape): Int {

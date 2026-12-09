@@ -94,10 +94,14 @@ class CoreProtectTranslator(
     private val mobs = LinkedHashMap<UUID, EntityTypeKey>()
     private val water = platform.blockState("minecraft:water")?.let { BlockShape(BlockDataKey(it)) } ?: AIR
 
-    /** The mob actors met since the last call, for whoever has to tell the store what kind each one is. */
+    /**
+     * The mob actors met since the last call, for whoever has to tell the store what kind each one is.
+     */
     fun newMobs(): Map<UUID, EntityTypeKey> = LinkedHashMap(mobs).also { mobs.clear() }
 
-    /** [rows] as records, in the order they came. */
+    /**
+     * [rows] as records, in the order they came.
+     */
     fun translate(rows: List<SourceRow>): List<ForeignRecord> {
         val out = ArrayList<ForeignRecord>()
         var group: EditGroup? = null

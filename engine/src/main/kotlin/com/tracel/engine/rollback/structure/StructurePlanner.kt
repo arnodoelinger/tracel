@@ -11,7 +11,9 @@ import java.util.*
 
 @RunsOn(ThreadContext.ASYNC)
 public class StructurePlanner(private val rules: WorldRules) {
-    /** The steps to restore the world to the state at the start of the window. */
+    /**
+     * The steps to restore the world to the state at the start of the window.
+     */
     public class Outcome(
         public val create: List<StructureStep>,
         public val destroy: List<StructureStep>,
@@ -19,7 +21,9 @@ public class StructurePlanner(private val rules: WorldRules) {
         public val bornAndGone: Set<UUID>,
     )
 
-    /** Plan the steps to restore the world to the state at the start of the window. */
+    /**
+     * Plan the steps to restore the world to the state at the start of the window.
+     */
     public fun plan(changes: List<WorldChange>): Pair<List<StructureStep>, List<StructureStep>> =
         planAll(changes).let { it.create to it.destroy }
 
@@ -150,7 +154,9 @@ public class StructurePlanner(private val rules: WorldRules) {
      */
     public fun cellsEmptyToEmpty(changes: List<WorldChange>): Set<BlockPos> = planAll(changes).emptyToEmpty
 
-    /** Entities born and gone inside the window: the rollback leaves them gone, so nothing may be handed to them. */
+    /**
+     * Entities born and gone inside the window: the rollback leaves them gone, so nothing may be handed to them.
+     */
     public fun entitiesBornAndGone(changes: List<WorldChange>): Set<UUID> = planAll(changes).bornAndGone
 
     companion {

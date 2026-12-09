@@ -18,7 +18,9 @@ import org.bukkit.Location
 import org.bukkit.entity.Player
 import java.util.*
 
-/** `/tracel tp`: what a lookup line runs when it is clicked. */
+/**
+ * `/tracel tp`: what a lookup line runs when it is clicked.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.teleportBranch(actions: CommandActions) {
     literal("tp", tr("command.tp")) {
         requiresPermission(Permission.LOOKUP)

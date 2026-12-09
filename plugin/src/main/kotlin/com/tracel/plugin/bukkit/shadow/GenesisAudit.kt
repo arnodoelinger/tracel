@@ -36,7 +36,9 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Changes made before `Tracel` was here, found on their own. */
+/**
+ * Changes made before `Tracel` was here, found on their own.
+ */
 @Unstable
 internal class GenesisAudit(
     private val services: TracelServices,
@@ -90,7 +92,9 @@ internal class GenesisAudit(
         return request(world, AreaChunks.of(area, MAX_CHUNKS))
     }
 
-    /** Writes down, now and then, the chunks the server made while Tracel was here. */
+    /**
+     * Writes down, now and then, the chunks the server made while Tracel was here.
+     */
     fun start() {
         services.scope.launch {
             while (isActive) {
@@ -121,7 +125,9 @@ internal class GenesisAudit(
     private fun tileOf(key: Long): Long =
         genesis.key(Math.floorDiv(xOf(key), TILE) * TILE, Math.floorDiv(zOf(key), TILE) * TILE)
 
-    /** Logs what [x], [z] has that generation did not leave there; `false` if it could not be read this time. */
+    /**
+     * Logs what [x], [z] has that generation did not leave there; `false` if it could not be read this time.
+     */
     private suspend fun audit(world: World, x: Int, z: Int, made: Any, millis: Long): Boolean {
         val worldId = WorldId(world.uid)
         val known = HashSet<BlockPos>()

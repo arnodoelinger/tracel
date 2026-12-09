@@ -2,7 +2,9 @@ package com.tracel.storage.chrono
 
 import com.tracel.storage.chrono.bits.RadixSort
 
-/** Changes as columns: row `i` is `seq[i]`, `millis[i]`, `cell[i]` and so on down the line. */
+/**
+ * Changes as columns: row `i` is `seq[i]`, `millis[i]`, `cell[i]` and so on down the line.
+ */
 class Rows(
     val size: Int,
     val seq: LongArray,
@@ -85,6 +87,8 @@ class Rows(
     }
 }
 
-/** Blobs compare by content, and an empty one is no blob at all. */
+/**
+ * Blobs compare by content, and an empty one is no blob at all.
+ */
 internal fun sameExtras(a: ByteArray?, b: ByteArray?): Boolean =
     if (a == null || a.isEmpty()) b == null || b.isEmpty() else b != null && a.contentEquals(b)

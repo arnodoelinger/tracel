@@ -40,7 +40,9 @@ internal class LookupPlan private constructor(
         return out
     }
 
-    /** The same question as a walk, newest first, from below ([belowMillis], [belowSeq]). */
+    /**
+     * The same question as a walk, newest first, from below ([belowMillis], [belowSeq]).
+     */
     fun walk(chrono: Chrono, belowMillis: Long, belowSeq: Long): NewestWalk {
         val lanes = Lane.WORLD.filter { lane ->
             !(lane == Lane.ENTITIES && !entities) && !(lane == Lane.BLOCKS && entity != null)

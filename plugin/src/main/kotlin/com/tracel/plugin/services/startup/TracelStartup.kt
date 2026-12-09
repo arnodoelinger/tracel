@@ -82,7 +82,9 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val LAST_CAPTURE_WAIT_MILLIS = 500L
 private const val WRITE_RATE_SAMPLE_MILLIS = 5_000L
 
-/** Wired plugin after a successful plugin enable. */
+/**
+ * Wired plugin after a successful plugin enable.
+ */
 internal class TracelRuntime(
     val store: StoredStoreAdmin,
     val services: TracelServices,
@@ -93,7 +95,9 @@ internal class TracelRuntime(
     val lastCaptures: suspend () -> Unit,
 )
 
-/** Run startup sequence. */
+/**
+ * Run startup sequence.
+ */
 internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     // A development build runs only in developer mode
     Developer.require(plugin.pluginMeta.version)
@@ -359,13 +363,17 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     return TracelRuntime(admin, services, drain, entityDrain, formDrain, releaseDrain, lastCaptures)
 }
 
-/** Migrate the store to the latest format. */
+/**
+ * Migrate the store to the latest format.
+ */
 internal fun migrateStore(plugin: TracelPlugin, storage: TracelStorage) {
     val outcome = StoreFormat.ensure(storage)
     if (outcome.migrated) plugin.logger.info("Migrated the database from format ${outcome.from} to ${outcome.to}.")
 }
 
-/** Resume an interrupted import. */
+/**
+ * Resume an interrupted import.
+ */
 internal fun resumeImport(plugin: TracelPlugin, storage: TracelStorage) {
     val pending = InterruptedImport.pending(storage) ?: return
     plugin.logger.info("Finishing the import of ${pending.file}, which was cut short.")

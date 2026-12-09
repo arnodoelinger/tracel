@@ -9,7 +9,9 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Bukkit
 import java.util.concurrent.CompletableFuture
 
-/** Players who are online, then those the server has seen, best match first. */
+/**
+ * Players who are online, then those the server has seen, best match first.
+ */
 internal object PlayerNameSuggest : SuggestionProvider<CommandSourceStack> {
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,

@@ -18,7 +18,9 @@ private const val MAX_NESTING = 8
  */
 fun ItemStack.canCarry(): Boolean = type.carriesItems()
 
-/** What this stack holds inside it, one level deep. Empty for anything that holds nothing. */
+/**
+ * What this stack holds inside it, one level deep. Empty for anything that holds nothing.
+ */
 fun ItemStack.carried(): List<ItemStack> {
     if (!canCarry() || !hasItemMeta()) return emptyList()
     return when (val meta = itemMeta) {
@@ -28,7 +30,9 @@ fun ItemStack.carried(): List<ItemStack> {
     }
 }
 
-/** This stack with [inside] as what it holds; an empty list empties it. */
+/**
+ * This stack with [inside] as what it holds; an empty list empties it.
+ */
 fun ItemStack.withCarried(inside: List<ItemStack>): ItemStack {
     val meta = itemMeta ?: return this
     when (meta) {
@@ -40,7 +44,9 @@ fun ItemStack.withCarried(inside: List<ItemStack>): ItemStack {
     return this
 }
 
-/** Adds this stack and everything it carries, all the way down, to [totals]. */
+/**
+ * Adds this stack and everything it carries, all the way down, to [totals].
+ */
 fun ItemStack.addTo(totals: MutableMap<ItemKey, Long>, times: Long = 1L, depth: Int = 0) {
     if (isEmpty || type.isAir || amount <= 0) return
     totals.merge(toItemKey(), amount * times, Long::plus)
@@ -48,7 +54,9 @@ fun ItemStack.addTo(totals: MutableMap<ItemKey, Long>, times: Long = 1L, depth: 
     for (inside in carried()) inside.addTo(totals, amount * times, depth + 1)
 }
 
-/** [quantity] of this stack as ledger totals: its key, plus what each one carries. */
+/**
+ * [quantity] of this stack as ledger totals: its key, plus what each one carries.
+ */
 fun ItemStack.totalsOf(quantity: Long): Map<ItemKey, Long> {
     if (!canCarry()) return mapOf(toItemKey() to quantity)
     val totals = LinkedHashMap<ItemKey, Long>()

@@ -28,12 +28,16 @@ import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
-/** Writes `Tracel` database snapshots to the export directory. */
+/**
+ * Writes `Tracel` database snapshots to the export directory.
+ */
 class ExportAction(private val services: TracelServices) {
     private val running = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
 
-    /** Shows how much disk the export may take, and how much is left, before it is run for real. */
+    /**
+     * Shows how much disk the export may take, and how much is left, before it is run for real.
+     */
     fun confirmExport(sender: CommandSender) {
         val locale = localeOf(sender)
         val size = services.commandApi.admin.storeBytes
@@ -51,7 +55,9 @@ class ExportAction(private val services: TracelServices) {
         )
     }
 
-    /** Exports the current `Tracel` database snapshot to a file in the export directory. */
+    /**
+     * Exports the current `Tracel` database snapshot to a file in the export directory.
+     */
     fun executeExport(sender: CommandSender) {
         if (!running.compareAndSet(false, true)) return sender.send("common.busy")
         stopping.set(false)
@@ -72,7 +78,9 @@ class ExportAction(private val services: TracelServices) {
         }
     }
 
-    /** Stops the running export; the half-written file goes with it. */
+    /**
+     * Stops the running export; the half-written file goes with it.
+     */
     fun stop(sender: CommandSender) {
         if (!running.get()) return sender.send("export.not_running")
         stopping.set(true)

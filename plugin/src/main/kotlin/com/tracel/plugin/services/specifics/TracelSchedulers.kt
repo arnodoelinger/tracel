@@ -6,7 +6,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import org.bukkit.plugin.Plugin
 import java.util.*
 
-/** [TracelSchedulers] backed by `Paper`'s `Folia`-safe schedulers. */
+/**
+ * [TracelSchedulers] backed by `Paper`'s `Folia`-safe schedulers.
+ */
 class TracelSchedulers(
     private val plugin: Plugin,
     override val storage: CoroutineDispatcher,

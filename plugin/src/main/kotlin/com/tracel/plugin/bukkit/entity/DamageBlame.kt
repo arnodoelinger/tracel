@@ -15,7 +15,9 @@ import org.bukkit.event.entity.EntityDamageEvent
 
 internal data class DamageBlame(val who: HolderId?, val cause: CauseKind)
 
-/** Damage blame. */
+/**
+ * Damage blame.
+ */
 @Unstable
 internal fun TracelServices.damageBlame(event: EntityDamageEvent): DamageBlame {
     val blast = event.cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION ||

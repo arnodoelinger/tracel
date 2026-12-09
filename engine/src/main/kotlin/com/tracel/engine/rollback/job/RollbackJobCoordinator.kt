@@ -28,7 +28,9 @@ public class RollbackJobCoordinator(
     private val ledgerVersion: (suspend () -> Long)? = null,
     private val changedSince: (suspend (Collection<LotId>, Long) -> Boolean)? = null,
 ) {
-    /** Run a rollback job. */
+    /**
+     * Run a rollback job.
+     */
     public suspend fun run(
         job: RollbackJobId,
         rootLots: List<LotId>,
@@ -46,7 +48,9 @@ public class RollbackJobCoordinator(
             is Reservation.Granted -> apply(reservation, target, crashPoint, recordsOwnJob)
         }
 
-    /** Plans, reserves and verifies — everything that can still say no. */
+    /**
+     * Plans, reserves and verifies — everything that can still say no.
+     */
     public suspend fun reserve(
         job: RollbackJobId,
         rootLots: List<LotId>,
@@ -107,7 +111,9 @@ public class RollbackJobCoordinator(
         leases.release(reservation.job)
     }
 
-    /** Runs what [reserve] granted. Nothing here can refuse; the refusing was done up there. */
+    /**
+     * Runs what [reserve] granted. Nothing here can refuse; the refusing was done up there.
+     */
     public suspend fun apply(
         reservation: Reservation.Granted,
         target: RollbackTarget,

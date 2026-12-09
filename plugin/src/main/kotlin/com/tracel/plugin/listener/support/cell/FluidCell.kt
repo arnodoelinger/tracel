@@ -42,7 +42,9 @@ internal object FluidCell {
 
     private class Stir(val player: UUID, val tick: Long)
 
-    /** [player] put [fluid] into [block]: a bucket emptied, ice broken, a waterlogged block taken. */
+    /**
+     * [player] put [fluid] into [block]: a bucket emptied, ice broken, a waterlogged block taken.
+     */
     fun poured(player: UUID, block: Block, fluid: Material) {
         owners.put(cell(block), Owner(player, fluid))
         stirred(player, block)
@@ -55,13 +57,17 @@ internal object FluidCell {
         stirs.put(cell(block), Stir(player, BlockClock.now(block.world)))
     }
 
-    /** [player] took the fluid out of [block]. */
+    /**
+     * [player] took the fluid out of [block].
+     */
     fun taken(player: UUID, block: Block) {
         owners.remove(cell(block))
         stirred(player, block)
     }
 
-    /** Whose fluid is in [block], or is on its way in. */
+    /**
+     * Whose fluid is in [block], or is on its way in.
+     */
     fun ownerOf(block: Block): UUID? {
         val at = cell(block)
         val owner = owners[at] ?: return null
@@ -97,7 +103,9 @@ internal object FluidCell {
     fun mixedBy(block: Block): UUID? =
         ownerOf(block) ?: NEIGHBOURS.firstNotNullOfOrNull { ownerOf(block.getRelative(it)) }
 
-    /** Who dried out the coral in [block]. */
+    /**
+     * Who dried out the coral in [block].
+     */
     fun driedBy(block: Block): UUID? {
         val now = BlockClock.now(block.world)
         for (face in NEIGHBOURS) {

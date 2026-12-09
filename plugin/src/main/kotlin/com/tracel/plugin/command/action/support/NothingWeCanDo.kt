@@ -22,7 +22,9 @@ import org.bukkit.Sound as BukkitSound
  * the way it sounds. Never thought I'd be writing a piano roll for Minecraft plugin, but here we are.
  */
 internal class NothingWeCanDo(private val services: TracelServices) {
-    /** [word] made clickable. */
+    /**
+     * [word] made clickable.
+     */
     fun on(word: Component): Component = word.clickEvent(
         ClickEvent.callback(
             { audience: Audience -> (audience as? Player)?.let(::play) },
@@ -30,10 +32,8 @@ internal class NothingWeCanDo(private val services: TracelServices) {
         ),
     )
 
-    /** Who is still hearing it, and until when. One run at a time each, or the tune piles up on itself. */
     private val busyUntil = ConcurrentHashMap<UUID, Long>()
 
-    /** From the click to the last note dying away. */
     private val lengthMillis by lazy { score.maxOf { it.tick } * MILLIS_PER_TICK + RING_OUT_MILLIS }
 
     private fun play(player: Player) {

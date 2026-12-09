@@ -1,8 +1,12 @@
 package com.tracel.engine.store
 
-/** A durable set. */
+/**
+ * A durable set.
+ */
 public interface KeySet<K> {
-    /** Adds the keys mapped to `true` and drops those mapped to `false`, in one batch. */
+    /**
+     * Adds the keys mapped to `true` and drops those mapped to `false`, in one batch.
+     */
     public suspend fun putAll(changes: Map<K, Boolean>)
 
     /**

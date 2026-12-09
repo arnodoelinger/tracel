@@ -45,7 +45,9 @@ import java.time.format.DateTimeFormatter
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** One line per recorded change: lookup, the inspector and rollback previews all read the same. */
+/**
+ * One line per recorded change: lookup, the inspector and rollback previews all read the same.
+ */
 internal object ChangeLinePresenter {
     private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
     private val HIT = Regex("""^(.+?)(?: with (\S+))? \(([\d.]+) (?i:hp)(?:, ([\d.]+) left)?\)$""")
@@ -109,32 +111,46 @@ internal object ChangeLinePresenter {
 
     private class Blow(val text: String, val row: Component, val tip: Component)
 
-    /** A change kept for rollback only. */
+    /**
+     * A change kept for rollback only.
+     */
     fun isKeptOnly(record: EntityRecord): Boolean =
         record.action == ActionKind.ENTITY_CHANGE && leashName(record) == null
 
-    /** A block that only became another block, with no name for it in [TransitionPresenter]: crops, doors, redstone. Noise. */
+    /**
+     * A block that only became another block, with no name for it in [TransitionPresenter]: crops, doors, redstone. Noise.
+     */
     fun isUnnamedChange(record: BlockRecord): Boolean {
         if (record.action != ActionKind.BLOCK_CHANGE) return false
         if (airLike(record.before) || airLike(record.after)) return false
         return TransitionPresenter.of(record.before, record.after, byEntity(record)) == null
     }
 
-    /** The line of the log for a block [record]: what happened, who did it, when and where. */
+    /**
+     * The line of the log for a block [record]: what happened, who did it, when and where.
+     */
     @Unstable
     fun logged(record: BlockRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
-    /** The line of the log for an entity [record]: what happened, who did it, when and where. */
+    /**
+     * The line of the log for an entity [record]: what happened, who did it, when and where.
+     */
     @Unstable
     fun logged(record: EntityRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
-    /** What stacking sees of a block [record]: the same key [logged] stacks by, with no text built. */
+    /**
+     * What stacking sees of a block [record]: the same key [logged] stacks by, with no text built.
+     */
     fun key(record: BlockRecord): LineKey = blockKey(record, null)
 
-    /** What stacking sees of an entity [record]. */
+    /**
+     * What stacking sees of an entity [record].
+     */
     fun key(record: EntityRecord): LineKey = entityKey(record)
 
-    /** The line of the log for [event]: who said, typed, joined, or disconnected. */
+    /**
+     * The line of the log for [event]: who said, typed, joined, or disconnected.
+     */
     fun logged(event: EventRecord, facts: ActorFacts): LoggedLine {
         val verb = when (event.kind) {
             EventKind.CHAT -> "said"
@@ -187,7 +203,9 @@ internal object ChangeLinePresenter {
         )
     }
 
-    /** What stacking sees of an [event]. */
+    /**
+     * What stacking sees of an [event].
+     */
     fun key(event: EventRecord): LineKey = eventKey(event, eventText(event, rawText(event)))
 
     /**
@@ -227,11 +245,15 @@ internal object ChangeLinePresenter {
         )
     }
 
-    /** What stacking sees of the item lines [logged] would make of [flows]: the same ones, the same keys. */
+    /**
+     * What stacking sees of the item lines [logged] would make of [flows]: the same ones, the same keys.
+     */
     fun keys(flows: List<ItemFlow>, item: String?, everything: Boolean, facts: ActorFacts): List<LineKey> =
         parts(flows, item, everything, facts).map { it.stack }
 
-    /** [lines] as a text file: what the pages show, with the whole time instead of how long ago. */
+    /**
+     * [lines] as a text file: what the pages show, with the whole time instead of how long ago.
+     */
     fun document(lines: List<String>, more: Boolean, command: String, nowMillis: Long): String {
         val head = buildList {
             add("Tracel lookup${if (command.isEmpty()) "" else ": /tracel $command"}")
@@ -242,7 +264,9 @@ internal object ChangeLinePresenter {
         return (head + lines + tail).joinToString("\n")
     }
 
-    /** The lookup row for [stack]: a repeat shows once, with a count. */
+    /**
+     * The lookup row for [stack]: a repeat shows once, with a count.
+     */
     fun row(stack: LineStack, nowMillis: Long): Component {
         val entry = stack.first
         val since = agoText(nowMillis - entry.millis)
@@ -332,7 +356,9 @@ internal object ChangeLinePresenter {
         return if (at == null) row else row.clickEvent(ClickEvent.runCommand("/tracel tp ${at.world} ${at.x} ${at.y} ${at.z}"))
     }
 
-    /** @return the display component for a given holder ID. */
+    /**
+     * @return the display component for a given holder ID.
+     */
     fun holder(holder: HolderId, facts: ActorFacts = Actors.NONE): Component = when (holder) {
         is HolderId.Block -> tr("holder.block", "x" to holder.x, "y" to holder.y, "z" to holder.z)
         is HolderId.PlacedBlock -> tr("holder.block", "x" to holder.x, "y" to holder.y, "z" to holder.z)
@@ -344,10 +370,14 @@ internal object ChangeLinePresenter {
         else -> Component.text(holder.toString())
     }
 
-    /** @return the position string for the given coordinates. */
+    /**
+     * @return the position string for the given coordinates.
+     */
     fun at(x: Int, y: Int, z: Int): String = "$x, $y, $z"
 
-    /** One line of the text file for [stack]. */
+    /**
+     * One line of the text file for [stack].
+     */
     fun plain(stack: LineStack): String {
         val entry = stack.first
         val net = entry.net
@@ -736,7 +766,9 @@ internal object ChangeLinePresenter {
     private fun namesItem(key: ItemKey, wanted: String): Boolean =
         key.material.namesMaterial(wanted) || Extensions.live.itemName(key).equals(wanted, ignoreCase = true)
 
-    /** What the block is called: its material, or what a lens sees in it. */
+    /**
+     * What the block is called: its material, or what a lens sees in it.
+     */
     private fun id(data: String): String = Extensions.live.blockName(data) ?: data.substringBefore('[')
 
     private fun airLike(data: String): Boolean = AirBlock.entries.any { it.id == data }

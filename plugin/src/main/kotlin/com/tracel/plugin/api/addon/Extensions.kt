@@ -39,7 +39,9 @@ import java.util.logging.Logger
 
 private const val MAX_CACHED_NAMES = 4_096
 
-/** Hears rollbacks as `@OnRollbackStarted`, `@OnRollbackFinished` and `@OnUndo` want them. */
+/**
+ * Hears rollbacks as `@OnRollbackStarted`, `@OnRollbackFinished` and `@OnUndo` want them.
+ */
 internal interface RollbackHearer {
     fun started(job: RollbackJob) {}
 
@@ -60,7 +62,9 @@ internal class BoundReversible(
         guard.later("reversible ${if (undone) "undo" else "redo"} ${step.id}") { done(tellNow(undone, step, text)) }
 }
 
-/** An addon's holder with its ID decoded, ready to read and write. */
+/**
+ * An addon's holder with its ID decoded, ready to read and write.
+ */
 internal class BoundHolder(
     val place: BlockPlace?,
     private val reading: () -> List<ItemStack?>?,
@@ -93,20 +97,26 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
     private val itemNames = ConcurrentHashMap<ContentHash, Optional<String>>()
     private val runs = AtomicLong()
 
-    /** [id]'s holder, or `null` when its addon is gone or the ID no longer decodes. */
+    /**
+     * [id]'s holder, or `null` when its addon is gone or the ID no longer decodes.
+     */
     fun holder(id: HolderId.Custom): BoundHolder? {
         val type = holders[id.kind] ?: return null
         return guarded("holder ${id.kind}") { bind(type, id.id) }
     }
 
-    /** How lookups name [id], as actor or as holder; `unknown <kind>` once nobody knows it. */
+    /**
+     * How lookups name [id], as actor or as holder; `unknown <kind>` once nobody knows it.
+     */
     fun name(id: HolderId.Custom): String {
         actors[id.kind]?.let { kind -> return guarded("actor ${id.kind}") { kind.display(id.id) } ?: id.id }
         if (id.kind in holders) return "${pretty(id.kind)} ${id.id}"
         return unknown(id.kind)
     }
 
-    /** What a lens calls block [data], or `null` for a plain block. */
+    /**
+     * What a lens calls block [data], or `null` for a plain block.
+     */
     fun blockName(data: String): String? {
         val lenses = lenses.all
         if (lenses.isEmpty()) return null
@@ -118,13 +128,17 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         }.orElse(null)
     }
 
-    /** What custom block [name] is made of, as block data, or `null` when no lens knows it. */
+    /**
+     * What custom block [name] is made of, as block data, or `null` when no lens knows it.
+     */
     fun blockData(name: String): String? {
         val wanted = NamespacedName.parse(name.lowercase()) ?: return null
         return lenses.all.firstNotNullOfOrNull { lens -> guarded("lens") { lens.data(wanted) } }?.asString
     }
 
-    /** What a lens calls items of [key], once [learnItemNames] has read it; `null` for plain or not yet read. */
+    /**
+     * What a lens calls items of [key], once [learnItemNames] has read it; `null` for plain or not yet read.
+     */
     fun itemName(key: ItemKey): String? = key.decoration?.let { itemNames[it] }?.orElse(null)
 
     /**
@@ -144,7 +158,9 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         }
     }
 
-    /** Of [known], the keys a lens calls [name]: renamed, enchanted or not. */
+    /**
+     * Of [known], the keys a lens calls [name]: renamed, enchanted or not.
+     */
     suspend fun itemKeysNamed(
         name: String,
         known: List<ItemKey>,
@@ -155,7 +171,9 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         return decorated.filterTo(HashSet()) { itemName(it).equals(name, ignoreCase = true) }
     }
 
-    /** The lookup line for a custom event's stored [raw] text: what its type shows, or `unknown <name>`. */
+    /**
+     * The lookup line for a custom event's stored [raw] text: what its type shows, or `unknown <name>`.
+     */
     fun eventLine(raw: String): Component {
         val name = raw.substringBefore(' ')
         val rest = raw.substringAfter(' ', "")
@@ -163,7 +181,9 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         return guarded("event $name") { line(type, rest) } ?: Component.text(rest)
     }
 
-    /** What `@OnInspect` handlers add for a click on [place]. */
+    /**
+     * What `@OnInspect` handlers add for a click on [place].
+     */
     fun inspect(place: BlockPlace): List<Component> {
         val handlers = inspectors.all
         if (handlers.isEmpty()) return emptyList()
@@ -245,7 +265,9 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
 
         fun unknown(kind: String): String = "unknown $kind"
 
-        /** Whether [name] could only be a lens's: namespaced, and not by the game. */
+        /**
+         * Whether [name] could only be a lens's: namespaced, and not by the game.
+         */
         fun isCustomName(name: String): Boolean {
             val namespace = name.substringBefore(':', "")
             return namespace.isNotEmpty() && namespace != "minecraft"
@@ -272,6 +294,8 @@ internal object EventText {
         return version to found.groupValues[3]
     }
 
-    /** Whether [text] was written by a reversible type, so a rollback must take it back outside the world. */
+    /**
+     * Whether [text] was written by a reversible type, so a rollback must take it back outside the world.
+     */
     fun isReversible(text: String): Boolean = STORED.matchEntire(text)?.groupValues?.get(2) == "!"
 }

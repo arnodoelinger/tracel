@@ -16,7 +16,9 @@ import com.tracel.storage.chrono.bits.SegmentReader
 import com.tracel.storage.chrono.query.Sieve
 import java.lang.foreign.MemorySegment
 
-/** Where a container's contents sat, slot by slot, over time. */
+/**
+ * Where a container's contents sat, slot by slot, over time.
+ */
 class StoredContainerSlotLog(
     storage: TracelStorage,
     private val counters: StoredCounters,

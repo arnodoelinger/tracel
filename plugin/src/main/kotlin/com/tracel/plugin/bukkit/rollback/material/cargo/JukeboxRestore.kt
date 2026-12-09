@@ -9,7 +9,9 @@ import com.tracel.plugin.rollback.material.MaterialRestorer
 import org.bukkit.block.Jukebox
 import org.bukkit.inventory.ItemStack
 
-/** Applies [deltas] to a jukebox's disc slot. */
+/**
+ * Applies [deltas] to a jukebox's disc slot.
+ */
 @Suppress("UsePropertyAccessSyntax")
 internal fun MaterialRestorer.applyJukebox(
     jukebox: Jukebox,

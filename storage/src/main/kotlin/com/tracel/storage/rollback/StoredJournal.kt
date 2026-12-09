@@ -11,7 +11,9 @@ import com.tracel.storage.util.eachRow
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet
 import java.lang.foreign.MemorySegment
 
-/** Which steps of which job have already run. */
+/**
+ * Which steps of which job have already run.
+ */
 class StoredJournal(private val storage: TracelStorage, private val kind: Byte) : Journal {
     override suspend fun markCompleted(job: RollbackJobId, stepIndex: Int) {
         storage.write { put(Tag.APPLIED[kind, job.raw, stepIndex], EMPTY) }

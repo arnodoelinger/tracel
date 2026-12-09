@@ -9,10 +9,14 @@ import com.tracel.model.lot.LotId
  * instead: one mark for every change, so any moment in a lot's life has a damage that can be read back.
  */
 public interface WearLog {
-    /** Appends [mark] to the history of its lot. */
+    /**
+     * Appends [mark] to the history of its lot.
+     */
     public suspend fun record(mark: WearMark)
 
-    /** Every mark of each of [lots], oldest first. Lots without one are absent. */
+    /**
+     * Every mark of each of [lots], oldest first. Lots without one are absent.
+     */
     public suspend fun marksOf(lots: Collection<LotId>): Map<LotId, List<WearMark>>
 }
 
@@ -23,5 +27,4 @@ public interface WearLog {
 public fun List<WearMark>.damageAt(epochMillis: Long): Int? =
     lastOrNull { it.epochMillis <= epochMillis }?.after ?: firstOrNull()?.before
 
-/** The damage the newest mark left behind, or `null` without marks. */
 public val List<WearMark>.damageNow: Int? get() = lastOrNull()?.after

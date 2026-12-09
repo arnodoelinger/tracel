@@ -22,5 +22,7 @@ internal enum class CrackingBlock(override val material: Material?) : GameMateri
     }
 }
 
-/** Whether this material cracks underfoot. */
+/**
+ * Whether this material cracks underfoot.
+ */
 internal fun Material.cracksUnderfoot(): Boolean = this in CrackingBlock.materials

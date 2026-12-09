@@ -1,6 +1,8 @@
 package com.tracel.storage.chrono.diagenesis
 
-/** How the collector weighs its work. */
+/**
+ * How the collector weighs its work.
+ */
 data class DiagenesisSettings(
     val lingerMillis: Long = 20 * 60_000L,
     val hardAgeMillis: Long = 60 * 60_000L,

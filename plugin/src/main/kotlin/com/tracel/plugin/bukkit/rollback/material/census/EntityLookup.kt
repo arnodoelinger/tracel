@@ -19,7 +19,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
-/** Which UUID holders are gone. */
+/**
+ * Which UUID holders are gone.
+ */
 internal suspend fun MaterialRestorer.findVanished(
     holders: Set<HolderId>,
 ): Set<HolderId> {

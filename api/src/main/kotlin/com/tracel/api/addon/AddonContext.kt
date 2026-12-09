@@ -29,19 +29,29 @@ public interface AddonContext {
      */
     public fun <T : AutoCloseable> own(resource: T): T
 
-    /** Containers of the addon's own: backpacks, machines, vaults. */
+    /**
+     * Containers of the addon's own: backpacks, machines, vaults.
+     */
     public val holders: HolderTypes
 
-    /** Names for custom blocks. */
+    /**
+     * Names for custom blocks.
+     */
     public val lenses: Lenses
 
-    /** Flags for lookup and rollback. */
+    /**
+     * Flags for lookup and rollback.
+     */
     public val flags: Flags
 
-    /** Events of the addon's own, with a schema. */
+    /**
+     * Events of the addon's own, with a schema.
+     */
     public val eventTypes: EventTypes
 
-    /** Who acts besides players and entities: NPCs, towns, bots. */
+    /**
+     * Who acts besides players and entities: NPCs, towns, bots.
+     */
     public val actorKinds: ActorKinds
 
     /**

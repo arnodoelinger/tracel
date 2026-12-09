@@ -8,7 +8,9 @@ import com.tracel.storage.ffm.Bytes.i32
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout.JAVA_BYTE
 
-/** What a table's rows hold. [read] answers `null` for a row that does not hold a [V]. */
+/**
+ * What a table's rows hold. [read] answers `null` for a row that does not hold a [V].
+ */
 interface ValueCodec<V> {
     fun write(storage: TracelStorage, unit: StorageUnit, value: V): ByteArray
 

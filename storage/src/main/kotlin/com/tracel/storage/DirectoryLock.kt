@@ -7,14 +7,18 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
 
-/** The claim on a database directory. */
+/**
+ * The claim on a database directory.
+ */
 internal class DirectoryLock private constructor(private val channel: FileChannel) : AutoCloseable {
     override fun close() = channel.close()
 
     companion {
         private const val NAME = "LOCK"
 
-        /** Takes the claim on [directory], or says what is in the way. */
+        /**
+         * Takes the claim on [directory], or says what is in the way.
+         */
         fun take(directory: Path): DirectoryLock {
             Files.createDirectories(directory)
             val channel = FileChannel.open(directory.resolve(NAME), CREATE, WRITE)

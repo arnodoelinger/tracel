@@ -5,7 +5,9 @@ import com.tracel.storage.chrono.lith.Bursts
 import com.tracel.storage.chrono.lith.Voids
 import java.lang.foreign.MemorySegment
 
-/** A kind of history a tile keeps, each in capsules of its own format. */
+/**
+ * A kind of history a tile keeps, each in capsules of its own format.
+ */
 enum class Lane(val id: Int, val magic: Int) {
     BLOCKS(0, 0xC7) {
         override fun open(bytes: MemorySegment): CapsuleView =
@@ -56,10 +58,14 @@ enum class Lane(val id: Int, val magic: Int) {
             modes.get().encode(rows, window, bounds?.lastSeq ?: Long.MIN_VALUE, bounds?.maxMillis ?: Long.MIN_VALUE)
     };
 
-    /** Reads a capsule of this lane in place. */
+    /**
+     * Reads a capsule of this lane in place.
+     */
     abstract fun open(bytes: MemorySegment): CapsuleView
 
-    /** Encodes [rows], all of this lane and all of [window], as one capsule. */
+    /**
+     * Encodes [rows], all of this lane and all of [window], as one capsule.
+     */
     abstract fun encode(rows: Rows, window: Long, bounds: CapsuleView? = null): ByteArray
 
     /**
@@ -79,13 +85,19 @@ enum class Lane(val id: Int, val magic: Int) {
         voids: Voids = Voids.NONE,
     ): ByteArray = encode(rows, window, bounds)
 
-    /** Whether this lane has a cold format of its own. */
+    /**
+     * Whether this lane has a cold format of its own.
+     */
     open val coldFormat: Boolean get() = false
 
-    /** Whether [view] is already in this lane's cold format. */
+    /**
+     * Whether [view] is already in this lane's cold format.
+     */
     open fun isCold(view: CapsuleView): Boolean = true
 
-    /** [encode] or [encodeCold], whichever [like] was written in. */
+    /**
+     * [encode] or [encodeCold], whichever [like] was written in.
+     */
     fun encodeLike(like: CapsuleView, rows: Rows, window: Long, bounds: CapsuleView? = null): ByteArray =
         if (isCold(like)) encodeCold(rows, window, bounds, voids = (like as? LithCapsule)?.voids ?: Voids.NONE)
         else encode(rows, window, bounds)

@@ -61,7 +61,9 @@ internal object ChronoKeys {
     fun tileOf(key: ByteArray, tag: Tag): Tile = Tile.of(tag.int(key, 0), tag.int(key, 1), tag.int(key, 2))
 }
 
-/** Cause and action in one chrono kind: four bits of action, the cause above them. */
+/**
+ * Cause and action in one chrono kind: four bits of action, the cause above them.
+ */
 internal object ChronoKinds {
     private const val ACTION_BITS = 4
 

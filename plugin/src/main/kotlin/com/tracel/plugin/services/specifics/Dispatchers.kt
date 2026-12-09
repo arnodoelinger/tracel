@@ -15,7 +15,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
-/** Region dispatcher. */
+/**
+ * Region dispatcher.
+ */
 internal class RegionDispatcher(private val plugin: Plugin, private val holder: HolderId.Block) :
     CoroutineDispatcher() {
     override fun dispatch(context: CoroutineContext, block: Runnable) {
@@ -33,7 +35,9 @@ internal class RegionDispatcher(private val plugin: Plugin, private val holder: 
     }
 }
 
-/** Entity dispatcher. */
+/**
+ * Entity dispatcher.
+ */
 internal class EntityDispatcher(private val plugin: Plugin, private val entityId: UUID) : CoroutineDispatcher() {
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         // Bukkit.getEntity(UUID) itself touches chunk / entity state, so it may only be called
@@ -56,14 +60,18 @@ internal class EntityDispatcher(private val plugin: Plugin, private val entityId
     }
 }
 
-/** Global dispatcher. */
+/**
+ * Global dispatcher.
+ */
 internal class GlobalDispatcher(private val plugin: Plugin) : CoroutineDispatcher() {
     override fun dispatch(context: CoroutineContext, block: Runnable) {
         onServer(plugin, block) { Bukkit.getGlobalRegionScheduler().execute(plugin) { block.run() } }
     }
 }
 
-/** Async dispatcher. */
+/**
+ * Async dispatcher.
+ */
 @OptIn(InternalCoroutinesApi::class)
 internal class AsyncDispatcher(private val plugin: Plugin) : CoroutineDispatcher(), Delay {
     override fun dispatch(context: CoroutineContext, block: Runnable) {

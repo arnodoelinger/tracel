@@ -15,7 +15,9 @@ import com.tracel.plugin.bukkit.block.AIR
 import com.tracel.plugin.bukkit.block.isFireBlock
 import org.bukkit.World
 
-/** Fire left on or above a restored block. Reads the section directly and only opens a Bukkit block when it is fire. */
+/**
+ * Fire left on or above a restored block. Reads the section directly and only opens a `Bukkit` block when it is fire.
+ */
 internal fun extinguish(
     paste: PalettePaste,
     world: World,

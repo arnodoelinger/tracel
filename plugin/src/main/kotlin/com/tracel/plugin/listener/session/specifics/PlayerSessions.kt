@@ -7,7 +7,9 @@ import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
 
-/** Writes down when each player opens and lets go of a container. */
+/**
+ * Writes down when each player opens and lets go of a container.
+ */
 internal class PlayerSessions(private val writes: ActorWrites, private val facts: ActorFacts) : Listener {
     @Observes
     fun onOpen(event: InventoryOpenEvent) {

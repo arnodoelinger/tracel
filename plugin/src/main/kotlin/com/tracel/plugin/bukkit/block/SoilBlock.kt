@@ -4,7 +4,9 @@ import com.tracel.plugin.bukkit.GameMaterial
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Ground that turns into other ground by itself: grass spreads, farmland dries, paths get trampled. */
+/**
+ * Ground that turns into other ground by itself: grass spreads, farmland dries, paths get trampled.
+ */
 internal enum class SoilBlock(override val material: Material?) : GameMaterial {
     DIRT(Material.DIRT),
     GRASS_BLOCK(Material.GRASS_BLOCK),

@@ -6,7 +6,9 @@ import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.event.world.ChunkLoadEvent
 
-/** Tells [GenesisAudit] which chunks the server makes while Tracel is here: those never need a look. */
+/**
+ * Tells [GenesisAudit] which chunks the server makes while Tracel is here: those never need a look.
+ */
 internal class GenesisListener(services: TracelServices, private val genesis: GenesisAudit) : TracelListener(services) {
     init {
         genesis.start()

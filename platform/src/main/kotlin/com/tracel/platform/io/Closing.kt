@@ -1,6 +1,8 @@
 package com.tracel.platform.io
 
-/** Closes [this] and says nothing about it failing. */
+/**
+ * Closes [this] and says nothing about it failing.
+ */
 public fun AutoCloseable.closeQuietly() {
     try {
         close()

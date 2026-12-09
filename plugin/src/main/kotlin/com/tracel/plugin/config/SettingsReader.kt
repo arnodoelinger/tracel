@@ -22,7 +22,9 @@ private const val NANOS_PER_MILLI = 1_000_000L
 
 private const val TICK_MILLIS = 50L
 
-/** `Tracel` settings. */
+/**
+ * `Tracel` settings.
+ */
 internal fun readSettings(
     advanced: TomlTable?,
     rollback: TomlTable? = null,

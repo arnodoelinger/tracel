@@ -6,7 +6,9 @@ import com.tracel.plugin.bukkit.entity.MOUNT_STORAGE_FROM
 import org.bukkit.block.Crafter
 import org.bukkit.inventory.*
 
-/** Give as real leftover stacks. */
+/**
+ * Give as real leftover stacks.
+ */
 internal fun giveInto(
     inventory: Inventory,
     itemKey: ItemKey,
@@ -56,7 +58,9 @@ internal fun giveInto(
     return over
 }
 
-/** Split to `maxStackSize`. */
+/**
+ * Split to `maxStackSize`.
+ */
 internal fun stacksOf(amount: Long, template: ItemStack?): List<ItemStack> {
     if (amount <= 0L) return emptyList()
     val base = template ?: return emptyList()

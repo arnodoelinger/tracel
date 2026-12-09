@@ -11,7 +11,6 @@ import com.tracel.plugin.rollback.composer.RollbackComposer
 import com.tracel.plugin.rollback.structure.structuralPartnerOf
 import java.util.*
 
-/** Mobs that leave blocks behind them as they walk. */
 @Unstable
 private val LAYS_A_TRAIL = setOf("snow_golem")
 
@@ -48,7 +47,9 @@ internal suspend fun RollbackComposer.withTrails(
     return if (extra.isEmpty()) changes else changes + extra
 }
 
-/** Fetch missing partner cells (e.g. bads). */
+/**
+ * Fetch missing partner cells (e.g. bads).
+ */
 internal suspend fun RollbackComposer.withStructuralPartners(
     changes: List<WorldChange>,
     windowFilter: LookupFilter,

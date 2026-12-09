@@ -14,10 +14,14 @@ package com.tracel.api
  */
 @Unstable
 public interface TracelSession : AutoCloseable {
-    /** Name shown in diagnostics. */
+    /**
+     * Name shown in diagnostics.
+     */
     public val name: String
 
-    /** `true` after [close]. */
+    /**
+     * `true` after [close].
+     */
     public val isClosed: Boolean
 
     /**

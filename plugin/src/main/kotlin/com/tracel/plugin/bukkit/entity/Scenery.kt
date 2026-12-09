@@ -3,7 +3,9 @@ package com.tracel.plugin.bukkit.entity
 import com.tracel.annotations.Unstable
 import org.bukkit.entity.*
 
-/** Player-created scenery. */
+/**
+ * Player-created scenery.
+ */
 @Unstable
 internal object Scenery {
     private val all: List<HullMatch> = listOf(
@@ -20,6 +22,8 @@ internal object Scenery {
         HullMatch { it.type.key.key.contains("cushion") },
     )
 
-    /** True if [entity] is player-placed scenery the world log should keep. */
+    /**
+     * True if [entity] is player-placed scenery the world log should keep.
+     */
     fun matches(entity: Entity): Boolean = all.any { it.matches(entity) }
 }

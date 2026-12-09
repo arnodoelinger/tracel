@@ -23,7 +23,9 @@ value class Cell(val packed: Int) {
     }
 }
 
-/** One column of 16 x 16 cells in one world, all three numbers in a long: world on top, then `x`, then `z`. */
+/**
+ * One column of 16 x 16 cells in one world, all three numbers in a long: world on top, then `x`, then `z`.
+ */
 @JvmInline
 value class Tile(val packed: Long) {
     val world: Int get() = (packed ushr (AXIS_BITS * 2)).toInt()

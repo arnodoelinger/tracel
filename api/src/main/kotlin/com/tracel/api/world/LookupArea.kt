@@ -12,7 +12,9 @@ import java.util.UUID
  */
 @Unstable
 public sealed interface LookupArea {
-    /** The world it lies in. */
+    /**
+     * The world it lies in.
+     */
     public val world: UUID
 
     /**
@@ -65,7 +67,9 @@ public sealed interface LookupArea {
         override val world: UUID get() = center.world
     }
 
-    /** All of one world. */
+    /**
+     * All of one world.
+     */
     public data class World(override val world: UUID) : LookupArea
 
     public companion object {

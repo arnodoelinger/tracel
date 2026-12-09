@@ -4,11 +4,15 @@ import com.tracel.engine.world.BlockNotes
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.util.concurrent.DiskMirror
 
-/** The page a lectern's book lay open at when it left. */
+/**
+ * The page a lectern's book lay open at when it left.
+ */
 internal object LecternPages {
     private val byLectern = DiskMirror<BlockPos, Int>()
 
-    /** Starts from what [store] holds. Before any listener runs. */
+    /**
+     * Starts from what [store] holds. Before any listener runs.
+     */
     fun open(store: BlockNotes) {
         byLectern.open(store.loadAll(), store::putAll)
     }
@@ -30,6 +34,8 @@ internal object LecternPages {
 
     suspend fun flush() = byLectern.flush()
 
-    /** Forget all lecterns and their pages. */
+    /**
+     * Forget all lecterns and their pages.
+     */
     fun forgetAll() = byLectern.forgetAll()
 }

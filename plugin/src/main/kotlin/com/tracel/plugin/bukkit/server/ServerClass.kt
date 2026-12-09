@@ -43,6 +43,8 @@ internal enum class ServerClass(val className: String) {
 
     ;
 
-    /** The class itself. Throws on a server that does not have it, which turns the section paste off. */
+    /**
+     * The class itself. Throws on a server that does not have it, which turns the section paste off.
+     */
     fun load(): Class<*> = Class.forName(className)
 }

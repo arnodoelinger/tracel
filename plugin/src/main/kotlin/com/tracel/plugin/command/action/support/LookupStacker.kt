@@ -41,7 +41,9 @@ internal class LookupStacker<S>(
         var waiting = false
     }
 
-    /** Takes [line], the one at position [pos] of the stream. */
+    /**
+     * Takes [line], the one at position [pos] of the stream.
+     */
     fun add(line: Stackable, pos: Long) {
         if (each) {
             val waiting = if (line.pairs) halves.remove(line.key to line.millis) else null
@@ -67,14 +69,18 @@ internal class LookupStacker<S>(
         byKey[line.key] = own
     }
 
-    /** Whether [line] would only join a stack already open: then it adds a count, and nothing to show. */
+    /**
+     * Whether [line] would only join a stack already open: then it adds a count, and nothing to show.
+     */
     fun absorbs(line: Stackable): Boolean {
         if (each) return false
         val existing = byKey[line.key] ?: return false
         return line.visit != null || existing.oldest - line.millis <= GAP_MILLIS
     }
 
-    /** No line still to come is newer than [frontier]. */
+    /**
+     * No line still to come is newer than [frontier].
+     */
     fun settle(frontier: Long) {
         if (pending.isEmpty()) return
         pending.sortWith(ORDER)
@@ -87,10 +93,14 @@ internal class LookupStacker<S>(
         if (n > 0) pending.subList(0, n).clear()
     }
 
-    /** Nothing more comes. */
+    /**
+     * Nothing more comes.
+     */
     fun finish() = settle(Long.MIN_VALUE)
 
-    /** What is open now, with lines to come no newer than [frontier]. */
+    /**
+     * What is open now, with lines to come no newer than [frontier].
+     */
     fun snapshot(frontier: Long): StackGhosts {
         fun ghost(open: Open<S>) = StackGhosts.Ghost(open.key, open.oldest, open.first, open.visit, open.counted, open.group)
         return StackGhosts(
@@ -101,7 +111,9 @@ internal class LookupStacker<S>(
         )
     }
 
-    /** Starts from [ghosts]: the stacks they open take lines, and are never handed over. */
+    /**
+     * Starts from [ghosts]: the stacks they open take lines, and are never handed over.
+     */
     fun seed(ghosts: StackGhosts) {
         made = ghosts.made
         for (g in ghosts.cells) byKey[g.key] = ghost(g)

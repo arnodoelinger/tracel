@@ -10,7 +10,9 @@ import kotlinx.coroutines.sync.withLock
 
 private const val GROUP_STEP = 64
 
-/** Log walk. */
+/**
+ * Log walk.
+ */
 class LogWalk<T> internal constructor(
     private val storage: TracelStorage,
     private val walk: NewestWalk?,

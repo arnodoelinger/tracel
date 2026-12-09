@@ -6,7 +6,9 @@ import com.tracel.plugin.util.whereabouts.EntityWhereabouts
 import com.tracel.plugin.util.whereabouts.GroundWhereabouts
 import org.bukkit.entity.Entity
 
-/** Remember the entity's current block position. */
+/**
+ * Remember the entity's current block position.
+ */
 fun EntityWhereabouts.remember(entity: Entity) {
     val loc = entity.location
     val world = loc.world ?: return

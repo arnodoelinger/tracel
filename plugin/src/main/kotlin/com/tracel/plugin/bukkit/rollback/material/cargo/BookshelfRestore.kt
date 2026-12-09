@@ -12,7 +12,9 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.block.data.type.ChiseledBookshelf as ChiseledBookshelfData
 
-/** Applies [deltas] on bookshelf books. */
+/**
+ * Applies [deltas] on bookshelf books.
+ */
 internal fun MaterialRestorer.applyBookshelf(
     shelf: ChiseledBookshelf,
     deltas: Map<ItemKey, Long>,

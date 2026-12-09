@@ -16,20 +16,32 @@ public data class OutsideStep(
     public val job: Long? = null,
 )
 
-/** What owners of [OutsideStep]s were told, kept across restarts. */
+/**
+ * What owners of [OutsideStep]s were told, kept across restarts.
+ */
 public interface OutsideSteps {
-    /** Keeps [steps] that are not kept yet, before a rollback that may take them back runs. */
+    /**
+     * Keeps [steps] that are not kept yet, before a rollback that may take them back runs.
+     */
     public suspend fun stage(steps: List<OutsideStep>)
 
-    /** Notes that rollback [job] took back the steps at [seqs]. */
+    /**
+     * Notes that rollback [job] took back the steps at [seqs].
+     */
     public suspend fun bind(job: Long, seqs: LongArray)
 
-    /** The steps rollback [job] took back. */
+    /**
+     * The steps rollback [job] took back.
+     */
     public suspend fun ofJob(job: Long): List<OutsideStep>
 
-    /** Every step of [kind]. */
+    /**
+     * Every step of [kind].
+     */
     public suspend fun ofKind(kind: String): List<OutsideStep>
 
-    /** Notes that the owner of the step at [seq] was told [undone], for the [generation]th time. */
+    /**
+     * Notes that the owner of the step at [seq] was told [undone], for the [generation]th time.
+     */
     public suspend fun told(seq: Long, undone: Boolean, generation: Int)
 }

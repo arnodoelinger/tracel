@@ -7,15 +7,11 @@ import java.util.function.IntConsumer
 
 private const val MIN_BATCH = 256
 
-/**
- * Below this a batch is not worth splitting.
- *
- * Sixty-four independent gets is roughly where the common pool's hand-off stops dominating. Well
- * under it lives every ordinary lookup, which stays on one thread and pays nothing.
- */
 internal const val PARALLEL_GETS_FROM = 64
 
-/** Runs [body] for each index below [count] — in parallel when there is enough work to justify it. */
+/**
+ * Runs [body] for each index below [count] — in parallel when there is enough work to justify it.
+ */
 internal inline fun eachIndex(count: Int, work: Int = count, crossinline body: (Int) -> Unit) {
     if (work >= PARALLEL_GETS_FROM) {
         eachBatch(count) { from, to -> for (i in from until to) body(i) }
@@ -24,7 +20,9 @@ internal inline fun eachIndex(count: Int, work: Int = count, crossinline body: (
     }
 }
 
-/** A run of indices, `from` up to but not including `to`. */
+/**
+ * A run of indices, `from` up to but not including `to`.
+ */
 internal fun interface IndexSlice {
     fun run(from: Int, to: Int)
 }
@@ -39,7 +37,9 @@ internal fun interface IndexSlice {
  */
 internal fun eachBatch(count: Int, slice: IndexSlice) = eachBatch(count, 0, slice)
 
-/** [eachBatch] where every index is a task of its own, for a few big pieces of work rather than many small ones. */
+/**
+ * [eachBatch] where every index is a task of its own, for a few big pieces of work rather than many small ones.
+ */
 internal fun eachTask(count: Int, body: IntConsumer) = eachBatch(count, 1) { from, to ->
     for (i in from until to) body.accept(i)
 }

@@ -5,7 +5,9 @@ import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
-/** What of a mob's NBT is worth keeping. */
+/**
+ * What of a mob's `NBT` is worth keeping.
+ */
 internal object EntityEssence {
     private val VOLATILE = setOf(
         "Pos", "Rotation", "Motion", "UUID", "WorldUUIDMost", "WorldUUIDLeast",

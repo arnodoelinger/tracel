@@ -57,7 +57,9 @@ internal fun MaterialRestorer.applyArmorStand(
     }
 }
 
-/** Where a stand would wear this, then the places it can still hold it. */
+/**
+ * Where a stand would wear this, then the places it can still hold it.
+ */
 internal fun MaterialRestorer.slotsFor(stack: ItemStack): List<EquipmentSlot> {
     val natural = armorSlot(stack)
     val hands = listOf(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)

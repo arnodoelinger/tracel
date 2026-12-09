@@ -2,7 +2,9 @@ package com.tracel.plugin.util.concurrent
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** A small map whose truth is on disk and whose reads never wait for it. */
+/**
+ * A small map whose truth is on disk and whose reads never wait for it.
+ */
 internal class DiskMirror<K : Any, V : Any> {
     private val live = ConcurrentHashMap<K, V>()
     private val dirty = ConcurrentHashMap<K, Any>()
@@ -10,7 +12,9 @@ internal class DiskMirror<K : Any, V : Any> {
     @Volatile
     private var write: (suspend (Map<K, V?>) -> Unit)? = null
 
-    /** Starts over from [loaded], what disk holds, writing changes with [write] from now on. */
+    /**
+     * Starts over from [loaded], what disk holds, writing changes with [write] from now on.
+     */
     fun open(loaded: Map<K, V>, write: suspend (Map<K, V?>) -> Unit) {
         live.clear()
         dirty.clear()
@@ -18,13 +22,19 @@ internal class DiskMirror<K : Any, V : Any> {
         this.write = write
     }
 
-    /** @return the value [key] held, or `null` if nothing. */
+    /**
+     * @return the value [key] held, or `null` if nothing.
+     */
     operator fun get(key: K): V? = live[key]
 
-    /** @return whether [key] is known to hold a value. */
+    /**
+     * @return whether [key] is known to hold a value.
+     */
     operator fun contains(key: K): Boolean = live.containsKey(key)
 
-    /** A copy, as it is now. */
+    /**
+     * A copy, as it is now.
+     */
     fun keys(): Set<K> = HashSet(live.keys)
 
     /**
@@ -39,7 +49,9 @@ internal class DiskMirror<K : Any, V : Any> {
         }
     }
 
-    /** @return what [key] held, or null if nothing. */
+    /**
+     * @return what [key] held, or null if nothing.
+     */
     fun remove(key: K): V? {
         var was: V? = null
         live.compute(key) { _, old ->

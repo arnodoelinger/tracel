@@ -8,7 +8,9 @@ import com.tracel.api.item.SourceKind
 import com.tracel.plugin.util.text.tr
 import net.kyori.adventure.text.Component
 
-/** What a flow of items reads as in lookup: put, took, dropped, picked up... */
+/**
+ * What a flow of items reads as in lookup: put, took, dropped, picked up...
+ */
 internal object ItemPresenter {
     val PLUS = tr("common.mark.plus")
     val MINUS = tr("common.mark.minus")
@@ -30,7 +32,9 @@ internal object ItemPresenter {
      */
     class Family(val name: String, val plus: String, val minus: String, val container: Boolean)
 
-    /** Determines the family associated with a given action. */
+    /**
+     * Determines the family associated with a given action.
+     */
     fun family(act: String): Family? = when (act) {
         "put", "took" -> CONTAINER
         "picked_up", "dropped" -> GROUND
@@ -38,7 +42,9 @@ internal object ItemPresenter {
         else -> null
     }
 
-    /** Creates an [Act] instance based on the provided flow information and conditions. */
+    /**
+     * Creates an [Act] instance based on the provided flow information and conditions.
+     */
     fun of(flow: ItemFlow, everything: Boolean = false, byMachine: Boolean = false, playlist: Boolean = false): Act? {
         val from = flow.from
         val to = flow.to

@@ -15,7 +15,9 @@ open class ClaimQueue<O, V>(
     private val values: ValueCodec<V>,
     private val nextId: suspend () -> Long,
 ) : AbstractTable<O>(storage, tag, owners) {
-    /** Queues [items] for [owner] in one batch. */
+    /**
+     * Queues [items] for [owner] in one batch.
+     */
     suspend fun addAll(owner: O, items: List<V>) {
         if (items.isEmpty()) return
         val ids = LongArray(items.size)
@@ -26,7 +28,9 @@ open class ClaimQueue<O, V>(
         }
     }
 
-    /** Reads and deletes everything queued for [owner], oldest first, each with the id it was queued under. */
+    /**
+     * Reads and deletes everything queued for [owner], oldest first, each with the id it was queued under.
+     */
     suspend fun claim(owner: O): List<Pair<Long, V>> = storage.write {
         val parts = keys.find(storage, this, owner) ?: return@write emptyList()
         val out = ArrayList<Pair<Long, V>>()

@@ -301,7 +301,9 @@ class LsmEngine(
     override fun editSegment(id: Long, edit: (ByteArray, MemorySegment?) -> SegmentEdit): Rewritten =
         compactor.submit<Rewritten> { rewriteNow(id, edit) }.get()
 
-    /** Set by tests to stop a wipe after its log is on disk and before the manifest that makes it count. */
+    /**
+     * Set by tests to stop a wipe after its log is on disk and before the manifest that makes it count.
+     */
     internal var wipeHook: (() -> Unit)? = null
 
     override fun wipe(keep: MutationBatch?) {
@@ -347,13 +349,17 @@ class LsmEngine(
         quiesce()
     }
 
-    /** Waits out every pending flush and compaction. Tests and shutdown. */
+    /**
+     * Waits out every pending flush and compaction. Tests and shutdown.
+     */
     fun quiesce() {
         flusher.submit { }.get()
         compactor.submit { }.get()
     }
 
-    /** Flushes the active memtable and waits for it. Tests and shutdown. */
+    /**
+     * Flushes the active memtable and waits for it. Tests and shutdown.
+     */
     fun flushNow() {
         lock.withLock { if (failure == null && version.active.entries > 0) stopOnFailure { rotate(null) } }
         quiesce()

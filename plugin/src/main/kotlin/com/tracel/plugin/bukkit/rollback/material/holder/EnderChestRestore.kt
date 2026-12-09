@@ -14,7 +14,9 @@ import com.tracel.plugin.rollback.material.MaterialRestorer
 import com.tracel.plugin.rollback.material.spill.Spill
 import kotlinx.coroutines.withContext
 
-/** Apply per-player ender inventory. */
+/**
+ * Apply per-player ender inventory.
+ */
 internal suspend fun MaterialRestorer.applyToEnderChest(
     holder: HolderId.PlayerStash,
     deltas: Map<ItemKey, Long>,

@@ -17,20 +17,28 @@ internal object NamePresenter {
 
     private const val MEMO = 16_384
 
-    /** A kind of item. */
+    /**
+     * A kind of item.
+     */
     fun of(id: String): Component = named(id, entity = false)
 
-    /** A kind of entity. */
+    /**
+     * A kind of entity.
+     */
     fun entity(id: String): Component = named(id, entity = true)
 
-    /** A potion effect. */
+    /**
+     * A potion effect.
+     */
     fun effect(id: String): Component {
         val key = NamespacedKey.fromString(id.lowercase())
         val translation = key?.let { runCatching { Registry.MOB_EFFECT.get(it)?.translationKey() }.getOrNull() }
         return if (translation != null) Component.translatable(translation) else Component.text(pretty(id))
     }
 
-    /** E.g. `minecraft:large_fern` -> `Large Fern`; what is left when the server cannot name it. */
+    /**
+     * E.g. `minecraft:large_fern` -> `Large Fern`; what is left when the server cannot name it.
+     */
     fun pretty(id: String): String {
         if (id == "EXPERIENCE") return "XP"
         return id.substringAfter(':').lowercase().titleWords('_')

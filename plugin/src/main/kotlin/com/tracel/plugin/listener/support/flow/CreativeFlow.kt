@@ -7,10 +7,8 @@ import com.tracel.model.item.ItemKey
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 
-/** Creative source. */
 val CREATIVE_SOURCE: HolderId.Source = HolderId.Source(SourceKind.CREATIVE)
 
-/** Creative sink. */
 val CREATIVE_SINK: HolderId.Sink = HolderId.Sink(SinkKind.CREATIVE)
 
 /**

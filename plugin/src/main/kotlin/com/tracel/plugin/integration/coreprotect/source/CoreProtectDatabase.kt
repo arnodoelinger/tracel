@@ -6,7 +6,9 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.*
 
-/** A `CoreProtect` database. */
+/**
+ * A `CoreProtect` database.
+ */
 class CoreProtectDatabase private constructor(
     private val connection: Connection,
     private val prefix: String,
@@ -17,7 +19,9 @@ class CoreProtectDatabase private constructor(
     private val entityId = if ("id" in columns("entity")) "id" else "rowid"
     private val skulls = HashMap<Int, SkullRow?>()
 
-    /** The newest version this database was written by, or `null` for one too old to say. */
+    /**
+     * The newest version this database was written by, or `null` for one too old to say.
+     */
     fun version(): String? = runCatching {
         one("SELECT version FROM ${prefix}version ORDER BY time DESC LIMIT 1") { it.getString(1) }
     }.getOrNull()
@@ -36,21 +40,27 @@ class CoreProtectDatabase private constructor(
         return hash
     }
 
-    /** The last row of every table, in [SourceTable] order; `0` for a table that is empty or not there. */
+    /**
+     * The last row of every table, in [SourceTable] order; `0` for a table that is empty or not there.
+     */
     fun lastRows(): List<Long> = SourceTable.entries.map { table ->
         if (columns.getValue(table)
                 .isEmpty()
         ) 0L else one("SELECT MAX(rowid) FROM $prefix${table.suffix}") { it.getLong(1) } ?: 0L
     }
 
-    /** When the first and the last block row were written, in epoch seconds. */
+    /**
+     * When the first and the last block row were written, in epoch seconds.
+     */
     fun span(): Pair<Long, Long>? {
         val oldest = one("SELECT time FROM ${prefix}block ORDER BY rowid LIMIT 1") { it.getLong(1) } ?: return null
         val newest = one("SELECT time FROM ${prefix}block ORDER BY rowid DESC LIMIT 1") { it.getLong(1) } ?: return null
         return oldest to newest
     }
 
-    /** Reads every lookup table. They are small: a row per world, player, block type. */
+    /**
+     * Reads every lookup table. They are small: a row per world, player, block type.
+     */
     fun tables(): CoreProtectTables = CoreProtectTables(
         worlds = map("SELECT id, world FROM ${prefix}world"),
         users = all("SELECT $userId, user, uuid FROM ${prefix}user") { row ->
@@ -62,7 +72,9 @@ class CoreProtectDatabase private constructor(
         entities = runCatching { map("SELECT id, entity FROM ${prefix}entity_map") }.getOrDefault(emptyMap()),
     )
 
-    /** The head placed under key [id], or `null` if nothing was kept about it. */
+    /**
+     * The head placed under key [id], or `null` if nothing was kept about it.
+     */
     fun skull(id: Int): SkullRow? = skulls.getOrPut(id) {
         runCatching {
             connection.prepareStatement("SELECT owner, skin FROM ${prefix}skull WHERE $skullId = ?").use { statement ->
@@ -73,7 +85,9 @@ class CoreProtectDatabase private constructor(
         }.getOrNull()
     }.also { if (skulls.size > SKULLS_REMEMBERED) skulls.clear() }
 
-    /** What `co_entity` kept of the mob killed under key [id], still serialized, or `null` if it kept nothing. */
+    /**
+     * What `co_entity` kept of the mob killed under key [id], still serialized, or `null` if it kept nothing.
+     */
     fun entity(id: Int): ByteArray? = runCatching {
         connection.prepareStatement("SELECT data FROM ${prefix}entity WHERE $entityId = ?").use { statement ->
             statement.setInt(1, id)
@@ -82,7 +96,9 @@ class CoreProtectDatabase private constructor(
         }
     }.getOrNull()
 
-    /** Up to [limit] rows of [table] after [after] and no further than [upTo], oldest first. */
+    /**
+     * Up to [limit] rows of [table] after [after] and no further than [upTo], oldest first.
+     */
     @Suppress("SqlSourceToSinkFlow")
     fun rows(table: SourceTable, after: Long, upTo: Long, limit: Int): List<SourceRow> {
         val has = columns.getValue(table)

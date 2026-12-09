@@ -52,7 +52,9 @@ class StoredRolledBack(private val storage: TracelStorage) : RolledBack {
         }
     }
 
-    /** Forgets what job [job] took back: its rollback was undone. */
+    /**
+     * Forgets what job [job] took back: its rollback was undone.
+     */
     override suspend fun restore(job: Long) {
         try {
             restoreAll(job)

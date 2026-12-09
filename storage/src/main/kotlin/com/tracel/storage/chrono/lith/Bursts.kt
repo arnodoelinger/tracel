@@ -7,10 +7,14 @@ import java.lang.foreign.ValueLayout
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** A point something spread out from at one moment, in world coordinates. */
+/**
+ * A point something spread out from at one moment, in world coordinates.
+ */
 class Burst(val x: Double, val y: Double, val z: Double)
 
-/** The bursts of one moment, for an encoder that wants to know where a change came from. */
+/**
+ * The bursts of one moment, for an encoder that wants to know where a change came from.
+ */
 fun interface Bursts {
     fun at(millis: Long): List<Burst>
 

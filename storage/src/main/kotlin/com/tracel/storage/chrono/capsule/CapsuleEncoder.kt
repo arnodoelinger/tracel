@@ -7,7 +7,9 @@ import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.hash.IntIndex
 import com.tracel.storage.chrono.sameExtras
 
-/** Turns rows into a block capsule, as [Capsule] lays it out. */
+/**
+ * Turns rows into a block capsule, as [Capsule] lays it out.
+ */
 class CapsuleEncoder : AbstractCapsuleEncoder(CapsuleKind.BLOCKS, Lane.BLOCKS.magic) {
     private val states = IntIndex(256)
     private val actors = IntIndex(16)

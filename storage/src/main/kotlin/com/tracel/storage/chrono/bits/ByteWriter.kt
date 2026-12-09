@@ -33,7 +33,9 @@ class ByteWriter(initial: Int = 256) {
         size += 8
     }
 
-    /** Unsigned LEB128: seven bits a byte, the high bit saying another follows. */
+    /**
+     * Unsigned LEB128: seven bits a byte, the high bit saying another follows.
+     */
     fun varint(v: Long) {
         ensure(10)
         var rest = v
@@ -44,43 +46,61 @@ class ByteWriter(initial: Int = 256) {
         buf[size++] = rest.toByte()
     }
 
-    /** [varint] of an int read as unsigned, so -1 is five bytes and not ten. */
+    /**
+     * [varint] of an int read as unsigned, so -1 is five bytes and not ten.
+     */
     fun varint(v: Int): Unit = varint(v.toLong() and 0xFFFF_FFFFL)
 
-    /** [varint] of a signed number, through [zigzag]. */
+    /**
+     * [varint] of a signed number, through [zigzag].
+     */
     fun signed(v: Long): Unit = varint(zigzag(v))
 
-    /** Writes [length] bytes from [src], starting at [from], into the buffer. */
+    /**
+     * Writes [length] bytes from [src], starting at [from], into the buffer.
+     */
     fun bytes(src: ByteArray, from: Int = 0, length: Int = src.size - from) {
         ensure(length)
         src.copyInto(buf, size, from, from + length)
         size += length
     }
 
-    /** Rewrites four bytes already written at [at]. */
+    /**
+     * Rewrites four bytes already written at [at].
+     */
     fun patchU32(at: Int, v: Int) {
         require(at >= 0 && at + 4 <= size) { "patch at $at overruns the $size bytes written." }
         LittleEndian.INT.set(buf, at, v)
     }
 
-    /** Room for [extra] more bytes, doubling so a long run of small writes stays linear. */
+    /**
+     * Room for [extra] more bytes, doubling so a long run of small writes stays linear.
+     */
     fun ensure(extra: Int) {
         val need = size + extra
         if (need > buf.size) buf = buf.copyOf(maxOf(need, buf.size shl 1))
     }
 
-    /** The bytes written, then [padding] zeroes a reader taking whole words at a time may run into. */
+    /**
+     * The bytes written, then [padding] zeroes a reader taking whole words at a time may run into.
+     */
     fun toByteArray(padding: Int = 0): ByteArray = ByteArray(size + padding).also { buf.copyInto(it, 0, 0, size) }
 
-    /** Clears it for another encode, keeping the buffer. */
+    /**
+     * Clears it for another encode, keeping the buffer.
+     */
     fun reset() {
         size = 0
     }
 
-    /** The raw buffer, which may be bigger than [size] and is not guaranteed to stay the same across writes. */
+    /**
+     * The raw buffer, which may be bigger than [size] and is not guaranteed to stay the same across writes.
+     */
     internal fun raw(): ByteArray = buf
 
-    /** Advances the size by [n] bytes, which must have been written directly into [raw]. */
+    /**
+     * Advances the size by [n] bytes, which must have been written directly into [raw].
+     */
     internal fun advance(n: Int) {
         size += n
     }

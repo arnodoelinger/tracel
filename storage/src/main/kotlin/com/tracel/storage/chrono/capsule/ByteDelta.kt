@@ -3,14 +3,18 @@ package com.tracel.storage.chrono.capsule
 import com.tracel.storage.chrono.bits.ByteWriter
 import com.tracel.storage.chrono.bits.SegmentReader
 
-/** A blob written as the edits that turn another blob into it. */
+/**
+ * A blob written as the edits that turn another blob into it.
+ */
 internal object ByteDelta {
     private const val SEED = 4
     private const val MIN_RUN = 5
     private const val MIN_STEP = 3
     private const val PROBES = 8
 
-    /** Appends the ops that turn [ref] into [target] to [out]. */
+    /**
+     * Appends the ops that turn [ref] into [target] to [out].
+     */
     fun encode(target: ByteArray, ref: ByteArray, out: ByteWriter) {
         val n = target.size
         val table = Seeds(ref)
@@ -53,7 +57,9 @@ internal object ByteDelta {
         flush(target, literal, n, out)
     }
 
-    /** The blob [length] bytes long that the ops at [cursor] make from [ref]. */
+    /**
+     * The blob [length] bytes long that the ops at [cursor] make from [ref].
+     */
     fun decode(cursor: SegmentReader, ref: ByteArray, length: Int): ByteArray {
         val out = ByteArray(length)
         var at = 0
@@ -88,7 +94,9 @@ internal object ByteDelta {
         return n
     }
 
-    /** Where each four-byte window of a reference starts, newest first along a chain. */
+    /**
+     * Where each four-byte window of a reference starts, newest first along a chain.
+     */
     private class Seeds(private val ref: ByteArray) {
         private val mask = Integer.highestOneBit(maxOf(ref.size, 16)) * 2 - 1
         private val head = IntArray(mask + 1) { -1 }

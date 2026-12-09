@@ -35,7 +35,9 @@ class CoreProtectImportAction(private val services: TracelServices) {
     private val running = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
 
-    /** Says what an import would take, without taking it. */
+    /**
+     * Says what an import would take, without taking it.
+     */
     fun preview(sender: CommandSender) {
         val source = locate(sender) ?: return
         services.scope.launch {
@@ -46,7 +48,9 @@ class CoreProtectImportAction(private val services: TracelServices) {
         }
     }
 
-    /** Imports what is left of the database. */
+    /**
+     * Imports what is left of the database.
+     */
     fun execute(sender: CommandSender) {
         val source = locate(sender) ?: return
         services.scope.launch {
@@ -83,7 +87,9 @@ class CoreProtectImportAction(private val services: TracelServices) {
         }
     }
 
-    /** Stops the running import after the batch it is on. What it took stays, and the next run carries on. */
+    /**
+     * Stops the running import after the batch it is on. What it took stays, and the next run carries on.
+     */
     fun stop(sender: CommandSender) {
         if (!running.get()) return sender.send("import.coreprotect.not_running")
         stopping.set(true)

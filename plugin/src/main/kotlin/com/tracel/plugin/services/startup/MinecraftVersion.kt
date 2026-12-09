@@ -5,14 +5,11 @@ import com.tracel.plugin.bukkit.server.fail
 import com.tracel.plugin.util.version.Version
 import org.bukkit.plugin.Plugin
 
-/**
- * Minecraft releases `Tracel` has been tested on, from [SUPPORTED].
- *
- * Patch versions are covered automatically.
- */
 val SUPPORTED_VERSIONS: List<MinecraftVersion> = SUPPORTED.map { [major, minor] -> MinecraftVersion(major, minor) }
 
-/** Minecraft version checker. */
+/**
+ * Minecraft version checker.
+ */
 data class MinecraftVersion(val major: Int, val minor: Int) : Comparable<MinecraftVersion> {
     override fun compareTo(other: MinecraftVersion): Int =
         compareBy<MinecraftVersion>({ it.major }, { it.minor }).compare(this, other)

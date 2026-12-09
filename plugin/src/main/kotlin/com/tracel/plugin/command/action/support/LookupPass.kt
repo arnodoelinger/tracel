@@ -46,7 +46,9 @@ internal class LookupPass(
     val truncated: Boolean get() = finished && seen > skip.toLong() + take
     val stacked: Long get() = seen
 
-    /** Reads and stacks the next batch. */
+    /**
+     * Reads and stacks the next batch.
+     */
     suspend fun step(): HistoryReadError? {
         if (finished) return null
         val units = ArrayList<List<HistoryRecord>>(batch)
@@ -83,7 +85,9 @@ internal class LookupPass(
         return null
     }
 
-    /** After the end: looks again below the last record. */
+    /**
+     * After the end: looks again below the last record.
+     */
     fun reopen() {
         if (truncated) return
         feed.reopen()

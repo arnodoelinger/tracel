@@ -8,9 +8,13 @@ import com.tracel.plugin.command.tree.branch.*
 import com.tracel.plugin.services.startup.Developer
 import io.papermc.paper.command.brigadier.Commands
 
-/** `Tracel` commands. */
+/**
+ * `Tracel` commands.
+ */
 object TracelCommand {
-    /** Registers all `Tracel` commands. */
+    /**
+     * Registers all `Tracel` commands.
+     */
     internal fun register(registrar: Commands, actions: CommandActions) {
         val root = literal("tracel") {
             requires { actions.plugin.isEnabled }

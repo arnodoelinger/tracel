@@ -31,7 +31,9 @@ internal object HitActor {
 
     fun of(entity: UUID): HolderId? = byEntity[entity]
 
-    /** The player a built wither or its skull goes back to, from the mark its builder left on it. */
+    /**
+     * The player a built wither or its skull goes back to, from the mark its builder left on it.
+     */
     fun builderOf(entity: Entity): HolderId? = runCatching {
         val key = NamespacedKey.fromString("tracel:made_by") ?: return@runCatching null
         entity.persistentDataContainer.get(key, PersistentDataType.STRING)?.let { HolderId.Player(UUID.fromString(it)) }

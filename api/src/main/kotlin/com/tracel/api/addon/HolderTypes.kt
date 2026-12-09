@@ -27,19 +27,29 @@ import org.bukkit.inventory.ItemStack
  */
 @Unstable
 public interface ItemHolderType<I : Any> {
-    /** What it is called; its namespace is the addon's ID. */
+    /**
+     * What it is called; its namespace is the addon's ID.
+     */
     public val name: NamespacedName
 
-    /** [id] as text, for history. */
+    /**
+     * [id] as text, for history.
+     */
     public fun encode(id: I): String
 
-    /** What [encode] wrote, or `null` for text that names nothing any more. */
+    /**
+     * What [encode] wrote, or `null` for text that names nothing any more.
+     */
     public fun decode(text: String): I?
 
-    /** Its slots as they are now, empty ones `null`; `null` for a holder that is gone. */
+    /**
+     * Its slots as they are now, empty ones `null`; `null` for a holder that is gone.
+     */
     public fun read(id: I): List<ItemStack?>?
 
-    /** Puts [item] into [slot], or empties it for `null`. */
+    /**
+     * Puts [item] into [slot], or empties it for `null`.
+     */
     public fun write(id: I, slot: Int, item: ItemStack?)
 
     /**
@@ -56,13 +66,19 @@ public interface ItemHolderType<I : Any> {
  */
 @Unstable
 public interface RegisteredHolder<I : Any> {
-    /** What was registered. */
+    /**
+     * What was registered.
+     */
     public val type: ItemHolderType<I>
 
-    /** Holder [id], as history names it: for `recorder.watching` and for reading item flows. */
+    /**
+     * Holder [id], as history names it: for `recorder.watching` and for reading item flows.
+     */
     public operator fun get(id: I): ItemHolder.Custom
 
-    /** The ID [holder] stands for, or `null` when it is not one of these. */
+    /**
+     * The ID [holder] stands for, or `null` when it is not one of these.
+     */
     public fun idOf(holder: ItemHolder.Custom): I?
 }
 

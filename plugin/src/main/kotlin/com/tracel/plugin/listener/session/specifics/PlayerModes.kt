@@ -10,9 +10,13 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerGameModeChangeEvent
 import org.bukkit.event.player.PlayerJoinEvent
 
-/** Writes down what game mode each player is in, and when it changes. */
+/**
+ * Writes down what game mode each player is in, and when it changes.
+ */
 internal class PlayerModes(private val writes: ActorWrites, private val facts: ActorFacts) : Listener {
-    /** Marks the players online right now, for a server that was reloaded under them. */
+    /**
+     * Marks the players online right now, for a server that was reloaded under them.
+     */
     fun noteOnline() = Bukkit.getOnlinePlayers().forEach(::note)
 
     @Observes(ignoreCancelled = false)

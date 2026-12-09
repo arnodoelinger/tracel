@@ -41,6 +41,8 @@ internal class OutsideReconciler(
         }
     }
 
-    /** Every step of [kind], for an addon that has just come back. */
+    /**
+     * Every step of [kind], for an addon that has just come back.
+     */
     suspend fun reconcileKind(kind: String) = reconcile(ofKind(kind))
 }

@@ -14,7 +14,9 @@ import com.tracel.storage.ffm.Bytes.readBytes
 import java.lang.foreign.MemorySegment
 import java.util.*
 
-/** The binary forms of what gets interned: holders, item keys, worlds, block data and entity types. */
+/**
+ * The binary forms of what gets interned: holders, item keys, worlds, block data and entity types.
+ */
 object Packed {
     private const val BLOCK: Byte = 0
     private const val PLACED_BLOCK: Byte = 1

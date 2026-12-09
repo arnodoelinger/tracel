@@ -21,7 +21,9 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.EquipmentSlot
 
-/** The inspector. */
+/**
+ * The inspector.
+ */
 @Unstable
 class InspectListener(services: TracelServices) : TracelListener(services) {
     private fun Player.inspecting(): Boolean = services.listeners.inspectors.isActive(uniqueId)

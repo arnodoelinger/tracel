@@ -31,7 +31,6 @@ internal class AddonManager(
     private val addons = LinkedHashMap<String, Entry>()
     private var running = false
 
-    /** IDs of the addons enabled right now. */
     val enabledIds: Set<String> @Synchronized get() = addons.values.filter { it.context != null }.mapTo(LinkedHashSet()) { it.id }
 
     /**
@@ -54,7 +53,9 @@ internal class AddonManager(
         if (running) enable(entry)
     }
 
-    /** Enables every registered addon whose requirements are met. */
+    /**
+     * Enables every registered addon whose requirements are met.
+     */
     @Synchronized
     fun start() {
         if (running) return

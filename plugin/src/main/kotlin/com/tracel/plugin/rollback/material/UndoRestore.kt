@@ -16,7 +16,9 @@ import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.logging.Level
 
-/** Puts material back after the ledger has already undone a job. */
+/**
+ * Puts material back after the ledger has already undone a job.
+ */
 internal suspend fun MaterialRestorer.restoreUndo(
     steps: List<InvolutionStep>,
     job: RollbackJobId,
@@ -33,7 +35,9 @@ internal suspend fun MaterialRestorer.restoreUndo(
     return restore(now, job, asOf = asOf)
 }
 
-/** Respawn drops. */
+/**
+ * Respawn drops.
+ */
 internal suspend fun MaterialRestorer.respawnDrops(
     steps: List<InvolutionStep>,
     job: RollbackJobId,

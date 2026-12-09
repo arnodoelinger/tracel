@@ -23,7 +23,9 @@ public suspend fun physicalDeltas(
 ): Map<HolderId, Map<ItemKey, Long>> =
     physicalDeltas(plan, RollbackTarget.Uniform(restoreTo), ledger)
 
-/** The same, for a rollback whose reclaimed material does not all go to one place. */
+/**
+ * The same, for a rollback whose reclaimed material does not all go to one place.
+ */
 public suspend fun physicalDeltas(
     plan: RollbackPlan,
     target: RollbackTarget,
@@ -100,6 +102,8 @@ public suspend fun physicalDeltas(
         deltas
     }
 
-/** Mints the rollback folded into a delivery of the same key: the ones an undo may fold back. */
+/**
+ * Mints the rollback folded into a delivery of the same key: the ones an undo may fold back.
+ */
 public fun RollbackPlan.noiseMints(): Set<LotId> =
     steps.mapNotNullTo(HashSet()) { step -> (step as? RollbackStep.Mint)?.takeIf { it.reason == SinkKind.UNATTRIBUTED }?.lotId }

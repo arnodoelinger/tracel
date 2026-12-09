@@ -12,7 +12,9 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import java.util.concurrent.CompletableFuture
 
-/** The names of the presets the sender can use, each with what it holds. */
+/**
+ * The names of the presets the sender can use, each with what it holds.
+ */
 internal object PresetNameSuggest : SuggestionProvider<CommandSourceStack> {
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,

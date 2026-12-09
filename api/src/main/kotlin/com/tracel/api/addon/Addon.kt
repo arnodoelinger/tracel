@@ -35,13 +35,19 @@ public annotation class Addon(
      */
     val id: String,
 
-    /** Display name; [id] when left out. */
+    /**
+     * Display name; [id] when left out.
+     */
     val name: String = "",
 
-    /** Version text, shown in `/tracel status`. */
+    /**
+     * Version text, shown in `/tracel status`.
+     */
     val version: String = "",
 
-    /** One line on what it does. */
+    /**
+     * One line on what it does.
+     */
     val description: String = "",
 
     /**

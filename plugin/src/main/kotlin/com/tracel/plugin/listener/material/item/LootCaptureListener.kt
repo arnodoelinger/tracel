@@ -15,7 +15,9 @@ import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockDispenseLootEvent
 import org.bukkit.event.world.LootGenerateEvent
 
-/** Loot event listener. */
+/**
+ * Loot event listener.
+ */
 class LootCaptureListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onGenerate(event: LootGenerateEvent) {

@@ -3,7 +3,9 @@ package com.tracel.plugin.bukkit.entity
 import com.tracel.annotations.Unstable
 import org.bukkit.entity.*
 
-/** Hangings, stands, boats, minecarts, etc. that drops themselves as items. */
+/**
+ * Hangings, stands, boats, minecarts, etc. that drops themselves as items.
+ */
 @Unstable
 internal object SelfDrop {
     private val all: List<HullMatch> = listOf(
@@ -14,11 +16,15 @@ internal object SelfDrop {
         HullMatch { it.type.key.key.contains("cushion") },
     )
 
-    /** True if breaking [entity] drops the hull as an item, not just its cargo. */
+    /**
+     * True if breaking [entity] drops the hull as an item, not just its cargo.
+     */
     fun matches(entity: Entity): Boolean = all.any { it.matches(entity) }
 }
 
-/** Whether vanilla drops this hull as an item — a boat, a frame, a stand, a minecart. */
+/**
+ * Whether vanilla drops this hull as an item — a boat, a frame, a stand, a minecart.
+ */
 fun Entity.dropsSelf(): Boolean = SelfDrop.matches(this)
 
 /**

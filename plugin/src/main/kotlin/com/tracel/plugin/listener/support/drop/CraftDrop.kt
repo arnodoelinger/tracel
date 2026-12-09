@@ -6,7 +6,9 @@ import com.tracel.plugin.util.concurrent.ExpiringMap
 import com.tracel.plugin.util.concurrent.ExpiringSet
 import java.util.*
 
-/** Crafts thrown straight from the result slot (Q, ctrl-Q). */
+/**
+ * Crafts thrown straight from the result slot (Q, ctrl-Q).
+ */
 internal object CraftDrop {
     data class Thrown(val pile: HolderId.ItemEntity, val itemKey: ItemKey, val quantity: Long)
 

@@ -187,7 +187,7 @@ internal object ShoulderAdapter {
 }
 
 /**
- * Abort in-flight type changes after an NBT spawn.
+ * Abort in-flight type changes after an `NBT` spawn.
  *
  * A restored zombie may still be drowning into a drowned, or a zombie
  * villager finishing a golden-apple cure. Either replaces the entity on

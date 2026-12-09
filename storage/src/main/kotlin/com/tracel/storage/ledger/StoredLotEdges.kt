@@ -27,7 +27,9 @@ internal class StoredLotEdges(
 ) : LotEdges {
     private val interning: Interning get() = storage.interning
 
-    /** Writes the edge [packed] both ways, out of [parent] and into [child], so either end finds it. */
+    /**
+     * Writes the edge [packed] both ways, out of [parent] and into [child], so either end finds it.
+     */
     fun link(unit: StorageUnit, parent: Long, child: Long, packed: ByteArray) {
         unit.put(Tag.EDGE_FROM[parent, child], packed)
         unit.put(Tag.EDGE_INTO[child, parent], packed)

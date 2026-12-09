@@ -74,7 +74,9 @@ class SegmentFileReader internal constructor(
         return block
     }
 
-    /** @return whether [userKey] falls between the first and the last key this segment holds. */
+    /**
+     * @return whether [userKey] falls between the first and the last key this segment holds.
+     */
     fun inRange(userKey: ByteArray): Boolean =
         compareUnsigned(userKey, firstUserKey) >= 0 && compareUnsigned(userKey, lastUserKey) <= 0
 
@@ -90,7 +92,9 @@ class SegmentFileReader internal constructor(
         return !beyond
     }
 
-    /** @return whether this segment holds anything before [to]. */
+    /**
+     * @return whether this segment holds anything before [to].
+     */
     fun startsBefore(to: ByteArray): Boolean = meta.entries > 0 && compareUnsigned(firstUserKey, to) < 0
 
     /**

@@ -33,7 +33,9 @@ internal val NO_HULL_FAILURE = ApplyResult.Failed(NO_HULL)
 
 internal val ELSEWHERE_FAILURE = ApplyResult.Failed(ELSEWHERE)
 
-/** One global lookup for entity cargo restore. */
+/**
+ * One global lookup for entity cargo restore.
+ */
 internal suspend fun MaterialRestorer.restoreEntityCargo(
     work: Map<HolderId.Entity, Map<ItemKey, Long>>,
     forms: Map<ItemKey, ByteArray>,

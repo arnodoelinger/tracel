@@ -44,7 +44,9 @@ import com.tracel.model.holder.SinkKind as ModelSink
 import com.tracel.model.holder.SourceKind as ModelSource
 import com.tracel.model.world.ActionKind as ModelAction
 
-/** Item name for the ledger and the block IDs it stands as, the way `MaterialAliases` answers. */
+/**
+ * Item name for the ledger and the block IDs it stands as, the way `MaterialAliases` answers.
+ */
 internal typealias MaterialResolver = (String) -> Pair<String, Set<String>>
 
 /**

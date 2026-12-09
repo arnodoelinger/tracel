@@ -8,7 +8,9 @@ import org.bukkit.block.Block
 import org.bukkit.util.BoundingBox
 import kotlin.math.floor
 
-/** Rescue danger. */
+/**
+ * Rescue danger.
+ */
 internal suspend fun StructureRestorer.endangered(
     world: World,
     box: BoundingBox,

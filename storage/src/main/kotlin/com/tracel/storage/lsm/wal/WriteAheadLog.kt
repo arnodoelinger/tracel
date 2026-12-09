@@ -34,7 +34,9 @@ class WriteAheadLog private constructor(
 
     val bytes: Long get() = written
 
-    /** Appends a batch to the log, with its sequence. */
+    /**
+     * Appends a batch to the log, with its sequence.
+     */
     fun append(sequence: Long, batch: MutationBatch) {
         broken?.let { throw IOException("$path is broken since an earlier fsync failed.", it) }
         payload.clear()
@@ -67,7 +69,9 @@ class WriteAheadLog private constructor(
         unsynced = true
     }
 
-    /** Forces what has been written to the platter. Once that failed, it fails every time after. */
+    /**
+     * Forces what has been written to the platter. Once that failed, it fails every time after.
+     */
     fun sync() {
         broken?.let { throw IOException("$path is broken since an earlier fsync failed.", it) }
         if (!unsynced) return
@@ -118,7 +122,9 @@ class WriteAheadLog private constructor(
 
         const val MIN_PAYLOAD = 8
 
-        /** Creates a new [WriteAheadLog] for [path], appending to it if it already exists. */
+        /**
+         * Creates a new [WriteAheadLog] for [path], appending to it if it already exists.
+         */
         fun create(path: Path, disk: Disk, beforeSync: () -> Unit = { }): WriteAheadLog {
             val existing = disk.size(path).coerceAtLeast(0)
             return WriteAheadLog(path, disk.write(path, fresh = false), existing, beforeSync)
@@ -185,7 +191,9 @@ class WriteAheadLog private constructor(
             return WalReplay(highest, damage)
         }
 
-        /** Whether an intact frame numbered above [after] starts anywhere in [from]..[size]. WalDamage only. */
+        /**
+         * Whether an intact frame numbered above [after] starts anywhere in [from]..[size]. WalDamage only.
+         */
         private fun resumes(source: Disk.Source, from: Long, size: Long, after: Long): Boolean {
             if (size - from < HEADER_BYTES + MIN_PAYLOAD) return false
             val rest = ByteBuffer.allocate(Math.toIntExact(size - from)).order(ByteOrder.LITTLE_ENDIAN)

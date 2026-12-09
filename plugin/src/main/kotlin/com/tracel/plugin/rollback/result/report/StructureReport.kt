@@ -20,7 +20,9 @@ data class StructureReport(
         val EMPTY: StructureReport = StructureReport(emptyList(), emptyList())
     }
 
-    /** Full structure report. */
+    /**
+     * Full structure report.
+     */
     operator fun plus(other: StructureReport): StructureReport =
         StructureReport(applied + other.applied, skipped + other.skipped, overwritten + other.overwritten)
 }

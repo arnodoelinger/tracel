@@ -9,7 +9,9 @@ import com.tracel.plugin.command.tree.CommandActions
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel status`. */
+/**
+ * `/tracel status`.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.statusBranch(actions: CommandActions) {
     val status by actions::status
     literal("status", tr("command.status")) {

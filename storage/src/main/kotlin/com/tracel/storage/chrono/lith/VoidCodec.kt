@@ -2,7 +2,9 @@ package com.tracel.storage.chrono.lith
 
 import java.lang.foreign.MemorySegment
 
-/** [Voids] as a capsule carries them. */
+/**
+ * [Voids] as a capsule carries them.
+ */
 internal object VoidCodec {
     private const val EG = Coder.EG
     private const val SG = Coder.SIGNED

@@ -78,7 +78,9 @@ private const val SWEEP_REACH = 8.0
 
 private val KILLED_BY_COMMAND = setOf(EntityRemoveEvent.Cause.DEATH, EntityRemoveEvent.Cause.DISCARD)
 
-/** Entity spawn / remove. */
+/**
+ * Entity spawn / remove.
+ */
 @Unstable
 class EntityLifecycleListener(services: TracelServices) : TracelListener(services) {
     private val placedBy = ExpiringMap<UUID, Blame>(RECENT_MS)

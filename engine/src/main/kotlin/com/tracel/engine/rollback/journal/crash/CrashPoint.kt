@@ -7,7 +7,9 @@ package com.tracel.engine.rollback.journal.crash
  * asserts it resumes correctly.
  */
 public class CrashPoint private constructor(private val crashBeforeStep: Int?) {
-    /** Throws [SimulatedCrash] if [stepIndex] is the step this point was set to crash before. */
+    /**
+     * Throws [SimulatedCrash] if [stepIndex] is the step this point was set to crash before.
+     */
     public fun checkBefore(stepIndex: Int) {
         if (stepIndex == crashBeforeStep) throw SimulatedCrash(stepIndex)
     }

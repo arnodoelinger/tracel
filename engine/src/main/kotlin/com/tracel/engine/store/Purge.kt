@@ -3,18 +3,28 @@ package com.tracel.engine.store
 import com.tracel.model.world.WorldId
 import java.util.*
 
-/** What a partial purge may take. Everything else, the lot ledger included, is state and stays. */
+/**
+ * What a partial purge may take. Everything else, the lot ledger included, is state and stays.
+ */
 public enum class PurgeCategory {
-    /** Block and entity changes in the world. */
+    /**
+     * Block and entity changes in the world.
+     */
     BLOCKS,
 
-    /** Item movements: the transactions and every index on them. */
+    /**
+     * Item movements: the transactions and every index on them.
+     */
     ITEMS,
 
-    /** Container layouts over time, and the visits that opened them. */
+    /**
+     * Container layouts over time, and the visits that opened them.
+     */
     CONTAINERS,
 
-    /** What was said and typed, and who joined and disconnected. */
+    /**
+     * What was said and typed, and who joined and disconnected.
+     */
     EVENTS,
 }
 
@@ -31,7 +41,9 @@ public data class PurgeFilter(
     public val player: UUID? = null,
 )
 
-/** A [filter] applied to [categories]. */
+/**
+ * A [filter] applied to [categories].
+ */
 public data class PurgeSpec(
     public val categories: Set<PurgeCategory>,
     public val filter: PurgeFilter = PurgeFilter(),
@@ -61,7 +73,9 @@ public data class PurgeTally(
     public val bytes: Long = 0,
 )
 
-/** What a partial purge took, or would take. */
+/**
+ * What a partial purge took, or would take.
+ */
 public data class PurgeReport(public val tallies: Map<PurgeCategory, PurgeTally>) {
     public val matched: Long get() = tallies.values.sumOf { it.matched }
     public val rows: Long get() = tallies.values.sumOf { it.rows }
@@ -70,7 +84,9 @@ public data class PurgeReport(public val tallies: Map<PurgeCategory, PurgeTally>
     public val newest: Long? get() = tallies.values.mapNotNull { it.newest }.maxOrNull()
 }
 
-/** What a purge of everything threw away, for the line that gets printed afterward. */
+/**
+ * What a purge of everything threw away, for the line that gets printed afterward.
+ */
 public data class PurgeSummary(
     public val rows: Long,
     public val bytes: Long,
@@ -78,5 +94,7 @@ public data class PurgeSummary(
     public val newest: Long? = null,
 )
 
-/** Runs one piece of work; whoever hands one in may make it wait for a good moment first. */
+/**
+ * Runs one piece of work; whoever hands one in may make it wait for a good moment first.
+ */
 public typealias Around = suspend (suspend () -> Unit) -> Unit

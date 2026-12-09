@@ -21,10 +21,8 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("FaweLogging")
 
-/** One ring slot's worth of cells, so a batch takes the fast path. */
 private const val BATCH = 4_000
 
-/** `FAWE`'s "this cell is not part of the edit". */
 private const val NO_CHANGE = '\u0000'
 
 /**
@@ -38,7 +36,9 @@ private const val NO_CHANGE = '\u0000'
  * Every `FAWE` class `Tracel` touches is in this file, so it must only be loaded when `FAWE` is running.
  */
 internal object FaweLogging {
-    /** Adds a processor to [extent], which must be (or sit on top of) `FAWE`'s chunk queue. */
+    /**
+     * Adds a processor to [extent], which must be (or sit on top of) `FAWE`'s chunk queue.
+     */
     fun attach(extent: Extent, services: TracelServices, world: WorldId, player: UUID) {
         extent.addProcessor(ChunkLogger(services, world, HolderId.Player(player)))
     }

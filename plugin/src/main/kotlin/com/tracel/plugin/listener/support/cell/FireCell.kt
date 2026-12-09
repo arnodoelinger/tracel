@@ -7,7 +7,9 @@ import com.tracel.plugin.util.concurrent.ExpiringMap
 import org.bukkit.block.Block
 import java.util.*
 
-/** Who lit a fire, carried along as it spreads, so the house it burns down is theirs to roll back. */
+/**
+ * Who lit a fire, carried along as it spreads, so the house it burns down is theirs to roll back.
+ */
 internal object FireCell {
     private const val TTL_MS = 120_000L
     private const val MAX_REMEMBERED = 100_000

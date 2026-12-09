@@ -9,7 +9,9 @@ import com.tracel.model.holder.HolderId
  * were.
  */
 public interface ContainerSlotLog {
-    /** Records the whole slot layout of [holder] as it was at [epochMillis]. */
+    /**
+     * Records the whole slot layout of [holder] as it was at [epochMillis].
+     */
     public suspend fun record(holder: HolderId, epochMillis: Long, slots: List<ContainerSlotEntry>)
 
     /**

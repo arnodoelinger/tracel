@@ -15,7 +15,9 @@ class SegmentReader(private val seg: MemorySegment, var at: Long = 0L) {
 
     fun u64(): Long = seg.get(LittleEndian.SEG_LONG, at).also { at += 8 }
 
-    /** Unsigned LEB128, as [ByteWriter.varint] wrote it. */
+    /**
+     * Unsigned LEB128, as [ByteWriter.varint] wrote it.
+     */
     fun varint(): Long {
         var result = 0L
         var shift = 0
@@ -28,14 +30,18 @@ class SegmentReader(private val seg: MemorySegment, var at: Long = 0L) {
         }
     }
 
-    /** [varint] that has to fit an int. */
+    /**
+     * [varint] that has to fit an int.
+     */
     fun varintInt(): Int {
         val v = varint()
         check(v in 0..0xFFFF_FFFFL) { "varint $v does not fit an int." }
         return v.toInt()
     }
 
-    /** A signed number, through [unzigzag]. */
+    /**
+     * A signed number, through [unzigzag].
+     */
     fun signed(): Long = unzigzag(varint())
 
     /**
@@ -50,7 +56,9 @@ class SegmentReader(private val seg: MemorySegment, var at: Long = 0L) {
         return out
     }
 
-    /** Skips [n] bytes. */
+    /**
+     * Skips [n] bytes.
+     */
     fun skip(n: Long) {
         at += n
     }

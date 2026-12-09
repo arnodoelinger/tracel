@@ -4,14 +4,18 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Builds the blocked bloom filter [BloomFilter] reads. */
+/**
+ * Builds the blocked bloom filter [BloomFilter] reads.
+ */
 class BloomFilterBuilder(expectedEntries: Int) {
     private var hashes = LongArray(expectedEntries.coerceIn(16, 1 shl 16))
     private var count = 0
     private var blocks = 1
     private var words = LongArray(0)
 
-    /** Adds a key to the filter. */
+    /**
+     * Adds a key to the filter.
+     */
     fun add(key: ByteArray, length: Int) {
         if (count == hashes.size) hashes = hashes.copyOf(count + (count shr 1))
         hashes[count++] = BloomFilter.hash(key, length)

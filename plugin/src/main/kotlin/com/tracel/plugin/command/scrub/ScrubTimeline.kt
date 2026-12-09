@@ -20,7 +20,6 @@ internal class ScrubTimeline(
 ) : AutoCloseable {
     private val parsed = arrayOfNulls<BlockData>(palette.size)
 
-    /** How far back it goes. */
     val size: Int get() = steps.size
 
     /**
@@ -39,16 +38,24 @@ internal class ScrubTimeline(
         internal val to: Long,
     )
 
-    /** The step that moving to [depth] took back last: the oldest one that is back. */
+    /**
+     * The step that moving to [depth] took back last: the oldest one that is back.
+     */
     fun step(depth: Int): Step = steps[depth - 1]
 
-    /** What moving over the [index]th step reads. */
+    /**
+     * What moving over the [index]th step reads.
+     */
     fun entries(index: Int): Long = steps[index].to - steps[index].from
 
-    /** The block state under [id], as text. */
+    /**
+     * The block state under [id], as text.
+     */
     fun state(id: Int): String = palette[id]
 
-    /** The block state under [id], or `null` when this server cannot read it. */
+    /**
+     * The block state under [id], or `null` when this server cannot read it.
+     */
     fun data(id: Int): BlockData? = parsed[id] ?: BlockDataCache.of(palette[id])?.also { parsed[id] = it }
 
     /**
@@ -79,7 +86,9 @@ internal class ScrubTimeline(
     }
 }
 
-/** Builds a [ScrubTimeline] from block records, newest first, as they are read. */
+/**
+ * Builds a [ScrubTimeline] from block records, newest first, as they are read.
+ */
 internal class ScrubTimelineBuilder(
     private val world: UUID,
     private val maxSteps: Int = ScrubTimeline.MAX_STEPS,
@@ -110,7 +119,9 @@ internal class ScrubTimelineBuilder(
     private var cap = ScrubTimeline.STEP_CAP
     private var handedOver = false
 
-    /** Block changes taken in so far. */
+    /**
+     * Block changes taken in so far.
+     */
     var records = 0L; private set
 
     // The step being made: for each block the state it had before its oldest change and after its newest

@@ -6,7 +6,9 @@ import com.tracel.plugin.bukkit.materialNamed
 import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
-/** Blocks that hurt whoever stands in or on them. A rollback moves players out of these. */
+/**
+ * Blocks that hurt whoever stands in or on them. A rollback moves players out of these.
+ */
 @Unstable
 internal enum class HazardBlock(override val material: Material?) : GameMaterial {
     LAVA(Material.LAVA),

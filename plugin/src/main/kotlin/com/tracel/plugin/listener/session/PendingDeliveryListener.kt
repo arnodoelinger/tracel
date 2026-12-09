@@ -13,7 +13,9 @@ import org.bukkit.event.player.PlayerRespawnEvent
 private const val RESPAWN_SETTLE_TICKS = 2L
 private const val JOIN_SETTLE_TICKS = 20L
 
-/** Flush offline rollback deliveries on join, and pull a player out of whatever a rollback built on them. */
+/**
+ * Flush offline rollback deliveries on join, and pull a player out of whatever a rollback built on them.
+ */
 class PendingDeliveryListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onJoin(event: PlayerJoinEvent) {

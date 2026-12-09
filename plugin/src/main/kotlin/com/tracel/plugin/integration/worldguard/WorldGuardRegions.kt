@@ -8,7 +8,9 @@ import com.tracel.api.world.BlockPlace
 import org.bukkit.World
 import org.bukkit.entity.Player
 
-/** The `WorldGuard` half of [Regions]. */
+/**
+ * The `WorldGuard` half of [Regions].
+ */
 internal object WorldGuardRegions {
     private fun managerOf(world: World): RegionManager? =
         WorldGuard.getInstance().platform.let { platform ->

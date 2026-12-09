@@ -7,7 +7,9 @@ import java.lang.foreign.MemorySegment
 internal const val POSED: Byte = 1
 internal const val POSE_BYTES = 33
 
-/** The shapes of the rows in a capsule, as blobs: the before and after of each, `null` where there was none. */
+/**
+ * The shapes of the rows in a capsule, as blobs: the before and after of each, `null` where there was none.
+ */
 internal object ShapeBlobs {
     fun write(out: ByteWriter, rows: Rows, order: IntArray) {
         val n = order.size

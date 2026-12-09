@@ -4,20 +4,28 @@ import java.util.*
 import com.tracel.plugin.listener.session.InspectListener
 import java.util.concurrent.ConcurrentHashMap
 
-/** Per-player inspect toggle for [InspectListener]. */
+/**
+ * Per-player inspect toggle for [InspectListener].
+ */
 class InspectorState {
     private val active: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
-    /** Toggle inspector. */
+    /**
+     * Toggle inspector.
+     */
     fun toggle(player: UUID): Boolean =
         if (active.remove(player)) false else {
             active.add(player); true
         }
 
-    /** Whether inspector is active. */
+    /**
+     * Whether inspector is active.
+     */
     fun isActive(player: UUID): Boolean = player in active
 
-    /** Clear inspector state. */
+    /**
+     * Clear inspector state.
+     */
     fun clear(player: UUID) {
         active.remove(player)
     }

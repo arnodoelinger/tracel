@@ -22,17 +22,23 @@ class PendingCaptures {
         private const val POLL_MS = 1L
     }
 
-    /** Marks a capture as pending. Hand the ticket back to [done]. */
+    /**
+     * Marks a capture as pending. Hand the ticket back to [done].
+     */
     fun owed(): Long {
         val ticket = generation.get()
         outstanding.computeIfAbsent(ticket) { AtomicInteger() }.incrementAndGet()
         return ticket
     }
 
-    /** How many captures are accepted and not yet written, right now. */
+    /**
+     * How many captures are accepted and not yet written, right now.
+     */
     fun owedNow(): Int = outstanding.values.sumOf { it.get().coerceAtLeast(0) }
 
-    /** Marks the capture [ticket] belongs to as written. */
+    /**
+     * Marks the capture [ticket] belongs to as written.
+     */
     fun done(ticket: Long) {
         outstanding.computeIfAbsent(ticket) { AtomicInteger() }.decrementAndGet()
     }

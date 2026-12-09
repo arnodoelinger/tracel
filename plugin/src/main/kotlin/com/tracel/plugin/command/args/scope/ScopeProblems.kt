@@ -14,7 +14,9 @@ internal fun ParsedLookupArgs.withScope(value: ScopeValue): ParsedLookupArgs = w
     is ScopeValue.World -> copy(world = value.name)
 }
 
-/** Why [scope] cannot be searched from [center] in [world], or `null` when it can. */
+/**
+ * Why [scope] cannot be searched from [center] in [world], or `null` when it can.
+ */
 internal fun scopeProblem(
     scope: LookupScope?,
     center: Location?,
@@ -36,7 +38,9 @@ internal fun scopeProblem(
     else -> null
 }
 
-/** Why [actions] cannot run, or `null` when they can. */
+/**
+ * Why [actions] cannot run, or `null` when they can.
+ */
 internal fun actionProblems(actions: ActionFilter, names: Set<String>): List<Component> = buildList {
     actions.unknown.forEach {
         add(tr("common.reason.unknown_action", "name" to it, "known" to ActionArgument.NAMES.joinToString(",")))

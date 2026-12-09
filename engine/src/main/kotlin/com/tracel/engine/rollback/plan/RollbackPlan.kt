@@ -14,13 +14,10 @@ public data class RollbackPlan(
     public val rootOf: Map<LotId, LotId> = emptyMap(),
     public val settled: Set<LotId> = emptySet(),
 ) {
-    /** How many steps replace material that is gone: [RollbackStep.Mint]s and [RollbackStep.Debt]s. */
     public val mintCount: Int get() = steps.count { it is RollbackStep.Mint || it is RollbackStep.Debt }
 
-    /** How many crafts are unmade. */
     public val unmakeCount: Int get() = steps.count { it is RollbackStep.Unmake }
 
-    /** How many lots are taken, a [RollbackStep.TakeRun] counting for each lot in it. */
     public val takeCount: Int
         get() = steps.sumOf { step ->
             when (step) {
@@ -30,7 +27,6 @@ public data class RollbackPlan(
             }
         }
 
-    /** Every holder the plan takes from or hands to, but not those that material is minted for. */
     public val holders: Set<HolderId>
         get() = buildSet {
             for (step in steps) when (step) {
@@ -45,7 +41,6 @@ public data class RollbackPlan(
             }
         }
 
-    /** Every lot the plan names, which is exactly what it has to lease. */
     public val touchedLots: Set<LotId>
         get() = buildSet {
             for (step in steps) when (step) {

@@ -18,7 +18,9 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Text put on a `privatebin.net` server, encrypted here. */
+/**
+ * Text put on a `privatebin.net` server, encrypted here.
+ */
 class PrivateBin(server: URI, private val expire: String, private val burn: Boolean) {
     private val server: URI = URI.create(server.toString().trimEnd('/') + "/")
 
@@ -45,7 +47,9 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
         URI.create("$server?${json["id"].asString}#${if (burn) "-" else ""}${base58(key)}")
     }
 
-    /** The request body: [text] encrypted under [key], with the parameters it needs to be read back. */
+    /**
+     * The request body: [text] encrypted under [key], with the parameters it needs to be read back.
+     */
     internal fun paste(text: String, key: ByteArray, iv: ByteArray, salt: ByteArray): JsonObject {
         val b64 = Base64.getEncoder()
         val adata =
@@ -71,7 +75,9 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
         private const val ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
         private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
-        /** AES-256-GCM with a 128-bit tag, which `Java` appends to the text as the browser expects. */
+        /**
+         * AES-256-GCM with a 128-bit tag, which `Java` appends to the text as the browser expects.
+         */
         internal fun encrypt(plain: ByteArray, key: ByteArray, iv: ByteArray, salt: ByteArray, aad: ByteArray): ByteArray {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(pbkdf2(key, salt), "AES"), GCMParameterSpec(128, iv))
@@ -79,7 +85,9 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
             return cipher.doFinal(plain)
         }
 
-        /** PBKDF2-HMAC-SHA256, one 32-byte block; written out because the JDK's wants characters and the key is bytes. */
+        /**
+         * PBKDF2-HMAC-SHA256, one 32-byte block; written out because the `JDK`'s wants characters and the key is bytes.
+         */
         internal fun pbkdf2(password: ByteArray, salt: ByteArray): ByteArray {
             val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(password, "HmacSHA256")) }
             var u = mac.doFinal(salt + byteArrayOf(0, 0, 0, 1))
@@ -91,7 +99,9 @@ class PrivateBin(server: URI, private val expire: String, private val burn: Bool
             return out
         }
 
-        /** Bitcoin-style base58, leading zero bytes kept as `1`: how the key sits in a link. */
+        /**
+         * Bitcoin-style base58, leading zero bytes kept as `1`: how the key sits in a link.
+         */
         internal fun base58(bytes: ByteArray): String {
             val zeros = bytes.takeWhile { it.toInt() == 0 }.size
             var number = BigInteger(1, bytes)

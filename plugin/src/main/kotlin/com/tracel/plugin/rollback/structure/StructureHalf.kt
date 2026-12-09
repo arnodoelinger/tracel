@@ -13,22 +13,32 @@ import com.tracel.plugin.rollback.structure.fluid.FluidFreeze
  * Blocks and hulls only; cargo is the other half's problem.
  */
 interface StructureHalf {
-    /** Worlds named by [steps] must be loaded. Checked before the ledger moves anything. */
+    /**
+     * Worlds named by [steps] must be loaded. Checked before the ledger moves anything.
+     */
     fun preflight(steps: List<StructureStep>): PreflightResult
 
-    /** Apply [steps]. [StructureReport.applied] is what stands now, not what was planned — undo relies on it. */
+    /**
+     * Apply [steps]. [StructureReport.applied] is what stands now, not what was planned — undo relies on it.
+     */
     suspend fun restore(
         steps: List<StructureStep>,
         pass: StructurePass = StructurePass(),
     ): StructureReport
 
-    /** Holds still every cell [steps] write, see [FluidFreeze], until [work] returns. */
+    /**
+     * Holds still every cell [steps] write, see [FluidFreeze], until [work] returns.
+     */
     suspend fun <T> holdingFluids(steps: List<StructureStep>, work: suspend () -> T): T
 
-    /** Holds still every fluid in [region] until [work] returns: plan and write there against a world that waits. */
+    /**
+     * Holds still every fluid in [region] until [work] returns: plan and write there against a world that waits.
+     */
     suspend fun <T> holdingArea(region: LookupRegion?, work: suspend () -> T): T
 
-    /** Lets go of the area [holdingArea] holds around the caller, if any, once the last write is in. */
+    /**
+     * Lets go of the area [holdingArea] holds around the caller, if any, once the last write is in.
+     */
     suspend fun letGoOfArea()
 
     /**
@@ -42,6 +52,8 @@ interface StructureHalf {
      */
     suspend fun settleFluids(written: List<StructureStep>, asItStood: LookupRegion? = null)
 
-    /** Physics was off. Run after structure (!) and cargo. */
+    /**
+     * Physics was off. Run after structure (!) and cargo.
+     */
     suspend fun wakeRedstone(positions: Sequence<BlockPos>)
 }

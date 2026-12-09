@@ -124,7 +124,9 @@ internal suspend fun RollbackComposer.planRollback(
     )
 }
 
-/** Block steps in the order they sit in the world. */
+/**
+ * Block steps in the order they sit in the world.
+ */
 internal fun List<StructureStep>.inPlaceOrder(): List<StructureStep> {
     if (size < 2) return this
     val byWorld = LinkedHashMap<Any, HashMap<Long, ArrayList<StructureStep.SetBlock>>>()

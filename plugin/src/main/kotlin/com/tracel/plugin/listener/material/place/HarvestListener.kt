@@ -21,7 +21,9 @@ import org.bukkit.event.player.PlayerHarvestBlockEvent
 import org.bukkit.event.player.PlayerShearEntityEvent
 import org.bukkit.inventory.ItemStack
 
-/** Harvest listener. */
+/**
+ * Harvest listener.
+ */
 class HarvestListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onHarvest(event: PlayerHarvestBlockEvent) {

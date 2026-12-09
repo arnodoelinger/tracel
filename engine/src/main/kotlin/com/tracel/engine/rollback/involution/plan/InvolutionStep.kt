@@ -12,7 +12,9 @@ import com.tracel.model.lot.LotId
  * Opposite order: give-backs first, re-craft last.
  */
 public sealed interface InvolutionStep {
-    /** Move delivered stock back to the holder the rollback took it from. */
+    /**
+     * Move delivered stock back to the holder the rollback took it from.
+     */
     public data class Return(
         public val itemKey: ItemKey,
         public val quantity: Quantity,

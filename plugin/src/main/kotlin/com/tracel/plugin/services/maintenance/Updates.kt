@@ -31,7 +31,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Tells operators who join that this `Tracel` is a development build, and what that means. */
+/**
+ * Tells operators who join that this `Tracel` is a development build, and what that means.
+ */
 internal class DevBuildListener(private val version: String, private val plugin: Plugin) : Listener {
     @Observes
     fun onJoin(event: PlayerJoinEvent) {
@@ -64,13 +66,19 @@ private const val MODRINTH = "https://modrinth.com/plugin/tracel"
 
 private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
-/** A build made from the source tree, ahead of every release it is named after: there is nothing to update to. */
+/**
+ * A build made from the source tree, ahead of every release it is named after: there is nothing to update to.
+ */
 internal fun Version.isDevelopment(): Boolean = preRelease?.startsWith("dev", ignoreCase = true) == true
 
-/** Whether [version], as `plugin.yml` names it, is a development build. */
+/**
+ * Whether [version], as `plugin.yml` names it, is a development build.
+ */
 internal fun isDevelopmentBuild(version: String): Boolean = Version.parse(version)?.isDevelopment() == true
 
-/** The releases `GitHub` lists for `Tracel`. */
+/**
+ * The releases `GitHub` lists for `Tracel`.
+ */
 internal object ReleaseFeed {
     /**
      * The newest release that is newer than [current], if there is one.
@@ -111,19 +119,23 @@ internal object ReleaseFeed {
     private fun JsonObject.flag(name: String): Boolean = this[name]?.let(JsonElement::getAsBoolean) == true
 }
 
-/** How long between two looks at `GitHub`. */
 private val EVERY = 12.hours
 
-/** Looks for a newer `Tracel` now and then, and remembers the newest it found. */
+/**
+ * Looks for a newer `Tracel` now and then, and remembers the newest it found.
+ */
 internal class UpdateChecker(private val services: TracelServices) {
-    /** The release to tell operators about, or `null` if this one is the newest known. */
+    /**
+     * The release to tell operators about, or `null` if this one is the newest known.
+     */
     @Volatile
     var available: Release? = null; private set
 
-    /** The version this server runs. */
     val running: String = services.plugin.pluginMeta.version
 
-    /** Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start. */
+    /**
+     * Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start.
+     */
     fun start() {
         val current = Version.parse(running) ?: return
         if (current.isDevelopment()) return
@@ -148,9 +160,13 @@ internal class UpdateChecker(private val services: TracelServices) {
 
 private const val SHOW_AFTER_TICKS = 40L
 
-/** Tells operators who join that a newer `Tracel` is out. */
+/**
+ * Tells operators who join that a newer `Tracel` is out.
+ */
 internal class UpdateListener(private val checker: UpdateChecker, private val plugin: Plugin) : Listener {
-    /** Shows the notice to whoever may see the status panel. */
+    /**
+     * Shows the notice to whoever may see the status panel.
+     */
     @Observes
     fun onJoin(event: PlayerJoinEvent) {
         val player = event.player

@@ -19,10 +19,14 @@ const val LAG_MILLIS = 5_000L
 const val LAG_PROBE_MILLIS = 15_000L
 const val HIGH_MSPT = 45.0
 
-/** A disk that is so full the `Tracel` cannot write to it anymore. */
+/**
+ * A disk that is so full the `Tracel` cannot write to it anymore.
+ */
 class CriticalDiskSpace(message: String) : IllegalStateException(message)
 
-/** How much room is left where the database lives. */
+/**
+ * How much room is left where the database lives.
+ */
 enum class DiskLevel {
     OK,
     LOW,
@@ -73,7 +77,9 @@ enum class Health(val key: String) {
     }
 }
 
-/** How big a rollback is, by how many records it takes back. */
+/**
+ * How big a rollback is, by how many records it takes back.
+ */
 enum class RollbackSize(val key: String, private val below: Long) {
     TINY("tiny", 1_024),
     SMALL("small", 10_240),
@@ -91,13 +97,17 @@ enum class RollbackSize(val key: String, private val below: Long) {
  * running when it gets there is stopped.
  */
 internal object DiskGuard {
-    /** Refuses to go on if the disk [database] lives on is below the line. Run before anything is opened. */
+    /**
+     * Refuses to go on if the disk [database] lives on is below the line. Run before anything is opened.
+     */
     fun requireRoom(database: File) {
         val [free, total] = spaceOf(database)
         if (DiskLevel.fatal(free, total)) throw CriticalDiskSpace(message(free, total, starting = true))
     }
 
-    /** Looks at the disk every few seconds, and stops the server when it falls below the line. */
+    /**
+     * Looks at the disk every few seconds, and stops the server when it falls below the line.
+     */
     fun start(plugin: TracelPlugin, services: TracelServices, database: File): Job = services.scope.launch {
         while (isActive) {
             delay(CHECK_MILLIS.milliseconds)
@@ -122,7 +132,9 @@ internal object DiskGuard {
     }
 }
 
-/** Counts how fast the store takes writes: samples of a running total, read as a rate over the last minute. */
+/**
+ * Counts how fast the store takes writes: samples of a running total, read as a rate over the last minute.
+ */
 class WriteRate(
     private val total: () -> Long,
     private val keep: Int = 13,
@@ -130,7 +142,9 @@ class WriteRate(
 ) {
     private val samples = ArrayDeque<Pair<Long, Long>>()
 
-    /** Notes the running total now. */
+    /**
+     * Notes the running total now.
+     */
     @Synchronized
     fun sample() {
         val now = clock()
@@ -139,7 +153,9 @@ class WriteRate(
         while (samples.size > keep) samples.removeFirst()
     }
 
-    /** Writes per second between the oldest and newest sample, or `null` before there are two. */
+    /**
+     * Writes per second between the oldest and newest sample, or `null` before there are two.
+     */
     @Synchronized
     fun perSecond(): Double? {
         if (samples.size < 2) return null

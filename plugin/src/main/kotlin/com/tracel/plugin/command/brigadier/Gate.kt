@@ -4,7 +4,9 @@ import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** Adds what [block] builds, each branch usable only while [open] holds on top of its own requirement. */
+/**
+ * Adds what [block] builds, each branch usable only while [open] holds on top of its own requirement.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.gated(
     open: () -> Boolean,
     block: LiteralArgumentBuilder<CommandSourceStack>.() -> Unit,

@@ -17,16 +17,24 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public enum class Grant(public val configName: String) {
-    /** Roll back, preview and undo, and borrow an area while doing it. */
+    /**
+     * Roll back, preview and undo, and borrow an area while doing it.
+     */
     ROLLBACK("rollback"),
 
-    /** Change blocks, give items and record events, in a player's name or the plugin's own. */
+    /**
+     * Change blocks, give items and record events, in a player's name or the plugin's own.
+     */
     ATTRIBUTE("attribute"),
 
-    /** Change the world without it being logged at all. */
+    /**
+     * Change the world without it being logged at all.
+     */
     QUIET("quiet"),
 
-    /** Purge and import history. */
+    /**
+     * Purge and import history.
+     */
     ADMIN("admin");
 
     public companion object {

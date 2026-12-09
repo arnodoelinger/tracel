@@ -17,7 +17,9 @@ import org.bukkit.event.entity.EntityDeathEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.inventory.ItemStack
 
-/** Death cargo listener. */
+/**
+ * Death cargo listener.
+ */
 class DeathListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onPlayerDeath(event: PlayerDeathEvent) {

@@ -3,7 +3,9 @@ package com.tracel.plugin.bukkit.shadow
 import java.util.BitSet
 import java.util.UUID
 
-/** One chunk as `Tracel` last saw it, section by section, and what it was told about since. */
+/**
+ * One chunk as `Tracel` last saw it, section by section, and what it was told about since.
+ */
 internal class ChunkShadow(
     val world: UUID,
     val x: Int,
@@ -11,24 +13,34 @@ internal class ChunkShadow(
     val minSectionY: Int,
     private val sections: Array<SectionShadow?>,
 ) {
-    /** A cell that changed with nobody saying so, waiting one more look before it is history. */
+    /**
+     * A cell that changed with nobody saying so, waiting one more look before it is history.
+     */
     class Suspect(val sectionY: Int, val index: Int, val was: String, val now: String, val millis: Long)
 
     private val explained = arrayOfNulls<BitSet>(sections.size)
     private var suspects = ArrayList<Suspect>()
 
-    /** [System.nanoTime] of the last look. */
+    /**
+     * [System.nanoTime] of the last look.
+     */
     @Volatile
     var lookedAt: Long = System.nanoTime(); private set
 
-    /** Unloaded at this [System.nanoTime]: no more looks, only the last suspects to settle. */
+    /**
+     * Unloaded at this [System.nanoTime]: no more looks, only the last suspects to settle.
+     */
     @Volatile
     var retiredAt: Long = 0L; private set
 
-    /** Bytes the copies take. */
+    /**
+     * Bytes the copies take.
+     */
     var bytes: Long = sections.sumOf { it?.bytes?.toLong() ?: 0L }; private set
 
-    /** Something Tracel accounts for touched the cell at world height [y], column [cx], [cz] inside the chunk. */
+    /**
+     * Something Tracel accounts for touched the cell at world height [y], column [cx], [cz] inside the chunk.
+     */
     @Synchronized
     fun explain(cx: Int, y: Int, cz: Int) {
         val section = (y shr 4) - minSectionY
@@ -93,7 +105,9 @@ internal class ChunkShadow(
         lookedAt = System.nanoTime()
     }
 
-    /** The chunk is going: the copies go now, the suspects once [settle] has had them. */
+    /**
+     * The chunk is going: the copies go now, the suspects once [settle] has had them.
+     */
     @Synchronized
     fun retire() {
         sections.fill(null)
@@ -101,11 +115,15 @@ internal class ChunkShadow(
         retiredAt = System.nanoTime()
     }
 
-    /** Whether a look left anything waiting for its next one. */
+    /**
+     * Whether a look left anything waiting for its next one.
+     */
     @Synchronized
     fun suspects(): Boolean = suspects.isNotEmpty()
 
-    /** The suspects nobody explained since they were seen; they leave the shadow. */
+    /**
+     * The suspects nobody explained since they were seen; they leave the shadow.
+     */
     @Synchronized
     fun settle(): List<Suspect> {
         if (suspects.isEmpty()) return emptyList()

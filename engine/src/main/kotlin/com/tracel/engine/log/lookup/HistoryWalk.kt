@@ -4,7 +4,9 @@ package com.tracel.engine.log.lookup
  * History walk.
  */
 public fun interface HistoryWalk<T> {
-    /** At most about [max] entries after the last ones, newest first. */
+    /**
+     * At most about [max] entries after the last ones, newest first.
+     */
     public suspend fun next(max: Int): List<T>
 
     public companion object {

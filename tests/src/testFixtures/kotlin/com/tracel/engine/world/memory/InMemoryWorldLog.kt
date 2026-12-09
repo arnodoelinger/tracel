@@ -72,7 +72,9 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
         return out ?: emptyList()
     }
 
-    /** Every change, newest first. For tests. */
+    /**
+     * Every change, newest first. For tests.
+     */
     public fun all(): Collection<WorldChange> = bySeq.values
 
     private fun WorldChange.matches(filter: LookupFilter): Boolean {

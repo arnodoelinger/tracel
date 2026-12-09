@@ -11,10 +11,14 @@ import com.tracel.api.world.NamespacedName
  */
 @Unstable
 public interface ActorKind {
-    /** What it is called; its namespace is the addon's ID. */
+    /**
+     * What it is called; its namespace is the addon's ID.
+     */
     public val name: NamespacedName
 
-    /** How lookups name actor [id], or `null` to show [id] itself. */
+    /**
+     * How lookups name actor [id], or `null` to show [id] itself.
+     */
     public fun display(id: String): String?
 }
 
@@ -25,10 +29,14 @@ public interface ActorKind {
  */
 @Unstable
 public interface RegisteredActorKind {
-    /** What was registered. */
+    /**
+     * What was registered.
+     */
     public val kind: ActorKind
 
-    /** Actor [id] of this kind, for `by = ...`. */
+    /**
+     * Actor [id] of this kind, for `by = ...`.
+     */
     public operator fun get(id: String): Actor.Addon
 }
 

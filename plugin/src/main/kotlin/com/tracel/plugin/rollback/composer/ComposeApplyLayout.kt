@@ -9,7 +9,9 @@ import com.tracel.plugin.rollback.result.outcome.Planned
 import com.tracel.plugin.util.holder.blockPos
 import java.util.*
 
-/** Which steps go in which wait, and whose cargo the ledger owns. Worked out once, before anything moves. */
+/**
+ * Which steps go in which wait, and whose cargo the ledger owns. Worked out once, before anything moves.
+ */
 internal class ApplyLayout(
     val respawning: Set<UUID>,
     val keepCargoFor: Set<UUID>,
@@ -21,7 +23,9 @@ internal class ApplyLayout(
     val deferred: List<StructureStep>,
 )
 
-/** Sorts steps into their wait and cargo bucket once, so the waits themselves stay dumb. */
+/**
+ * Sorts steps into their wait and cargo bucket once, so the waits themselves stay dumb.
+ */
 internal suspend fun RollbackComposer.layoutOf(
     planned: Planned,
     deltas: Map<HolderId, Map<ItemKey, Long>>,

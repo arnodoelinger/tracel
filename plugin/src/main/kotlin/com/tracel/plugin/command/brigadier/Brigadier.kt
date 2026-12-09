@@ -15,14 +15,18 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import net.kyori.adventure.text.Component
 
-/** Creates a root or child literal command node builder. [tooltip] is the text shown beside the name. */
+/**
+ * Creates a root or child literal command node builder. [tooltip] is the text shown beside the name.
+ */
 fun literal(
     name: String,
     tooltip: Component? = null,
     block: LiteralArgumentBuilder<CommandSourceStack>.() -> Unit = {},
 ): LiteralArgumentBuilder<CommandSourceStack> = described(name, tooltip).apply(block)
 
-/** Adds a child literal argument to this literal node. [tooltip] is the text shown beside the name. */
+/**
+ * Adds a child literal argument to this literal node. [tooltip] is the text shown beside the name.
+ */
 fun LiteralArgumentBuilder<CommandSourceStack>.literal(
     name: String,
     tooltip: Component? = null,
@@ -33,7 +37,9 @@ fun LiteralArgumentBuilder<CommandSourceStack>.literal(
     return child
 }
 
-/** Adds a child required argument to this literal node. */
+/**
+ * Adds a child required argument to this literal node.
+ */
 fun <T : Any> LiteralArgumentBuilder<CommandSourceStack>.argument(
     name: String,
     type: ArgumentType<T>,
@@ -44,7 +50,9 @@ fun <T : Any> LiteralArgumentBuilder<CommandSourceStack>.argument(
     return child
 }
 
-/** Adds a child required argument to this required argument node. */
+/**
+ * Adds a child required argument to this required argument node.
+ */
 fun <T, U : Any> RequiredArgumentBuilder<CommandSourceStack, T>.argument(
     name: String,
     type: ArgumentType<U>,
@@ -55,7 +63,9 @@ fun <T, U : Any> RequiredArgumentBuilder<CommandSourceStack, T>.argument(
     return child
 }
 
-/** Adds a child literal argument to this required argument node. [tooltip] is the text shown beside the name. */
+/**
+ * Adds a child literal argument to this required argument node. [tooltip] is the text shown beside the name.
+ */
 fun <T> RequiredArgumentBuilder<CommandSourceStack, T>.literal(
     name: String,
     tooltip: Component? = null,
@@ -66,7 +76,9 @@ fun <T> RequiredArgumentBuilder<CommandSourceStack, T>.literal(
     return child
 }
 
-/** Makes the client ask the server for the completions of these roots. */
+/**
+ * Makes the client ask the server for the completions of these roots.
+ */
 @Suppress("UNCHECKED_CAST", "UnstableApiUsage")
 fun Commands.answerSuggestionsFromServer(vararg roots: String) {
     val clientField = CommandNode::class.java.getField("clientNode")
@@ -87,12 +99,16 @@ fun Commands.answerSuggestionsFromServer(vararg roots: String) {
     }
 }
 
-/** Checks that the command sender has the given permission node. */
+/**
+ * Checks that the command sender has the given permission node.
+ */
 fun LiteralArgumentBuilder<CommandSourceStack>.requiresPermission(permission: Permission) {
     requires { it.sender.has(permission) }
 }
 
-/** Sets the command execution handler, automatically returning [Command.SINGLE_SUCCESS]. */
+/**
+ * Sets the command execution handler, automatically returning [Command.SINGLE_SUCCESS].
+ */
 fun LiteralArgumentBuilder<CommandSourceStack>.executesCommand(
     handler: (CommandContext<CommandSourceStack>) -> Unit,
 ) {
@@ -103,7 +119,9 @@ fun LiteralArgumentBuilder<CommandSourceStack>.executesCommand(
     }
 }
 
-/** Sets the command execution handler, automatically returning [Command.SINGLE_SUCCESS]. */
+/**
+ * Sets the command execution handler, automatically returning [Command.SINGLE_SUCCESS].
+ */
 fun <T> RequiredArgumentBuilder<CommandSourceStack, T>.executesCommand(
     handler: (CommandContext<CommandSourceStack>) -> Unit,
 ) {

@@ -7,7 +7,6 @@ import org.bukkit.plugin.Plugin
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** The tick to wait for, so the permission plugin has finished before we ask it. */
 private const val SETTLE_TICKS = 1L
 
 /**
@@ -19,17 +18,23 @@ private const val SETTLE_TICKS = 1L
 internal class PermissionSnapshots(private val plugin: Plugin) {
     private val seen = ConcurrentHashMap<UUID, Int>()
 
-    /** Remembers what [player] may do right now. */
+    /**
+     * Remembers what [player] may do right now.
+     */
     fun remember(player: Player) {
         seen[player.uniqueId] = maskOf(player)
     }
 
-    /** Drops [player], who is gone. */
+    /**
+     * Drops [player], who is gone.
+     */
     fun forget(player: UUID) {
         seen.remove(player)
     }
 
-    /** Looks at [player] again on their own thread, and resends their command tree if the answer moved. */
+    /**
+     * Looks at [player] again on their own thread, and resends their command tree if the answer moved.
+     */
     fun refresh(player: Player) {
         player.scheduler.runDelayed(plugin, { _ ->
             val now = maskOf(player)

@@ -11,10 +11,8 @@ import com.tracel.annotations.Unstable
  */
 @Unstable
 internal interface LegacyRegistry {
-    /** The constant as it was serialized. */
     val name: String
 
-    /** The registry key this constant stood for. */
     val key: String get() = "minecraft:${name.lowercase()}"
 
     companion {

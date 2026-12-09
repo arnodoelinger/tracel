@@ -10,28 +10,44 @@ import java.nio.file.Path
  */
 @Unstable
 public sealed interface AdminError {
-    /** A purge, import or migration is running already, or a rollback holds what it needs. */
+    /**
+     * A purge, import or migration is running already, or a rollback holds what it needs.
+     */
     public data object Busy : AdminError
 
-    /** The connection was closed or the plugin disabled. */
+    /**
+     * The connection was closed or the plugin disabled.
+     */
     public data object Revoked : AdminError
 
-    /** The admin asked to stop, and it did. */
+    /**
+     * The admin asked to stop, and it did.
+     */
     public data object Stopped : AdminError
 
-    /** The file system said no to [folder]. */
+    /**
+     * The file system said no to [folder].
+     */
     public data class Denied(public val folder: Path) : AdminError
 
-    /** The disk is full. */
+    /**
+     * The disk is full.
+     */
     public data object NoSpace : AdminError
 
-    /** There is no snapshot of that name, and [name] is what was asked for. */
+    /**
+     * There is no snapshot of that name, and [name] is what was asked for.
+     */
     public data class NoSuchFile(public val name: String) : AdminError
 
-    /** [name] is not the name of a snapshot in the export directory. */
+    /**
+     * [name] is not the name of a snapshot in the export directory.
+     */
     public data class BadName(public val name: String) : AdminError
 
-    /** There is no `CoreProtect` database to move over. */
+    /**
+     * There is no `CoreProtect` database to move over.
+     */
     public data object NoSource : AdminError
 
     /**
@@ -40,6 +56,8 @@ public sealed interface AdminError {
      */
     public data object NoRoom : AdminError
 
-    /** It broke, and [message] says how. */
+    /**
+     * It broke, and [message] says how.
+     */
     public data class Failed(public val message: String) : AdminError
 }

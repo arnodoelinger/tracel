@@ -14,20 +14,28 @@ internal class Scrubs(private val plugin: Plugin) {
     private val sessions = ConcurrentHashMap<UUID, Scrub>()
     private val reads = ConcurrentHashMap<UUID, Job>()
 
-    /** The scrub [player] is in, if any. */
+    /**
+     * The scrub [player] is in, if any.
+     */
     fun of(player: Player): Scrub? = sessions[player.uniqueId]
 
-    /** [job] is reading history for [player]; a read they had going before is called off. */
+    /**
+     * [job] is reading history for [player]; a read they had going before is called off.
+     */
     fun reading(player: Player, job: Job) {
         reads.put(player.uniqueId, job)?.cancel()
     }
 
-    /** [job] is done reading. */
+    /**
+     * [job] is done reading.
+     */
     fun read(player: Player, job: Job) {
         reads.remove(player.uniqueId, job)
     }
 
-    /** Calls off the read of [player], if there is one. */
+    /**
+     * Calls off the read of [player], if there is one.
+     */
     fun cancelRead(player: Player): Boolean = reads.remove(player.uniqueId)?.also { it.cancel() } != null
 
     /**
@@ -53,13 +61,17 @@ internal class Scrubs(private val plugin: Plugin) {
         player.scheduler.run(plugin, { sessions.remove(player.uniqueId)?.end(restore = true) }, null)
     }
 
-    /** Forgets the scrub of [player] who is gone or somewhere else: nothing to show back. */
+    /**
+     * Forgets the scrub of [player] who is gone or somewhere else: nothing to show back.
+     */
     fun drop(player: UUID) {
         reads.remove(player)?.cancel()
         sessions.remove(player)?.end(restore = false)
     }
 
-    /** Forgets every scrub, at shutdown. */
+    /**
+     * Forgets every scrub, at shutdown.
+     */
     fun dropAll() {
         (sessions.keys + reads.keys).toList().forEach(::drop)
     }

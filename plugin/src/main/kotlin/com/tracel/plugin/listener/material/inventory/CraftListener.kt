@@ -34,7 +34,9 @@ import org.bukkit.inventory.meta.Damageable
 import java.util.logging.Level
 import java.util.logging.Logger
 
-/** Craft listener. */
+/**
+ * Craft listener.
+ */
 class CraftListener(services: TracelServices) : TracelListener(services) {
     private val logger = Logger.getLogger(CraftListener::class.java.name)
 
@@ -186,7 +188,9 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
     }
 }
 
-/** Which way a crafter ejects: the first half of its orientation, `NORTH_UP` faces north. */
+/**
+ * Which way a crafter ejects: the first half of its orientation, `NORTH_UP` faces north.
+ */
 private fun crafterFront(block: Block): BlockFace? {
     val data = block.blockData as? Crafter ?: return null
     return runCatching { BlockFace.valueOf(data.orientation.name.substringBefore('_')) }.getOrNull()

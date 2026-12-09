@@ -25,7 +25,9 @@ import com.tracel.plugin.listener.world.entity.ExplosionListener
 import com.tracel.plugin.listener.world.entity.RedstoneListener
 import com.tracel.plugin.services.TracelServices
 
-/** Listener registration list. */
+/**
+ * Listener registration list.
+ */
 internal fun listenersOf(services: TracelServices): List<TracelListener> {
     val logging = services.logging
     return buildList {
@@ -40,7 +42,9 @@ internal fun listenersOf(services: TracelServices): List<TracelListener> {
     }
 }
 
-/** Cells, and the items that go with placing and breaking them. */
+/**
+ * Cells, and the items that go with placing and breaking them.
+ */
 private fun blockListeners(services: TracelServices): List<TracelListener> = listOf(
     BlockChangeListener(services),
     NaturalChangeListener(services),
@@ -54,14 +58,18 @@ private fun blockListeners(services: TracelServices): List<TracelListener> = lis
     HarvestListener(services),
 )
 
-/** Entity lifecycles, and what mobs carry and drop. */
+/**
+ * Entity lifecycles, and what mobs carry and drop.
+ */
 private fun entityListeners(services: TracelServices): List<TracelListener> = listOf(
     EntityLifecycleListener(services),
     EntityCargoListener(services),
     DeathListener(services),
 )
 
-/** Lots moving between holders, apart from the blocks and mobs above. */
+/**
+ * Lots moving between holders, apart from the blocks and mobs above.
+ */
 private fun itemListeners(services: TracelServices): List<TracelListener> = listOf(
     // Inventories
     InventoryClickListener(services),

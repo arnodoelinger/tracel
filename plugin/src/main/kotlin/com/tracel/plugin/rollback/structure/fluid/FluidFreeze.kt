@@ -53,7 +53,9 @@ internal class FluidFreeze {
         private val NEIGHBORS = intArrayOf(1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1)
     }
 
-    /** Whether a running job holds the cell. Any thread; free when nothing is held. */
+    /**
+     * Whether a running job holds the cell. Any thread; free when nothing is held.
+     */
     fun holds(world: WorldId, x: Int, y: Int, z: Int): Boolean {
         val now = held
         if (now.isEmpty()) return false
@@ -70,7 +72,9 @@ internal class FluidFreeze {
         stirred += BlockPos(world, x, y, z)
     }
 
-    /** Holds every cell [steps] write until [work] returns, then [wake]s what it stopped. */
+    /**
+     * Holds every cell [steps] write until [work] returns, then [wake]s what it stopped.
+     */
     suspend fun <T> holding(
         steps: List<StructureStep>,
         wake: suspend (List<BlockPos>) -> Unit,
@@ -97,7 +101,9 @@ internal class FluidFreeze {
         return hold(area) { withContext(area) { work() } }
     }
 
-    /** Lets go of the area the calling rollback holds, once its last write is in: what follows is the world's. */
+    /**
+     * Lets go of the area the calling rollback holds, once its last write is in: what follows is the world's.
+     */
     suspend fun letGoOfArea() {
         currentCoroutineContext()[Key]?.let { release(it) }
     }

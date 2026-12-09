@@ -10,7 +10,9 @@ import com.tracel.plugin.command.tree.CommandActions
 import com.tracel.plugin.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
-/** `/tracel developer`: only in developer mode. */
+/**
+ * `/tracel developer`: only in developer mode.
+ */
 internal fun LiteralArgumentBuilder<CommandSourceStack>.developerBranch(actions: CommandActions) {
     val developer by actions::developer
     val switch = actions.switch

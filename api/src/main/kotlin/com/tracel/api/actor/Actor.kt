@@ -17,22 +17,34 @@ import org.bukkit.entity.Player as BukkitPlayer
  */
 @Unstable
 public sealed interface Actor {
-    /** A player, online or not. */
+    /**
+     * A player, online or not.
+     */
     public data class Player(public val uuid: UUID) : Actor
 
-    /** Any other entity: a creeper, a villager, a minecart. */
+    /**
+     * Any other entity: a creeper, a villager, a minecart.
+     */
     public data class Entity(public val uuid: UUID) : Actor
 
-    /** A block doing the work: a hopper, a dispenser, a piston. */
+    /**
+     * A block doing the work: a hopper, a dispenser, a piston.
+     */
     public data class Block(public val place: BlockPlace) : Actor
 
-    /** A plugin acting on its own, shown in lookups as `name (plugin)`. */
+    /**
+     * A plugin acting on its own, shown in lookups as `name (plugin)`.
+     */
     public data class Plugin(public val name: String) : Actor
 
-    /** Something an addon defined: an NPC, a town, a bot. [kind] names the addon's actor kind. */
+    /**
+     * Something an addon defined: an NPC, a town, a bot. [kind] names the addon's actor kind.
+     */
     public data class Addon(public val kind: NamespacedName, public val id: String) : Actor
 
-    /** Nobody: fire, water, growth, the world being the world. */
+    /**
+     * Nobody: fire, water, growth, the world being the world.
+     */
     public data object Natural : Actor
 
     public companion object {

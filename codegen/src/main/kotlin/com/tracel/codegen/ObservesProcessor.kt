@@ -15,13 +15,17 @@ private val PLUGIN = ClassName("org.bukkit.plugin", "Plugin")
 private val PLUGIN_MANAGER = ClassName("org.bukkit.plugin", "PluginManager")
 private val TICK_BUDGETS = ClassName("com.tracel.plugin.services.monitoring", "TickBudgets")
 
-/** Provider. */
+/**
+ * Provider.
+ */
 public class ObservesProcessorProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =
         ObservesProcessor(environment.codeGenerator, environment.logger)
 }
 
-/** Turns `@Observes` functions into one `registerObserved(listener, plugin)` that wires them all up. */
+/**
+ * Turns `@Observes` functions into one `registerObserved(listener, plugin)` that wires them all up.
+ */
 public class ObservesProcessor(
     private val codeGenerator: CodeGenerator,
     private val logger: KSPLogger,

@@ -5,7 +5,9 @@ import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.EntityTypeKey
 import java.util.*
 
-/** What a [WorldChange] happened to. */
+/**
+ * What a [WorldChange] happened to.
+ */
 public sealed interface ChangeSubject {
     /**
      * A block edit. [before] is what a rollback restores; [after] is what it checks the world

@@ -24,7 +24,9 @@ object PendingItemForms {
     private val woken = Channel<Unit>(Channel.CONFLATED)
     private const val MAX_REMEMBERED = 1 shl 16
 
-    /** Remember a decorated stack, waiting for the storage thread. */
+    /**
+     * Remember a decorated stack, waiting for the storage thread.
+     */
     fun remember(hash: ContentHash, bytes: ByteArray) {
         // A full memory forgets, never refuses: a write twice costs nothing, a form never written is a plain restore
         if (seen.size >= MAX_REMEMBERED) seen.clear()
@@ -33,12 +35,16 @@ object PendingItemForms {
         woken.trySend(Unit)
     }
 
-    /** Sleep until there is a batch, or [timeoutMillis] runs out. */
+    /**
+     * Sleep until there is a batch, or [timeoutMillis] runs out.
+     */
     suspend fun awaitWork(timeoutMillis: Long) {
         withTimeoutOrNull(timeoutMillis.milliseconds) { woken.receive() }
     }
 
-    /** Find a decorated stack or return a plain stack of the right material. */
+    /**
+     * Find a decorated stack or return a plain stack of the right material.
+     */
     fun find(hash: ContentHash): ByteArray? {
         for ([queued, bytes] in pending) if (queued == hash) return bytes
         return null
@@ -57,7 +63,9 @@ object PendingItemForms {
         for ([hash, bytes] in forms) pending += hash to bytes
     }
 
-    /** Drain the pending queue, returning a map of hashes to bytes. */
+    /**
+     * Drain the pending queue, returning a map of hashes to bytes.
+     */
     fun drain(): Map<ContentHash, ByteArray> {
         if (pending.isEmpty()) return emptyMap()
         val out = HashMap<ContentHash, ByteArray>()
@@ -68,7 +76,9 @@ object PendingItemForms {
         return out
     }
 
-    /** After a purge, write everything again. */
+    /**
+     * After a purge, write everything again.
+     */
     fun reset() {
         seen.clear()
         pending.clear()

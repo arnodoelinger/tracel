@@ -9,14 +9,18 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.util.UUID
 
-/** Audited chunks. */
+/**
+ * Audited chunks.
+ */
 internal class AuditedChunks(private val folder: Path) {
     private val worlds = HashMap<UUID, LongHashSet>()
 
     @Synchronized
     operator fun contains(at: Pair<UUID, Long>): Boolean = at.second in of(at.first)
 
-    /** [chunks] of [world] are done; written through before this returns. */
+    /**
+     * [chunks] of [world] are done; written through before this returns.
+     */
     @Synchronized
     fun mark(world: UUID, chunks: Collection<Long>) {
         val set = of(world)

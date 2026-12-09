@@ -5,7 +5,9 @@ import com.tracel.model.item.ItemKey
 import com.tracel.plugin.rollback.material.ApplyResult
 import org.bukkit.inventory.ItemStack
 
-/** Overflow: ledger already credited, must spill. Shortfall: world still has it, name it. */
+/**
+ * Overflow: ledger already credited, must spill. Shortfall: world still has it, name it.
+ */
 @Unstable
 internal class Moves {
     val overflow = mutableListOf<Pair<ItemKey, ItemStack>>()
@@ -29,7 +31,9 @@ internal class Moves {
 
     val shortfalls: Long get() = shortfall.values.sum()
 
-    /** [reason] as a failed apply that names exactly what could not be taken. */
+    /**
+     * [reason] as a failed apply that names exactly what could not be taken.
+     */
     fun failure(): ApplyResult.Failed? = reason?.let { ApplyResult.Failed(it, LinkedHashMap(shortfall)) }
 
     val reason: String?

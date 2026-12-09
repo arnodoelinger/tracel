@@ -7,7 +7,9 @@ import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
 
-/** What every capsule shares. */
+/**
+ * What every capsule shares.
+ */
 abstract class AbstractCapsule(
     final override val bytes: MemorySegment,
     final override val lane: Lane,
@@ -50,16 +52,12 @@ abstract class AbstractCapsule(
         yFloor = cursor.signed().toInt()
     }
 
-    /** Every actor ID, ascending. */
     override val actors: IntArray by lazy { palette(CapsuleSection.ACTORS) }
 
-    /** Every kind, ascending. */
     override val kinds: IntArray by lazy { palette(CapsuleSection.KINDS) }
 
-    /** The cells, as [Cell.packed], ascending. */
     override val cells: IntArray get() = cellTable.first
 
-    /** The cells, and where the table ends. */
     protected val cellTable: Pair<IntArray, Long> by lazy {
         Parts.readCells(
             bytes,
@@ -69,19 +67,29 @@ abstract class AbstractCapsule(
         )
     }
 
-    /** The sequence and clock columns, wherever the lane put them. */
+    /**
+     * The sequence and clock columns, wherever the lane put them.
+     */
     internal abstract val timeline: Timeline
 
-    /** Bytes [section] takes. */
+    /**
+     * Bytes [section] takes.
+     */
     fun sectionBytes(section: CapsuleSection): Long = offsets[section.ordinal + 1] - offsets[section.ordinal]
 
-    /** Where [section] starts. */
+    /**
+     * Where [section] starts.
+     */
     protected fun offset(section: CapsuleSection): Long = offsets[section.ordinal]
 
-    /** The sorted palette in [section]. */
+    /**
+     * The sorted palette in [section].
+     */
     protected fun palette(section: CapsuleSection): IntArray = Parts.readPalette(bytes, offset(section))
 
-    /** Moves [cursor] past a packed column of cell indexes, and says where it started. */
+    /**
+     * Moves [cursor] past a packed column of cell indexes, and says where it started.
+     */
     protected fun skipCellColumn(cursor: SegmentReader): Long {
         val at = cursor.at
         cursor.skip(packedBytes(rowCount, indexWidth(cellCount)).toLong())

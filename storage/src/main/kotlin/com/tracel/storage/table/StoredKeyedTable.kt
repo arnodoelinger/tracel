@@ -6,7 +6,9 @@ import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.util.eachRow
 
-/** A durable map: one row per key. */
+/**
+ * A durable map: one row per key.
+ */
 open class StoredKeyedTable<K, V>(
     storage: TracelStorage,
     tag: Tag,

@@ -42,12 +42,16 @@ internal object TouchCell {
 
     private class Hurt(val player: UUID, val cause: DamageCause, val tick: Long)
 
-    /** [player] touched [block] now: broke, placed, clicked or lit it. */
+    /**
+     * [player] touched [block] now: broke, placed, clicked or lit it.
+     */
     fun remember(player: UUID, block: Block) {
         byCell.put(cell(block), Mark(player, BlockClock.now(block.world)))
     }
 
-    /** [player] touched every block within [radius] of [block] now. */
+    /**
+     * [player] touched every block within [radius] of [block] now.
+     */
     fun rememberAround(player: UUID, block: Block, radius: Int) {
         val world = block.world.uid
         val mark = Mark(player, BlockClock.now(block.world))
@@ -58,7 +62,9 @@ internal object TouchCell {
         byCell.putAll(cells, mark)
     }
 
-    /** Who touched [block] itself in this very tick. */
+    /**
+     * Who touched [block] itself in this very tick.
+     */
     fun touched(block: Block): UUID? = at(cell(block), BlockClock.now(block.world))
 
     /**
@@ -77,15 +83,21 @@ internal object TouchCell {
      */
     fun sameTick(block: Block): UUID? = causeOf(block, 0)
 
-    /** [entity] came loose because of [player]; it is theirs wherever it lands. */
+    /**
+     * [entity] came loose because of [player]; it is theirs wherever it lands.
+     */
     fun dropped(entity: Entity, player: UUID) {
         falling.put(entity.uniqueId, player)
     }
 
-    /** Who made [entity] come loose. */
+    /**
+     * Who made [entity] come loose.
+     */
     fun dropperOf(entity: Entity): UUID? = falling[entity.uniqueId]
 
-    /** [entity] landed or broke; nothing of it is left to blame. */
+    /**
+     * [entity] landed or broke; nothing of it is left to blame.
+     */
     fun landed(entity: Entity) {
         falling.remove(entity.uniqueId)
     }

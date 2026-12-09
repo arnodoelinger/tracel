@@ -33,17 +33,23 @@ internal abstract class AbstractRun {
     abstract fun value(): MemorySegment?
     abstract fun userKeyBytes(): ByteArray
 
-    /** Copies the first [userKeyLength] bytes of the user key into [dst]. */
+    /**
+     * Copies the first [userKeyLength] bytes of the user key into [dst].
+     */
     fun userKeyInto(dst: ByteArray) {
         MemorySegment.copy(keySegment, ValueLayout.JAVA_BYTE, keyOffset, dst, 0, userKeyLength)
     }
 
-    /** Seeks to the first key that is greater than or equal to [internalKey]. */
+    /**
+     * Seeks to the first key that is greater than or equal to [internalKey].
+     */
     fun seek(internalKey: ByteArray) = seek(internalKey, internalKey.size)
 
     private var past = ByteArray(48)
 
-    /** Jumps past every remaining version of the first [userKeyLength] bytes of [userKey]. */
+    /**
+     * Jumps past every remaining version of the first [userKeyLength] bytes of [userKey].
+     */
     fun skipPast(userKey: ByteArray, userKeyLength: Int) {
         val length = userKeyLength + InternalKeys.TRAILER_BYTES
         var buffer = past

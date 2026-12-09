@@ -46,7 +46,9 @@ class Migration(
 }
 
 
-/** What [StoreFormat.ensure] did: [from] is [to] when nothing had to move. */
+/**
+ * What [StoreFormat.ensure] did: [from] is [to] when nothing had to move.
+ */
 class FormatOutcome(val from: FormatVersion, val to: FormatVersion) {
     val migrated: Boolean get() = from != to
 }
@@ -60,17 +62,10 @@ class FormatOutcome(val from: FormatVersion, val to: FormatVersion) {
  * would read it wrongly, or worse, write it wrongly.
  */
 object StoreFormat {
-    /** The format this build reads and writes. */
     val CURRENT = FormatVersion(Versions.Format.DB_MAJOR, Versions.Format.DB_MINOR)
 
-    /**
-     * What a database that has no version recorded was written in: everything before versions were kept.
-     *
-     * Never changes.
-     */
     val LEGACY = FormatVersion(1, 0)
 
-    /** Every step there is, in no particular order. Add one for each bump of [CURRENT]'s minor. */
     val MIGRATIONS: List<Migration> = listOf(FromPreviewOne.STEP)
 
     /**

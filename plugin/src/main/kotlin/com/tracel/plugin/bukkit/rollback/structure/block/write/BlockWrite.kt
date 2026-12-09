@@ -22,7 +22,9 @@ import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack
 
-/** Apply [step]; report with the live standing shape. */
+/**
+ * Apply [step]; report with the live standing shape.
+ */
 @Unstable
 internal fun StructureRestorer.apply(
     block: Block,
@@ -78,7 +80,9 @@ internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetB
     return Applied(step.copy(expected = BlockShape(BlockDataKey(standing))), differed = !matchesExpected)
 }
 
-/** Tile chest / sign / banner, etc. */
+/**
+ * Tile chest / sign / banner, etc.
+ */
 internal fun StructureRestorer.applyTile(
     block: Block,
     step: StructureStep.SetBlock,
@@ -128,7 +132,9 @@ internal fun StructureRestorer.applyTile(
     return Applied(step.copy(expected = standing), differed)
 }
 
-/** Re-seat [saved] after the tile rewrite. */
+/**
+ * Re-seat [saved] after the tile rewrite.
+ */
 internal fun StructureRestorer.carryOver(block: Block, saved: List<ItemStack?>) {
     val slots = block.cargoSlots() ?: return
     for ([slot, stack] in saved.withIndex()) {

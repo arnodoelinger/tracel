@@ -8,7 +8,9 @@ import com.tracel.plugin.command.preset.PresetStore
 import com.tracel.plugin.command.preset.Presets
 import com.tracel.plugin.services.TracelServices
 
-/** What the command tree runs. */
+/**
+ * What the command tree runs.
+ */
 internal class CommandActions(val plugin: TracelPlugin) {
     @Volatile
     private var set: ActionSet? = null

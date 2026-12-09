@@ -15,7 +15,9 @@ object BlockDataCache {
     private val parsed = ConcurrentHashMap<String, BlockData>()
     private val unparseable = ConcurrentHashMap.newKeySet<String>()
 
-    /** @return the parsed block state for [key], or `null` if it cannot be parsed. */
+    /**
+     * @return the parsed block state for [key], or `null` if it cannot be parsed.
+     */
     fun of(key: BlockDataKey): BlockData? = of(key.value)
 
     /**

@@ -11,7 +11,9 @@ import com.tracel.storage.util.eachRow
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap
 import java.lang.foreign.ValueLayout
 
-/** Deletes the `Tracel`'s history. */
+/**
+ * Deletes the `Tracel`'s history.
+ */
 suspend fun purgeAll(storage: TracelStorage): PurgeSummary {
     return storage.alone {
         val kept = ArrayList<Pair<ByteArray, ByteArray>>()

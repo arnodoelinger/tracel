@@ -19,7 +19,9 @@ private val logger = Logger.getLogger("EntitySpawn")
 internal const val DRIFTED = 1.0
 internal const val DEAD_HEALTH = 0.0
 
-/** Puts this shape back into [world]: reuse the live hull if it is still there, else spawn. */
+/**
+ * Puts this shape back into [world]: reuse the live hull if it is still there, else spawn.
+ */
 fun EntityShape.spawnInto(
     world: World,
     expected: UUID? = null,
@@ -97,7 +99,9 @@ private fun EntityShape.putHullBack(
     return null
 }
 
-/** A recorded living hull with 0 health would spawn dead. Fill max health so it can stand. */
+/**
+ * A recorded living hull with 0 health would spawn dead. Fill max health so it can stand.
+ */
 private fun revive(entity: Entity) {
     if (entity !is LivingEntity || entity.health > DEAD_HEALTH) return
     runCatching {
@@ -105,7 +109,9 @@ private fun revive(entity: Entity) {
     }
 }
 
-/** Once per type: we spawned a hull whose UUID is not the one the ledger has cargo for. */
+/**
+ * Once per type: we spawned a hull whose UUID is not the one the ledger has cargo for.
+ */
 private fun warnLostIdentity(type: String, expected: UUID) {
     Warnings.once(logger, "identity:$type") {
         "Restored a $type without its recorded UUID (for example $expected). Its cargo cannot be delivered."
@@ -131,7 +137,9 @@ internal fun EntityShape.sittingAt(
     return nearby.firstOrNull { it.type.key.asString() == want }
 }
 
-/** Spawns [entity] at [loc], or at the painting / frame anchor if it is hanging. */
+/**
+ * Spawns [entity] at [loc], or at the painting / frame anchor if it is hanging.
+ */
 private fun place(entity: Entity, loc: Location): Boolean {
     val at = if (entity is Hanging) anchorOf(entity, loc) else loc
     val ok = entity.isInWorld || entity.spawnAt(at)
@@ -143,7 +151,9 @@ private fun place(entity: Entity, loc: Location): Boolean {
     return entity.isInWorld
 }
 
-/** Block-center spawn point for a hanging, shifted for even-width paintings. */
+/**
+ * Block-center spawn point for a hanging, shifted for even-width paintings.
+ */
 private fun anchorOf(entity: Entity, loc: Location): Location {
     val art = (entity as? Painting)?.art
     val wide = runCatching { art?.blockWidth }.getOrNull() ?: 1

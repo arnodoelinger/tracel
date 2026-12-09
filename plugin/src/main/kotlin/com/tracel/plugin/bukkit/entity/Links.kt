@@ -10,7 +10,9 @@ import org.bukkit.entity.Player
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** The hitch or entity this one is tied to, or `null` if it is not [Leashable] / not leashed. */
+/**
+ * The hitch or entity this one is tied to, or `null` if it is not [Leashable] / not leashed.
+ */
 internal fun Entity.leashedTo(): Entity? {
     if (this !is Leashable) return null
     return runCatching { if (isLeashed) leashHolder else null }.getOrNull()
@@ -78,12 +80,16 @@ internal fun Entity.unleashHeld() {
 internal object EntityAliases {
     private val byOldId = ConcurrentHashMap<UUID, UUID>()
 
-    /** Records that [recorded] now lives as [actual]. No-op when they are already the same. */
+    /**
+     * Records that [recorded] now lives as [actual]. No-op when they are already the same.
+     */
     fun remember(recorded: UUID, actual: UUID) {
         if (recorded != actual) byOldId[recorded] = actual
     }
 
-    /** The UUID to look up in the world. The recorded one if the hitch is gone or never aliased. */
+    /**
+     * The UUID to look up in the world. The recorded one if the hitch is gone or never aliased.
+     */
     fun resolve(recorded: UUID): UUID {
         val actual = byOldId[recorded] ?: return recorded
         val live = Bukkit.getEntity(actual)
@@ -102,19 +108,24 @@ internal object EntityAliases {
 internal object SelfManagedLink {
     private val active = ThreadFlag()
 
-    /** True on the thread that is currently applying a recorded leash or mount. */
     val isOurs: Boolean get() = active.isSet
 
-    /** Runs [action] with [isOurs] set. Nested calls keep the outer flag. */
+    /**
+     * Runs [action] with [isOurs] set. Nested calls keep the outer flag.
+     */
     fun <T> whileLinking(action: () -> T): T {
         return active.during(action)
     }
 }
 
-/** Clears [uuid] off any online player's shoulder so a restore can spawn the bird in the world. */
+/**
+ * Clears [uuid] off any online player's shoulder so a restore can spawn the bird in the world.
+ */
 internal fun takeOffShoulder(uuid: UUID, near: Location): Boolean = ShoulderAdapter.takeOff(uuid, near)
 
-/** The vehicle this entity is sitting in. `null` if it is standing. */
+/**
+ * The vehicle this entity is sitting in. `null` if it is standing.
+ */
 internal fun Entity.ridingOn(): Entity? = runCatching { vehicle }.getOrNull()
 
 /**

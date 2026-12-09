@@ -52,13 +52,17 @@ class TracelStorage private constructor(
     private val replaced = CopyOnWriteArrayList<() -> Unit>()
     private val closing = CopyOnWriteArrayList<() -> Unit>()
 
-    /** Reads inside the current unit of work, or opens a throwaway one if there is none. */
+    /**
+     * Reads inside the current unit of work, or opens a throwaway one if there is none.
+     */
     suspend fun <T> read(block: StorageUnit.() -> T): T {
         val open = currentCoroutineContext()[OpenUnit]
         return if (open != null) open.joined().block() else readOnly(block)
     }
 
-    /** Like [read], but also asserts that every write really does land on one and the same thread. */
+    /**
+     * Like [read], but also asserts that every write really does land on one and the same thread.
+     */
     suspend fun <T> write(block: StorageUnit.() -> T): T {
         val open = currentCoroutineContext()[OpenUnit]
         return if (open != null) {
@@ -107,7 +111,9 @@ class TracelStorage private constructor(
      */
     suspend fun <T> alone(block: () -> T): T = lock.withLock { withContext(dispatcher) { block() } }
 
-    /** Runs [action] whenever the store is replaced wholesale, for whoever caches what was in it. */
+    /**
+     * Runs [action] whenever the store is replaced wholesale, for whoever caches what was in it.
+     */
     fun afterReplace(action: () -> Unit) {
         replaced += action
     }
@@ -120,7 +126,9 @@ class TracelStorage private constructor(
         closing += action
     }
 
-    /** Re-reads interned ids after the store was replaced under them. Call inside [alone]. */
+    /**
+     * Re-reads interned ids after the store was replaced under them. Call inside [alone].
+     */
     fun reloadInterning() {
         StorageUnit.open(engine).use(interning::reload)
         replaced.forEach { it() }

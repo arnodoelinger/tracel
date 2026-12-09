@@ -19,25 +19,35 @@ import org.bukkit.event.Cancellable
 class FreezeGuard {
     private val frozen = RefCount<HolderId>()
 
-    /** Whether an automated transfer touching [holder] has to wait. */
+    /**
+     * Whether an automated transfer touching [holder] has to wait.
+     */
     fun isFrozen(holder: HolderId): Boolean = holder in frozen
 
-    /** Refcount: two jobs on one chest, first finish must not thaw the second. */
+    /**
+     * Refcount: two jobs on one chest, first finish must not thaw the second.
+     */
     fun freeze(holders: Collection<HolderId>) {
         for (holder in holders) frozen.hold(holder)
     }
 
-    /** Cancels [event] when it touches [holder] and [holder] is frozen. */
+    /**
+     * Cancels [event] when it touches [holder] and [holder] is frozen.
+     */
     fun cancelIfFrozen(holder: HolderId?, event: Cancellable) {
         if (holder != null && isFrozen(holder)) event.isCancelled = true
     }
 
-    /** Reopens what [freeze] closed. */
+    /**
+     * Reopens what [freeze] closed.
+     */
     fun thaw(holders: Collection<HolderId>) {
         for (holder in holders) frozen.release(holder)
     }
 
-    /** [freeze] for the duration of [work], whatever [work] does or throws. */
+    /**
+     * [freeze] for the duration of [work], whatever [work] does or throws.
+     */
     suspend fun <T> whileFrozen(holders: Collection<HolderId>, work: suspend () -> T): T {
         // Snapshot the set: thawing a different collection leaks a freeze for the life of the server
         val held = holders.toList()

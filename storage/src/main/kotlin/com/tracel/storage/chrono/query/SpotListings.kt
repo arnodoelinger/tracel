@@ -35,7 +35,9 @@ internal class SpotListings {
         return spots
     }
 
-    /** A write landed rows as old as [minMillis]. */
+    /**
+     * A write landed rows as old as [minMillis].
+     */
     fun added(minMillis: Long) = synchronized(lock) {
         val now = System.nanoTime()
         added += Added(now, minMillis)
@@ -43,7 +45,9 @@ internal class SpotListings {
         for (kept in listed.values) kept.addedLow = minOf(kept.addedLow, minMillis)
     }
 
-    /** The store was replaced: nothing kept lists it. */
+    /**
+     * The store was replaced: nothing kept lists it.
+     */
     fun forget() = synchronized(lock) { listed.clear() }
 
     companion {

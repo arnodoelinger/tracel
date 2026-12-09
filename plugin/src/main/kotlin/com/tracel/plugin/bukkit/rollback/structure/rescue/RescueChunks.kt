@@ -10,12 +10,16 @@ import org.bukkit.util.BoundingBox
 import kotlin.math.floor
 import kotlinx.coroutines.withContext
 
-/** Rescue chunks. */
+/**
+ * Rescue chunks.
+ */
 internal suspend fun <T> StructureRestorer.inChunk(world: World, x: Int, y: Int, z: Int, work: () -> T): T =
     if (ownsChunkAt(world, x, z)) work()
     else withContext(services.schedulers.region(HolderId.Block(WorldId(world.uid), x, y, z))) { work() }
 
-/** Cells by chunk. */
+/**
+ * Cells by chunk.
+ */
 internal fun cellsByChunk(box: BoundingBox): Collection<List<IntArray>> {
     val groups = HashMap<Long, MutableList<IntArray>>()
     for (x in floor(box.minX).toInt()..floor(box.maxX - 1e-4).toInt())

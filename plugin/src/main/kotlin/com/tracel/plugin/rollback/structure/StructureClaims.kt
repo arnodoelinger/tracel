@@ -8,7 +8,9 @@ import java.util.concurrent.atomic.AtomicIntegerArray
 
 private const val CLAIM_CHECK_EVERY = 16
 
-/** Despawn a sailed boat on its current chunk. */
+/**
+ * Despawn a sailed boat on its current chunk.
+ */
 internal fun StructureRestorer.dispatchAt(step: StructureStep): BlockPos {
     if (step is StructureStep.RemoveEntity) {
         val here = services.listeners.whereabouts.at(step.entity) ?: return step.at
@@ -36,7 +38,9 @@ internal fun <T : StructureStep> StructureRestorer.claim(
     }
 }
 
-/** Claim owned groups without touching the world. */
+/**
+ * Claim owned groups without touching the world.
+ */
 private fun <T : StructureStep> claimOwned(
     index: Int,
     groups: List<List<T>>,

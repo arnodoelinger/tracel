@@ -17,7 +17,9 @@ import com.tracel.storage.ffm.Key
 import java.lang.foreign.MemorySegment
 import java.util.concurrent.atomic.AtomicLong
 
-/** What the lot repository remembers between units. */
+/**
+ * What the lot repository remembers between units.
+ */
 internal class LotCache(private val interning: Interning) {
     private val lots: Cache<LotId, Lot> = Caffeine.newBuilder().maximumSize(100_000).build()
     private val version = AtomicLong()
@@ -35,7 +37,9 @@ internal class LotCache(private val interning: Interning) {
         }
         .build()
 
-    /** Moves on every committed change. */
+    /**
+     * Moves on every committed change.
+     */
     fun version(): Long = version.get()
 
     /**
@@ -48,29 +52,39 @@ internal class LotCache(private val interning: Interning) {
         return lots.any { (stamps.getIfPresent(it) ?: floor) > witness }
     }
 
-    /** Stamps [lots] as changed, once [unit] has committed. */
+    /**
+     * Stamps [lots] as changed, once [unit] has committed.
+     */
     fun changed(unit: StorageUnit, vararg lots: Long) = unit.afterCommit {
         val at = version.incrementAndGet()
         for (lot in lots) stamps.put(LotId(lot), at)
     }
 
-    /** The cached lot, without reading anything. */
+    /**
+     * The cached lot, without reading anything.
+     */
     fun cached(id: LotId): Lot? = lots.getIfPresent(id)
 
-    /** Caches [lot]; if [unit] wrote it, until [unit] turns out never to land. */
+    /**
+     * Caches [lot]; if [unit] wrote it, until [unit] turns out never to land.
+     */
     fun put(unit: StorageUnit, id: LotId, lot: Lot) {
         lots.put(id, lot)
         if (unit.batch.touches(Key(Tag.LOT[id.raw]))) unit.afterAbort { lots.invalidate(id) }
     }
 
-    /** The lot with [id], from the cache or read through [unit]. Throws if there is none. */
+    /**
+     * The lot with [id], from the cache or read through [unit]. Throws if there is none.
+     */
     fun read(unit: StorageUnit, id: LotId): Lot {
         lots.getIfPresent(id)?.let { return it }
         val value = unit.get(Tag.LOT[id.raw]) ?: error("lot $id does not exist.")
         return decode(unit, id, value).also { put(unit, id, it) }
     }
 
-    /** Decodes a lot from [value] read through [unit]. */
+    /**
+     * Decodes a lot from [value] read through [unit].
+     */
     fun decode(unit: StorageUnit, id: LotId, value: MemorySegment): Lot = Lot(
         id,
         interning.resolveItemKey(unit, LotRecord.itemKeyId[value]),
@@ -78,7 +92,9 @@ internal class LotCache(private val interning: Interning) {
         TxnId(LotRecord.createdBy[value]),
     )
 
-    /** Slot [i] of [pack] at [holder], its lot read through the cache. */
+    /**
+     * Slot [i] of [pack] at [holder], its lot read through the cache.
+     */
     fun accountLot(unit: StorageUnit, holder: HolderId, pack: LotPack, i: Int): AccountLot = AccountLot(
         holder,
         read(unit, LotId(pack.lots[i])),

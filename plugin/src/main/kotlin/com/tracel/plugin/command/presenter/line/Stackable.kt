@@ -1,6 +1,8 @@
 package com.tracel.plugin.command.presenter.line
 
-/** The part of a line that decides which stack it falls into. */
+/**
+ * The part of a line that decides which stack it falls into.
+ */
 internal interface Stackable {
     val millis: Long
     val key: Any

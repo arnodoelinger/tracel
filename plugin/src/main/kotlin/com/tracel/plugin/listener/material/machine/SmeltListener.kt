@@ -16,7 +16,9 @@ import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.FurnaceBurnEvent
 import java.util.concurrent.ConcurrentHashMap
 
-/** Smelt event listener. */
+/**
+ * Smelt event listener.
+ */
 class SmeltListener(services: TracelServices) : TracelListener(services) {
     private val queued = ConcurrentHashMap.newKeySet<HolderId>()
 

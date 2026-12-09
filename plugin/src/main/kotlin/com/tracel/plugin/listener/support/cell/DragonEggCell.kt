@@ -6,7 +6,9 @@ import com.tracel.plugin.util.concurrent.ExpiringMap
 import org.bukkit.block.Block
 import java.util.*
 
-/** Who last clicked a dragon egg. */
+/**
+ * Who last clicked a dragon egg.
+ */
 internal object DragonEggCell {
     private const val TTL_MS = 5_000L
 

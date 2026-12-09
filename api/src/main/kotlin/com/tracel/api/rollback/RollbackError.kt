@@ -14,47 +14,73 @@ import com.tracel.api.world.NamespacedName
  */
 @Unstable
 public sealed interface RollbackError {
-    /** This handle was already used. */
+    /**
+     * This handle was already used.
+     */
     public data object Moved : RollbackError
 
-    /** It came from a `borrow` block that has ended. */
+    /**
+     * It came from a `borrow` block that has ended.
+     */
     public data object Expired : RollbackError
 
-    /** The connection was closed or the plugin disabled. */
+    /**
+     * The connection was closed or the plugin disabled.
+     */
     public data object Revoked : RollbackError
 
-    /** Another rollback or undo is running; only one runs at a time. */
+    /**
+     * Another rollback or undo is running; only one runs at a time.
+     */
     public data object Busy : RollbackError
 
-    /** [by] holds part of the area. */
+    /**
+     * [by] holds part of the area.
+     */
     public data class Borrowed(public val by: String) : RollbackError
 
-    /** A draft made inside a `borrow` reaches outside the borrowed area. */
+    /**
+     * A draft made inside a `borrow` reaches outside the borrowed area.
+     */
     public data object OutsideBorrow : RollbackError
 
-    /** The query has no time or no area, and [missing] says which. */
+    /**
+     * The query has no time or no area, and [missing] says which.
+     */
     public data class Unbounded(public val missing: String) : RollbackError
 
-    /** History moved on since the plan was made; [replan] is the plan that holds now. */
+    /**
+     * History moved on since the plan was made; [replan] is the plan that holds now.
+     */
     public data class Stale(public val replan: RollbackReady) : RollbackError
 
-    /** It would make [lots] lots of items out of nothing, and the draft did not `allowMint()`. */
+    /**
+     * It would make [lots] lots of items out of nothing, and the draft did not `allowMint()`.
+     */
     public data class WouldMint(public val lots: Int) : RollbackError
 
-    /** It asks for [asked] of [what], past the [limit] the admin set. */
+    /**
+     * It asks for [asked] of [what], past the [limit] the admin set.
+     */
     public data class OverBudget(
         public val what: String,
         public val limit: Long,
         public val asked: Long,
     ) : RollbackError
 
-    /** Some items it needs are held by other rollbacks, and [holds] says whose. */
+    /**
+     * Some items it needs are held by other rollbacks, and [holds] says whose.
+     */
     public data class Blocked(public val holds: List<Hold>) : RollbackError {
-        /** [lots] lots of items held for [job], which [by] ran; `null` for the console. */
+        /**
+         * [lots] lots of items held for [job], which [by] ran; `null` for the console.
+         */
         public data class Hold(public val job: RollbackJobId, public val by: Actor?, public val lots: Int)
     }
 
-    /** Somewhere it must write is out of reach: [holder] is the one it could not reach, and [reason] says why. */
+    /**
+     * Somewhere it must write is out of reach: [holder] is the one it could not reach, and [reason] says why.
+     */
     public data class Unreachable(public val holder: ItemHolder, public val reason: String) : RollbackError
 
     /**
@@ -62,11 +88,15 @@ public sealed interface RollbackError {
      * nobody can say how to put items back there, so nothing is put back anywhere.
      */
     public data class AddonMissing(public val holder: ItemHolder.Custom, public val reason: String) : RollbackError {
-        /** The type of container the missing addon owns. */
+        /**
+         * The type of container the missing addon owns.
+         */
         public val kind: NamespacedName get() = holder.kind
     }
 
-    /** There is nothing to roll back. */
+    /**
+     * There is nothing to roll back.
+     */
     public data object NothingToDo : RollbackError
 
     /**
@@ -76,10 +106,14 @@ public sealed interface RollbackError {
      */
     public data object NotUndoable : RollbackError
 
-    /** Rollbacks [newer] touched the same things later; undo those first. */
+    /**
+     * Rollbacks [newer] touched the same things later; undo those first.
+     */
     public data class OutOfOrder(public val newer: List<RollbackJobId>) : RollbackError
 
-    /** The query asks something a rollback cannot do, and [reason] says what. */
+    /**
+     * The query asks something a rollback cannot do, and [reason] says what.
+     */
     public data class Unsupported(public val reason: String) : RollbackError
 
     /**

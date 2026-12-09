@@ -5,7 +5,9 @@ import com.tracel.storage.codec.Tag
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/** Fragment tiles. */
+/**
+ * Fragment tiles.
+ */
 internal class FragmentTiles {
     private class Mark(val stamp: Long, val emptiedAt: Long)
 
@@ -15,15 +17,21 @@ internal class FragmentTiles {
     @Volatile
     private var known = false
 
-    /** A fragment of [tile] on [lane] is about to be written. */
+    /**
+     * A fragment of [tile] on [lane] is about to be written.
+     */
     fun staged(tile: Tile, lane: Lane) {
         lanes[lane.id][tile.packed] = Mark(stamps.incrementAndGet(), FULL)
     }
 
-    /** What [emptied] compares against: read it inside the unit that merges [tile]. */
+    /**
+     * What [emptied] compares against: read it inside the unit that merges [tile].
+     */
     fun stamp(tile: Tile, lane: Lane): Long = lanes[lane.id][tile.packed]?.stamp ?: 0L
 
-    /** A merge that took every fragment of [tile] on [lane] has committed; [stamp] is what it read. */
+    /**
+     * A merge that took every fragment of [tile] on [lane] has committed; [stamp] is what it read.
+     */
     fun emptied(tile: Tile, lane: Lane, stamp: Long) {
         val now = System.nanoTime()
         lanes[lane.id].computeIfPresent(tile.packed) { _, mark ->
@@ -31,7 +39,9 @@ internal class FragmentTiles {
         }
     }
 
-    /** Learns every fragment the store holds; until then every walk scans them all. */
+    /**
+     * Learns every fragment the store holds; until then every walk scans them all.
+     */
     fun learn(unit: StorageUnit) {
         unit.scan(Tag.CHRONO_FRAGMENT.prefix).use { cursor ->
             while (cursor.next()) {
@@ -46,12 +56,16 @@ internal class FragmentTiles {
         known = true
     }
 
-    /** The store was replaced under us: walk everything until [learn] has read it again. */
+    /**
+     * The store was replaced under us: walk everything until [learn] has read it again.
+     */
     fun forget() {
         known = false
     }
 
-    /** The tiles [unit] may see fragments of on [lane], or `null` when only a scan of them all can tell. */
+    /**
+     * The tiles [unit] may see fragments of on [lane], or `null` when only a scan of them all can tell.
+     */
     fun of(unit: StorageUnit, lane: Lane): List<Tile>? {
         if (!fresh(unit)) return null
         val now = System.nanoTime()
@@ -66,7 +80,9 @@ internal class FragmentTiles {
         return out
     }
 
-    /** Whether [unit] may see a fragment of [tile] on [lane]. */
+    /**
+     * Whether [unit] may see a fragment of [tile] on [lane].
+     */
     fun mayHold(unit: StorageUnit, tile: Tile, lane: Lane): Boolean {
         if (!fresh(unit)) return true
         val mark = lanes[lane.id][tile.packed] ?: return false

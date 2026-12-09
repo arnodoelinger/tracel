@@ -17,7 +17,9 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
 import java.util.concurrent.ConcurrentHashMap
 
-/** Hopper transfer listener. */
+/**
+ * Hopper transfer listener.
+ */
 class HopperListener(services: TracelServices) : TracelListener(services) {
     private val seeding = ConcurrentHashMap.newKeySet<HolderId>()
 

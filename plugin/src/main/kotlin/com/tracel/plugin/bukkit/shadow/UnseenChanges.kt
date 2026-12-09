@@ -31,7 +31,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
-/** Block changes the server never told anyone about. */
+/**
+ * Block changes the server never told anyone about.
+ */
 internal class UnseenChanges(
     private val services: TracelServices,
     private val handles: SectionHandles,
@@ -66,7 +68,9 @@ internal class UnseenChanges(
         shadow.explain(cell.x and 15, cell.y, cell.z and 15)
     }
 
-    /** [explain], for each of [cells]. */
+    /**
+     * [explain], for each of [cells].
+     */
     fun explain(cells: Iterable<BlockPos>) {
         for (cell in cells) explain(cell)
     }
@@ -115,7 +119,9 @@ internal class UnseenChanges(
         shadow.retire()
     }
 
-    /** The world is gone, and its shadows with it. */
+    /**
+     * The world is gone, and its shadows with it.
+     */
     fun unload(world: World) {
         shadows.remove(world.uid)?.values?.forEach { bytes.addAndGet(-it.bytes) }
     }
@@ -148,7 +154,9 @@ internal class UnseenChanges(
         }
     }
 
-    /** [lookNow] on the thread of a click, for the chunks of [area] it owns; the shadows that turned something up. */
+    /**
+     * [lookNow] on the thread of a click, for the chunks of [area] it owns; the shadows that turned something up.
+     */
     fun lookHere(area: LookupArea): List<ChunkShadow> {
         val world = Bukkit.getWorld(area.world) ?: return emptyList()
         val byChunk = shadows[world.uid] ?: return emptyList()
@@ -162,14 +170,18 @@ internal class UnseenChanges(
         return found
     }
 
-    /** What [lookHere] turned up, given a moment for a late logger to claim it, then written. */
+    /**
+     * What [lookHere] turned up, given a moment for a late logger to claim it, then written.
+     */
     suspend fun settleSoon(found: List<ChunkShadow>) {
         if (found.isEmpty()) return
         delay(LATE_LOGGER_MILLIS.milliseconds)
         for (shadow in found) record(shadow, shadow.settle())
     }
 
-    /** Someone is about to read the history of [area]. */
+    /**
+     * Someone is about to read the history of [area].
+     */
     suspend fun lookNow(area: LookupArea) {
         val world = Bukkit.getWorld(area.world) ?: return
         val byChunk = shadows[world.uid] ?: return
@@ -192,7 +204,9 @@ internal class UnseenChanges(
         for (shadow in looked) record(shadow, shadow.settle())
     }
 
-    /** Looks at chunks nobody stands near, and settles the suspects of the ones unloaded. */
+    /**
+     * Looks at chunks nobody stands near, and settles the suspects of the ones unloaded.
+     */
     fun start() {
         services.scope.launch {
             while (isActive) {

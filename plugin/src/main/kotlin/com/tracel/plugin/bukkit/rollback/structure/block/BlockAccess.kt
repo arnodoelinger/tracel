@@ -17,10 +17,14 @@ import org.bukkit.block.data.BlockData
 
 private val airBlock by lazy { Material.AIR.createBlockData() }
 
-/** Block position. */
+/**
+ * Block position.
+ */
 internal fun World.blockAt(at: BlockPos): Block = getBlockAt(at.x, at.y, at.z)
 
-/** Cached air state. Created on first use, on the server. */
+/**
+ * Cached air state. Created on first use, on the server.
+ */
 internal fun airBlockData(): BlockData = airBlock
 
 /**
@@ -36,7 +40,9 @@ internal fun Block.paint(data: BlockData) {
     setBlockData(data, false)
 }
 
-/** Load chunks. */
+/**
+ * Load chunks.
+ */
 internal suspend fun StructureRestorer.loadChunks(
     world: World,
     chunks: Set<Long>,
@@ -57,7 +63,9 @@ internal suspend fun StructureRestorer.loadChunks(
     }
 }
 
-/** Chunks this region thread may touch. */
+/**
+ * Chunks this region thread may touch.
+ */
 internal fun chunksOf(steps: List<StructureStep>): Set<Long> {
     val out = HashSet<Long>()
     for (step in steps) out += chunkKey(step.at.x, step.at.z)

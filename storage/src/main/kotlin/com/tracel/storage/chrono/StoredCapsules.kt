@@ -11,7 +11,9 @@ import java.nio.ByteOrder
 
 private val LONG_LE = ValueLayout.JAVA_LONG_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN)
 
-/** Capsules as the store keeps them, merged and not yet merged, read through one unit's snapshot. */
+/**
+ * Capsules as the store keeps them, merged and not yet merged, read through one unit's snapshot.
+ */
 internal class StoredCapsules(
     private val unit: StorageUnit,
     private val onRead: (Tile) -> Unit = {},
@@ -81,7 +83,9 @@ internal class StoredCapsules(
         }
     }
 
-    /** Every fragment on [lane], anywhere, newest first. */
+    /**
+     * Every fragment on [lane], anywhere, newest first.
+     */
     fun allFragments(lane: Lane): List<Pair<Tile, CapsuleView>> {
         val out = ArrayList<Pair<Tile, CapsuleView>>()
         val tiles = fragmentTiles?.of(unit, lane)
@@ -133,7 +137,9 @@ internal class StoredCapsules(
         }
     }
 
-    /** Every capsule and fragment of [tile] on [lane], as spots. */
+    /**
+     * Every capsule and fragment of [tile] on [lane], as spots.
+     */
     fun spots(tile: Tile, lane: Lane, out: MutableList<Spot>) {
         onRead(tile)
         if (fragmentTiles?.mayHold(unit, tile, lane) != false) {

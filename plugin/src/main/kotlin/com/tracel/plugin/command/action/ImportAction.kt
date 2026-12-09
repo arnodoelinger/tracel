@@ -22,7 +22,9 @@ import java.util.*
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
 
-/** Loads a `Tracel` database snapshot back from the export directory. */
+/**
+ * Loads a `Tracel` database snapshot back from the export directory.
+ */
 class ImportAction(private val services: TracelServices) {
     private val phase = AtomicInteger(IDLE)
 
@@ -33,7 +35,9 @@ class ImportAction(private val services: TracelServices) {
         private const val REPLACING = 3
     }
 
-    /** Shows what would be replaced, with the buttons that go on or take a backup first. */
+    /**
+     * Shows what would be replaced, with the buttons that go on or take a backup first.
+     */
     fun preview(sender: CommandSender, fileName: String) {
         services.scope.launch {
             val snapshot = when (val got = services.commandApi.admin.snapshot(fileName)) {
@@ -56,7 +60,9 @@ class ImportAction(private val services: TracelServices) {
         }
     }
 
-    /** Replaces the database with the snapshot [fileName] and drops every cache that still remembers the old one. */
+    /**
+     * Replaces the database with the snapshot [fileName] and drops every cache that still remembers the old one.
+     */
     fun execute(sender: CommandSender, fileName: String) {
         services.scope.launch {
             val control = object : ImportControl {

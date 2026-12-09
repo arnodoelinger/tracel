@@ -7,9 +7,13 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.LotId
 
-/** Where lots sit right now, and every way of putting them somewhere else. */
+/**
+ * Where lots sit right now, and every way of putting them somewhere else.
+ */
 public interface Placements {
-    /** [lotId]'s placement at [holder], or `null` if it is not placed there — a direct lookup, not a scan. */
+    /**
+     * [lotId]'s placement at [holder], or `null` if it is not placed there — a direct lookup, not a scan.
+     */
     public suspend fun placementOf(holder: HolderId, lotId: LotId): AccountLot?
 
     /**
@@ -23,7 +27,9 @@ public interface Placements {
      */
     public suspend fun allPlacements(itemKey: ItemKey): List<AccountLot>
 
-    /** Units of [itemKey] sitting on real holders and escrow, not `Source` / `Sink`. */
+    /**
+     * Units of [itemKey] sitting on real holders and escrow, not `Source` / `Sink`.
+     */
     public suspend fun census(itemKey: ItemKey): Long {
         var total = 0L
         val placements = allPlacements(itemKey)
@@ -40,13 +46,19 @@ public interface Placements {
         return total
     }
 
-    /** Every current placement at [holder], across every item key it holds. */
+    /**
+     * Every current placement at [holder], across every item key it holds.
+     */
     public suspend fun placementsAt(holder: HolderId): List<AccountLot>
 
-    /** Where [lotId] currently sits, or `null` if nothing places it anywhere right now. */
+    /**
+     * Where [lotId] currently sits, or `null` if nothing places it anywhere right now.
+     */
     public suspend fun currentHolderOf(lotId: LotId): HolderId?
 
-    /** [currentHolderOf] for many lots in one snapshot. Missing ids are absent from the map. */
+    /**
+     * [currentHolderOf] for many lots in one snapshot. Missing ids are absent from the map.
+     */
     public suspend fun currentHoldersOf(ids: Collection<LotId>): Map<LotId, HolderId> {
         if (ids.isEmpty()) return emptyMap()
         val out = HashMap<LotId, HolderId>(ids.size)
@@ -54,28 +66,40 @@ public interface Placements {
         return out
     }
 
-    /** Appends a fresh queue entry for [lotId] at [holder], newest position. */
+    /**
+     * Appends a fresh queue entry for [lotId] at [holder], newest position.
+     */
     public suspend fun place(holder: HolderId, lotId: LotId, quantity: Quantity): AccountLot
 
-    /** [place] for each of [portions] at [holder], in order. */
+    /**
+     * [place] for each of [portions] at [holder], in order.
+     */
     public suspend fun placeAll(holder: HolderId, portions: List<LotPortion>) {
         for ((lotId, quantity) in portions) place(holder, lotId, quantity)
     }
 
-    /** Retires [lotId]'s placement at [holder] entirely. */
+    /**
+     * Retires [lotId]'s placement at [holder] entirely.
+     */
     public suspend fun remove(holder: HolderId, lotId: LotId)
 
-    /** Moves one lot from [from] to [to] in place. Throws if it is not at [from]; returns what it held. */
+    /**
+     * Moves one lot from [from] to [to] in place. Throws if it is not at [from]; returns what it held.
+     */
     public suspend fun rehome(from: HolderId, to: HolderId, lotId: LotId): Quantity
 
-    /** [rehome] for many lots at once. Throws if any is not at [from]; returns what each held. */
+    /**
+     * [rehome] for many lots at once. Throws if any is not at [from]; returns what each held.
+     */
     public suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> {
         val out = LinkedHashMap<LotId, Quantity>(lotIds.size)
         for (lotId in lotIds) out[lotId] = rehome(from, to, lotId)
         return out
     }
 
-    /** Moves every placement at [from] over to [to], lots, quantities, and queue positions intact. */
+    /**
+     * Moves every placement at [from] over to [to], lots, quantities, and queue positions intact.
+     */
     public suspend fun relocate(from: HolderId, to: HolderId)
 
     /**

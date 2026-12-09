@@ -9,7 +9,9 @@ import com.tracel.storage.chrono.bits.ByteWriter
 import com.tracel.storage.chrono.bits.SegmentReader
 import java.lang.foreign.MemorySegment
 
-/** How a flow is written into a row of the items lane, shared by whoever writes one. */
+/**
+ * How a flow is written into a row of the items lane, shared by whoever writes one.
+ */
 internal object ItemRows {
     private const val FLOW_BITS = 4
 

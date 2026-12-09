@@ -127,7 +127,9 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         out
     }
 
-    /** The lots at every sequence in [seqs] that moved any. */
+    /**
+     * The lots at every sequence in [seqs] that moved any.
+     */
     internal fun loadLots(unit: StorageUnit, seqs: LongArray): Map<Long, List<FlowLot>> {
         val found = transactionsOfViews(unit, chrono.holding(unit, Lane.ITEMS, seqs), withLots = true)
         val wanted = seqs.toHashSet()
@@ -139,7 +141,9 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
     override suspend fun query(filter: LookupFilter): List<Transaction> =
         storage.read { select(this, filter, withLots = false) }
 
-    /** [query] with the lots on every transaction, for a caller that reads them anyway. */
+    /**
+     * [query] with the lots on every transaction, for a caller that reads them anyway.
+     */
     @Suppress("DEPRECATION")
     internal fun select(unit: StorageUnit, filter: LookupFilter, withLots: Boolean): List<Transaction> {
         val ids = interning.idsFor(unit, filter)
@@ -287,7 +291,9 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         return Triple(walk, ids, materialIds)
     }
 
-    /** The interned ids of the item keys [filter] asks for: its exact keys, or else its material; `null` for any. */
+    /**
+     * The interned ids of the item keys [filter] asks for: its exact keys, or else its material; `null` for any.
+     */
     internal fun itemKeyIdsFor(unit: StorageUnit, filter: LookupFilter): IntSet? {
         val keys = filter.itemKeys
         val material = filter.material
@@ -395,7 +401,9 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         return out
     }
 
-    /** Where the transaction happened: the home tile every copy carries, and the cell in it; `null` for nowhere. */
+    /**
+     * Where the transaction happened: the home tile every copy carries, and the cell in it; `null` for nowhere.
+     */
     private fun home(unit: StorageUnit, rows: Rows, i: Int, cell: Cell): BlockPos? {
         val aux = rows.aux!!
         val world = aux[2][i]

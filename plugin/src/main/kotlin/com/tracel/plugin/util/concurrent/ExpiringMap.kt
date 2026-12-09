@@ -35,7 +35,9 @@ internal class ExpiringMap<K : Any, V : Any>(
         return stored
     }
 
-    /** Stores [value] under every key in [keys] using the same timestamp. */
+    /**
+     * Stores [value] under every key in [keys] using the same timestamp.
+     */
     fun putAll(keys: Iterable<K>, value: V, now: Long = System.currentTimeMillis()) {
         for (key in keys) store(key, value, now)
         sweep(now)
@@ -62,7 +64,9 @@ internal class ExpiringMap<K : Any, V : Any>(
         return stored
     }
 
-    /** @return the value for [key], or `null` when it is absent or expired. */
+    /**
+     * @return the value for [key], or `null` when it is absent or expired.
+     */
     operator fun get(key: K): V? {
         val entry = entries[key] ?: return null
         if (System.currentTimeMillis() - entry.at > ttlMillis) {
@@ -81,16 +85,22 @@ internal class ExpiringMap<K : Any, V : Any>(
         entries.clear()
     }
 
-    /** @return the value for [key], or `null` when it is absent or expired. */
+    /**
+     * @return the value for [key], or `null` when it is absent or expired.
+     */
     fun remove(key: K): V? {
         val entry = entries.remove(key) ?: return null
         return entry.value.takeIf { System.currentTimeMillis() - entry.at <= ttlMillis }
     }
 
-    /** @return whether [key] has a non-expired value. */
+    /**
+     * @return whether [key] has a non-expired value.
+     */
     operator fun contains(key: K): Boolean = get(key) != null
 
-    /** Calls [action] for every non-expired entry. */
+    /**
+     * Calls [action] for every non-expired entry.
+     */
     fun forEachFresh(action: (K, V) -> Unit) {
         val now = System.currentTimeMillis()
         for ([key, entry] in entries) {

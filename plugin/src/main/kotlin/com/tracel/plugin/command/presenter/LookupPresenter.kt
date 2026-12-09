@@ -16,10 +16,14 @@ import java.net.URI
 object LookupPresenter {
     const val LOOKUP_PAGE: Int = 5
 
-    /** `/tracel lookup` usage. */
+    /**
+     * `/tracel lookup` usage.
+     */
     fun usage(sender: CommandSender) = sender.usage("lookup")
 
-    /** Shows one page of [search]. */
+    /**
+     * Shows one page of [search].
+     */
     internal fun render(sender: CommandSender, view: LookupSearch.View, search: LookupSearch) {
         if (view.rows.isEmpty()) {
             sender.send("lookup.no_matches")
@@ -36,7 +40,9 @@ object LookupPresenter {
         sender.sendMessage(footer(view))
     }
 
-    /** Where the export went: a link to open, or to copy and send on. */
+    /**
+     * Where the export went: a link to open, or to copy and send on.
+     */
     internal fun exported(sender: CommandSender, link: URI, lines: Int) {
         val url = link.toString()
         val open = tr("lookup.export.button.open").clickEvent(ClickEvent.openUrl(url))

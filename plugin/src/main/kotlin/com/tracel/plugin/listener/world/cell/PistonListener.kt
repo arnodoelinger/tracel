@@ -21,7 +21,9 @@ import org.bukkit.event.block.BlockPistonRetractEvent
 @Unstable
 private const val PISTON_SETTLE_TICKS = 3L
 
-/** Piston listener. */
+/**
+ * Piston listener.
+ */
 @Unstable
 class PistonListener(services: TracelServices) : TracelListener(services) {
     @Observes

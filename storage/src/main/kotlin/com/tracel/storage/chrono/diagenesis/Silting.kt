@@ -6,7 +6,9 @@ import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.RowsBuilder
 import com.tracel.storage.chrono.Tile
 
-/** New into silt: a tile's fragments settle into the capsules of their window. */
+/**
+ * New into silt: a tile's fragments settle into the capsules of their window.
+ */
 internal class Silting(
     private val filer: Filer,
     private val settings: DiagenesisSettings,
@@ -15,7 +17,9 @@ internal class Silting(
     private val tally: Tally,
     private val fragmentTiles: FragmentTiles,
 ) {
-    /** Says how many rows went in; the ledger forgets the tile once [unit] commits. */
+    /**
+     * Says how many rows went in; the ledger forgets the tile once [unit] commits.
+     */
     fun run(unit: StorageUnit, tile: Tile, lane: Lane): Int {
         val key = tile.packed to lane
         val seen = ledger.get(key)

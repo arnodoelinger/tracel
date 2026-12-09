@@ -95,7 +95,9 @@ internal class LsmSnapshot(
         engine.releaseSnapshot(generation, at)
     }
 
-    /** Only segment [id] of what this snapshot pinned, from [prefix] on; `null` if it was never part of it. */
+    /**
+     * Only segment [id] of what this snapshot pinned, from [prefix] on; `null` if it was never part of it.
+     */
     internal fun scanSegment(id: Long, prefix: ByteArray): EngineCursor? {
         val reader = pinned.segments.firstOrNull { it.meta.id == id } ?: return null
         val run = SegmentRun(reader)

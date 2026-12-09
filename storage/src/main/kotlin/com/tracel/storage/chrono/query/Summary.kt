@@ -6,7 +6,9 @@ import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.capsule.Capsule
 import com.tracel.storage.chrono.hash.IntIndex
 
-/** Summary. Per cell, sorted by cell: the state a piece found there first and the state it left there last. */
+/**
+ * Summary. Per cell, sorted by cell: the state a piece found there first and the state it left there last.
+ */
 internal class Summary(
     val size: Int,
     val cells: IntArray,
@@ -63,7 +65,9 @@ internal class Summary(
         return Summary(n, cells, entry, exit, entryX, exitX, owned = true)
     }
 
-    /** To [Rewound], which is what a rollback to a moment sees, cell by cell. */
+    /**
+     * To [Rewound], which is what a rollback to a moment sees, cell by cell.
+     */
     fun toRewound(tile: Tile): Rewound = Rewound(
         tile, size, cells.copyOf(size),
         entry.copyOf(size), Array(size) { entryExtras?.get(it) },

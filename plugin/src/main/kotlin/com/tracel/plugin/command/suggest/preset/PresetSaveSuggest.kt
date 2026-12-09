@@ -17,7 +17,9 @@ import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import java.util.concurrent.CompletableFuture
 
-/** The name of the preset being saved: yours to overwrite first, then a few to start from. */
+/**
+ * The name of the preset being saved: yours to overwrite first, then a few to start from.
+ */
 internal object PresetAddNameSuggest : SuggestionProvider<CommandSourceStack> {
     private val STARTERS = listOf("grief", "creeper", "tnt", "lava", "raid")
 
@@ -38,7 +40,9 @@ internal object PresetAddNameSuggest : SuggestionProvider<CommandSourceStack> {
     }
 }
 
-/** What goes in a preset: the flags of lookup and rollback together. */
+/**
+ * What goes in a preset: the flags of lookup and rollback together.
+ */
 internal object PresetAddFlagsSuggest : SuggestionProvider<CommandSourceStack> {
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,
@@ -56,7 +60,9 @@ internal object PresetAddFlagsSuggest : SuggestionProvider<CommandSourceStack> {
     }
 }
 
-/** The presets hands out: the sender's own to share, the server's to take back. */
+/**
+ * The presets hands out: the sender's own to share, the server's to take back.
+ */
 internal class PresetOwnedSuggest(private val server: Boolean) : SuggestionProvider<CommandSourceStack> {
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,

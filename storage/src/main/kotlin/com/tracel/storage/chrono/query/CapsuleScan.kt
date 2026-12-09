@@ -5,15 +5,23 @@ import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.capsule.Capsule
 
-/** The sieve, applied to one piece. */
+/**
+ * The sieve, applied to one piece.
+ */
 internal object CapsuleScan {
-    /** One bit per palette entry; [all] when every one is set and the column need not be read at all. */
+    /**
+     * One bit per palette entry; [all] when every one is set and the column need not be read at all.
+     */
     class Mask(val bits: LongArray, val all: Boolean)
 
-    /** Rows of a sealed capsule the sieve lets through, ascending; the state test is left to materializing. */
+    /**
+     * Rows of a sealed capsule the sieve lets through, ascending; the state test is left to materializing.
+     */
     class Admitted(val at: IntArray, val size: Int, val stateBits: LongArray?)
 
-    /** The rows of [piece] in [tile] that [sieve] lets through, or `null` for none. */
+    /**
+     * The rows of [piece] in [tile] that [sieve] lets through, or `null` for none.
+     */
     fun select(piece: Piece, tile: Tile, sieve: Sieve): Rows? {
         if (piece.maxMillis < sieve.since || piece.minMillis > sieve.until) return null
         piece.blocks?.let { return selectSealed(it, tile, sieve) }
@@ -24,7 +32,9 @@ internal object CapsuleScan {
         return selectRows(piece.rows(), tile, sieve)
     }
 
-    /** The same questions, asked of plain rows one by one: live pieces are small and recent. */
+    /**
+     * The same questions, asked of plain rows one by one: live pieces are small and recent.
+     */
     fun selectRows(rows: Rows, tile: Tile, sieve: Sieve): Rows? {
         val box = sieve.box
         val wholeBox = box.coversColumns(tile)
@@ -47,7 +57,9 @@ internal object CapsuleScan {
         }
     }
 
-    /** A palette, turned into one bit per entry by [test]; `null` when no entry passes. */
+    /**
+     * A palette, turned into one bit per entry by [test]; `null` when no entry passes.
+     */
     @Suppress("NOTHING_TO_INLINE")
     inline fun maskOf(palette: IntArray, test: IdTest): Mask? {
         if (palette.isEmpty()) return null
@@ -62,7 +74,9 @@ internal object CapsuleScan {
         return Mask(bits, admitted == palette.size)
     }
 
-    /** Which rows of [capsule] in [tile] the sieve lets through, by index, with [millis] its time column. */
+    /**
+     * Which rows of [capsule] in [tile] the sieve lets through, by index, with [millis] its time column.
+     */
     fun admitted(capsule: Capsule, tile: Tile, sieve: Sieve, millis: LongArray): Admitted? {
         if (capsule.maxMillis < sieve.since || capsule.minMillis > sieve.until) return null
         val actorMask = maskOf(capsule.actors, sieve.actors) ?: return null
