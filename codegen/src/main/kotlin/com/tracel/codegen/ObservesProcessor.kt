@@ -81,18 +81,10 @@ public class ObservesProcessor(
         )
     }
 
-    private fun observeCall(h: Handler): CodeBlock = CodeBlock.builder()
-        .add("manager.observe<%T>(\n", h.event)
-        .indent()
-        .add("listener = listener,\nplugin = plugin,\npriority = %T.%L,\n", EVENT_PRIORITY, h.priority)
-        .add("ignoreCancelled = %L\n", h.ignoreCancelled)
-        .unindent()
-        .add(") {\n")
-        .indent()
-        .addStatement("listener.%L(it)", h.function.simpleName.asString())
-        .unindent()
-        .add("}\n")
-        .build()
+    private fun observeCall(h: Handler): CodeBlock = CodeBlock.of(
+        "manager.observe<%T>(listener, plugin, %T.%L, %L) { listener.%L(it) }\n",
+        h.event, EVENT_PRIORITY, h.priority, h.ignoreCancelled, h.function.simpleName.asString(),
+    )
 
     private fun write(handlers: List<Handler>) {
         val register = FunSpec.builder("registerObserved")
