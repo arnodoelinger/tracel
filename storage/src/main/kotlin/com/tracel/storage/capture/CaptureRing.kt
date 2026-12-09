@@ -122,7 +122,7 @@ class CaptureRing(
      * Nothing is visible to the drain until [commit].
      */
     fun begin(cause: CauseKind, causedByHolderId: Int, epochMillis: Long, deltaCount: Int): Long {
-        require(deltaCount in 1..MAX_DELTAS) { "an event with $deltaCount deltas does not belong in a ring slot" }
+        require(deltaCount in 1..MAX_DELTAS) { "An event with $deltaCount deltas does not belong in a ring slot." }
         if (overflowHeld.get() > 0) return REJECTED
         val claim = ring.claim(1 + deltaCount)
         if (claim == OffHeapRing.CLAIM_FAILED) return REJECTED
@@ -165,7 +165,7 @@ class CaptureRing(
         worldId: Int,
         count: Int,
     ): Long {
-        require(count in 1..MAX_DELTAS) { "a world change touching $count blocks does not belong in a ring slot" }
+        require(count in 1..MAX_DELTAS) { "A world change touching $count blocks does not belong in a ring slot." }
         if (overflowHeld.get() > 0) return REJECTED
         val claim = ring.claim(1 + count)
         if (claim == OffHeapRing.CLAIM_FAILED) return REJECTED

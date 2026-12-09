@@ -31,7 +31,7 @@ public sealed interface RollbackStep {
         public val holder: HolderId,
     ) : RollbackStep {
         init {
-            require(lots.size == quantities.size && lots.isNotEmpty()) { "a run of ${lots.size} lots and ${quantities.size} quantities" }
+            require(lots.size == quantities.size && lots.isNotEmpty()) { "A run of ${lots.size} lots and ${quantities.size} quantities." }
         }
 
         public val size: Int get() = lots.size

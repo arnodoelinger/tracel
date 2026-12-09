@@ -60,7 +60,7 @@ internal fun replayWals(
                 seal(active)
                 active = MemTable(maxOf(config.memtableBytes, entryBytes(key, value) * 2))
                 check(active.put(key, value, seq)) {
-                    "a recovered entry does not fit a memtable sized for it; the accounting is wrong."
+                    "A recovered entry does not fit a memtable sized for it; the accounting is wrong."
                 }
             }
         }

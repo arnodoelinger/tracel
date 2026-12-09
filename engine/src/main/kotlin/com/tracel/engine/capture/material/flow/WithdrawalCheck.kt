@@ -16,7 +16,7 @@ public suspend fun LotLedger.checkAllWithdrawalsSatisfiable(flows: List<Flow>): 
         debit = { holder, itemKey, amount ->
             val available = balances.balanceOf(holder, itemKey)
             check(available >= amount) {
-                "insufficient balance at $holder for $itemKey: needed $amount, have $available"
+                "Insufficient balance at $holder for $itemKey: needed $amount, have $available."
             }
             balances.add(holder, itemKey, -amount)
         },

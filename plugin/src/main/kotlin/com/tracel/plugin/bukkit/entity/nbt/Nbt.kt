@@ -111,7 +111,7 @@ internal object Nbt {
         ByteBuffer.allocate(4 + 4 * values.size).putInt(values.size).also { b -> values.forEach { b.putInt(it) } }.array()
 
     private fun body(buf: ByteBuffer, depth: Int): List<NbtField> {
-        check(depth < MAX_DEPTH) { "nbt nested too deep." }
+        check(depth < MAX_DEPTH) { "NBT nested too deep." }
         val out = ArrayList<NbtField>()
         while (true) {
             val type = buf.get().toInt()
@@ -134,17 +134,17 @@ internal object Nbt {
             NbtType.INTS -> buf.int.let { buf.position(buf.position() + 4 * it) }
             NbtType.LONGS -> buf.int.let { buf.position(buf.position() + 8 * it) }
             NbtType.LIST -> {
-                check(depth < MAX_DEPTH) { "nbt nested too deep." }
+                check(depth < MAX_DEPTH) { "NBT nested too deep." }
                 val element = buf.get().toInt()
                 val n = buf.int
-                check(n >= 0) { "negative list." }
+                check(n >= 0) { "Negative list." }
                 repeat(n) { skip(buf, element, depth + 1) }
             }
 
             NbtType.COMPOUND -> body(buf, depth + 1)
-            else -> error("unknown nbt tag $type.")
+            else -> error("Unknown NBT tag $type.")
         }
-        check(buf.position() <= buf.limit()) { "nbt runs past its end." }
+        check(buf.position() <= buf.limit()) { "NBT runs past its end." }
     }
 
     private fun readString(buf: ByteBuffer): String {

@@ -233,7 +233,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             carried && event.ignitingBlock?.let { FluidCell.ownerOf(it) } != null -> CauseKind.PLAYER_ACTION
             else -> natural
         }
-        if (cause != CauseKind.NATURAL && cause in CauseKind.NATURAL_CAUSES) FireCell.litBy(event.block, cause)
+        if (cause != CauseKind.NATURAL && cause in CauseKind.naturalCauses) FireCell.litBy(event.block, cause)
         val lighter = player
             ?: (igniter as? Player)?.uniqueId
             ?: FireCell.at(event.ignitingBlock).takeIf { event.cause == BlockIgniteEvent.IgniteCause.SPREAD }

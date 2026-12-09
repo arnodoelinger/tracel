@@ -226,7 +226,7 @@ class CoreProtectDatabase private constructor(
 
         fun open(location: CoreProtectLocation): CoreProtectDatabase {
             // The prefix goes into every query as text
-            require(location.prefix.all { it.isLetterOrDigit() || it == '_' }) { "table prefix \"${location.prefix}\" is not a name" }
+            require(location.prefix.all { it.isLetterOrDigit() || it == '_' }) { "Table prefix \"${location.prefix}\" is not a name." }
             val connection = when (location) {
                 is CoreProtectLocation.File -> {
                     load("org.sqlite.JDBC")

@@ -72,7 +72,7 @@ class TracelPlugin : JavaPlugin() {
      * Global region thread.
      */
     internal fun halt() {
-        check(runtime != null) { "Tracel is already stopped" }
+        check(runtime != null) { "Tracel is already stopped." }
         stoppedOnPurpose = true
         close()
         HandlerList.unregisterAll(this)
@@ -87,7 +87,7 @@ class TracelPlugin : JavaPlugin() {
      * Global region thread.
      */
     internal fun resume() {
-        check(runtime == null) { "Tracel is already running" }
+        check(runtime == null) { "Tracel is already running." }
         open()
         stoppedOnPurpose = false
         logger.info("Tracel was started again by a developer.")

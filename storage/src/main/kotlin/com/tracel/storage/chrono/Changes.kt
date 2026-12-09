@@ -78,7 +78,7 @@ internal class Changes(private val interning: Interning, private val unit: Stora
                 ChangeSubject.Entity(UUID(rows.uuidHigh?.get(r) ?: 0L, rows.uuidLow?.get(r) ?: 0L), type, before, after)
             }
 
-            else -> error("a row of the ${lane.name.lowercase()} lane is not a world change.")
+            else -> error("A row of the ${lane.name.lowercase()} lane is not a world change.")
         }
         val actor = rows.actor[r]
         return WorldChange(

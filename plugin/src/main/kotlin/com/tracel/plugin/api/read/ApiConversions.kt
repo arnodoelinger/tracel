@@ -129,9 +129,9 @@ internal object ApiConversions {
             }
         }
         val causes = query.causes.mapTo(HashSet(), ::cause).let { named ->
-            if (natural) named + (ModelCause.NATURAL_CAUSES - query.notCauses.map(::cause).toSet()) else named
+            if (natural) named + (ModelCause.naturalCauses - query.notCauses.map(::cause).toSet()) else named
         }
-        val hidden = if (query.natural || natural) emptySet() else ModelCause.NATURAL_CAUSES - causes
+        val hidden = if (query.natural || natural) emptySet() else ModelCause.naturalCauses - causes
         val resolved = query.item?.let { materials(it.material) }
         val area = query.area
         return Res.Ok(

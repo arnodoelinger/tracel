@@ -178,36 +178,36 @@ internal class MergingRunCursor(
     }
 
     override fun key(): ByteArray {
-        if (scratchLength < 0) error("cursor is not positioned")
+        if (scratchLength < 0) error("Cursor is not positioned.")
         return scratch.copyOf(scratchLength)
     }
 
     override fun keyLength(): Int {
-        if (scratchLength < 0) error("cursor is not positioned")
+        if (scratchLength < 0) error("Cursor is not positioned.")
         return scratchLength
     }
 
     override fun keyByte(at: Int): Byte {
-        if (scratchLength < 0) error("cursor is not positioned")
+        if (scratchLength < 0) error("Cursor is not positioned.")
         return scratch[at]
     }
 
     override fun keyU32(at: Int): Int {
-        if (scratchLength < 0) error("cursor is not positioned")
+        if (scratchLength < 0) error("Cursor is not positioned.")
         val key = scratch
         return ((key[at].toInt() and 0xFF) shl 24) or ((key[at + 1].toInt() and 0xFF) shl 16) or
                 ((key[at + 2].toInt() and 0xFF) shl 8) or (key[at + 3].toInt() and 0xFF)
     }
 
     override fun keyU64(at: Int): Long {
-        if (scratchLength < 0) error("cursor is not positioned")
+        if (scratchLength < 0) error("Cursor is not positioned.")
         val key = scratch
         var value = 0L
         for (i in 0 until 8) value = (value shl 8) or (key[at + i].toLong() and 0xFF)
         return value
     }
 
-    override fun value(): MemorySegment = currentValue ?: error("cursor is not positioned")
+    override fun value(): MemorySegment = currentValue ?: error("Cursor is not positioned.")
 
     override fun skipTo(from: ByteArray) {
         val target = InternalKeys.seekTarget(from)
@@ -274,10 +274,10 @@ internal class MergingRunCursor(
         private val NoRun = object : AbstractRun() {
             override fun seek(internalKey: ByteArray, length: Int) = Unit
             override fun next() = Unit
-            override fun sequence(): Long = error("no run")
-            override fun isDeletion(): Boolean = error("no run")
-            override fun value(): MemorySegment? = error("no run")
-            override fun userKeyBytes(): ByteArray = error("no run")
+            override fun sequence(): Long = error("No run.")
+            override fun isDeletion(): Boolean = error("No run.")
+            override fun value(): MemorySegment? = error("No run.")
+            override fun userKeyBytes(): ByteArray = error("No run.")
         }
     }
 }

@@ -6,7 +6,7 @@ package com.tracel.model.item
 @JvmInline
 public value class Quantity(public val raw: Long) : Comparable<Quantity> {
     init {
-        require(raw > 0) { "quantity must be positive, was $raw" }
+        require(raw > 0) { "Quantity must be positive, was $raw." }
     }
 
     override fun compareTo(other: Quantity): Int = raw.compareTo(other.raw)

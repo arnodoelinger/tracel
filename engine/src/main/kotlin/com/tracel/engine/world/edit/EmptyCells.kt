@@ -5,7 +5,7 @@ package com.tracel.engine.world.edit
  */
 public class EmptyCells(public val x: Int, public val y: Int, public val z: Int, public val bits: LongArray) {
     init {
-        require(bits.size == CELLS / 64) { "a cube holds $CELLS cells, not ${bits.size * 64}." }
+        require(bits.size == CELLS / 64) { "A cube holds $CELLS cells, not ${bits.size * 64}." }
     }
 
     companion {

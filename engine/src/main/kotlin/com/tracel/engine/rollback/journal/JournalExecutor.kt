@@ -39,7 +39,7 @@ public class JournalExecutor(
         crashPoint: CrashPoint = CrashPoint.None,
     ) {
         require(lease.lotIds.containsAll(plan.touchedLots)) {
-            "lease held by job ${lease.job} does not cover every lot this plan touches"
+            "Lease held by job ${lease.job} does not cover every lot this plan touches."
         }
         val job = lease.job
 

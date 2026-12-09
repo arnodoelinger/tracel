@@ -9,7 +9,7 @@ object BitPack {
      * Appends the low [bits] of the first [n] of [values].
      */
     fun ints(sink: ByteWriter, values: IntArray, n: Int, bits: Int) {
-        require(bits in 0..32) { "an int is 32 bits, not $bits." }
+        require(bits in 0..32) { "An int is 32 bits, not $bits." }
         pack(sink, n, bits) { values[it].toLong() }
     }
 
@@ -17,7 +17,7 @@ object BitPack {
      * Appends the low [bits] of the first [n] of [values].
      */
     fun longs(sink: ByteWriter, values: LongArray, n: Int, bits: Int) {
-        require(bits in 0..64) { "a long is 64 bits, not $bits." }
+        require(bits in 0..64) { "A long is 64 bits, not $bits." }
         pack(sink, n, bits) { values[it] }
     }
 
@@ -28,7 +28,7 @@ object BitPack {
      * as its distances from it.
      */
     fun framed(sink: ByteWriter, values: LongArray, n: Int, floor: Long, bits: Int) {
-        require(bits in 0..64) { "a long is 64 bits, not $bits." }
+        require(bits in 0..64) { "A long is 64 bits, not $bits." }
         pack(sink, n, bits) { values[it] - floor }
     }
 
@@ -60,7 +60,7 @@ object BitPack {
             acc = acc ushr 8
             fill -= 8
         }
-        check(at - start == bytes) { "packed ${at - start} bytes, meant $bytes." }
+        check(at - start == bytes) { "Packed ${at - start} bytes, meant $bytes." }
         sink.advance(bytes)
     }
 }

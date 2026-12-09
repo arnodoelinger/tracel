@@ -78,6 +78,6 @@ object Messages {
             .associate { it.key to it.value }
 
         json.isJsonPrimitive -> mapOf(path to json.asString)
-        else -> error("$path: expected text or an object")
+        else -> error("$path: expected text or an object.")
     }
 }

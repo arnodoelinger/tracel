@@ -68,7 +68,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             )
             val lots = ItemRows.lotsByFlow(transaction.lots, flows.size)
             check(!writer.holds(seq) && filing.keys.none { chrono.holds(this, Tile(it), Lane.ITEMS, seq) }) {
-                "transaction ${transaction.id} already appended — the log is append-only"
+                "Transaction ${transaction.id} already appended — the log is append-only."
             }
             for ([tile, indexes] in filing) {
                 for (i in indexes) {

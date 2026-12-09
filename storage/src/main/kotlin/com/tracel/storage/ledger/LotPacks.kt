@@ -85,7 +85,7 @@ internal class LotPacks(private val counters: StoredCounters) {
         val holderId = PackLocation.holderId[location]
         val itemKeyId = PackLocation.itemKeyId[location]
         val slot = unit.get(Tag.PACK_AT[holderId, itemKeyId, PackLocation.tail[location]])
-            ?: error("pack $packId points at a queue slot that is empty.")
+            ?: error("Pack $packId points at a queue slot that is empty.")
         return decode(holderId, itemKeyId, slot)
     }
 

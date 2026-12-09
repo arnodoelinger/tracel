@@ -312,7 +312,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     for (listener in listenersOf(services)) {
         val handlers = registerObserved(listener, plugin)
         check(handlers > 0) {
-            "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it"
+            "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it."
         }
     }
     registerObserved(CommandOrderListener(), plugin)

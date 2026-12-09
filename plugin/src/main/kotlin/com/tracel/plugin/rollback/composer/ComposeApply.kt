@@ -131,7 +131,7 @@ private suspend fun RollbackComposer.applyReserved(
         throw failure
     }
 
-    val later = checkNotNull(held.later) { "the ledger went through, so the material half ran" }
+    val later = checkNotNull(held.later) { "The ledger went through, so the material half ran." }
     val destroyed = first.destroyedPrompt + later.extra
     structureHalf.letGoOfArea()
     val settling = first.created.applied + destroyed.applied

@@ -218,7 +218,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 lane,
                 seq.raw
             )
-        ) { "world change at $seq already appended; the log is append-only." }
+        ) { "World change at $seq already appended; the log is append-only." }
     }
 
     private fun select(unit: StorageUnit, filter: LookupFilter, ends: Boolean): List<WorldChange> {

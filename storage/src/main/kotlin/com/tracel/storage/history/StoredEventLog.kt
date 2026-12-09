@@ -28,7 +28,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
             val tile = if (at == null) Tile.of(0, 0, 0) else Tile.at(worldId, at.x, at.z)
             val writer = chrono.writer(this, Lane.EVENTS)
             check(!writer.holds(event.seq.raw) && !chrono.holds(this, tile, Lane.EVENTS, event.seq.raw)) {
-                "event at ${event.seq} already appended; the log is append-only."
+                "Event at ${event.seq} already appended; the log is append-only."
             }
             val entity = event.entity
             writer.addEntity(

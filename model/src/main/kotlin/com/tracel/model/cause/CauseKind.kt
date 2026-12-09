@@ -31,13 +31,13 @@ public enum class CauseKind {
 
     public val isBookkeeping: Boolean get() = this == ROLLBACK || this == INVOLUTION
 
-    public val isNatural: Boolean get() = this in NATURAL_CAUSES
+    public val isNatural: Boolean get() = this in naturalCauses
 
     /**
      * Every cause that is the world's doing; hidden from lookups unless asked for.
      */
     companion {
-        public val NATURAL_CAUSES: Set<CauseKind> = setOf(
+        public val naturalCauses: Set<CauseKind> = setOf(
             NATURAL,
             LIGHTNING,
             FIRE,

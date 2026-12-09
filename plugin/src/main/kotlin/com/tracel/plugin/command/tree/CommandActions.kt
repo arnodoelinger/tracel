@@ -36,7 +36,7 @@ internal class CommandActions(val plugin: TracelPlugin) {
     val developer: DeveloperAction get() = now().developer
 
     private fun now(): ActionSet {
-        val services = plugin.services ?: error("Tracel is stopped")
+        val services = plugin.services ?: error("Tracel is stopped.")
         set?.takeIf { it.services === services }?.let { return it }
         return synchronized(this) {
             set?.takeIf { it.services === services } ?: ActionSet(services, store).also { set = it }

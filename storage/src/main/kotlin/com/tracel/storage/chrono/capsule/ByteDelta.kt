@@ -67,12 +67,12 @@ internal object ByteDelta {
         while (at < length) {
             val op = cursor.varint()
             val n = (op ushr 1).toInt()
-            check(n > 0 && at + n <= length) { "a delta op of $n bytes overruns the $length it makes." }
+            check(n > 0 && at + n <= length) { "A delta op of $n bytes overruns the $length it makes." }
             if (op and 1L == 0L) {
                 cursor.bytes(n).copyInto(out, at)
             } else {
                 val from = expected + cursor.signed().toInt()
-                check(from >= 0 && from + n <= ref.size) { "a delta copies $n bytes from $from of a ${ref.size}-byte reference." }
+                check(from >= 0 && from + n <= ref.size) { "A delta copies $n bytes from $from of a ${ref.size}-byte reference." }
                 ref.copyInto(out, at, from, from + n)
                 expected = from + n
             }

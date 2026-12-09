@@ -11,6 +11,7 @@ import com.tracel.model.world.packCell
 import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
 import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.rollback.structure.claim
+import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.collection.LongHashSet
 import java.util.concurrent.atomic.AtomicIntegerArray
@@ -81,12 +82,12 @@ internal suspend fun StructureRestorer.settleGroup(
 internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>) {
     if (cells.isEmpty()) return
     coroutineScope {
-        groupByTile(cells) { it }.map { group -> async { wakeGroup(group.first(), group) } }.awaitAll()
+        groupByTile(cells) { it }.map { group -> async { wakeGroup(group.first(), services, group) } }.awaitAll()
     }
 }
 
 @Throttled
-internal suspend fun wakeGroup(throttle: Throttle, world: World, group: List<BlockPos>) {
+internal suspend fun wakeGroup(throttle: Throttle, world: World, services: TracelServices, group: List<BlockPos>) {
     (val x, val z) = group.first()
     if (!world.isChunkLoaded(x shr 4, z shr 4)) return
     for ((val x1 = x, val y, val z1 = z) in group) {
