@@ -6,6 +6,7 @@ import com.tracel.annotations.Unstable
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.entity.Player
+import org.bukkit.event.Cancellable
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
@@ -26,8 +27,6 @@ import org.bukkit.inventory.EquipmentSlot
  */
 @Unstable
 class InspectListener(services: TracelServices) : TracelListener(services) {
-    private fun Player.inspecting(): Boolean = services.listeners.inspectors.isActive(uniqueId)
-
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onInteract(event: PlayerInteractEvent) {
         if (event.action == Action.PHYSICAL) return
@@ -55,12 +54,12 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onUseEntityAt(event: PlayerInteractAtEntityEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onArmorStand(event: PlayerArmorStandManipulateEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -74,37 +73,43 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onHangingBreak(event: HangingBreakByEntityEvent) {
         val player = event.remover as? Player ?: return
-        if (player.inspecting()) event.isCancelled = true
+        event.cancel(player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onPlace(event: BlockPlaceEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onBreak(event: BlockBreakEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onEmpty(event: PlayerBucketEmptyEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onFill(event: PlayerBucketFillEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onBucketEntity(event: PlayerBucketEntityEvent) {
-        if (event.player.inspecting()) event.isCancelled = true
+        event.cancel(event.player)
     }
 
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onQuit(event: PlayerQuitEvent) {
         services.listeners.inspectors.clear(event.player.uniqueId)
         services.lookup.forget(event.player.uniqueId)
+    }
+
+    private fun Player.inspecting(): Boolean = services.listeners.inspectors.isActive(uniqueId)
+
+    private fun Cancellable.cancel(player: Player) {
+        if (player.inspecting()) isCancelled = true
     }
 }
