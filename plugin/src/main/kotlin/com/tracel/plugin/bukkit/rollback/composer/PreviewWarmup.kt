@@ -13,6 +13,7 @@ import com.tracel.plugin.services.monitoring.throttled
 import com.tracel.plugin.util.geometry.regionKey
 import com.tracel.plugin.util.runtime.awaitOrNull
 import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.plugin.util.runtime.rescueAll
 import org.bukkit.World
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -31,7 +32,9 @@ private val logger = Logger.getLogger("TracelPreviewWarmup")
  * loads the chunks it touches, and pins them for [HOLD_MILLIS] so the real run starts on warm ground.
  */
 internal suspend fun warmForPreview(services: TracelServices, planned: Planned) {
-    try {
+    rescueAll({ failure ->
+        logger.log(Level.FINE, "Preview warm-up gave up (${failure.messageOrName()}).", failure)
+    }) {
         services.warmRollback()
         val steps = planned.composite.create + planned.composite.destroy
         for (step in steps) {
@@ -66,16 +69,12 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
         readPass(services, steps, byWorld)
         warmMaterial(services, planned)
 
-        if (pinned.isEmpty()) return
+        if (pinned.isEmpty()) return@rescueAll
         try {
             delay(HOLD_MILLIS.milliseconds)
         } finally {
             for ([world, cx, cz] in pinned) runCatching { world.removePluginChunkTicket(cx, cz, services.plugin) }
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Throwable) {
-        logger.log(Level.FINE, "Preview warm-up gave up (${failure.messageOrName()}).", failure)
     }
 }
 

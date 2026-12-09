@@ -18,7 +18,7 @@ import com.tracel.plugin.rollback.material.rewearPlan
 import com.tracel.plugin.rollback.material.spill.Spill
 import com.tracel.plugin.rollback.result.report.RestorationReport
 import com.tracel.plugin.util.runtime.messageOrName
-import kotlinx.coroutines.CancellationException
+import com.tracel.plugin.util.runtime.rescueAll
 import kotlinx.coroutines.withContext
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -45,7 +45,11 @@ suspend fun MaterialRestorer.deliverPending(player: Player): RestorationReport {
 
     val holder = HolderId.Player(player.uniqueId)
     val sink = ConcurrentLinkedQueue<Spill>()
-    val report = try {
+    val report = rescueAll({ failure ->
+        requeue(player.uniqueId, claimed, wear)
+        logger.log(Level.WARNING, "Queued material for $holder could not be delivered (${failure.messageOrName()}). It was queued again.", failure)
+        RestorationReport(mapOf(holder to (failure.messageOrName())))
+    }) {
         withContext(services.schedulers.entity(player.uniqueId)) {
             // Already claimed
             if (!player.isOnline) {
@@ -85,13 +89,6 @@ suspend fun MaterialRestorer.deliverPending(player: Player): RestorationReport {
                 RestorationReport(mapOf(holder to reason), emptyMap(), sink.size)
             }
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Throwable) {
-        // Claim committed; failure without requeue is a delivery nobody is owed
-        requeue(player.uniqueId, claimed, wear)
-        logger.log(Level.WARNING, "Queued material for $holder could not be delivered (${failure.messageOrName()}). It was queued again.", failure)
-        RestorationReport(mapOf(holder to (failure.messageOrName())))
     }
     recordSpills(sink)
     rewearDelivered(player, claimed, owed)

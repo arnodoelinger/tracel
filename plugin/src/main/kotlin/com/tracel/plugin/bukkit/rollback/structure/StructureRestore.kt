@@ -19,12 +19,12 @@ import com.tracel.plugin.util.geometry.chunkKeyX
 import com.tracel.plugin.util.geometry.chunkKeyZ
 import com.tracel.plugin.util.runtime.awaitOrNull
 import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.plugin.util.runtime.rescueAll
 import org.bukkit.World
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.logging.Level
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -111,7 +111,16 @@ internal suspend fun StructureRestorer.restoreSteps(
                                     groups[index].map { SkippedStep(it.at, "world is not loaded") })
                             } else {
                                 val mine = claim(index, groups, claimed, ready)
-                                try {
+                                rescueAll({ failure ->
+                                    logger.log(
+                                        Level.WARNING,
+                                        "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
+                                        failure
+                                    )
+                                    val why =
+                                        "restore failed here: ${failure.messageOrName()}"
+                                    StructureReport(emptyList(), mine.map { SkippedStep(it.at, why) })
+                                }) {
                                     applyGroup(
                                         world,
                                         mine,
@@ -123,17 +132,6 @@ internal suspend fun StructureRestorer.restoreSteps(
                                         driftOnly,
                                         deferred,
                                     )
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (failure: Throwable) {
-                                    logger.log(
-                                        Level.WARNING,
-                                        "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
-                                        failure
-                                    )
-                                    val why =
-                                        "restore failed here: ${failure.messageOrName()}"
-                                    StructureReport(emptyList(), mine.map { SkippedStep(it.at, why) })
                                 }
                             }
                         }

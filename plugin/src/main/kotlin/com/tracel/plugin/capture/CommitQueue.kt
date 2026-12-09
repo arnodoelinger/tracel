@@ -2,7 +2,7 @@ package com.tracel.plugin.capture
 
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.messageOrName
-import kotlinx.coroutines.CancellationException
+import com.tracel.plugin.util.runtime.rescue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -51,27 +51,21 @@ internal class CommitQueue(private val services: TracelServices) {
         }
     }
 
-    private suspend fun commitAll(batch: List<Commit>) {
-        try {
-            services.atomically {
-                for (commit in batch) {
-                    val mark = services.mark()
-                    try {
-                        commit.work()
-                        services.release(mark)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (e: Exception) {
-                        services.rollbackTo(mark)
-                        val level = if (e is IllegalStateException) Level.FINE else Level.WARNING
-                        logger.log(level, "Untracked material in ${commit.what}. Not recorded.", e)
-                    }
+    private suspend fun commitAll(batch: List<Commit>) = rescue({ e ->
+        logger.log(Level.WARNING, "Batch of ${batch.size} captures failed to commit (${e.messageOrName()}).", e)
+    }) {
+        services.atomically {
+            for (commit in batch) {
+                val mark = services.mark()
+                rescue({ e ->
+                    services.rollbackTo(mark)
+                    val level = if (e is IllegalStateException) Level.FINE else Level.WARNING
+                    logger.log(level, "Untracked material in ${commit.what}. Not recorded.", e)
+                }) {
+                    commit.work()
+                    services.release(mark)
                 }
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (e: Exception) {
-            logger.log(Level.WARNING, "Batch of ${batch.size} captures failed to commit (${e.messageOrName()}).", e)
         }
     }
 }

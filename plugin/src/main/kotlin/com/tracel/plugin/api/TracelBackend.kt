@@ -17,9 +17,9 @@ import com.tracel.plugin.api.addon.ServiceWrites
 import com.tracel.plugin.api.read.TracelReads
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.plugin.util.runtime.rescue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -90,14 +90,12 @@ internal class TracelBackend(
     private fun feed(only: Set<RecordKind>, sink: (HistoryRecord) -> Unit): AutoCloseable {
         val job = services.scope.launch {
             while (isActive) {
-                try {
-                    reads.watch { if (only.isNotEmpty()) only(*only.toTypedArray()) }.collect { sink(it) }
-                    return@launch
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
+                rescue({ failure ->
                     plugin.logger.log(Level.WARNING, "Addon record feed failed (${failure.messageOrName()}). Retrying.", failure)
                     delay(FEED_RETRY_MILLIS.milliseconds)
+                }) {
+                    reads.watch { if (only.isNotEmpty()) only(*only.toTypedArray()) }.collect { sink(it) }
+                    return@launch
                 }
             }
         }
