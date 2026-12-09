@@ -13,14 +13,15 @@ import com.tracel.model.holder.SourceKind as ModelSource
 import com.tracel.model.rollback.RollbackJobId
 
 /**
- * The one place who did it, and who holds what, turns from what the log keeps ([HolderId]) into what the API says
- * ([Actor], [ItemHolder]) and back. Two places doing it is how they start to disagree.
+ * The one place who did it, and who holds what, turns from what the log keeps ([HolderId])
+ * into what the API says ([Actor], [ItemHolder]) and back.
  */
 internal object ActorHolders {
     private const val TRACEL = "Tracel"
 
     /**
-     * Who did it, as the API says it; `null` for what nobody did, [Actor.Natural] for the world's own doings.
+     * Who did it, as the API says it; `null` for what nobody did, [Actor.Natural]
+     * for the world's own doings.
      */
     fun actor(holder: HolderId?, cause: ModelCause): Actor? = when (holder) {
         null -> if (cause.isNatural) Actor.Natural else null
@@ -88,8 +89,7 @@ internal object ActorHolders {
 
 
     /**
-     * Whose doing a write is: [by], or [signer] itself when [by] is `null`. A plugin writes in its own name, never in
-     * another's, and the world is nobody. A `null` [signer] is the host's own addons, which may sign for any plugin.
+     * Whose doing a write is: [by], or [signer] itself when [by] is `null`.
      */
     fun writer(by: Actor?, signer: String?): Res<HolderId, WriteError> = when (by) {
         null ->

@@ -4,7 +4,8 @@ import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 
 /**
- * An annotated addon method and the values it may be handed. Only the addon's own methods are reflected.
+ * An annotated addon method and the values it may be handed. Only the addon's own
+ * methods are reflected.
  */
 internal class AddonMethod(private val target: Any, private val method: Method) {
     val description: String get() = "${target.javaClass.name}.${method.name}"
@@ -14,7 +15,8 @@ internal class AddonMethod(private val target: Any, private val method: Method) 
     }
 
     /**
-     * Checks every parameter can be filled from [available], in order; throws a message saying what fits if not.
+     * Checks every parameter can be filled from [available], in order; throws a message
+     * saying what fits if not.
      */
     fun requireParameters(annotation: String, vararg available: Class<*>) {
         val params = method.parameterTypes
@@ -26,7 +28,8 @@ internal class AddonMethod(private val target: Any, private val method: Method) 
     }
 
     /**
-     * Calls the method with the leading part of [args] it asks for. What the addon throws comes out as is.
+     * Calls the method with the leading part of [args] it asks for. What the addon
+     * throws comes out as is.
      */
     fun call(vararg args: Any?) {
         try {

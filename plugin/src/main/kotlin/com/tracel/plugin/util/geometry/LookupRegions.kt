@@ -1,6 +1,7 @@
 package com.tracel.plugin.util.geometry
 
 import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.model.world.Box
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.command.args.scope.LookupScope
 
@@ -43,11 +44,13 @@ fun lookupRegion(
         maxTileX = blockRadius?.let { (blockX + it) shr 4 } ?: (chunkX + chunkRadius),
         minTileZ = blockRadius?.let { (blockZ - it) shr 4 } ?: (chunkZ - chunkRadius),
         maxTileZ = blockRadius?.let { (blockZ + it) shr 4 } ?: (chunkZ + chunkRadius),
-        minX = blockRadius?.let { blockX - it } ?: Int.MIN_VALUE,
-        maxX = blockRadius?.let { blockX + it } ?: Int.MAX_VALUE,
-        minY = minY,
-        maxY = maxY,
-        minZ = blockRadius?.let { blockZ - it } ?: Int.MIN_VALUE,
-        maxZ = blockRadius?.let { blockZ + it } ?: Int.MAX_VALUE
+        box = Box(
+            minX = blockRadius?.let { blockX - it } ?: Int.MIN_VALUE,
+            maxX = blockRadius?.let { blockX + it } ?: Int.MAX_VALUE,
+            minY = minY,
+            maxY = maxY,
+            minZ = blockRadius?.let { blockZ - it } ?: Int.MIN_VALUE,
+            maxZ = blockRadius?.let { blockZ + it } ?: Int.MAX_VALUE,
+        ),
     )
 }

@@ -72,9 +72,9 @@ internal fun liveLists(sender: CommandSender? = null): SuggestLists = SuggestLis
     addonFlags = addonFlags(sender),
 )
 
-internal fun addonFlags(sender: CommandSender?): List<AddonFlag> = Extensions.live.flags.values.map { flag ->
+internal fun addonFlags(sender: CommandSender?): List<AddonFlag> = Extensions.live.flags.values.map { [flag, addon] ->
     val tooltip = flag.description.takeIf { it.isNotBlank() }?.let(Component::text)
-        ?: tr("suggest.flag.addon", "addon" to flag.addon)
+        ?: tr("suggest.flag.addon", "addon" to addon)
     AddonFlag(flag.name, tooltip) { typed ->
         val player = sender as? Player
         try {

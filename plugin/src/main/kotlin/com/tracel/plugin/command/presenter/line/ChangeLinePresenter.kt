@@ -359,7 +359,7 @@ internal object ChangeLinePresenter {
     /**
      * @return the display component for a given holder ID.
      */
-    fun holder(holder: HolderId, facts: ActorFacts = Actors.NONE): Component = when (holder) {
+    fun holder(holder: HolderId, facts: ActorFacts = Actors.none): Component = when (holder) {
         is HolderId.Block -> tr("holder.block", "x" to holder.x, "y" to holder.y, "z" to holder.z)
         is HolderId.PlacedBlock -> tr("holder.block", "x" to holder.x, "y" to holder.y, "z" to holder.z)
         is HolderId.Player -> tr("holder.player", "name" to playerName(holder.uuid))

@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono.query
 
+import com.tracel.model.world.Box
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.hash.IntIndex
@@ -84,14 +85,14 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      * Every block cell of [tiles] inside [box] that changed at or after [since]:
      * what stood there just before, and what stands there now.
      */
-    fun rewind(tiles: Collection<Tile>, since: Long, box: Box = Box.EVERYWHERE): List<Rewound> =
+    fun rewind(tiles: Collection<Tile>, since: Long, box: Box = Box.box): List<Rewound> =
         tiles.mapNotNull { rewindTile(it, since, box) }
 
     /**
      * One [rewind] per moment of [times]: frames of a timelapse,
      * each the world as it stood at that moment.
      */
-    fun frames(tiles: Collection<Tile>, times: LongArray, box: Box = Box.EVERYWHERE): List<List<Rewound>> =
+    fun frames(tiles: Collection<Tile>, times: LongArray, box: Box = Box.box): List<List<Rewound>> =
         times.map { rewind(tiles, it, box) }
 
     /**
@@ -99,7 +100,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      * that did not start where the change before them left the cell — inside one capsule or
      * across the seam between two.
      */
-    fun gaps(tiles: Collection<Tile>, since: Long, box: Box = Box.EVERYWHERE): List<Gaps> =
+    fun gaps(tiles: Collection<Tile>, since: Long, box: Box = Box.box): List<Gaps> =
         tiles.mapNotNull { gapsOf(it, since, box) }
 
     private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve): List<Found> {

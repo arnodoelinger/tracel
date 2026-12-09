@@ -46,7 +46,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = snow, after = craftingTable),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("placed", line.title)
         assertEquals(ItemPresenter.PLUS, line.mark)
     }
@@ -63,7 +63,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = AIR, after = craftingTable),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("placed", line.title)
         assertEquals(ItemPresenter.PLUS, line.mark)
     }
@@ -80,7 +80,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = dirt, after = farmland),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("tilled", line.title)
     }
 

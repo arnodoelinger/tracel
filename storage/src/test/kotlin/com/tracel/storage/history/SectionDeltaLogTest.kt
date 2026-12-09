@@ -7,6 +7,7 @@ import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.Box
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
@@ -303,7 +304,7 @@ class SectionDeltaLogTest {
             )
             stack.drain()
 
-            val here = LookupRegion(world, 0, 0, 0, 0, minX = 2, maxX = 2, minY = 64, maxY = 64, minZ = 2, maxZ = 2)
+            val here = LookupRegion(world, 0, 0, 0, 0, box = Box(minX = 2, maxX = 2, minY = 64, maxY = 64, minZ = 2, maxZ = 2))
             val read = rollbackView(stack, here)
 
             assertEquals(2, read.size)

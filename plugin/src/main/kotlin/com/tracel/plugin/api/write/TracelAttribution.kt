@@ -32,8 +32,9 @@ import org.bukkit.inventory.ItemStack
 import kotlinx.coroutines.withContext
 
 /**
- * [Attribution] for one plugin: every write changes the world and books it in the same step, with
- * [CauseKind.PLUGIN] as the cause and [signer] as whoever did it when nobody else is named.
+ * [Attribution] for one plugin: every write changes the world and books it in the same step,
+ * with [CauseKind.PLUGIN] as the cause and [signer] as whoever did it when nobody
+ * else is named.
  */
 internal class TracelAttribution(
     private val services: TracelServices,

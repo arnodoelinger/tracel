@@ -3,6 +3,7 @@ package com.tracel.storage.chrono
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.holder.HolderId
+import com.tracel.model.world.Box
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.query.*
@@ -129,7 +130,7 @@ internal class LookupPlan private constructor(
                 actors = actors,
                 kinds = kinds,
                 states = states,
-                box = place?.second ?: Box.EVERYWHERE,
+                box = place?.second ?: Box.box,
             )
             return LookupPlan(
                 sieve,
@@ -149,7 +150,7 @@ internal class LookupPlan private constructor(
                 x,
                 z
             )
-            return tiles to Box(region.minX, region.maxX, region.minY, region.maxY, region.minZ, region.maxZ)
+            return tiles to region.box
         }
     }
 }

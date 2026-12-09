@@ -37,9 +37,6 @@ internal class TracelBackend(
 ) : ApiBackend, AutoCloseable {
     @Volatile
     private var running = false
-
-    override val reads: HistoryReads = TracelReads(services, open = { running })
-
     private val borrows = services.borrows
     private val connections: MutableSet<PluginConnection> = ConcurrentHashMap.newKeySet()
 
@@ -52,6 +49,8 @@ internal class TracelBackend(
         connect = { addon -> connection(ownerOf(addon)) },
         excused = services.api::excuses,
     )
+
+    override val reads: HistoryReads = TracelReads(services, open = { running })
 
     private fun ownerOf(addon: Any): Plugin {
         val loader = addon.javaClass.classLoader

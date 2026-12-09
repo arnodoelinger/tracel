@@ -11,8 +11,8 @@ import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 
 /**
- * A connection with [grants]: for an addon host with no running `Tracel` around it, as in
- * tests.
+ * A connection with [grants]: for an addon host with no running `Tracel`
+ * around it, as in tests.
  *
  * Every capability that would need the server answers [AccessError.Revoked].
  */

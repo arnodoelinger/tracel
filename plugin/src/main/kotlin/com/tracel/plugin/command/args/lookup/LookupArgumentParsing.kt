@@ -121,7 +121,7 @@ internal class FlagHere(val world: UUID?, val player: UUID?) {
 private fun ParsedLookupArgs.addonFlag(token: String, here: FlagHere): ParsedLookupArgs? {
     val colon = token.indexOf(':')
     if (colon <= 0) return null
-    val flag = Extensions.live.flags[token.substring(0, colon).lowercase()] ?: return null
+    val [flag, _] = Extensions.live.flags[token.substring(0, colon).lowercase()] ?: return null
     val parsed = try {
         flag.parse(FlagInput(token.substring(colon + 1), here.world, here.player))
     } catch (failure: Exception) {

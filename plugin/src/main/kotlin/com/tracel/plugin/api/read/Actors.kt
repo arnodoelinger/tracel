@@ -25,10 +25,6 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
     private val askedEntities = HashSet<UUID>()
     private val askedPlayers = HashSet<UUID>()
 
-    companion {
-        val NONE = Actors(null)
-    }
-
     override fun entityType(uuid: UUID): NamespacedName? = kinds[uuid]?.let(NamespacedName::parse)
 
     override fun mode(player: UUID, at: Instant): GameMode? =
@@ -66,5 +62,9 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
         for ([uuid, kind] in facts.kindsOf(entities)) kinds[uuid] = kind.value
         modes += facts.modesOf(players)
         visits += facts.visitsOf(players)
+    }
+
+    companion {
+        val none = Actors(null)
     }
 }

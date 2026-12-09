@@ -3,6 +3,7 @@ package com.tracel.plugin.rollback.structure.fluid
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.Box
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
@@ -23,7 +24,7 @@ class FluidFreezeTest {
 
     private fun set(x: Int, y: Int, z: Int) = StructureStep.SetBlock(BlockPos(world, x, y, z), AIR, water)
 
-    private val area = LookupRegion(world, 0, 1, 0, 1, minX = 0, maxX = 31, minZ = 0, maxZ = 31)
+    private val area = LookupRegion(world, 0, 1, 0, 1, box = Box(minX = 0, maxX = 31, minZ = 0, maxZ = 31))
 
     @Test
     fun `nothing is held while no job runs`() {

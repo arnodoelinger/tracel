@@ -11,10 +11,11 @@ import java.util.logging.Logger
 private val ADDON_ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
 /**
- * Hosts addons. They can be registered at any time; they run while the host does, and are disabled with
- * everything they own closed when it stops.
+ * Hosts addons. They can be registered at any time; they run while the host does,
+ * and are disabled with everything they own closed when it stops.
  *
- * A failing addon is disabled on its own and never takes the others, or `Tracel`, down with it.
+ * A failing addon is disabled on its own and never takes the others,
+ * or `Tracel`, down with it.
  */
 internal class AddonManager(
     private val logger: Logger,

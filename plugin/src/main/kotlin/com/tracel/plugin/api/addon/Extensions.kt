@@ -3,6 +3,7 @@ package com.tracel.plugin.api.addon
 import com.tracel.api.addon.ActorKind
 import com.tracel.api.addon.BlockLens
 import com.tracel.api.addon.CustomEventType
+import com.tracel.api.addon.QueryFlag
 import com.tracel.api.addon.InspectLines
 import com.tracel.api.addon.ItemHolderType
 import com.tracel.api.addon.ItemLens
@@ -51,8 +52,9 @@ internal interface RollbackHearer {
 }
 
 /**
- * A reversible event type with its addon's guard: [tell] decodes a stored record and has the addon take it back or do
- * it again, on the addon's own lane, then says whether it went through.
+ * A reversible event type with its addon's guard: [tell] decodes a stored record
+ * and has the addon take it back or do it again, on the addon's own lane, then says
+ * whether it went through.
  */
 internal class BoundReversible(
     private val guard: AddonGuard,
@@ -76,26 +78,30 @@ internal class BoundHolder(
 }
 
 /**
- * Everything addons registered, for the parts of `Tracel` that ask: lookups, the inspector, rollbacks. Registering
- * is the addon context's job; this only keeps it.
+ * Everything addons registered, for the parts of `Tracel` that ask: lookups,
+ * the inspector, rollbacks. Registering is the addon context's job; this only keeps it.
  *
- * Addon code called from here is never trusted to behave: what throws is logged once and treated as not knowing.
+ * Addon code called from here is never trusted to behave: what throws is logged once
+ * and treated as not knowing.
  */
 internal class Extensions(private val logger: Logger = Logger.getLogger("TracelAddons")) : RollbackSignals {
+    private val blockNames = ConcurrentHashMap<String, Optional<String>>()
+    private val itemNames = ConcurrentHashMap<ContentHash, Optional<String>>()
+    private val runs = AtomicLong()
+
     val holders = Shelf<ItemHolderType<*>>("Holder type")
     val events = Shelf<CustomEventType<*>>("Event type")
     val reversibles = Shelf<BoundReversible>("Reversible event type")
     val actors = Shelf<ActorKind>("Actor kind")
-    val flags = Shelf<GuardedFlag>("Flag")
-    @Volatile var reservedFlags: Set<String> = emptySet()
+    val flags = Shelf<Pair<QueryFlag, String>>("Flag")
+
+    @Volatile
+    var reservedFlags: Set<String> = emptySet()
+
     val lenses = Rack<BlockLens> { blockNames.clear() }
     val itemLenses = Rack<ItemLens> { itemNames.clear() }
     val rollbacks = Rack<RollbackHearer>()
     val inspectors = Rack<(BlockPlace, InspectLines) -> Unit>()
-
-    private val blockNames = ConcurrentHashMap<String, Optional<String>>()
-    private val itemNames = ConcurrentHashMap<ContentHash, Optional<String>>()
-    private val runs = AtomicLong()
 
     /**
      * [id]'s holder, or `null` when its addon is gone or the ID no longer decodes.
@@ -137,13 +143,16 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
     }
 
     /**
-     * What a lens calls items of [key], once [learnItemNames] has read it; `null` for plain or not yet read.
+     * What a lens calls items of [key], once [learnItemNames] has read it;
+     * `null` for plain or not yet read.
      */
     fun itemName(key: ItemKey): String? = key.decoration?.let { itemNames[it] }?.orElse(null)
 
     /**
-     * Reads the stored forms of [keys] it has not named yet and asks the item lenses about them, so [itemName]
-     * can answer without waiting. Forms come from [form]; one that is gone or does not decode names nothing.
+     * Reads the stored forms of [keys] it has not named yet and asks the item
+     * lenses about them, so [itemName] can answer without waiting.
+     *
+     * Forms come from [form]; one that is gone or does not decode names nothing.
      */
     suspend fun learnItemNames(keys: Collection<ItemKey>, form: suspend (ContentHash) -> ByteArray?) {
         val lenses = itemLenses.all
@@ -172,7 +181,8 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
     }
 
     /**
-     * The lookup line for a custom event's stored [raw] text: what its type shows, or `unknown <name>`.
+     * The lookup line for a custom event's stored [raw] text: what its type shows,
+     * or `unknown <name>`.
      */
     fun eventLine(raw: String): Component {
         val name = raw.substringBefore(' ')
@@ -265,9 +275,6 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
 
         fun unknown(kind: String): String = "unknown $kind"
 
-        /**
-         * Whether [name] could only be a lens's: namespaced, and not by the game.
-         */
         fun isCustomName(name: String): Boolean {
             val namespace = name.substringBefore(':', "")
             return namespace.isNotEmpty() && namespace != "minecraft"
@@ -279,8 +286,8 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
 }
 
 /**
- * How a registered event type's record is stored after its name: `@<version> <payload>`, or `@<version>! <payload>`
- * for one a rollback takes back through its addon.
+ * How a registered event type's record is stored after its name: `@<version> <payload>`,
+ * or `@<version>! <payload>` for one a rollback takes back through its addon.
  */
 internal object EventText {
     private val STORED = Regex("""@(\d+)(!?) (.*)""", RegexOption.DOT_MATCHES_ALL)

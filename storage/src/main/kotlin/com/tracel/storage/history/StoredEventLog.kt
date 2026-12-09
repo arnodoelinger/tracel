@@ -7,6 +7,7 @@ import com.tracel.model.event.EventKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.Box
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.*
@@ -67,7 +68,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 )
                 val boxed = Sieve(
                     sieve.since, sieve.until, sieve.actors, sieve.kinds, null,
-                    Box(region.minX, region.maxX, region.minY, region.maxY, region.minZ, region.maxZ),
+                    region.box,
                 )
                 found += reader.select(tiles, boxed, Lane.EVENTS)
             }
@@ -126,9 +127,9 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         if (holderIds.isNotEmpty()) actors = actors and IdTest.of(holderIds)
         val region = filter.region
         val box = if (worldId != null && region != null) {
-            Box(region.minX, region.maxX, region.minY, region.maxY, region.minZ, region.maxZ)
+            region.box
         } else {
-            Box.EVERYWHERE
+            Box.box
         }
         val sieve = Sieve(filter.since ?: Long.MIN_VALUE, filter.until ?: Long.MAX_VALUE, actors, IdTest.of(kinds.map { it.ordinal }), null, box)
         val players = holderIds.isNotEmpty() && filter.holders.all { it is HolderId.Player }

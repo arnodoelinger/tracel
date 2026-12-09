@@ -3,12 +3,12 @@ package com.tracel.plugin.api.rollback
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
+import com.tracel.model.world.Box
 import com.tracel.model.world.TILE_SHIFT
-import java.util.UUID
 
 /**
- * Areas plugins hold for themselves while they roll back. Two holds never overlap, and a plugin's rollback never
- * reaches into another's hold.
+ * Areas plugins hold for themselves while they roll back. Two holds never overlap,
+ * and a plugin's rollback never reaches into another's hold.
  *
  * Only API rollbacks look here; `/tracel rollback` has the one gate to keep it apart.
  */
@@ -16,7 +16,8 @@ internal class Borrows {
     private val held = ArrayList<Lease>()
 
     /**
-     * One hold. [expired] is set when its block ends, and everything made from it stops working.
+     * One hold. [expired] is set when its block ends, and everything made from
+     * it stops working.
      */
     class Lease(val plugin: String, val area: LookupArea) {
         @Volatile
@@ -53,53 +54,30 @@ internal class Borrows {
         held.firstOrNull { it.plugin != plugin && overlap(it.area, area) }?.plugin
 
     companion {
-        fun within(inner: LookupArea, outer: LookupArea): Boolean {
-            val a = box(inner)
-            val b = box(outer)
-            return a.world == b.world &&
-                    a.minX >= b.minX && a.maxX <= b.maxX &&
-                    a.minY >= b.minY && a.maxY <= b.maxY &&
-                    a.minZ >= b.minZ && a.maxZ <= b.maxZ
-        }
+        fun within(inner: LookupArea, outer: LookupArea): Boolean =
+            inner.world == outer.world && box(inner).within(box(outer))
 
-        fun overlap(one: LookupArea, other: LookupArea): Boolean {
-            val a = box(one)
-            val b = box(other)
-            return a.world == b.world &&
-                    a.minX <= b.maxX && b.minX <= a.maxX &&
-                    a.minY <= b.maxY && b.minY <= a.maxY &&
-                    a.minZ <= b.maxZ && b.minZ <= a.maxZ
-        }
+        fun overlap(one: LookupArea, other: LookupArea): Boolean =
+            one.world == other.world && box(one).overlaps(box(other))
 
         private fun box(area: LookupArea): Box = when (area) {
             is LookupArea.Around -> with(area.center) {
                 val r = area.radius
-                if (area.anyHeight) Box(world, x - r, Int.MIN_VALUE, z - r, x + r, Int.MAX_VALUE, z + r)
-                else Box(world, x - r, y - r, z - r, x + r, y + r, z + r)
+                if (area.anyHeight) Box(x - r, x + r, Int.MIN_VALUE, Int.MAX_VALUE, z - r, z + r)
+                else Box(x - r, x + r, y - r, y + r, z - r, z + r)
             }
             is LookupArea.Cube ->
-                if (area.anyHeight) Box(area.world, area.minX, Int.MIN_VALUE, area.minZ, area.maxX, Int.MAX_VALUE, area.maxZ)
-                else Box(area.world, area.minX, area.minY, area.minZ, area.maxX, area.maxY, area.maxZ)
+                if (area.anyHeight) Box(area.minX, area.maxX, Int.MIN_VALUE, Int.MAX_VALUE, area.minZ, area.maxZ)
+                else Box(area.minX, area.maxX, area.minY, area.maxY, area.minZ, area.maxZ)
             is LookupArea.Chunks -> with(area.center) {
                 val r = area.radius
                 Box(
-                    world,
-                    ((x shr TILE_SHIFT) - r) shl TILE_SHIFT, Int.MIN_VALUE, ((z shr TILE_SHIFT) - r) shl TILE_SHIFT,
-                    (((x shr TILE_SHIFT) + r + 1) shl TILE_SHIFT) - 1, Int.MAX_VALUE,
-                    (((z shr TILE_SHIFT) + r + 1) shl TILE_SHIFT) - 1,
+                    ((x shr TILE_SHIFT) - r) shl TILE_SHIFT, (((x shr TILE_SHIFT) + r + 1) shl TILE_SHIFT) - 1,
+                    Int.MIN_VALUE, Int.MAX_VALUE,
+                    ((z shr TILE_SHIFT) - r) shl TILE_SHIFT, (((z shr TILE_SHIFT) + r + 1) shl TILE_SHIFT) - 1,
                 )
             }
-            is LookupArea.World -> Box(
-                area.world,
-                Int.MIN_VALUE, Int.MIN_VALUE, Int.MIN_VALUE,
-                Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE,
-            )
+            is LookupArea.World -> Box()
         }
     }
-
-    private class Box(
-        val world: UUID,
-        val minX: Int, val minY: Int, val minZ: Int,
-        val maxX: Int, val maxY: Int, val maxZ: Int,
-    )
 }

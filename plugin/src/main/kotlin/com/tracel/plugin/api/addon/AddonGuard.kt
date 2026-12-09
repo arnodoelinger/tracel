@@ -10,6 +10,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.logging.Level
@@ -17,22 +19,13 @@ import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
 internal const val HANG_MILLIS = 5_000L
-
 internal const val SLOW_MILLIS = 50L
-
 internal const val STALL_MILLIS = 1_000L
-
 internal const val LANE_CAPACITY = 4_096
-
 private const val WATCH_MILLIS = 250L
 
 /**
  * Keeps one addon's code from hurting `Tracel` plugin.
- *
- * What nobody waits on goes through [later]: one call at a time, in order, off every thread `Tracel` needs. A call
- * that hangs is reported with its stack and the addon is disabled; its thread cannot be killed, but it gets no more
- * work. What a caller must wait on goes through [now], timed: slow gets a warning, very slow disables the addon
- * entirely.
  */
 internal class AddonGuard(
     private val addon: String,
@@ -55,6 +48,8 @@ internal class AddonGuard(
     private var reported: Running? = null
 
     private class Running(val what: String, val thread: Thread, val since: Long)
+
+    val isTripped: Boolean get() = tripped.get()
 
     init {
         scope.launch {
@@ -82,8 +77,6 @@ internal class AddonGuard(
             }
         }
     }
-
-    val isTripped: Boolean get() = tripped.get()
 
     /**
      * Runs [work] later, in order with this addon's other calls;
@@ -117,6 +110,12 @@ internal class AddonGuard(
         }
     }
 
+    override fun close() {
+        tripped.set(true)
+        calls.close()
+        scope.cancel()
+    }
+
     private fun fail(why: String, hang: Boolean = false) {
         if (excused) {
             if (hang || warnedStall.compareAndSet(false, true)) {
@@ -128,15 +127,28 @@ internal class AddonGuard(
         logger.severe("Addon \"$addon\" was disabled ($why).")
         trip(why)
     }
-
-    override fun close() {
-        tripped.set(true)
-        calls.close()
-        scope.cancel()
-    }
 }
 
 /**
  * An addon that was disabled for misbehaving was asked to run again.
  */
 internal class AddonTripped(addon: String) : IllegalStateException("Addon \"$addon\" was disabled for misbehaving.")
+
+/**
+ * [inner] as the interface [I], every call with arguments run through
+ * [AddonGuard.now] under [what].
+ */
+internal inline fun <reified I : Any> AddonGuard.guarded(what: String, inner: I): I =
+    Proxy.newProxyInstance(I::class.java.classLoader, arrayOf(I::class.java)) { _, method, args ->
+        if (args == null) {
+            method.invoke(inner)
+        } else {
+            now("$what ${method.name}") {
+                try {
+                    method.invoke(inner, *args)
+                } catch (failure: InvocationTargetException) {
+                    throw failure.targetException
+                }
+            }
+        }
+    } as I

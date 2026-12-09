@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono.query
 
+import com.tracel.model.world.Box
 import com.tracel.storage.chrono.Cell
 import com.tracel.storage.chrono.Tile
 
@@ -33,37 +34,16 @@ fun interface IdTest {
 infix fun IdTest.and(other: IdTest): IdTest = IdTest { admits(it) && other.admits(it) }
 
 /**
- * A box of world coordinates, ends included.
+ * Whether [cell] of [tile] lies inside [this] box.
  */
-class Box(
-    val minX: Int = Int.MIN_VALUE,
-    val maxX: Int = Int.MAX_VALUE,
-    val minY: Int = Int.MIN_VALUE,
-    val maxY: Int = Int.MAX_VALUE,
-    val minZ: Int = Int.MIN_VALUE,
-    val maxZ: Int = Int.MAX_VALUE,
-) {
-    /**
-     * Whether the world coordinate ([x], [y], [z]) lies inside.
-     */
-    fun contains(x: Int, y: Int, z: Int): Boolean = x in minX..maxX && y in minY..maxY && z in minZ..maxZ
+fun Box.contains(tile: Tile, cell: Cell): Boolean = contains(tile.originX + cell.x, cell.y, tile.originZ + cell.z)
 
-    /**
-     * Whether [cell] of [tile] lies inside.
-     */
-    fun contains(tile: Tile, cell: Cell): Boolean = contains(tile.originX + cell.x, cell.y, tile.originZ + cell.z)
-
-    /**
-     * Whether the whole of [tile] lies inside, at every height: then no cell needs testing at all.
-     */
-    fun coversColumns(tile: Tile): Boolean =
-        minY == Int.MIN_VALUE && maxY == Int.MAX_VALUE &&
-                tile.originX >= minX && tile.originX + 15 <= maxX && tile.originZ >= minZ && tile.originZ + 15 <= maxZ
-
-    companion {
-        val EVERYWHERE: Box = Box()
-    }
-}
+/**
+ * Whether the whole of [tile] lies inside [this] box, at every height: then no cell needs testing at all.
+ */
+fun Box.coversColumns(tile: Tile): Boolean =
+    minY == Int.MIN_VALUE && maxY == Int.MAX_VALUE &&
+            tile.originX >= minX && tile.originX + 15 <= maxX && tile.originZ >= minZ && tile.originZ + 15 <= maxZ
 
 /**
  * Which changes a question is about.
@@ -74,7 +54,7 @@ class Sieve(
     val actors: IdTest = IdTest.ANY,
     val kinds: IdTest = IdTest.ANY,
     val states: IdTest? = null,
-    val box: Box = Box.EVERYWHERE,
+    val box: Box = Box.box,
 ) {
     /**
      * Whether a change at [millis] is let through, and not

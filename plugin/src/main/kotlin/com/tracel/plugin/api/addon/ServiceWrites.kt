@@ -64,6 +64,15 @@ internal class ServiceWrites(
         at: BlockPlace?,
     ): Res<Unit, WriteError> = with(TracelAttribution(services, addon, running)) { record(name, by, at, text) }
 
+    private inline fun booking(what: String, work: () -> Unit) {
+        try {
+            work()
+        } catch (failure: Throwable) {
+            Warnings.once(logger, "addon-book:$what") { "Could not $what ($failure)." }
+            logger.log(Level.FINE, "Could not $what (${failure.messageOrName()}).", failure)
+        }
+    }
+
     private inner class Recorder(private val owned: Owned) : AddonRecorder {
         override fun <T> watching(holder: ItemHolder.Custom, player: Player?, action: () -> T): T {
             val id = HolderId.Custom(holder.kind.toString(), holder.id)
@@ -144,14 +153,5 @@ internal class ServiceWrites(
         }
 
         private fun shape(data: BlockData) = BlockShape(BlockDataKey(data.asString))
-    }
-
-    private inline fun booking(what: String, work: () -> Unit) {
-        try {
-            work()
-        } catch (failure: Throwable) {
-            Warnings.once(logger, "addon-book:$what") { "Could not $what ($failure)." }
-            logger.log(Level.FINE, "Could not $what (${failure.messageOrName()}).", failure)
-        }
     }
 }

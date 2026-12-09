@@ -22,7 +22,8 @@ import com.tracel.plugin.util.runtime.rescue
 import kotlinx.coroutines.sync.withLock
 
 /**
- * One entry of a log, before it is a record: what the lookup lines are made of, and the API's records too.
+ * One entry of a log, before it is a record: what the lookup lines are made of,
+ * and the API's records too.
  */
 internal sealed interface Row {
     val cursor: HistoryCursor
@@ -45,8 +46,9 @@ internal sealed interface Row {
 }
 
 /**
- * What a query finds: the world as ids, for a reader that only tells rows apart, and the items and events as rows.
- * [item] is what the item flows are cut down to, as the records are.
+ * What a query finds: the world as ids, for a reader that only tells rows apart,
+ * and the items and events as rows. [item] is what the item flows are cut down to,
+ * as the records are.
  */
 internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val item: String?, val rolledBack: RolledBack)
 
@@ -61,7 +63,8 @@ internal fun interface LeanReads {
 }
 
 /**
- * [rows] newest first, [next] where the page after them starts, and when a rollback took each back, by sequence.
+ * [rows] newest first, [next] where the page after them starts, and when a rollback took
+ * each back, by sequence.
  */
 internal class RowPage(
     val rows: List<Row>,
@@ -71,8 +74,9 @@ internal class RowPage(
 )
 
 /**
- * The three logs read as one history, the way every [HistoryQuery] is answered: the API's records are made of these
- * rows, and so are the lines `/tracel lookup` shows. One reader, so the two never disagree about what a query finds.
+ * The three logs read as one history, the way every [HistoryQuery] is answered:
+ * the API's records are made of these rows, and so are the lines `/tracel lookup` shows.
+ * One reader, so the two never disagree about what a query finds.
  */
 internal class HistoryRows(
     private val services: TracelServices,

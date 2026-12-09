@@ -5,6 +5,7 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.Box
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
 import com.tracel.plugin.rollback.composer.RollbackComposer
@@ -74,9 +75,11 @@ internal suspend fun RollbackComposer.withStructuralPartners(
             world = world,
             minTileX = cx, maxTileX = cx,
             minTileZ = cz, maxTileZ = cz,
-            minX = cells.minOf { it.x }, maxX = cells.maxOf { it.x },
-            minY = cells.minOf { it.y }, maxY = cells.maxOf { it.y },
-            minZ = cells.minOf { it.z }, maxZ = cells.maxOf { it.z },
+            box = Box(
+                minX = cells.minOf { it.x }, maxX = cells.maxOf { it.x },
+                minY = cells.minOf { it.y }, maxY = cells.maxOf { it.y },
+                minZ = cells.minOf { it.z }, maxZ = cells.maxOf { it.z },
+            ),
         )
         val wanted = cells.toHashSet()
         services.storage.worldLog.query(windowFilter.copy(region = box)).filterTo(extra) { it.at in wanted }
