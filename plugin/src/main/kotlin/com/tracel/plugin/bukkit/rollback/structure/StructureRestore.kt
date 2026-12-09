@@ -5,7 +5,6 @@ import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.holder.HolderId
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
-import com.tracel.plugin.bukkit.rollback.structure.block.check.UNSUPPORTED
 import com.tracel.plugin.bukkit.rollback.structure.group.applyGroup
 import com.tracel.plugin.bukkit.rollback.structure.rescue.rescuePlayers
 import com.tracel.plugin.bukkit.world.worldOf
@@ -121,17 +120,19 @@ internal suspend fun StructureRestorer.restoreSteps(
                                         "restore failed here: ${failure.messageOrName()}"
                                     StructureReport(emptyList(), mine.map { SkippedStep(it.at, why) })
                                 }) {
-                                    applyGroup(
-                                        world,
-                                        mine,
-                                        force,
-                                        keepCargoFor,
-                                        ledgerCargoFor,
-                                        ledgerHeldBy,
-                                        dumpHeldCargo,
-                                        driftOnly,
-                                        deferred,
-                                    )
+                                    mine.firstOrNull()?.let { first ->
+                                        applyGroup(
+                                            dispatchAt(first),
+                                            mine,
+                                            force,
+                                            keepCargoFor,
+                                            ledgerCargoFor,
+                                            ledgerHeldBy,
+                                            dumpHeldCargo,
+                                            driftOnly,
+                                            deferred,
+                                        )
+                                    } ?: StructureReport(emptyList(), mine.map { SkippedStep(it.at, "world is not loaded") })
                                 }
                             }
                         }
@@ -160,11 +161,11 @@ internal suspend fun StructureRestorer.restoreSteps(
 
     val first = dispatch(steps)
 
-    val unsupported = first.flatMap { it.skipped }.filter { it.reason == UNSUPPORTED }.mapTo(HashSet()) { it.at }
+    val unsupported = first.flatMap { it.skipped }.filter { it.reason == "nothing is left for it to hang on" }.mapTo(HashSet()) { it.at }
     val retry =
         if (unsupported.isEmpty()) emptyList() else steps.filter { it is StructureStep.SetBlock && it.at in unsupported }
     val reports = if (retry.isEmpty()) first else {
-        first.map { report -> report.copy(skipped = report.skipped.filterNot { it.reason == UNSUPPORTED }) } + dispatch(
+        first.map { report -> report.copy(skipped = report.skipped.filterNot { it.reason == "nothing is left for it to hang on" }) } + dispatch(
             retry
         )
     }

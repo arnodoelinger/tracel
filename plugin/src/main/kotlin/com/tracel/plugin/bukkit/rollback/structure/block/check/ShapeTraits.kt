@@ -1,46 +1,70 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.check
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.isFluidShape
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.cartridges.fluid.isFluidShape
 import com.tracel.plugin.bukkit.rollback.structure.fluid.snowShapeUncached
-import com.tracel.plugin.bukkit.block.isFireBlock
+import com.tracel.plugin.cartridges.fluid.makesBubbles
+import com.tracel.plugin.cartridges.fluid.poursLikeFluid
+import com.tracel.plugin.cartridges.hazard.isFireBlock
+import java.util.Collections
+import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
+import org.bukkit.block.data.Levelled
+import org.bukkit.block.data.Waterlogged
 
 /**
  * What a block state means to a restore, worked out once per distinct state string.
  *
- * Each of these used to go through [BlockDataCache] and the server's material lookup every time it was asked, and a
- * restore asks several of them about every one of a few million steps while there are only thousands of states.
+ * Each of these used to go through [BlockDataCache] and the server's material lookup
+ * every time it was asked, and a restore asks several of them about every one of a few
+ * million steps while there are only thousands of states.
  */
-@Unstable
 internal object ShapeTraits {
-    const val STANDS_ALONE = 1
-    const val GRAVITY = 2
-    const val SOLID = 4
-    const val FIRE = 8
-    const val AIR = 16
-    const val SNOW = 32
-    const val FLUID = 64
-
-    private val cache = ConcurrentHashMap<String, Int>()
+    private val cache = ConcurrentHashMap<String, Set<Trait>>()
 
     /**
-     * The bitwise combination of traits for [shape], cached by its state string.
+     * What a restore can ask about a block state.
      */
-    fun of(shape: BlockShape): Int = cache.getOrPut(shape.data.value) { compute(shape) }
+    enum class Trait {
+        STANDS_ALONE,
+        GRAVITY,
+        SOLID,
+        FIRE,
+        AIR,
+        SNOW,
+        FLUID,
 
-    private fun compute(shape: BlockShape): Int {
+        /** Makes bubbles when something is put on it under water. */
+        FEEDS_BUBBLES,
+
+        /** Is a fluid, may be waterlogged, or is unknown: a fluid beside it can move. */
+        TOUCHES_FLUID,
+
+        /** A flowing fluid, not a source. */
+        FLOWING,
+    }
+
+    /**
+     * The traits of [shape], cached by its state string.
+     */
+    fun of(shape: BlockShape): Set<Trait> = cache.getOrPut(shape.data.value) { compute(shape) }
+
+    private fun compute(shape: BlockShape): Set<Trait> {
         val material = BlockDataCache.of(shape.data)?.material
-        var bits = 0
-        if (material == null || (material.isSolid && !material.hasGravity())) bits = bits or STANDS_ALONE
-        if (material?.hasGravity() == true) bits = bits or GRAVITY
-        if (material?.isSolid == true) bits = bits or SOLID
-        if (material?.isFireBlock() == true) bits = bits or FIRE
-        if (material?.isAir == true) bits = bits or AIR
-        if (snowShapeUncached(shape)) bits = bits or SNOW
-        if (isFluidShape(shape)) bits = bits or FLUID
-        return bits
+        val traits = EnumSet.noneOf(Trait::class.java)
+        if (material == null || (material.isSolid && !material.hasGravity())) traits += Trait.STANDS_ALONE
+        if (material?.hasGravity() == true) traits += Trait.GRAVITY
+        if (material?.isSolid == true) traits += Trait.SOLID
+        if (material?.isFireBlock() == true) traits += Trait.FIRE
+        if (material?.isAir == true) traits += Trait.AIR
+        if (snowShapeUncached(shape)) traits += Trait.SNOW
+        val data = BlockDataCache.of(shape.data)
+        val fluid = isFluidShape(shape)
+        if (fluid) traits += Trait.FLUID
+        if (material?.makesBubbles() == true) traits += Trait.FEEDS_BUBBLES
+        if (fluid || data == null || data is Waterlogged) traits += Trait.TOUCHES_FLUID
+        if (data is Levelled && data.material.poursLikeFluid() && data.level != 0) traits += Trait.FLOWING
+        return Collections.unmodifiableSet(traits)
     }
 }

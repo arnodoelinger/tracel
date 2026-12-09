@@ -1,15 +1,16 @@
 package com.tracel.plugin.bukkit.rollback.composer
 
+import com.tracel.annotations.Throttled
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.result.outcome.Planned
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.services.monitoring.throttled
+import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.regionKey
 import com.tracel.plugin.util.runtime.awaitOrNull
 import com.tracel.plugin.util.runtime.messageOrName
@@ -28,8 +29,9 @@ private val logger = Logger.getLogger("TracelPreviewWarmup")
 /**
  * Quietly get ready for the rollback a `#preview` is about to be followed by.
  *
- * Writes nothing and says nothing. Parses the block states the plan will write, builds the fluid tables,
- * loads the chunks it touches, and pins them for [HOLD_MILLIS] so the real run starts on warm ground.
+ * Writes nothing and says nothing. Parses the block states the plan will write,
+ * builds the fluid tables, loads the chunks it touches, and pins them for [HOLD_MILLIS]
+ * so the real run starts on warm ground.
  */
 internal suspend fun warmForPreview(services: TracelServices, planned: Planned) {
     rescueAll({ failure ->
@@ -85,28 +87,23 @@ private suspend fun readPass(
 ) = coroutineScope {
     for ([id, group] in byWorld) {
         val world = worldOf(id) ?: continue
-        val anchor = group.first().at
+        (val x, val y, val z) = group.first().at
         launch {
-            withContext(services.schedulers.region(HolderId.Block(id, anchor.x, anchor.y, anchor.z))) {
+            withContext(services.schedulers.region(HolderId.Block(id, x, y, z))) {
                 runCatching { PalettePaste.tryOpen(world) }
             }
         }
     }
-    for (cell in steps.groupBy { it.at.regionKey() }.values) {
-        val anchor = cell.first().at
-        val world = worldOf(anchor.world) ?: continue
-        launch {
-            withContext(services.schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) {
-                services.governor.throttled(world, anchor.x shr 4, anchor.z shr 4) { throttle ->
-                    for (step in cell) {
-                        throttle.yieldIfSpent()
-                        // Another region's cell by the time we got here: not ours to read
-                        if (!ownsChunkAt(world, step.at.x, step.at.z)) continue
-                        runCatching { world.getBlockAt(step.at.x, step.at.y, step.at.z).type }
-                    }
-                }
-            }
-        }
+    for (cell in steps.groupBy { it.at.regionKey() }.values) launch { readCell(cell.first().at, services, cell) }
+}
+
+@Throttled
+internal suspend fun readCell(throttle: Throttle, world: World, services: TracelServices, cell: List<StructureStep>) {
+    for (step in cell) {
+        throttle.yieldIfSpent()
+        // Another region's cell by the time we got here: not ours to read
+        if (!ownsChunkAt(world, step.at.x, step.at.z)) continue
+        runCatching { world.getBlockAt(step.at.x, step.at.y, step.at.z).type }
     }
 }
 

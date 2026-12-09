@@ -1,15 +1,15 @@
 package com.tracel.plugin.bukkit.rollback.structure.redstone
 
-import com.tracel.annotations.Unstable
+import com.tracel.annotations.Throttled
+import com.tracel.api.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.packCell
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.world.ownsChunkAt
-import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.services.monitoring.throttled
+import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.regionKey
 import org.bukkit.Material
 import org.bukkit.World
@@ -22,7 +22,15 @@ import org.bukkit.block.data.type.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
+
+private val NEIGHBOURS = listOf(
+    BlockFace.UP,
+    BlockFace.DOWN,
+    BlockFace.NORTH,
+    BlockFace.SOUTH,
+    BlockFace.EAST,
+    BlockFace.WEST,
+)
 
 /**
  * Update redstone around what the restore wrote with physics off.
@@ -32,30 +40,24 @@ internal suspend fun StructureRestorer.wakeRedstoneAt(positions: Sequence<BlockP
     val distinct = positions.distinct().toList()
     if (distinct.isEmpty()) return
     coroutineScope {
-        distinct.groupBy { it.regionKey() }.values.map { group ->
-            async {
-                val anchor = group.first()
-                withContext(services.schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) {
-                    val world = worldOf(anchor.world) ?: return@withContext
-                    val done = HashSet<Long>(group.size * 4)
+        distinct.groupBy { it.regionKey() }.values.map { group -> async { wakeRedstoneGroup(group.first(), group) } }.awaitAll()
+    }
+}
 
-                    services.governor.throttled(world, anchor.x shr 4, anchor.z shr 4) { throttle ->
-                        for (pos in group) {
-                            throttle.yieldIfSpent()
-                            if (ownsChunkAt(world, pos.x, pos.z)) {
-                                wake(world, pos, done)
-                            } else {
-                                throttle.elsewhere(
-                                    services.schedulers.region(HolderId.Block(pos.world, pos.x, pos.y, pos.z)),
-                                    pos.x shr 4,
-                                    pos.z shr 4,
-                                ) { wake(world, pos, done) }
-                            }
-                        }
-                    }
-                }
-            }
-        }.awaitAll()
+@Throttled
+internal suspend fun StructureRestorer.wakeRedstoneGroup(throttle: Throttle, world: World, group: List<BlockPos>) {
+    val done = HashSet<Long>(group.size * 4)
+    for (pos in group) {
+        throttle.yieldIfSpent()
+        if (ownsChunkAt(world, pos.x, pos.z)) {
+            wake(world, pos, done)
+        } else {
+            throttle.elsewhere(
+                services.schedulers.region(HolderId.Block(pos.world, pos.x, pos.y, pos.z)),
+                pos.x shr 4,
+                pos.z shr 4,
+            ) { wake(world, pos, done) }
+        }
     }
 }
 
@@ -77,10 +79,6 @@ private fun wake(world: World, pos: BlockPos, done: MutableSet<Long>) {
     val block = world.getBlockAt(pos.x, pos.y, pos.z)
     wakeIfRedstone(block)
 }
-
-private val NEIGHBOURS = listOf(
-    BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
-)
 
 private fun besideTnt(block: Block): Boolean =
     NEIGHBOURS.any { runCatching { block.getRelative(it).type == Material.TNT }.getOrDefault(false) }

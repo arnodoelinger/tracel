@@ -1,9 +1,11 @@
 package com.tracel.plugin.bukkit.rollback.material
 
+import com.tracel.annotations.Throttled
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.world.BlockPos
 import com.tracel.plugin.bukkit.rollback.material.holder.layoutsFor
 import com.tracel.plugin.bukkit.rollback.material.holder.restoreEntityCargo
 import com.tracel.plugin.bukkit.rollback.material.holder.restoreGroundItems
@@ -16,7 +18,7 @@ import com.tracel.plugin.rollback.material.*
 import com.tracel.plugin.rollback.material.census.EntityCensus
 import com.tracel.plugin.rollback.material.spill.Spill
 import com.tracel.plugin.rollback.result.report.RestorationReport
-import com.tracel.plugin.services.monitoring.throttled
+import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.regionKey
 import com.tracel.plugin.util.holder.entityUuid
 import com.tracel.plugin.util.holder.namedByEntity
@@ -189,31 +191,14 @@ private suspend fun MaterialRestorer.fanOut(
                 }
                 val each = suspend { group.map { [holder, nonZero] -> one(holder, nonZero) } }
 
-                suspend fun inTurns(world: World?, at: HolderId.Block): List<Pair<HolderId, ApplyResult>> {
-                    if (world == null) return each()
-                    return services.governor.throttled(world, at.x shr 4, at.z shr 4) { throttle ->
-                        val out = ArrayList<Pair<HolderId, ApplyResult>>(group.size)
-                        for ([holder, nonZero] in group) {
-                            throttle.yieldIfSpent()
-                            val cell = when (holder) {
-                                is HolderId.Block -> holder
-                                is HolderId.PlacedBlock -> HolderId.Block(holder.world, holder.x, holder.y, holder.z)
-                                else -> null
-                            }
-                            out += if (cell == null || ownsChunkAt(world, cell.x, cell.z)) one(holder, nonZero)
-                            else throttle.elsewhere(services.schedulers.region(cell), cell.x shr 4, cell.z shr 4) { one(holder, nonZero) }
-                        }
-                        out
-                    }
-                }
+                suspend fun inTurns(at: HolderId.Block): List<Pair<HolderId, ApplyResult>> =
+                    applyInTurns(BlockPos(at.world, at.x, at.y, at.z), group, one) ?: each()
                 when (val first = group.first().key) {
-                    is HolderId.Block -> withContext(services.schedulers.region(first) + layouts) {
-                        inTurns(worldOf(first.world), first)
-                    }
+                    is HolderId.Block -> withContext(layouts) { inTurns(first) }
 
                     is HolderId.PlacedBlock -> {
                         val at = HolderId.Block(first.world, first.x, first.y, first.z)
-                        withContext(services.schedulers.region(at) + layouts) { inTurns(worldOf(first.world), at) }
+                        withContext(layouts) { inTurns(at) }
                     }
 
                     else -> withContext(layouts) { each() }
@@ -224,4 +209,28 @@ private suspend fun MaterialRestorer.fanOut(
         settled?.complete(holders.mapNotNullTo(HashSet(failedEarly)) { [holder, result] -> holder.takeIf { result is ApplyResult.Failed } })
         holders + items.await()
     }
+}
+
+/**
+ * One region's holders, a turn at a time; the ones in another region go there for a turn of their own.
+ */
+@Throttled
+internal suspend fun MaterialRestorer.applyInTurns(
+    throttle: Throttle,
+    world: World,
+    group: List<Map.Entry<HolderId, Map<ItemKey, Long>>>,
+    one: suspend (HolderId, Map<ItemKey, Long>) -> Pair<HolderId, ApplyResult>,
+): List<Pair<HolderId, ApplyResult>> {
+    val out = ArrayList<Pair<HolderId, ApplyResult>>(group.size)
+    for ([holder, nonZero] in group) {
+        throttle.yieldIfSpent()
+        val cell = when (holder) {
+            is HolderId.Block -> holder
+            is HolderId.PlacedBlock -> HolderId.Block(holder.world, holder.x, holder.y, holder.z)
+            else -> null
+        }
+        out += if (cell == null || ownsChunkAt(world, cell.x, cell.z)) one(holder, nonZero)
+        else throttle.elsewhere(services.schedulers.region(cell), cell.x shr 4, cell.z shr 4) { one(holder, nonZero) }
+    }
+    return out
 }

@@ -3,113 +3,30 @@ package com.tracel.plugin.bukkit.rollback.structure.fluid
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packCell
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.holdsFreeFluid
-import com.tracel.plugin.bukkit.block.isFluidShape
-import com.tracel.plugin.bukkit.block.makesBubbles
-import com.tracel.plugin.bukkit.block.poursLikeFluid
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
+import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.collection.LongHashSet
 import com.tracel.plugin.util.geometry.chunkKey
 import org.bukkit.World
-import org.bukkit.block.data.Levelled
-import org.bukkit.block.data.Waterlogged
-
-private const val FEEDS = 1
-private const val TOUCHES = 2
-private const val FLOWING = 4
-
-private val flagCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+import org.bukkit.block.Block
 
 /**
- * Primitive chunk ownership cache.
+ * Who owns which chunks, remembered until [clear] so a pass asks the server once per chunk.
+ *
+ * [clear] after every hop: the region may have changed hands while the tick was given back.
  */
-internal class ChunkOwnershipCache(
-    private val world: World,
-) : ChunkOwnership {
-    private var keys = LongArray(16)
-    private var values = ByteArray(16)
-    private var generations = IntArray(16)
-    private var generation = 1
-    private var mask = 15
-    private var size = 0
+internal class ChunkOwnershipCache(private val world: World) : ChunkOwnership {
+    private val owned = HashMap<Long, Boolean>()
 
-    override fun owns(x: Int, z: Int): Boolean {
-        val key = chunkKey(x, z)
-        var slot = slotOf(key)
-        while (generations[slot] == generation) {
-            if (keys[slot] == key) return values[slot].toInt() != 0
-            slot = (slot + 1) and mask
-        }
-
-        val result = world.isChunkLoaded(x shr 4, z shr 4) && ownsChunkAt(world, x, z)
-        if ((size + 1) * 10 >= keys.size * 7) {
-            grow()
-            slot = slotOf(key)
-            while (generations[slot] == generation) {
-                slot = (slot + 1) and mask
-            }
-        }
-
-        keys[slot] = key
-        values[slot] = if (result) 1 else 0
-        generations[slot] = generation
-        size++
-
-        return result
+    override fun owns(x: Int, z: Int): Boolean = owned.getOrPut(chunkKey(x, z)) {
+        world.isChunkLoaded(x shr 4, z shr 4) && ownsChunkAt(world, x, z)
     }
 
-    /**
-     * Clears the cache, so that the next [owns] call will re-check the world.
-     */
-    fun clear() {
-        if (generation == Int.MAX_VALUE) {
-            generations.fill(0)
-            generation = 1
-        } else {
-            generation++
-        }
-        size = 0
-    }
-
-    private fun slotOf(value: Long): Int {
-        var hash = value
-        hash = (hash xor (hash ushr 33)) * -49064778989728563L
-        hash = (hash xor (hash ushr 33)) * -4265267296055464877L
-        hash = hash xor (hash ushr 33)
-        return hash.toInt() and mask
-    }
-
-    private fun grow() {
-        val oldKeys = keys
-        val oldValues = values
-        val oldGenerations = generations
-
-        val capacity = oldKeys.size shl 1
-        keys = LongArray(capacity)
-        values = ByteArray(capacity)
-        generations = IntArray(capacity)
-        mask = capacity - 1
-        size = 0
-
-        for (i in oldKeys.indices) {
-            if (oldGenerations[i] != generation) continue
-
-            val key = oldKeys[i]
-            var slot = slotOf(key)
-            while (generations[slot] == generation) {
-                slot = (slot + 1) and mask
-            }
-
-            keys[slot] = key
-            values[slot] = oldValues[i]
-            generations[slot] = generation
-            size++
-        }
-    }
+    fun clear() = owned.clear()
 }
 
 /**
@@ -135,14 +52,9 @@ internal suspend fun wakeFluids(
         val y = at.y
         val z = at.z
         if (!owns.owns(x, z)) continue
-        val flags = flagsOf(target)
-        if (flags and FEEDS != 0) {
-            try {
-                world.getBlockAt(x, y, z).tick()
-            } catch (_: Throwable) {
-            }
-        }
-        if (flags and TOUCHES != 0 && (stood == null || flags and FLOWING != 0)) {
+        val traits = ShapeTraits.of(target)
+        if (Trait.FEEDS_BUBBLES in traits) world.getBlockAt(x, y, z).tickSafely()
+        if (Trait.TOUCHES_FLUID in traits && (stood == null || Trait.FLOWING in traits)) {
             val seen = woken ?: LongHashSet().also { woken = it }
             wake(world, x, y, z, seen)
         }
@@ -161,33 +73,25 @@ internal suspend fun wakeFluids(
     }
 }
 
+/**
+ * [Block.fluidTick] for the fluid in this block; a block that refuses is left as it is.
+ */
+internal fun Block.fluidTickSafely() {
+    try {
+        fluidTick()
+    } catch (_: Throwable) {
+    }
+}
+
 private fun wake(world: World, x: Int, y: Int, z: Int, woken: LongHashSet) {
     if (!woken.add(packCell(x, y, z))) return
     val block = world.getBlockAt(x, y, z)
-    if (!block.holdsFreeFluid()) return
+    if (block.holdsFreeFluid()) block.fluidTickSafely()
+}
+
+private fun Block.tickSafely() {
     try {
-        block.fluidTick()
-    } catch (_: Throwable) { }
-}
-
-private fun flagsOf(shape: BlockShape): Int = flagCache.getOrPut(shape.data.value) {
-    (if (shape.feedsBubbles()) FEEDS else 0) or
-            (if (shape.touchesFluid()) TOUCHES else 0) or
-            (if (shape.flowing()) FLOWING else 0)
-}
-
-private fun BlockShape.flowing(): Boolean {
-    val data = BlockDataCache.of(data) as? Levelled ?: return false
-    return data.material.poursLikeFluid() && data.level != 0
-}
-
-private fun BlockShape.touchesFluid(): Boolean {
-    if (isFluidShape(this)) return true
-    val data = BlockDataCache.of(data) ?: return true
-    return data is Waterlogged
-}
-
-private fun BlockShape.feedsBubbles(): Boolean {
-    val material = BlockDataCache.of(data)?.material ?: return false
-    return material.makesBubbles()
+        tick()
+    } catch (_: Throwable) {
+    }
 }

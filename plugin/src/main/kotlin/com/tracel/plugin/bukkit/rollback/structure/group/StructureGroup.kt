@@ -1,21 +1,23 @@
 package com.tracel.plugin.bukkit.rollback.structure.group
 
+import com.tracel.annotations.Restoring
+import com.tracel.annotations.Throttled
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.plugin.util.runtime.messageOrName
 import kotlinx.coroutines.CancellationException
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.leashHolder
 import com.tracel.model.world.entity.vehicle
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.applyTo
-import com.tracel.plugin.bukkit.block.toShape
-import com.tracel.plugin.bukkit.entity.remember
-import com.tracel.plugin.bukkit.entity.spawnInto
-import com.tracel.plugin.bukkit.entity.toBlockPos
-import com.tracel.plugin.bukkit.entity.toShape
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.applyTo
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.spawnInto
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.toShape
 import com.tracel.plugin.bukkit.rollback.structure.block.*
 import com.tracel.plugin.bukkit.rollback.structure.block.check.*
 import com.tracel.plugin.bukkit.rollback.structure.block.write.apply
@@ -46,34 +48,9 @@ import java.util.*
 /**
  * Apply group structure, a slice of a tick at a time.
  */
-@Unstable
+@Throttled
+@Restoring
 internal suspend fun StructureRestorer.applyGroup(
-    world: World,
-    steps: List<StructureStep>,
-    force: Boolean,
-    keepCargoFor: Set<UUID>,
-    ledgerCargoFor: Set<UUID>,
-    ledgerHeldBy: Set<UUID>,
-    dumpHeldCargo: Boolean,
-    driftOnly: Boolean = false,
-    deferred: MutableCollection<StructureStep> = ArrayList(),
-): StructureReport {
-    val first = steps.firstOrNull() ?: return StructureReport.EMPTY
-    (val x, val z) = dispatchAt(first)
-    val throttle = Throttle(services.governor, services.listeners.selfManagedWorld, world, x shr 4, z shr 4)
-    throttle.admit()
-    throttle.enter()
-    try {
-        return applySliced(
-            throttle, world, steps, force, keepCargoFor, ledgerCargoFor, ledgerHeldBy, dumpHeldCargo, driftOnly,
-            deferred,
-        )
-    } finally {
-        throttle.leave()
-    }
-}
-
-private suspend fun StructureRestorer.applySliced(
     throttle: Throttle,
     world: World,
     steps: List<StructureStep>,
@@ -158,13 +135,13 @@ private suspend fun StructureRestorer.applySliced(
             is StructureStep.SetBlock -> {
                 blocks += step
                 val target = ShapeTraits.of(step.target)
-                val either = target or ShapeTraits.of(step.expected)
-                if (either and ShapeTraits.GRAVITY != 0) anyGravity = true
-                if (target and ShapeTraits.SOLID != 0) anySolid = true
-                if (either and ShapeTraits.SNOW != 0) anySnow = true
+                val expected = ShapeTraits.of(step.expected)
+                if (Trait.GRAVITY in target || Trait.GRAVITY in expected) anyGravity = true
+                if (Trait.SOLID in target) anySolid = true
+                if (Trait.SNOW in target || Trait.SNOW in expected) anySnow = true
                 when {
-                    target and ShapeTraits.STANDS_ALONE != 0 -> standalone += step
-                    target and ShapeTraits.GRAVITY != 0 -> gravity += step
+                    Trait.STANDS_ALONE in target -> standalone += step
+                    Trait.GRAVITY in target -> gravity += step
                     else -> attached += step
                 }
             }
@@ -219,7 +196,7 @@ private suspend fun StructureRestorer.applySliced(
             val kept = ArrayList<StructureStep.SetBlock>(list.size)
             for (step in list) {
                 if (throttle.spent()) hop()
-                val blocked = ShapeTraits.of(step.target) and ShapeTraits.SOLID != 0 && step.at in hangings
+                val blocked = Trait.SOLID in ShapeTraits.of(step.target) && step.at in hangings
                 if (blocked) skipped += SkippedStep(step.at, "a painting or item frame hangs in this cell") else kept += step
             }
             list.clear()
@@ -306,7 +283,7 @@ private suspend fun StructureRestorer.applySliced(
             }
             waiting = still
         }
-        for ((at) in waiting) skipped += SkippedStep(at, UNSUPPORTED)
+        for ((at) in waiting) skipped += SkippedStep(at, "nothing is left for it to hang on")
         val unwritten = waiting.mapTo(HashSet()) { it.at }
 
         var plannedMap: Map<BlockPos, StructureStep.SetBlock>? = null
@@ -360,7 +337,7 @@ private suspend fun StructureRestorer.applySliced(
                 if (owns(step.at)) mineNow += step
             }
         }
-        if (anyGravity && mineNow.any { it.target.hasGravity() || it.expected.hasGravity() }) {
+        if (anyGravity && mineNow.any { (val target, val expected) -> target.hasGravity() || expected.hasGravity() }) {
             for (falling in overlappingFalling(world, mineNow) { entityCheckpoint() }) {
                 if (!gone.add(falling.uniqueId)) continue
                 falling.dropItem = false

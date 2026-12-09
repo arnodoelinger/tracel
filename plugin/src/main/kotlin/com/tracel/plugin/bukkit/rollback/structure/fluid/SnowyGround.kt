@@ -2,18 +2,19 @@ package com.tracel.plugin.bukkit.rollback.structure.fluid
 
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.bukkit.block.isSnowId
-import com.tracel.plugin.bukkit.block.isSnowMaterial
+import com.tracel.plugin.cartridges.nature.isSnowId
+import com.tracel.plugin.cartridges.nature.isSnowMaterial
 import org.bukkit.World
 import org.bukkit.block.data.Snowable
 
 /**
  * Whether [shape] is a snow shape, using the cache.
  */
-internal fun isSnowShape(shape: BlockShape): Boolean = ShapeTraits.of(shape) and ShapeTraits.SNOW != 0
+internal fun isSnowShape(shape: BlockShape): Boolean = Trait.SNOW in ShapeTraits.of(shape)
 
 /**
  * Whether [shape] is a snow shape, without using the cache.
