@@ -5,13 +5,13 @@ import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.bukkit.item.addTo
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.Bukkit
 import org.bukkit.GameEvent
 import org.bukkit.block.Block
@@ -27,7 +27,7 @@ import java.util.*
 class CopperGolemListener(services: TracelServices) : TracelListener(services) {
     private class Visit(val golem: UUID, val chest: Map<ItemKey, Long>, val hand: Map<ItemKey, Long>)
 
-    private val visits = ExpiringMap<HolderId.Block, Visit>(VISIT_MS)
+    private val visits = tickMap<HolderId.Block, Visit>(VISIT_TICKS)
 
     @Observes
     fun onGameEvent(event: GenericGameEvent) {
@@ -91,6 +91,6 @@ class CopperGolemListener(services: TracelServices) : TracelListener(services) {
     }
 
     companion {
-        private const val VISIT_MS = 20_000L
+        private const val VISIT_TICKS = 400L
     }
 }

@@ -11,8 +11,14 @@ import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.*
+import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.bukkit.item.toItemKey
+import com.tracel.plugin.bukkit.ledger.cargoSlots
+import com.tracel.plugin.bukkit.ledger.cargoTotals
+import com.tracel.plugin.bukkit.ledger.container
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.DragonEggCell
@@ -20,6 +26,7 @@ import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.flow.CREATIVE_SOURCE
 import com.tracel.plugin.listener.support.flow.creativeGains
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.util.concurrent.tickSet
 import io.papermc.paper.block.TileStateInventoryHolder
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -35,11 +42,12 @@ import org.bukkit.event.entity.EntityInteractEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.ItemStack
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.util.concurrent.ExpiringSet
 import org.bukkit.event.block.BlockMultiPlaceEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
+
+private const val PLACED_QUIET_TICKS = 20L
 
 /**
  * Clicks that mutate block state without place / break / grow.
@@ -51,7 +59,7 @@ class BlockInteractListener(services: TracelServices) : TracelListener(services)
     private val discInHand = ConcurrentHashMap<UUID, ItemStack>()
     private val cargoScheduled = ConcurrentHashMap.newKeySet<String>()
     private val cargoBefore = ConcurrentHashMap<UUID, Map<ItemKey, Long>>()
-    private val placedBlocks = ExpiringSet<BlockPos>(1000L)
+    private val placedBlocks = tickSet<BlockPos>(PLACED_QUIET_TICKS)
 
     @Observes(priority = Priority.MONITOR, ignoreCancelled = true)
     fun onPlace(event: BlockPlaceEvent) {

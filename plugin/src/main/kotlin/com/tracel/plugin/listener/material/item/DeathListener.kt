@@ -4,8 +4,8 @@ import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.entity.HitActor
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.addTo
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.drop.BlockRelease

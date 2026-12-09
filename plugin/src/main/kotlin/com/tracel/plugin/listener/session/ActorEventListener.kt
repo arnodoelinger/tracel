@@ -7,12 +7,12 @@ import com.tracel.model.event.EventKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.entity.HitActor
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.tickSet
 import io.papermc.paper.event.player.AsyncChatEvent
 import io.papermc.paper.event.player.PlayerTradeEvent
 import kotlin.math.roundToLong
@@ -64,7 +64,7 @@ private class BeaconSession(val block: Block, val before: Pair<String?, String?>
 class ActorEventListener(services: TracelServices) : TracelListener(services) {
     private val beaconBefore = ConcurrentHashMap<UUID, BeaconSession>()
 
-    private val pushed = ExpiringSet<Pair<UUID, UUID>>(PUSH_QUIET_MILLIS, 4_096)
+    private val pushed = tickSet<Pair<UUID, UUID>>(PUSH_QUIET_TICKS, 4_096)
 
     @Observes
     fun onChat(event: AsyncChatEvent) =
@@ -270,7 +270,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
     companion {
         private val SECRET = Regex("pass(word|wd|phrase)?|\\bpin\\b|secret|token", RegexOption.IGNORE_CASE)
 
-        private const val PUSH_QUIET_MILLIS = 10_000L
+        private const val PUSH_QUIET_TICKS = 200L
         private const val PUSHED_SPEED_SQ = 0.04
 
         @Suppress("REMOVAL")

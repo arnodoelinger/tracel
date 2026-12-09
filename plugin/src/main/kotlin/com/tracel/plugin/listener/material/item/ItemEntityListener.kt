@@ -9,12 +9,12 @@ import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.entity.HitActor
-import com.tracel.plugin.bukkit.entity.damageBlame
-import com.tracel.plugin.bukkit.entity.dropsManagedCargo
-import com.tracel.plugin.bukkit.entity.remember
-import com.tracel.plugin.bukkit.entity.toBlockPos
-import com.tracel.plugin.bukkit.entity.toCargoHolderId
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.bridge.entity.damageBlame
+import com.tracel.plugin.cartridges.entity.dropsManagedCargo
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
+import com.tracel.plugin.bukkit.ledger.entity.toCargoHolderId
 import com.tracel.plugin.bukkit.item.toHolderId
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemTotals
@@ -28,8 +28,8 @@ import com.tracel.plugin.listener.support.flow.CREATIVE_SOURCE
 import com.tracel.plugin.listener.support.flow.DESTROYED_SINK
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringMap
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.tickMap
+import com.tracel.plugin.util.concurrent.tickSet
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.entity.FallingBlock
@@ -51,9 +51,9 @@ import java.util.concurrent.atomic.AtomicLong
  * (blast, lava, cactus, void, `/kill`).
  */
 class ItemEntityListener(services: TracelServices) : TracelListener(services) {
-    private val pendingDrops = ExpiringMap<UUID, HolderId>(PENDING_DROP_MS)
-    private val dropBlame = ExpiringMap<UUID, HolderId>(PENDING_DROP_MS)
-    private val sheared = ExpiringSet<UUID>(SHEAR_DROP_MS)
+    private val pendingDrops = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
+    private val dropBlame = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
+    private val sheared = tickSet<UUID>(SHEAR_DROP_TICKS)
 
     private data class FramePop(
         val world: UUID,
@@ -63,13 +63,13 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         val by: HolderId?
     )
 
-    private val framePops = ExpiringMap<Long, FramePop>(SHEAR_DROP_MS)
+    private val framePops = tickMap<Long, FramePop>(SHEAR_DROP_TICKS)
     private val nextPop = AtomicLong()
 
     companion {
         private const val DROP_CLAIM_DELAY_TICKS = 4L
-        private const val SHEAR_DROP_MS = 1_000L
-        private const val PENDING_DROP_MS = 5_000L
+        private const val SHEAR_DROP_TICKS = 20L
+        private const val PENDING_DROP_TICKS = 100L
         private const val FRAME_POP_RADIUS = 1.5
     }
 

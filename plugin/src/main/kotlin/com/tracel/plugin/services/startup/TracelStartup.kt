@@ -44,6 +44,7 @@ import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.services.monitoring.TracelMetrics
 import com.tracel.plugin.services.specifics.ActorWrites
 import com.tracel.plugin.services.specifics.TracelSchedulers
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.text.Messages
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.InterruptedImport
@@ -99,6 +100,7 @@ internal class TracelRuntime(
  * Run startup sequence.
  */
 internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
+    GameClock.start(plugin)
     // A development build runs only in developer mode
     Developer.require(plugin.pluginMeta.version)
 

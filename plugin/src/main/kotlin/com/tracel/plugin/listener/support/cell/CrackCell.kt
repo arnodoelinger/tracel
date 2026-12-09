@@ -2,9 +2,9 @@ package com.tracel.plugin.listener.support.cell
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.block.cracksUnderfoot
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.cartridges.hazard.cracksUnderfoot
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 
@@ -13,9 +13,9 @@ import org.bukkit.block.BlockFace
  */
 internal object CrackCell {
     private val NEIGHBOURS = BlockFace.entries.filter { it.isCartesian }
-    private val crackers = ExpiringMap<BlockPos, HolderId>(TTL_MS, 4_096)
+    private val crackers = tickMap<BlockPos, HolderId>(TTL_TICKS, 4_096)
 
-    private const val TTL_MS = 30_000L
+    private const val TTL_TICKS = 600L
 
     /**
      * [by] cracked [block].

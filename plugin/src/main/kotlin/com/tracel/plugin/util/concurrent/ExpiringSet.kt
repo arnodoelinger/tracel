@@ -1,12 +1,16 @@
 package com.tracel.plugin.util.concurrent
 
 /**
- * A set of keys that expire after [ttlMillis].
+ * A set of keys that expire after [ttl], on the same clock as [ExpiringMap].
  *
  * It's useful for short-lived de-duplication where only key presence matters.
  */
-internal class ExpiringSet<K : Any>(ttlMillis: Long, capacity: Int = Int.MAX_VALUE) {
-    private val entries = ExpiringMap<K, Unit>(ttlMillis, capacity)
+internal class ExpiringSet<K : Any>(
+    ttl: Long,
+    capacity: Int = Int.MAX_VALUE,
+    clock: () -> Long = System::currentTimeMillis,
+) {
+    private val entries = ExpiringMap<K, Unit>(ttl, capacity, clock)
 
     /**
      * Adds [key] if absent.

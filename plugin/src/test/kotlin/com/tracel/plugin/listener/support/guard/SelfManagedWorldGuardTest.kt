@@ -1,6 +1,7 @@
 package com.tracel.plugin.listener.support.guard
 
 import com.tracel.model.world.BlockPos
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,18 +30,18 @@ class SelfManagedWorldGuardTest {
     fun `a read from before the restore wrote the cell is the restore's, not history`() {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
-        val now = System.nanoTime()
-        guard.wrote(listOf(cell), nanos = now)
-        assertTrue(guard.wroteSince(cell, readNanos = now - 100L))
+        val now = GameClock.now()
+        guard.wrote(listOf(cell), tick = now)
+        assertTrue(guard.wroteSince(cell, readTick = now - 1L))
     }
 
     @Test
     fun `water that moves in after the restore wrote the cell is history`() {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
-        val now = System.nanoTime()
-        guard.wrote(listOf(cell), nanos = now)
-        assertFalse(guard.wroteSince(cell, readNanos = now + 100L), "or the flow back into a restored room is never logged")
-        assertFalse(guard.wroteSince(cell.copy(x = 1), readNanos = now - 100L), "and a cell it never wrote is nobody's")
+        val now = GameClock.now()
+        guard.wrote(listOf(cell), tick = now)
+        assertFalse(guard.wroteSince(cell, readTick = now + 1L), "or the flow back into a restored room is never logged")
+        assertFalse(guard.wroteSince(cell.copy(x = 1), readTick = now - 1L), "and a cell it never wrote is nobody's")
     }
 }

@@ -13,27 +13,28 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.plugin.bukkit.command.EntityCommand
 import com.tracel.plugin.bukkit.command.isCommand
-import com.tracel.plugin.bukkit.entity.DamageBlame
-import com.tracel.plugin.bukkit.entity.HitActor
-import com.tracel.plugin.bukkit.entity.SelfManagedLink
-import com.tracel.plugin.bukkit.entity.SpawnKind
-import com.tracel.plugin.bukkit.entity.damageBlame
-import com.tracel.plugin.bukkit.entity.explosionActor
-import com.tracel.plugin.bukkit.entity.isBlastSource
-import com.tracel.plugin.bukkit.entity.isScenery
-import com.tracel.plugin.bukkit.entity.kind
-import com.tracel.plugin.bukkit.entity.logsWorldShape
-import com.tracel.plugin.bukkit.entity.remember
-import com.tracel.plugin.bukkit.entity.toBlockPos
-import com.tracel.plugin.bukkit.entity.toShape
-import com.tracel.plugin.bukkit.item.spawnsAnEntity
+import com.tracel.plugin.bukkit.bridge.entity.DamageBlame
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.bridge.entity.SelfManagedLink
+import com.tracel.plugin.bukkit.bridge.entity.SpawnKind
+import com.tracel.plugin.bukkit.bridge.entity.damageBlame
+import com.tracel.plugin.bukkit.bridge.entity.explosionActor
+import com.tracel.plugin.cartridges.entity.isBlastSource
+import com.tracel.plugin.cartridges.entity.isScenery
+import com.tracel.plugin.bukkit.bridge.entity.kind
+import com.tracel.plugin.cartridges.entity.logsWorldShape
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.toShape
+import com.tracel.plugin.cartridges.item.spawnsAnEntity
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.TouchCell
 import com.tracel.plugin.listener.support.cell.DispenseCell
 import com.tracel.plugin.listener.support.flow.causeOr
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringMap
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.GameClock
+import com.tracel.plugin.util.concurrent.tickMap
+import com.tracel.plugin.util.concurrent.tickSet
 import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.NamespacedKey
@@ -56,11 +57,11 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
 
-private const val RECENT_MS = 5_000L
+private const val RECENT_TICKS = 100L
 
-private const val SUMMON_WINDOW_MS = 1_000L
+private const val SUMMON_WINDOW_TICKS = 20L
 
-private const val USE_MS = 1_500L
+private const val USE_TICKS = 30L
 
 private const val USES_KEPT = 256
 
@@ -83,16 +84,16 @@ private val KILLED_BY_COMMAND = setOf(EntityRemoveEvent.Cause.DEATH, EntityRemov
  */
 @Unstable
 class EntityLifecycleListener(services: TracelServices) : TracelListener(services) {
-    private val placedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
-    private val removedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
-    private val recordedSpawn = ExpiringSet<UUID>(RECENT_MS)
-    private val recordedRemove = ExpiringSet<UUID>(RECENT_MS)
-    private val travelling = ExpiringSet<UUID>(RECENT_MS)
-    private val dying = ExpiringMap<UUID, EntityShape>(RECENT_MS, capacity = DYING_KEPT)
-    private val summoner = ExpiringMap<UUID, HolderId>(SUMMON_WINDOW_MS)
-    private val killer = ExpiringMap<UUID, HolderId>(SUMMON_WINDOW_MS)
-    private val touchedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
-    private val transformedBy = ExpiringMap<UUID, Blame>(RECENT_MS)
+    private val placedBy = tickMap<UUID, Blame>(RECENT_TICKS)
+    private val removedBy = tickMap<UUID, Blame>(RECENT_TICKS)
+    private val recordedSpawn = tickSet<UUID>(RECENT_TICKS)
+    private val recordedRemove = tickSet<UUID>(RECENT_TICKS)
+    private val travelling = tickSet<UUID>(RECENT_TICKS)
+    private val dying = tickMap<UUID, EntityShape>(RECENT_TICKS, capacity = DYING_KEPT)
+    private val summoner = tickMap<UUID, HolderId>(SUMMON_WINDOW_TICKS)
+    private val killer = tickMap<UUID, HolderId>(SUMMON_WINDOW_TICKS)
+    private val touchedBy = tickMap<UUID, Blame>(RECENT_TICKS)
+    private val transformedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val madeByKey = NamespacedKey(services.plugin, "made_by")
 
     private class Use(val world: UUID, val x: Double, val y: Double, val z: Double, val at: Long)
@@ -103,8 +104,8 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     fun onUse(event: PlayerInteractEvent) {
         if (event.action != Action.RIGHT_CLICK_BLOCK || !event.hasItem()) return
         val block = event.clickedBlock?.getRelative(event.blockFace) ?: return
-        val now = System.currentTimeMillis()
-        if (uses.size > USES_KEPT) uses.values.removeIf { now - it.at > USE_MS }
+        val now = GameClock.now()
+        if (uses.size > USES_KEPT) uses.values.removeIf { now - it.at > USE_TICKS }
         uses[event.player.uniqueId] = Use(block.world.uid, block.x + 0.5, block.y + 0.5, block.z + 0.5, now)
     }
 
@@ -123,9 +124,9 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
 
     private fun usedNear(at: org.bukkit.Location): HolderId? {
         val world = at.world?.uid ?: return null
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         return uses.entries
-            .filter { [_, use] -> use.world == world && now - use.at <= USE_MS }
+            .filter { [_, use] -> use.world == world && now - use.at <= USE_TICKS }
             .map { [player, use] ->
                 val dx = use.x - at.x
                 val dy = use.y - at.y
@@ -216,12 +217,12 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
             )
             return
         }
-        if (!entity.isScenery() && transformed == null && reason.kind() == SpawnKind.World) return
+        if (!entity.isScenery() && transformed == null && reason.kind() == SpawnKind.WORLD) return
         val uuid = entity.uniqueId
         val loc = entity.location.clone()
         val at = entity.toBlockPos()
         val spawned = entity.toShape()
-        if (transformed != null || reason.kind() == SpawnKind.Immediate) {
+        if (transformed != null || reason.kind() == SpawnKind.IMMEDIATE) {
             val by = transformed?.who
                 ?: placedBy.remove(uuid)?.who
                 ?: summoner[entity.world.uid]?.takeIf { reason == CreatureSpawnEvent.SpawnReason.COMMAND }
@@ -504,6 +505,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
                 ActionKind.ENTITY_REMOVE, uuid, looks, at, HitActor.of(uuid), after = false,
                 cause = CauseKind.PROJECTILE.takeIf { HitActor.wasShot(uuid) },
             )
+            HitActor.forget(uuid)
         }
     }
 
@@ -565,7 +567,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (restoring || entity.isScenery() || entity.uniqueId in recordedSpawn) return
         if (!entity.logsWorldShape()) return
         val reason = runCatching { entity.entitySpawnReason }.getOrNull()
-        if (reason.kind() != SpawnKind.World) return
+        if (reason.kind() != SpawnKind.WORLD) return
         val lived = runCatching { entity.ticksLived }.getOrDefault(0).toLong()
         val looks = dying[entity.uniqueId] ?: entity.toShape()
         shape.entity(

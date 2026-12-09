@@ -6,19 +6,23 @@ import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.command.EntityCommand
 import com.tracel.plugin.bukkit.command.isCommand
-import com.tracel.plugin.bukkit.entity.*
-import com.tracel.plugin.bukkit.entity.HitActor
-import com.tracel.plugin.bukkit.entity.dropsSelf
-import com.tracel.plugin.bukkit.entity.hullItemKey
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
+import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
+import com.tracel.plugin.bukkit.ledger.entity.toCargoHolderId
+import com.tracel.plugin.bukkit.ledger.entity.toPlacedEntityId
+import com.tracel.plugin.cartridges.entity.dropsSelf
+import com.tracel.plugin.cartridges.entity.hullItemKey
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.flow.DESTROYED_SINK
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.tickSet
 import org.bukkit.Bukkit
 import org.bukkit.entity.*
 import org.bukkit.event.entity.EntityDeathEvent
@@ -41,7 +45,7 @@ import java.util.*
  */
 @Unstable
 class EntityCargoListener(services: TracelServices) : TracelListener(services) {
-    private val byPlayer = ExpiringSet<UUID>(RECENT_MS)
+    private val byPlayer = tickSet<UUID>(RECENT_TICKS)
 
     @Observes
     fun onPlace(event: EntityPlaceEvent) {
@@ -256,6 +260,6 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
 
     companion {
         private const val DISPENSE_CLAIM_DELAY_TICKS = 4L
-        private const val RECENT_MS = 5_000L
+        private const val RECENT_TICKS = 100L
     }
 }

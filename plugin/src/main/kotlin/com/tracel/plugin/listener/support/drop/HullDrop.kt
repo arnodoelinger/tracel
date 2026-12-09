@@ -3,7 +3,7 @@ package com.tracel.plugin.listener.support.drop
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.Location
 import java.util.*
 import java.util.concurrent.atomic.AtomicLong
@@ -24,7 +24,7 @@ class HullDrop {
     )
 
     private val next = AtomicLong()
-    private val claims = ExpiringMap<Long, Claim>(ttlMillis = 1_000L)
+    private val claims = tickMap<Long, Claim>(ttlTicks = 20L)
 
     /**
      * What a hull spawn is bound to, and who broke it.

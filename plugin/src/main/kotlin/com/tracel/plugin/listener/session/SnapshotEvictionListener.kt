@@ -3,7 +3,7 @@ package com.tracel.plugin.listener.session
 import com.tracel.annotations.Observes
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import kotlinx.coroutines.launch

@@ -2,8 +2,8 @@ package com.tracel.plugin.listener.material.inventory
 
 import com.tracel.annotations.Observes
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.bukkit.block.JukeboxPlaylist
-import com.tracel.plugin.bukkit.block.toBlockPos
+import com.tracel.plugin.cartridges.cargo.JukeboxPlaylist
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.item.toHolderId
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemTotals

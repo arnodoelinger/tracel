@@ -1,9 +1,9 @@
 package com.tracel.plugin.listener.support.cell
 
 import com.tracel.annotations.Unstable
-import com.tracel.plugin.bukkit.block.answerDelay
+import com.tracel.plugin.cartridges.mechanics.answerDelay
 import com.tracel.plugin.bukkit.server.BlockClock
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.entity.Entity
@@ -27,13 +27,13 @@ import java.util.UUID
 internal object TouchCell {
     private val NEIGHBOURS = BlockFace.entries.filter { it.isCartesian }
     private val BURNS = setOf(DamageCause.LAVA, DamageCause.FIRE, DamageCause.FIRE_TICK)
-    private val byCell = ExpiringMap<Cell, Mark>(KEEP_MS)
-    private val falling = ExpiringMap<UUID, UUID>(FALL_KEEP_MS, 4_096)
-    private val hurting = ExpiringMap<UUID, Hurt>(KEEP_MS, 4_096)
+    private val byCell = tickMap<Cell, Mark>(KEEP_TICKS)
+    private val falling = tickMap<UUID, UUID>(FALL_KEEP_TICKS, 4_096)
+    private val hurting = tickMap<UUID, Hurt>(KEEP_TICKS, 4_096)
 
     // Memory hygiene only
-    private const val KEEP_MS = 5_000L
-    private const val FALL_KEEP_MS = 120_000L
+    private const val KEEP_TICKS = 100L
+    private const val FALL_KEEP_TICKS = 2_400L
     private const val HURT_BEAT = 40L
 
     private data class Cell(val world: UUID, val x: Int, val y: Int, val z: Int)
