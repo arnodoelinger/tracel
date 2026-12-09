@@ -20,7 +20,7 @@ import com.tracel.plugin.api.Owned
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.write.TracelAttribution
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.integration.worldedit.EditBuffer
 import com.tracel.plugin.rollback.outside.OutsideReconciler

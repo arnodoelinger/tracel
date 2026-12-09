@@ -1,14 +1,13 @@
 package com.tracel.plugin.bukkit.rollback.structure.entity
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.entity.cargoStacks
-import com.tracel.plugin.bukkit.entity.emptyCargo
-import com.tracel.plugin.bukkit.entity.sittingAt
-import com.tracel.plugin.bukkit.entity.takeOffShoulder
-import com.tracel.plugin.bukkit.entity.unleash
-import com.tracel.plugin.bukkit.entity.unleashHeld
+import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
+import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
+import com.tracel.plugin.bukkit.bridge.entity.sittingAt
+import com.tracel.plugin.bukkit.bridge.entity.takeOffShoulder
+import com.tracel.plugin.bukkit.bridge.entity.unleash
+import com.tracel.plugin.bukkit.bridge.entity.unleashHeld
 import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.rollback.structure.entity.Despawn
 import com.tracel.plugin.util.runtime.Warnings
@@ -26,7 +25,6 @@ import org.bukkit.entity.LeashHitch
 import org.bukkit.entity.Snowman
 import java.util.*
 
-@Unstable
 internal fun StructureRestorer.despawn(
     world: World,
     step: StructureStep.RemoveEntity,

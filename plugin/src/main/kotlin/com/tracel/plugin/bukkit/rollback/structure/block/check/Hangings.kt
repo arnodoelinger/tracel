@@ -15,7 +15,8 @@ import kotlin.math.floor
 private const val INSET = 1.0E-3
 
 /**
- * Cells a painting or item frame that stays sits in. A solid block written there pops it, drop and all.
+ * Cells a painting or item frame that stays sits in. A solid block written there pops it,
+ * drop and all.
  */
 internal suspend fun hangingCells(
     world: World,

@@ -15,6 +15,7 @@ import com.tracel.model.log.Seq
 import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
+import com.tracel.model.world.Box
 import com.tracel.model.world.WorldId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
@@ -282,7 +283,7 @@ class TransactionLogTest {
 
             val nearby = LookupRegion(
                 world, 0, 0, 0, 0,
-                minX = 0, maxX = 15, minY = 0, maxY = 128, minZ = 0, maxZ = 15,
+                box = Box(minX = 0, maxX = 15, minY = 0, maxY = 128, minZ = 0, maxZ = 15),
             )
             assertEquals(
                 listOf(1L),

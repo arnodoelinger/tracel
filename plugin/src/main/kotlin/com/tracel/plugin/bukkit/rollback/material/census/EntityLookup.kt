@@ -40,9 +40,11 @@ internal suspend fun MaterialRestorer.findVanished(
 }
 
 /**
- * The global thread's word for "gone" is not enough: `Folia` often answers null for an entity two
- * regions away, and a pile marked vanished is compensated while it still lies there. Ask again where
- * it was last seen, with its chunk and entities loaded.
+ * The global thread's word for "gone" is not enough: `Folia` often answers `null`
+ * for an entity two regions away, and a pile marked vanished is compensated while
+ * it still lies there.
+ *
+ * Ask again where it was last seen, with its chunk and entities loaded.
  */
 internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<HolderId> {
     if (suspects.isEmpty()) return suspects

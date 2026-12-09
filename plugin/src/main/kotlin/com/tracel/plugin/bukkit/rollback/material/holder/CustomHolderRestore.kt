@@ -18,10 +18,11 @@ import org.bukkit.Location
 import org.bukkit.inventory.ItemStack
 
 /**
- * Apply to a container an addon keeps, through nothing but its slots: read them, change copies, write back the
- * slots that changed.
+ * Apply to a container an addon keeps, through nothing but its slots: read them,
+ * change copies, write back the slots that changed.
  *
- * The preflight already refused a rollback whose addon is gone; one that left since fails here.
+ * The preflight already refused a rollback whose addon is gone; one that left
+ * since fails here.
  */
 internal suspend fun MaterialRestorer.applyToCustom(
     holder: HolderId.Custom,

@@ -26,7 +26,6 @@ internal const val STORAGE_SLOTS = 36
 /**
  * Online: apply inventory. Offline: pending queue.
  */
-@Unstable
 internal suspend fun MaterialRestorer.applyToPlayer(
     holder: HolderId.Player,
     deltas: Map<ItemKey, Long>,

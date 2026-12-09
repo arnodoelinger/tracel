@@ -11,19 +11,6 @@ import org.bukkit.util.Vector
 import java.util.*
 
 /**
- * This block coordinate as a `Bukkit` vector.
- */
-internal fun ParsedBlockPos.vector(): Vector = Vector(x.toDouble(), y.toDouble(), z.toDouble())
-
-/**
- * Converts the player's current location into a [CommandOrigin].
- */
-internal fun Player.toCommandOrigin(): CommandOrigin {
-    val loc = location
-    return CommandOrigin(loc.x, loc.y, loc.z)
-}
-
-/**
  * @return the sender as a [Player], or sends [message] and returns `null`.
  */
 fun CommandSender.requirePlayer(message: Component): Player? {
@@ -42,4 +29,17 @@ fun resolvePlayerUuid(name: String): UUID? {
     Bukkit.getPlayerExact(name)?.let { return it.uniqueId }
     val offline = Bukkit.getOfflinePlayerIfCached(name) ?: return null
     return if (offline.hasPlayedBefore()) offline.uniqueId else null
+}
+
+/**
+ * This block coordinate as a `Bukkit` vector.
+ */
+internal fun ParsedBlockPos.vector(): Vector = Vector(x.toDouble(), y.toDouble(), z.toDouble())
+
+/**
+ * Converts the player's current location into a [CommandOrigin].
+ */
+internal fun Player.toCommandOrigin(): CommandOrigin {
+    val loc = location
+    return CommandOrigin(loc.x, loc.y, loc.z)
 }

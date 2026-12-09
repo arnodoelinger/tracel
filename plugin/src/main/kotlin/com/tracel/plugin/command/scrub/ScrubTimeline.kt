@@ -3,7 +3,7 @@ package com.tracel.plugin.command.scrub
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.BlockRecord
 import com.tracel.model.world.packPair
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import org.bukkit.block.data.BlockData
 import java.time.Instant
 import java.util.UUID

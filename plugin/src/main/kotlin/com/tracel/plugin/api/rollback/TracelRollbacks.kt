@@ -33,7 +33,7 @@ import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.read.MaterialAliases
 import com.tracel.plugin.api.read.MaterialResolver
-import com.tracel.plugin.bukkit.block.isAirLike
+import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.bukkit.rollback.composer.warmForPreview
 import com.tracel.plugin.config.ScopeLimits
 import com.tracel.plugin.rollback.result.outcome.Blocked

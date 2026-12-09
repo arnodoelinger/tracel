@@ -7,8 +7,9 @@ import org.bukkit.entity.Player
 import org.bukkit.inventory.EquipmentSlot
 
 /**
- * Armor and a shield given back go on the body when that slot is free: a looted corpse got its helmet
- * back in the hotbar. Moved from where the give put it, so the worn stack keeps its wear.
+ * Armor and a shield given back go on the body when that slot is free: a looted
+ * corpse got its helmet back in the hotbar. Moved from where the give put it,
+ * so the worn stack keeps its wear.
  */
 internal fun wearGiven(player: Player, deltas: Map<ItemKey, Long>) {
     val inventory = player.inventory

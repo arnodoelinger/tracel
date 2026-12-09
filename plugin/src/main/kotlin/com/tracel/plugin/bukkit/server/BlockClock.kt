@@ -11,6 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @Unstable
 internal object BlockClock {
+    private val lavaDelays = ConcurrentHashMap<UUID, Int>()
+
+    private const val LAVA_DELAY = 30
+    private const val FAST_LAVA_DELAY = 10
+
     private val folia: Handles? by lazy {
         runCatching {
             Handles(
@@ -30,11 +35,6 @@ internal object BlockClock {
             )
         }.getOrNull()
     }
-
-    private val lavaDelays = ConcurrentHashMap<UUID, Int>()
-
-    private const val LAVA_DELAY = 30
-    private const val FAST_LAVA_DELAY = 10
 
     private class Handles(val handle: Method, val time: Method)
 

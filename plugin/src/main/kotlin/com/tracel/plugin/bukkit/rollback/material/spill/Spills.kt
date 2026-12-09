@@ -65,7 +65,7 @@ internal fun MaterialRestorer.recordSpilled(holder: HolderId, where: BlockPos, s
 /**
  * Waits until every spill so far is on the books.
  */
-internal suspend fun MaterialRestorer.recordSpills(sink: Collection<Spill>) {
+internal suspend fun recordSpills(sink: Collection<Spill>) {
     if (sink.isEmpty()) return
     for (recording in spillRecords.toList()) recording.join()
 }

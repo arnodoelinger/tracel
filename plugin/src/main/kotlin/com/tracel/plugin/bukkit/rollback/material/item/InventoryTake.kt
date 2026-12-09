@@ -11,8 +11,9 @@ import org.bukkit.inventory.ItemStack
 /**
  * Takes [amount] of [itemKey] out of [inventory], matched by key.
  *
- * Empty bundles go before full ones, and a full one taken leaves what it held behind in [loose]: the
- * ledger books that apart from the bundle. Short of loose stacks, it takes from inside bundles.
+ * Empty bundles go before full ones, and a full one taken leaves what it held
+ * behind in [loose]: the ledger books that apart from the bundle. Short of loose
+ * stacks, it takes from inside bundles.
  */
 internal fun takeByKey(
     inventory: Inventory,
@@ -47,6 +48,14 @@ internal fun takeByKey(
     return remaining
 }
 
+/**
+ * Whether this stack is the material the ledger means by [itemKey].
+ */
+internal infix fun ItemStack.matches(itemKey: ItemKey): Boolean {
+    if (type.name != itemKey.material) return false
+    return toItemKey() == itemKey
+}
+
 private fun takeCarried(inventory: Inventory, itemKey: ItemKey, amount: Long): Long {
     var remaining = amount
     val contents = inventory.contents
@@ -71,12 +80,4 @@ private fun takeCarried(inventory: Inventory, itemKey: ItemKey, amount: Long): L
         if (changed) inventory.setItem(slot, carrier.clone().withCarried(kept))
     }
     return remaining
-}
-
-/**
- * Whether this stack is the material the ledger means by [itemKey].
- */
-internal infix fun ItemStack.matches(itemKey: ItemKey): Boolean {
-    if (type.name != itemKey.material) return false
-    return toItemKey() == itemKey
 }

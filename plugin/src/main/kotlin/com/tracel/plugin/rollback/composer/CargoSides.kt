@@ -3,9 +3,9 @@ package com.tracel.plugin.rollback.composer
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.block.containerBlockNamed
+import com.tracel.plugin.cartridges.cargo.containerBlockNamed
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.bukkit.block.isAirLike
+import com.tracel.plugin.cartridges.common.isAirLike
 import java.util.*
 
 /**

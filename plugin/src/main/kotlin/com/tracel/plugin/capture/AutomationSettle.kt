@@ -16,11 +16,11 @@ internal class AutomationSettle(
     private val capture: MaterialCapture,
     private val commits: CommitQueue,
 ) {
+    private val settleBatches = ThreadLocal.withInitial { ArrayList<SettleBatch>() }
+
     private class SettleBatch(val anchor: Location, val holders: HashMap<HolderId, Inventory>) {
         var closed = false
     }
-
-    private val settleBatches = ThreadLocal.withInitial { ArrayList<SettleBatch>() }
 
     /**
      * Books what automation really did to [inventories], read a tick later and diffed together.

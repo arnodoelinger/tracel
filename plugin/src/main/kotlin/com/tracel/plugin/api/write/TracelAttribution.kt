@@ -19,8 +19,8 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.world.ActionKind
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
-import com.tracel.plugin.bukkit.block.toShape
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.messageOrName

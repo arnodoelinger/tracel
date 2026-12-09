@@ -2,7 +2,7 @@ package com.tracel.plugin.capture
 
 import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.bukkit.block.CargoSlots
+import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.inventory.Inventory

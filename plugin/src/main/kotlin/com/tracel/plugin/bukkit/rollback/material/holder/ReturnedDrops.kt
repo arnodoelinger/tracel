@@ -65,7 +65,8 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
 }
 
 /**
- * Spawns one drop pile at [at] for every positive key in [deltas], tracked in [sink] for later spill accounting.
+ * Spawns one drop pile at [at] for every positive key in [deltas], tracked in [sink]
+ * for later spill accounting.
  */
 internal fun MaterialRestorer.spawnReturnedDrop(
     vanished: HolderId.ItemEntity,

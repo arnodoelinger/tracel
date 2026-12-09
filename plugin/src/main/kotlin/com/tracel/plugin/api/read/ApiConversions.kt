@@ -27,7 +27,7 @@ import com.tracel.model.event.ActorEvent
 import com.tracel.model.flow.FlowKind as ModelFlow
 import com.tracel.model.world.Box
 import com.tracel.model.world.entity.leashHolder
-import com.tracel.plugin.bukkit.block.SignText
+import com.tracel.plugin.cartridges.cargo.SignText
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.transaction.Transaction

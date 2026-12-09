@@ -83,7 +83,7 @@ class SectionDeltaLogTest {
 
             val wanted = LookupRegion(
                 world, minTileX = 0, maxTileX = 0, minTileZ = 0, maxTileZ = 0,
-                minX = 3, maxX = 12, minY = 64, maxY = 64, minZ = 5, maxZ = 5,
+                box = Box(minX = 3, maxX = 12, minY = 64, maxY = 64, minZ = 5, maxZ = 5),
             )
             val read = stack.worldLog.query(LookupFilter(region = wanted, limit = Int.MAX_VALUE))
 
@@ -102,7 +102,7 @@ class SectionDeltaLogTest {
 
             val here = LookupRegion(
                 world, 0, 0, 0, 0,
-                minX = 7, maxX = 7, minY = 65, maxY = 65, minZ = 9, maxZ = 9,
+                box = Box(minX = 7, maxX = 7, minY = 65, maxY = 65, minZ = 9, maxZ = 9),
             )
             val read = stack.worldLog.query(LookupFilter(region = here, limit = Int.MAX_VALUE))
             assertEquals(listOf(BlockPos(world, 7, 65, 9)), read.map { it.at })
@@ -282,7 +282,7 @@ class SectionDeltaLogTest {
 
             val ten = LookupRegion(
                 world, 0, 0, 0, 0,
-                minX = 3, maxX = 12, minY = 64, maxY = 64, minZ = 5, maxZ = 5,
+                box = Box(minX = 3, maxX = 12, minY = 64, maxY = 64, minZ = 5, maxZ = 5),
             )
             val read = rollbackView(stack, ten)
 

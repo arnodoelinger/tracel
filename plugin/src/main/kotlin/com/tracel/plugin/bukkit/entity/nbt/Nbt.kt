@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 
+// TODO: rewrite
+
 /**
  * `NBT` tag type numbers, the ones this plugin has to tell apart.
  */

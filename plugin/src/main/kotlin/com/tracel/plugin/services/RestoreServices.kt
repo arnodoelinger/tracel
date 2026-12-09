@@ -2,7 +2,7 @@ package com.tracel.plugin.services
 
 import com.tracel.engine.rollback.plan.WorldQuery
 import com.tracel.plugin.api.addon.Extensions
-import com.tracel.plugin.bukkit.block.warmFluidShapes
+import com.tracel.plugin.cartridges.fluid.warmFluidShapes
 import com.tracel.plugin.bukkit.world.playerIsOnline
 import com.tracel.plugin.rollback.RollbackGenius
 import com.tracel.plugin.rollback.SignaledRollbacks

@@ -9,7 +9,7 @@ import org.bukkit.inventory.EquipmentSlot
 internal fun Material.isSaddle(): Boolean = name == "SADDLE"
 
 /**
- * Whether a horse wears this as armour.
+ * Whether a horse wears this as armor.
  */
 internal fun Material.isHorseArmor(): Boolean =
     name.endsWith("_HORSE_ARMOR") || name == "HORSE_ARMOR" || runCatching { equipmentSlot }.getOrNull() == EquipmentSlot.BODY

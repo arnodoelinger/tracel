@@ -9,6 +9,7 @@ import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 import com.tracel.model.log.Seq
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.Box
 import com.tracel.model.world.WorldId
 import com.tracel.storage.admin.purgeSome
 import com.tracel.storage.history.StoredEventLog
@@ -79,12 +80,12 @@ class EventsLaneTest {
                     2,
                     -3,
                     2,
-                    minX = -10,
+                    box = Box(minX = -10,
                     maxX = 10,
                     minY = 0,
                     maxY = 100,
                     minZ = -10,
-                    maxZ = 10
+                    maxZ = 10)
                 ), since = since, limit = Int.MAX_VALUE
             ),
         )

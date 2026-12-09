@@ -33,7 +33,7 @@ internal fun MaterialRestorer.applyBookshelf(
         }
         if (delta > 0) {
             val wanted = preferredSlots.filter { it.itemKey == itemKey }
-            for (over in intoBookshelfSlots(inv, itemKey, delta, template, wanted)) {
+            for (over in intoBookshelfSlots(inv, delta, template, wanted)) {
                 moves.overflow += itemKey to over
             }
         } else {
@@ -54,7 +54,6 @@ internal fun MaterialRestorer.applyBookshelf(
 
 private fun intoBookshelfSlots(
     inventory: Inventory,
-    itemKey: ItemKey,
     amount: Long,
     template: ItemStack,
     preferredSlots: List<ContainerSlotEntry> = emptyList(),

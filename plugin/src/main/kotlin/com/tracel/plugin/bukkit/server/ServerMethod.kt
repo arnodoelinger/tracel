@@ -1,11 +1,13 @@
 package com.tracel.plugin.bukkit.server
 
+import com.tracel.api.Unstable
+
 /**
  * Server methods the section paste calls, by name.
  *
- * None of this is `Paper` API. A Minecraft update that renames one is fixed here; what it takes and
- * returns is spelled out where it is looked up, in the handle groups of `PasteBridge`'s package.
+ * None of this is `Paper` API. A Minecraft update that moves or renames one is fixed here.
  */
+@Unstable
 internal enum class ServerMethod(val id: String) {
     GET_HANDLE("getHandle"),
     GET_CHUNK_SOURCE("getChunkSource"),
@@ -29,7 +31,7 @@ internal enum class ServerMethod(val id: String) {
     PACK("pack"),
     GET_VISIBLE_CHUNK_IF_PRESENT("getVisibleChunkIfPresent"),
     BLOCK_CHANGED("blockChanged"),
-    MOONRISE_HAS_CHUNK_BEEN_SENT("moonrise\$hasChunkBeenSent"),
+    MOONRISE_HAS_CHUNK_BEEN_SENT($$"moonrise$hasChunkBeenSent"),
     SET("set"),
     HAS_POI("hasPoi"),
     UPDATE_POI_ON_BLOCK_STATE_CHANGE("updatePOIOnBlockStateChange"),
@@ -38,5 +40,5 @@ internal enum class ServerMethod(val id: String) {
     MAYBE_HAS("maybeHas"),
     GET_REDSTONE_GAME_TIME("getRedstoneGameTime"),
     GET_TICK_DELAY("getTickDelay"),
-    STARLIGHT_SERVER_RELIGHT_CHUNKS("starlight\$serverRelightChunks"),
+    STARLIGHT_SERVER_RELIGHT_CHUNKS($$"starlight$serverRelightChunks"),
 }

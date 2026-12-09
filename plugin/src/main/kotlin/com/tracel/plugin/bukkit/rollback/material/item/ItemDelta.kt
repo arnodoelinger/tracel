@@ -1,17 +1,20 @@
 package com.tracel.plugin.bukkit.rollback.material.item
 
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.item.PendingItemForms
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.util.collection.putOrReset
 import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.Material
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
-import java.util.concurrent.ConcurrentHashMap
+import java.nio.ByteBuffer
+
+private val rebuiltForms: Cache<ByteBuffer, ItemStack> = Caffeine.newBuilder().maximumSize(4_096).build()
 
 /**
  * Apply one key. Overflow as stacks, shortfall named.
@@ -36,10 +39,10 @@ internal fun MaterialRestorer.applyDelta(
         while (carried != null && left > 0L) {
             val real = carried.next(itemKey) ?: break
             val give = minOf(left, real.amount.toLong())
-            for (over in giveInto(inventory, itemKey, give, real, preferredSlots)) moves.overflow += itemKey to over
+            for (over in giveInto(inventory, give, real, preferredSlots)) moves.overflow += itemKey to over
             left -= give
         }
-        for (over in giveInto(inventory, itemKey, left, template, preferredSlots)) moves.overflow += itemKey to over
+        for (over in giveInto(inventory, left, template, preferredSlots)) moves.overflow += itemKey to over
     } else {
         moves.short(itemKey, takeByKey(inventory, itemKey, -delta, carried) { left ->
             for (over in inventory.addItem(left).values) moves.overflow += over.toItemKey() to over
@@ -47,17 +50,15 @@ internal fun MaterialRestorer.applyDelta(
     }
 }
 
-private val rebuiltForms = ConcurrentHashMap<ByteArray, ItemStack>()
-private const val MAX_REBUILT_FORMS = 4_096
-
 /**
  * [amount] of [itemKey], rebuilt from [form] if there is one and plain if there is not.
  */
 internal fun MaterialRestorer.stackFor(itemKey: ItemKey, amount: Int, form: ByteArray?): ItemStack? {
     if (form != null) {
+        val cacheKey = ByteBuffer.wrap(form)
         val rebuilt =
-            rebuiltForms[form]?.clone() ?: runCatching { ItemStack.deserializeBytes(form) }.getOrNull()?.also {
-                rebuiltForms.putOrReset(MAX_REBUILT_FORMS, form, it.clone())
+            rebuiltForms.getIfPresent(cacheKey)?.clone() ?: runCatching { ItemStack.deserializeBytes(form) }.getOrNull()?.also {
+                rebuiltForms.put(cacheKey, it.clone())
             }
         if (rebuilt != null) return rebuilt.apply { this.amount = amount }
         Warnings.once(logger, "form:$itemKey") {

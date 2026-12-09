@@ -1,20 +1,24 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.check
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.*
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.cartridges.fluid.FluidMadeBlock
+import com.tracel.plugin.cartridges.fluid.poursLikeFluid
+import com.tracel.plugin.cartridges.nature.NaturalBlock
+import com.tracel.plugin.cartridges.nature.SoilBlock
+import com.tracel.plugin.cartridges.nature.Weathering
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Ageable
 import org.bukkit.block.data.Waterlogged
 
+// TODO: rewrite
+
 /**
  * Whether what stands here is the world moving on from [expected] by itself (fluid, fire, gravity,
  * growth, weathering, a state flip) rather than somebody's later build.
  */
-@Unstable
 internal fun Block.drifted(expected: BlockShape): Boolean {
     val data = blockData
     return drifted(
@@ -29,9 +33,9 @@ internal fun Block.drifted(expected: BlockShape): Boolean {
 }
 
 /**
- * World moved on from [expected] by itself: fluid, fire, gravity, growth, weathering, a state flip.
+ * World moved on from [expected] by itself: fluid, fire, gravity, growth,
+ * weathering, a state flip.
  */
-@Unstable
 internal fun drifted(
     type: Material,
     liquid: Boolean,

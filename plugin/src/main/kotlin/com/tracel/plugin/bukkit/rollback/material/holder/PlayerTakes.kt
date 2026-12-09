@@ -4,13 +4,12 @@ import com.tracel.plugin.bukkit.item.openGrid
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.transientInputSlots
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
-import com.tracel.plugin.rollback.material.MaterialRestorer
 import org.bukkit.entity.Player
 
 /**
  * Take remaining [Moves.owed] from the cursor.
  */
-internal fun MaterialRestorer.takeFromCursor(player: Player, moves: Moves) {
+internal fun takeFromCursor(player: Player, moves: Moves) {
     if (moves.shortfalls <= 0L) return
     val cursor = player.itemOnCursor
     if (cursor.isEmpty || cursor.type.isAir) return
@@ -47,8 +46,9 @@ internal fun takeFromGrid(player: Player, moves: Moves) {
 }
 
 /**
- * Take remaining [Moves.owed] from the input slots of an open anvil, grindstone or other menu: an item parked
- * there is still the player's, and left alone it came back to their pockets on close as a copy.
+ * Take remaining [Moves.owed] from the input slots of an open anvil, grindstone or
+ * other menu: an item parked there is still the player's, and left alone it came back
+ * to their pockets on close as a copy.
  */
 internal fun takeFromMenu(player: Player, moves: Moves) {
     if (moves.shortfalls <= 0L) return

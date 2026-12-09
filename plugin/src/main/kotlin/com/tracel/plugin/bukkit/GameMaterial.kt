@@ -13,8 +13,8 @@ internal interface GameMaterial {
 /**
  * The material called [name], or `null` on a server that does not have it.
  *
- * For a block newer than the oldest supported version: the list names it once, and an older server simply
- * goes without.
+ * For a block newer than the oldest supported version: the list names it once,
+ * and an older server simply goes without.
  */
 internal fun materialNamed(name: String): Material? = Material.matchMaterial(name)
 

@@ -15,7 +15,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.AirBlock
+import com.tracel.plugin.cartridges.common.AirBlock
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.TickBudgets
 import com.tracel.plugin.util.runtime.messageOrName

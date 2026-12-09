@@ -1,25 +1,26 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.write
 
-import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.bukkit.block.LEAF_MAX_DISTANCE
-import com.tracel.plugin.bukkit.block.isLog
+import com.tracel.plugin.cartridges.nature.LEAF_MAX_DISTANCE
+import com.tracel.plugin.cartridges.nature.isLog
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.type.Leaves
 
-private val LEAF_FACES =
-    arrayOf(BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST)
+private val LEAF_FACES = arrayOf(
+    BlockFace.UP,
+    BlockFace.DOWN,
+    BlockFace.NORTH,
+    BlockFace.SOUTH,
+    BlockFace.EAST,
+    BlockFace.WEST
+)
 
-private const val MAX_LEAF_SETTLE = 4_096
-
-@Unstable
 internal fun Block.settleLeaves() {
     val start = distanceOf(this) ?: return
     val queue = ArrayDeque<Pair<Block, Int>>()
     queue += this to start
-    var budget = MAX_LEAF_SETTLE
-    while (queue.isNotEmpty() && budget-- > 0) {
+    while (queue.isNotEmpty()) {
         val [cell, distance] = queue.removeFirst()
         for (face in LEAF_FACES) {
             val next = cell.getRelative(face)

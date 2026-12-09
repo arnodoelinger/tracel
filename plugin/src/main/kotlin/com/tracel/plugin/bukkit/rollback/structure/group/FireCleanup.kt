@@ -3,20 +3,21 @@ package com.tracel.plugin.bukkit.rollback.structure.group
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.applyTo
-import com.tracel.plugin.bukkit.block.toShape
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.applyTo
+import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.plugin.bukkit.rollback.structure.block.airBlockData
 import com.tracel.plugin.bukkit.rollback.structure.block.blockAt
 import com.tracel.plugin.bukkit.rollback.structure.block.check.isFire
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.isFireBlock
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.cartridges.hazard.isFireBlock
 import org.bukkit.World
 
 /**
- * Fire left on or above a restored block. Reads the section directly and only opens a `Bukkit` block when it is fire.
+ * Fire left on or above a restored block. Reads the section directly and only opens
+ * a `Bukkit` block when it is fire.
  */
 internal fun extinguish(
     paste: PalettePaste,

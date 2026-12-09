@@ -20,7 +20,7 @@ import com.tracel.model.item.ContentHash
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.plugin.api.read.ActorHolders
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.rollback.RollbackSignals
 import com.tracel.plugin.rollback.result.outcome.Blocked
 import com.tracel.plugin.rollback.result.outcome.Planned

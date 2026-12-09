@@ -12,7 +12,7 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.AIR
+import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
 import java.util.*

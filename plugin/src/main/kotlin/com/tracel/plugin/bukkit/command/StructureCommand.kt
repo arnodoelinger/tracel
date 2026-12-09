@@ -6,7 +6,9 @@ package com.tracel.plugin.bukkit.command
 internal enum class StructureCommand(val literal: String) {
     SETBLOCK("setblock"),
     FILL("fill"),
-    CLONE("clone");
+    CLONE("clone"),
+
+    ;
 
     /**
      * Whether someone holding what [holds] says gets this command run for them,

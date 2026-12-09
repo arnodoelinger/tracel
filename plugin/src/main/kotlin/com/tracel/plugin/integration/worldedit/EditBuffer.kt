@@ -6,7 +6,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packCell
-import com.tracel.plugin.bukkit.block.isAirLike
+import com.tracel.plugin.cartridges.common.isAirLike
 
 /**
  * What one `WorldEdit` session has written so far, waiting to be logged.

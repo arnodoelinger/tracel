@@ -1,7 +1,7 @@
 package com.tracel.plugin.bukkit.rollback.material.cargo
 
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor

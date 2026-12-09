@@ -1,5 +1,7 @@
 package com.tracel.plugin.command.presenter.line
 
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.annotations.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.ActionKind
@@ -20,11 +22,10 @@ import com.tracel.model.item.namesMaterial
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.read.Actors
 import com.tracel.plugin.api.read.ApiConversions
-import com.tracel.plugin.bukkit.block.AirBlock
+import com.tracel.plugin.cartridges.common.AirBlock
 import com.tracel.plugin.command.presenter.ItemPresenter
 import com.tracel.plugin.command.presenter.NamePresenter
 import com.tracel.plugin.command.presenter.support.Glyphs
-import com.tracel.plugin.util.collection.putOrReset
 import com.tracel.plugin.util.concurrent.ExpiringMap
 import com.tracel.plugin.util.text.agoText
 import com.tracel.plugin.util.text.lower
@@ -58,11 +59,10 @@ internal object ChangeLinePresenter {
     private val TRADE = Regex("""^(\S+) x(\d+) for (.+) with (\S+)$""")
     private val PRICE = Regex("""^(\S+) x(\d+)$""")
 
-    private val phrases = ConcurrentHashMap<PhraseKey, Phrase>()
+    private val phrases: Cache<PhraseKey, Phrase> = Caffeine.newBuilder().maximumSize(16_384).build()
     private val causeTexts = ConcurrentHashMap<CauseKind, String>()
 
     private const val UNKNOWN_TIME = "??:??"
-    private const val MEMO = 16_384
 
     private enum class Half { FIRST, SECOND }
 
@@ -687,8 +687,7 @@ internal object ChangeLinePresenter {
             record.action, byEntity(record), record.before, record.after, id(record.before), id(record.after),
             if (sign) record.beforeText else null, if (sign) record.afterText else null,
         )
-        phrases[key]?.let { return it }
-        return phraseOf(record, key.beforeId, key.afterId).also { phrases.putOrReset(MEMO, key, it) }
+        return phrases.get(key) { phraseOf(record, key.beforeId, key.afterId) }
     }
 
     private fun phraseOf(record: BlockRecord, before: String, after: String): Phrase {
@@ -822,5 +821,5 @@ internal object ChangeLinePresenter {
             ).also { names.put(uuid, it) }
 
     // Asked once a row; a rename shows up within a minute
-    private val names = ExpiringMap<UUID, String>(ttlMillis = 60_000L, capacity = 16_384)
+    private val names = ExpiringMap<UUID, String>(ttl = 60_000L, capacity = 16_384)
 }

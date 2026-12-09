@@ -3,9 +3,9 @@ package com.tracel.plugin.bukkit.world
 import com.tracel.engine.rollback.structure.WorldRules
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
-import com.tracel.plugin.bukkit.block.isAirLike
-import com.tracel.plugin.bukkit.entity.FALLING_BLOCK_SUFFIX
-import com.tracel.plugin.bukkit.entity.HangingEntity
+import com.tracel.plugin.cartridges.common.isAirLike
+import com.tracel.plugin.cartridges.entity.FALLING_BLOCK_SUFFIX
+import com.tracel.plugin.cartridges.entity.HangingEntity
 
 /**
  * What the structure planner has to know about the vanilla world.

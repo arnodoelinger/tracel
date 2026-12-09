@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.structure.rescue
 
-import com.tracel.plugin.bukkit.block.HazardBlock
+import com.tracel.plugin.cartridges.hazard.HazardBlock
 import com.tracel.plugin.rollback.structure.StructureRestorer
 import com.tracel.plugin.util.geometry.chunkKey
 import org.bukkit.World

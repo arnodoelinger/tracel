@@ -6,7 +6,9 @@ package com.tracel.plugin.bukkit.command
 internal enum class GapCommand(val literal: String) {
     GIVE("give"),
     CLEAR("clear"),
-    ITEM("item");
+    ITEM("item"),
+
+    ;
 
     companion {
         val literals: Set<String> = entries.mapTo(HashSet()) { it.literal }

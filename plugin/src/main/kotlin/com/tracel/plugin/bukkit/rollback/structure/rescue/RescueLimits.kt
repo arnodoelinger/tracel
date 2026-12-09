@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.rollback.structure.rescue
 
+internal val FOLLOW_UPS_MILLIS = longArrayOf(400L, 1_200L)
+
 internal const val WATCH_MARGIN = 3
 
 internal const val SEARCH_RADIUS = 8
@@ -15,5 +17,3 @@ internal const val FALLING = 2f
 internal const val FALL_TOLERANCE = 3
 
 internal const val UNDERFOOT_REACH = 8
-
-internal val FOLLOW_UPS_MILLIS = longArrayOf(400L, 1_200L)

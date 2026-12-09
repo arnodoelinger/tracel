@@ -1,18 +1,18 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.check
 
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.BlockLikeness
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.cartridges.common.BlockLikeness
 import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.isAirLike
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.cartridges.common.isAirLike
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 
 /**
  * Is [block] already what [expected] wants.
  */
-internal fun StructureRestorer.matchesExpected(block: Block, expected: BlockShape): Boolean {
+internal fun matchesExpected(block: Block, expected: BlockShape): Boolean {
     val data = BlockDataCache.of(expected.data) ?: return expected == AIR && block.isEmpty
     if (data.material.isAir) return block.isEmpty
     val current = block.blockData
