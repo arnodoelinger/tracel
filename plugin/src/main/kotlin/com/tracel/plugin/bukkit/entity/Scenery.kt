@@ -25,5 +25,5 @@ internal object Scenery {
     /**
      * True if [entity] is player-placed scenery the world log should keep.
      */
-    fun matches(entity: Entity): Boolean = all.any { it.matches(entity) }
+    infix fun matches(entity: Entity): Boolean = all.any { it matches entity }
 }

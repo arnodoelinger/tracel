@@ -24,7 +24,7 @@ object TimeArgument {
             ".." in value -> {
                 val [fromStr, toStr] = value.split("..", limit = 2)
                 val from = parseTimePoint(fromStr, nowMillis, zone)
-                val to = if (DATE_ONLY.matches(toStr)) {
+                val to = if (DATE_ONLY matches toStr) {
                     runCatching { startOfDay(LocalDate.parse(toStr).plusDays(1), zone) - 1 }.getOrNull()
                 } else {
                     parseTimePoint(toStr, nowMillis, zone)
@@ -32,7 +32,7 @@ object TimeArgument {
                 if (from == null || to == null) null else TimeExpr(minOf(from, to), maxOf(from, to))
             }
 
-            DATE_ONLY.matches(value) -> runCatching { LocalDate.parse(value) }.getOrNull()?.let {
+            DATE_ONLY matches value -> runCatching { LocalDate.parse(value) }.getOrNull()?.let {
                 TimeExpr(startOfDay(it, zone), startOfDay(it.plusDays(1), zone) - 1)
             }
 
@@ -44,10 +44,10 @@ object TimeArgument {
         date.atStartOfDay(zone).toInstant().toEpochMilli()
 
     private fun parseTimePoint(text: String, nowMillis: Long, zone: ZoneId): Long? = when {
-        DATE_TIME.matches(text) ->
+        DATE_TIME matches text ->
             runCatching { LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli() }.getOrNull()
 
-        DATE_ONLY.matches(text) ->
+        DATE_ONLY matches text ->
             runCatching { startOfDay(LocalDate.parse(text), zone) }.getOrNull()
 
         else -> parseDuration(text)?.let { nowMillis - it }

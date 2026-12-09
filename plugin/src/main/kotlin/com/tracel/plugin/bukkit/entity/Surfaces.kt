@@ -23,7 +23,7 @@ internal object CargoSurfaces {
     /**
      * Surfaces that own cargo on [entity]. Several may match the same hull.
      */
-    fun matching(entity: Entity): List<CargoSurface> = all.filter { it.matches(entity) }
+    fun matching(entity: Entity): List<CargoSurface> = all.filter { it matches entity }
 
     /**
      * Ledger-tracked stacks from every matching surface, clones, air skipped.

@@ -111,7 +111,7 @@ internal class AddonScope(
     override val flags: Flags = object : Flags {
         override fun register(flag: QueryFlag) {
             val name = flag.name
-            require(FLAG_NAME.matches(name)) { "Flag \"$name\" must match ${FLAG_NAME.pattern}." }
+            require(FLAG_NAME matches name) { "Flag \"$name\" must match ${FLAG_NAME.pattern}." }
             require(name !in extensions.reservedFlags) { "Flag \"$name\" is one of Tracel's own." }
             owned.own(extensions.flags.put(name, GuardedFlag(flag, guard, id)))
         }

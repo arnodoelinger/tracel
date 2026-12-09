@@ -27,7 +27,7 @@ class HopperListener(services: TracelServices) : TracelListener(services) {
     fun holdWhileRestoring(event: InventoryMoveItemEvent) {
         val source = event.source.toHolderId()
         val destination = event.destination.toHolderId()
-        if (source != null && services.listeners.frozen.isFrozen(source) || destination != null && services.listeners.frozen.isFrozen(
+        if (source != null && services.listeners.frozen isFrozen source || destination != null && services.listeners.frozen.isFrozen(
                 destination
             )
         ) {

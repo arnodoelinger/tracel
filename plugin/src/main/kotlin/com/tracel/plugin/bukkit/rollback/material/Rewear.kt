@@ -149,7 +149,7 @@ private fun rewearSlots(
     for (rewear in loose) {
         val candidates = contents.indices.count { slot ->
             val stack = contents[slot]
-            !used[slot] && stack != null && !stack.isEmpty && stack.matches(rewear.itemKey) &&
+            !used[slot] && stack != null && !stack.isEmpty && stack matches rewear.itemKey &&
                     (stack.itemMeta as? Damageable)?.damage in produced[rewear.itemKey].orEmpty()
         }
         if (candidates > (owed[rewear.itemKey] ?: 0)) continue

@@ -19,13 +19,13 @@ internal object SelfDrop {
     /**
      * True if breaking [entity] drops the hull as an item, not just its cargo.
      */
-    fun matches(entity: Entity): Boolean = all.any { it.matches(entity) }
+    infix fun matches(entity: Entity): Boolean = all.any { it matches entity }
 }
 
 /**
  * Whether vanilla drops this hull as an item — a boat, a frame, a stand, a minecart.
  */
-fun Entity.dropsSelf(): Boolean = SelfDrop.matches(this)
+fun Entity.dropsSelf(): Boolean = SelfDrop matches this
 
 /**
  * Whether this hull's cargo is ours to withhold from vanilla drops.

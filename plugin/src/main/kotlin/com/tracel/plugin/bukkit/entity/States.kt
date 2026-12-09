@@ -170,7 +170,7 @@ internal object TameableState : InPlaceState {
  */
 internal object WornEquipmentState : InPlaceState {
     override fun apply(live: Entity, ghost: Entity) {
-        if (EquipmentAsCargo.matches(live) || EquipmentAsCargo.matches(ghost)) return
+        if (EquipmentAsCargo matches live || EquipmentAsCargo matches ghost) return
         if (live is InventoryHolder) return
         if (live !is LivingEntity || ghost !is LivingEntity) return
         val worn = ghost.equipment ?: return

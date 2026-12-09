@@ -40,5 +40,5 @@ class SpawnGuard {
     /**
      * [track]ed and still live. Pickup / merge skip a second credit.
      */
-    fun isTracked(uuid: UUID): Boolean = tracked.contains(uuid)
+    infix fun isTracked(uuid: UUID): Boolean = tracked.contains(uuid)
 }

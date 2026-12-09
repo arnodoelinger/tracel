@@ -59,7 +59,7 @@ private fun takeCarried(inventory: Inventory, itemKey: ItemKey, amount: Long): L
         var changed = false
         val kept = ArrayList<ItemStack>(inside.size)
         for (item in inside) {
-            if (remaining > 0L && item.matches(itemKey)) {
+            if (remaining > 0L && item matches itemKey) {
                 val take = minOf(remaining, item.amount.toLong()).toInt()
                 remaining -= take
                 changed = true
@@ -76,7 +76,7 @@ private fun takeCarried(inventory: Inventory, itemKey: ItemKey, amount: Long): L
 /**
  * Whether this stack is the material the ledger means by [itemKey].
  */
-internal fun ItemStack.matches(itemKey: ItemKey): Boolean {
+internal infix fun ItemStack.matches(itemKey: ItemKey): Boolean {
     if (type.name != itemKey.material) return false
     return toItemKey() == itemKey
 }

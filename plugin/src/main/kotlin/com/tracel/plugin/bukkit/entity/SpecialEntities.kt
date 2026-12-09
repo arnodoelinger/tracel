@@ -93,7 +93,7 @@ internal object FallingBlockAdapter {
  */
 @Unstable
 internal object ItemFrameCargo : CargoSurface {
-    override fun matches(entity: Entity): Boolean = entity is ItemFrame
+    override infix fun matches(entity: Entity): Boolean = entity is ItemFrame
 
     override fun collect(entity: Entity, add: (ItemStack?) -> Unit) {
         addIfPresent((entity as ItemFrame).item, add)

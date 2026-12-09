@@ -43,7 +43,7 @@ internal class AddonManager(
         val meta = requireNotNull(addon.javaClass.getAnnotation(Addon::class.java)) {
             "${addon.javaClass.name} must be annotated with \"@Addon\" to be registered."
         }
-        require(ADDON_ID.matches(meta.id)) {
+        require(ADDON_ID matches meta.id) {
             "Addon ID \"${meta.id}\" of ${addon.javaClass.name} must be lowercase letters and digits, split by dashes."
         }
         require(meta.id !in addons) { "Addon \"${meta.id}\" is already registered." }

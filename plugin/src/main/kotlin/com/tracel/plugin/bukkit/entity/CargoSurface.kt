@@ -13,7 +13,7 @@ internal interface CargoSurface {
      *
      * First match in [CargoSurfaces] is not exclusive.
      */
-    fun matches(entity: Entity): Boolean
+    infix fun matches(entity: Entity): Boolean
 
     /**
      * Hands each ledger-tracked stack to [add].

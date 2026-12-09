@@ -48,5 +48,5 @@ class FreezeGuardListener(services: TracelServices) : TracelListener(services) {
 
     private fun frozenPlayer(player: Player?): Boolean = player != null && frozen(HolderId.Player(player.uniqueId))
 
-    private fun frozen(holder: HolderId?): Boolean = holder != null && services.listeners.frozen.isFrozen(holder)
+    private fun frozen(holder: HolderId?): Boolean = holder != null && services.listeners.frozen isFrozen holder
 }

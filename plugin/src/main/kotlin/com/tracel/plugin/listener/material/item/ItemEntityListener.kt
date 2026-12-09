@@ -234,7 +234,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onPickup(event: EntityPickupItemEvent) {
         val item = event.item
-        val tracked = services.listeners.selfManagedSpawns.isTracked(item.uniqueId)
+        val tracked = services.listeners.selfManagedSpawns isTracked item.uniqueId
         if (event.remaining <= 0) services.listeners.selfManagedSpawns.forget(item.uniqueId)
 
         // Undo of pickup needs the floor coordinate
@@ -302,8 +302,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(priority = Priority.HIGH)
     fun onMergeCancel(event: ItemMergeEvent) {
-        if (services.listeners.selfManagedSpawns.isTracked(event.entity.uniqueId) ||
-            services.listeners.selfManagedSpawns.isTracked(event.target.uniqueId)
+        if (services.listeners.selfManagedSpawns isTracked event.entity.uniqueId ||
+            services.listeners.selfManagedSpawns isTracked event.target.uniqueId
         ) {
             event.isCancelled = true
         }
@@ -324,7 +324,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.HIGHEST)
     fun holdPickupWhileRestoring(event: InventoryPickupItemEvent) {
         val destination = event.inventory.toHolderId() ?: return
-        if (services.listeners.frozen.isFrozen(destination) ||
+        if (services.listeners.frozen isFrozen destination ||
             services.listeners.frozen.isFrozen(HolderId.ItemEntity(event.item.uniqueId))
         ) {
             event.isCancelled = true

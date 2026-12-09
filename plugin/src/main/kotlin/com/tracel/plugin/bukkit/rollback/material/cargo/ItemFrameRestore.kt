@@ -42,7 +42,7 @@ internal fun MaterialRestorer.applyItemFrame(
         } else {
             when {
                 held == null -> moves.short(itemKey, -delta)
-                held.matches(itemKey) -> {
+                held matches itemKey -> {
                     // Two-arg: one-arg removal has been seen to leave a copy on the ground
                     frame.setItem(null, false)
                     if (-delta > 1) moves.short(itemKey, -delta - 1)

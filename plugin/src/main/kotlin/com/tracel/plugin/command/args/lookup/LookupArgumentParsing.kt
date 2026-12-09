@@ -101,7 +101,7 @@ internal fun builtInFlags(): Set<String> =
  */
 internal fun parseLookupArgs(args: List<String>, nowMillis: Long, here: FlagHere = FlagHere.NOWHERE): ParsedLookupArgs =
     args.fold(ParsedLookupArgs()) { result, token ->
-        LOOKUP_ARGUMENTS.firstOrNull { it.matches(token) }?.apply(result, token, nowMillis)
+        LOOKUP_ARGUMENTS.firstOrNull { it matches token }?.apply(result, token, nowMillis)
             ?: result.addonFlag(token, here)
             ?: result.copy(errors = result.errors + tr("common.invalid", "token" to token))
     }

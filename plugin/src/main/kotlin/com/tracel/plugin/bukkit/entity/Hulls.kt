@@ -21,7 +21,7 @@ internal fun interface HullMatch {
      *
      * Several matchers may accept the same hull.
      */
-    fun matches(entity: Entity): Boolean
+    infix fun matches(entity: Entity): Boolean
 }
 
 /**
@@ -93,7 +93,7 @@ enum class WorldHull {
  */
 fun Entity.worldHull(): WorldHull = when {
     this is Player || this is Item -> WorldHull.Skip
-    Scenery.matches(this) -> WorldHull.Scenery
+    Scenery matches this -> WorldHull.Scenery
     this is LivingEntity -> WorldHull.Creature
     else -> WorldHull.Skip
 }

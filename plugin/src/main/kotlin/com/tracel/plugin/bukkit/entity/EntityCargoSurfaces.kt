@@ -17,7 +17,7 @@ import org.bukkit.plugin.Plugin
  * @see [ChestedHorse]
  */
 internal object ChestedCargo : CargoSurface {
-    override fun matches(entity: Entity): Boolean = entity is ChestedHorse
+    override infix fun matches(entity: Entity): Boolean = entity is ChestedHorse
 
     override fun collect(entity: Entity, add: (ItemStack?) -> Unit) {
         if ((entity as ChestedHorse).isCarryingChest) add(ItemStack(MOUNT_CHEST))
@@ -45,7 +45,7 @@ internal object ChestedCargo : CargoSurface {
  * @see [ArmorStand]
  */
 internal object EquipmentAsCargo : CargoSurface {
-    override fun matches(entity: Entity): Boolean = entity is ArmorStand
+    override infix fun matches(entity: Entity): Boolean = entity is ArmorStand
 
     override fun collect(entity: Entity, add: (ItemStack?) -> Unit) {
         val equipment = (entity as ArmorStand).equipment
@@ -91,7 +91,7 @@ internal object EquipmentAsCargo : CargoSurface {
  * @see [InventoryHolder]
  */
 internal object InventoryCargo : CargoSurface {
-    override fun matches(entity: Entity): Boolean =
+    override infix fun matches(entity: Entity): Boolean =
         entity is InventoryHolder && !EquipmentAsCargo.matches(entity)
 
     override fun collect(entity: Entity, add: (ItemStack?) -> Unit) {
@@ -118,7 +118,7 @@ internal object InventoryCargo : CargoSurface {
  * What a mob picked up or was handed.
  */
 internal object MobEquipmentCargo : CargoSurface {
-    override fun matches(entity: Entity): Boolean = entity is Mob && entity !is ArmorStand && entity !is AbstractHorse
+    override infix fun matches(entity: Entity): Boolean = entity is Mob && entity !is ArmorStand && entity !is AbstractHorse
 
     fun owned(mob: Mob): List<EquipmentSlot> {
         val equipment = mob.equipment

@@ -179,7 +179,7 @@ internal object TileInventory {
     /**
      * Whether this state has a `Paper` snapshot inventory.
      */
-    fun matches(state: BlockState): Boolean = state is TileStateInventoryHolder
+    infix fun matches(state: BlockState): Boolean = state is TileStateInventoryHolder
 
     /**
      * The holder's snapshot, or none.

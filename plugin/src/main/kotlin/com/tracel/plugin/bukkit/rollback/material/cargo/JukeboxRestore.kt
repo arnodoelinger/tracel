@@ -40,7 +40,7 @@ internal fun MaterialRestorer.applyJukebox(
         } else {
             when {
                 held == null -> moves.short(itemKey, -delta)
-                held.matches(itemKey) -> {
+                held matches itemKey -> {
                     jukebox.setRecord(ItemStack.empty())
                     if (-delta > 1) moves.short(itemKey, -delta - 1)
                 }

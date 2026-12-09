@@ -4,7 +4,7 @@ import com.tracel.plugin.util.text.tr
 
 internal sealed interface LookupArgument {
     val prefix: String
-    fun matches(token: String): Boolean
+    infix fun matches(token: String): Boolean
     fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long): ParsedLookupArgs
     fun suggest(ctx: LookupSuggestContext): List<String> = emptyList()
 
@@ -12,7 +12,7 @@ internal sealed interface LookupArgument {
         override val prefix: String,
         private val set: (ParsedLookupArgs) -> ParsedLookupArgs,
     ) : LookupArgument {
-        override fun matches(token: String) = token == prefix
+        override infix fun matches(token: String) = token == prefix
         override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) = set(args)
     }
 
@@ -21,7 +21,7 @@ internal sealed interface LookupArgument {
         private val set: (ParsedLookupArgs, String) -> ParsedLookupArgs,
         private val values: (LookupSuggestContext) -> List<String> = { emptyList() },
     ) : LookupArgument {
-        override fun matches(token: String) = token.startsWith(prefix)
+        override infix fun matches(token: String) = token.startsWith(prefix)
         override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) =
             set(args, token.removePrefix(prefix))
 
@@ -34,7 +34,7 @@ internal sealed interface LookupArgument {
         private val set: (ParsedLookupArgs, Set<String>) -> ParsedLookupArgs,
         private val names: (LookupSuggestContext) -> List<String> = { emptyList() },
     ) : LookupArgument {
-        override fun matches(token: String) = token.startsWith(prefix)
+        override infix fun matches(token: String) = token.startsWith(prefix)
         override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) =
             set(args, get(args) + token.removePrefix(prefix).split(",").filter(String::isNotBlank))
 
@@ -47,7 +47,7 @@ internal sealed interface LookupArgument {
         private val set: (ParsedLookupArgs, T) -> ParsedLookupArgs,
         private val values: (LookupSuggestContext) -> List<String> = { emptyList() },
     ) : LookupArgument {
-        override fun matches(token: String) = token.startsWith(prefix)
+        override infix fun matches(token: String) = token.startsWith(prefix)
         override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long): ParsedLookupArgs {
             val value = parse(token.removePrefix(prefix), nowMillis)
             return if (value == null) {
