@@ -2,7 +2,7 @@ package com.tracel.plugin.integration.luckperms
 
 import com.tracel.plugin.listener.registerObserved
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import java.util.logging.Level
 import java.util.logging.Logger

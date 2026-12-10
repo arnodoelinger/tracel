@@ -5,16 +5,16 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.plugin.bukkit.item.heldTotals
-import com.tracel.plugin.bukkit.rollback.material.deliverPending
+import com.tracel.plugin.bukkit.rollback.material.apply.applyPending
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.WornStacks
 import com.tracel.plugin.bukkit.rollback.material.item.applyDelta
 import com.tracel.plugin.bukkit.rollback.material.spill.spillInRegion
 import com.tracel.plugin.bukkit.world.playerOf
 import com.tracel.plugin.bukkit.item.Experience
-import com.tracel.plugin.rollback.material.ApplyResult
-import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.rollback.material.spill.Spill
+import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.engine.rollback.material.spill.Spill
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
@@ -77,5 +77,5 @@ internal suspend fun MaterialRestorer.applyToPlayer(
 internal fun MaterialRestorer.deliverIfBack(uuid: UUID) {
     val player = Bukkit.getPlayer(uuid) ?: return
     if (!player.isOnline || player.isDead) return
-    services.scope.launch { deliverPending(player) }
+    services.scope.launch { applyPending(player) }
 }

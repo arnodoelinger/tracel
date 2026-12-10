@@ -17,11 +17,11 @@ import com.tracel.plugin.bukkit.rollback.structure.block.check.matchesExpected
 import com.tracel.plugin.bukkit.rollback.structure.block.check.onTarget
 import com.tracel.plugin.bukkit.rollback.structure.block.check.sameState
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.rollback.structure.block.write.Applied
-import com.tracel.plugin.rollback.structure.block.write.Outcome
-import com.tracel.plugin.rollback.structure.block.write.Refused
-import com.tracel.plugin.rollback.structure.block.write.Unchanged
+import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.engine.rollback.structure.block.write.Applied
+import com.tracel.engine.rollback.structure.block.write.Outcome
+import com.tracel.engine.rollback.structure.block.write.Refused
+import com.tracel.engine.rollback.structure.block.write.Unchanged
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.cartridges.mechanics.isMovingPiston
 import com.tracel.plugin.cartridges.mechanics.ticksOnly

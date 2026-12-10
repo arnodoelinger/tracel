@@ -1,8 +1,8 @@
 package com.tracel.plugin.cartridges.fluid
 
-import com.tracel.plugin.bukkit.GameMaterial
-import com.tracel.plugin.bukkit.materialNamed
-import com.tracel.plugin.bukkit.materialsOf
+import com.tracel.plugin.bukkit.item.GameMaterial
+import com.tracel.plugin.bukkit.item.materialNamed
+import com.tracel.plugin.bukkit.item.materialsOf
 import org.bukkit.Material
 
 /**

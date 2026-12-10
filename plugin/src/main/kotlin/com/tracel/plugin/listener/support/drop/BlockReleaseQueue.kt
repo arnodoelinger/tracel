@@ -12,7 +12,7 @@ import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.concurrent.RefCount
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.logging.Level

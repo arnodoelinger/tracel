@@ -9,7 +9,7 @@ import com.tracel.plugin.bukkit.ledger.entity.restoreCargoSurfaces
 import com.tracel.plugin.bukkit.ledger.entity.shapeCargoSurfaces
 import com.tracel.plugin.listener.world.EntityKinds
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import io.papermc.paper.entity.EntitySerializationFlag
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey

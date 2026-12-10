@@ -34,17 +34,18 @@ import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.read.MaterialAliases
 import com.tracel.plugin.api.read.MaterialResolver
 import com.tracel.plugin.cartridges.common.isAirLike
-import com.tracel.plugin.bukkit.rollback.composer.warmForPreview
+import com.tracel.plugin.bukkit.rollback.preview.warmForPreview
 import com.tracel.plugin.config.ScopeLimits
-import com.tracel.plugin.rollback.result.outcome.Blocked
-import com.tracel.plugin.rollback.result.outcome.Planned
-import com.tracel.plugin.rollback.result.outcome.RollbackResult
-import com.tracel.plugin.rollback.result.outcome.UndoResult
-import com.tracel.plugin.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.Blocked
+import com.tracel.engine.rollback.result.outcome.Planned
+import com.tracel.engine.rollback.result.outcome.RollbackResult
+import com.tracel.engine.rollback.result.outcome.UndoResult
+import com.tracel.engine.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.WorldMissing
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.currentCoroutineContext
 import org.bukkit.entity.Player
 import java.util.concurrent.atomic.AtomicBoolean
@@ -191,6 +192,7 @@ internal open class TracelRollbacks(
             is UndoResult.OutOfOrder -> Res.Err(RollbackError.OutOfOrder(outcome.newer.map { RollbackJobId(it.raw) }))
             is UndoResult.Failed -> Res.Err(RollbackError.Failed(outcome.reason))
             is Unreachable -> Res.Err(unreachable(outcome))
+            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
             is Blocked -> Res.Err(blocked(outcome))
         }
     }
@@ -258,8 +260,8 @@ internal open class TracelRollbacks(
             get() = ItemBalance(material.takeCount, material.unmakeCount, material.mintCount)
         override val complete: Boolean get() = planned.flushed
         override val imported: Int get() = planned.imported
-        override val outside: Int get() = planned.outside.size
-        override val isEmpty: Boolean get() = composite.isEmpty && planned.outside.isEmpty()
+        override val foreign: Int get() = planned.foreign.size
+        override val isEmpty: Boolean get() = composite.isEmpty && planned.foreign.isEmpty()
 
         override suspend fun warm() = warmForPreview(services, planned)
 
@@ -295,6 +297,8 @@ internal open class TracelRollbacks(
                     RollbackResult.Stale ->
                         Res.Err(RollbackError.Stale(Ready(draft, filter, plan(draft.query, filter))))
                     is Unreachable -> Res.Err(unreachable(outcome))
+                    is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
+            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
                     is Blocked -> Res.Err(blocked(outcome))
                 }
             }
@@ -312,7 +316,7 @@ internal open class TracelRollbacks(
         override val balance: ItemBalance = done.plan.composite.material.let {
             ItemBalance(it.takeCount, it.unmakeCount, it.mintCount)
         }
-        override val outside: Int = done.plan.outside.size
+        override val foreign: Int = done.plan.foreign.size
         override val records: Int = done.plan.taken.size
         override val skipped: Int = done.structure.skipped.size
         override val overwritten: Int = done.structure.overwritten

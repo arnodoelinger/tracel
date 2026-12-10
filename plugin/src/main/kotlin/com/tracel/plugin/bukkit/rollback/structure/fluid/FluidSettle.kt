@@ -9,8 +9,8 @@ import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.services.monitoring.Throttle
-import com.tracel.plugin.util.collection.LongHashSet
-import com.tracel.plugin.util.geometry.chunkKey
+import com.tracel.platform.collection.LongHashSet
+import com.tracel.platform.geometry.chunkKey
 import org.bukkit.World
 import org.bukkit.block.Block
 

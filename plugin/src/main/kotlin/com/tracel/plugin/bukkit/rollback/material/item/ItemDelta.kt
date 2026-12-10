@@ -7,7 +7,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.item.PendingItemForms
 import com.tracel.plugin.bukkit.item.toItemKey
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.Material
 import org.bukkit.inventory.Inventory

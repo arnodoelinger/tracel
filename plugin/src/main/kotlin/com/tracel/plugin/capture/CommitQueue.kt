@@ -1,8 +1,8 @@
 package com.tracel.plugin.capture
 
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean

@@ -1,0 +1,81 @@
+package com.tracel.plugin.bukkit.rollback.structure.apply
+
+import com.tracel.plugin.services.TracelServices
+import com.tracel.annotations.Throttled
+import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.plugin.bukkit.rollback.structure.fluid.ChunkOwnershipCache
+import com.tracel.plugin.bukkit.rollback.structure.fluid.fluidTickSafely
+import com.tracel.plugin.bukkit.rollback.structure.fluid.wakeFluids
+import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.fluid.settleWritten
+import com.tracel.engine.rollback.structure.fluid.wakeByPlace
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
+import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
+import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.plugin.bukkit.rollback.structure.region.claimGroups
+import com.tracel.plugin.services.monitoring.Throttle
+import com.tracel.platform.collection.LongHashSet
+import java.util.concurrent.atomic.AtomicIntegerArray
+import org.bukkit.World
+
+/**
+ * Wakes the fluids in and around everything a job wrote, once per region,
+ * after the freeze is off.
+ */
+internal suspend fun StructureRestorer.settleWritten(written: List<StructureStep>, asItStood: LookupRegion?) =
+    settleWritten(written) { at, index, groups, claimed, footprint ->
+        settleGroup(
+            at = at,
+            index = index,
+            groups = groups,
+            claimed = claimed,
+            footprint = footprint,
+            asItStood = asItStood,
+        )
+    }
+
+/**
+ * What one `Folia` region thread wakes of the groups it can claim: the fluids in and beside them.
+ */
+@Throttled
+internal suspend fun StructureRestorer.settleGroup(
+    throttle: Throttle,
+    world: World,
+    index: Int,
+    groups: List<List<StructureStep.SetBlock>>,
+    claimed: AtomicIntegerArray,
+    footprint: Map<WorldId, LongHashSet>,
+    asItStood: LookupRegion?,
+) {
+    val mine = claimGroups(index, groups, claimed)
+    if (mine.isEmpty()) return
+    val ownership = ChunkOwnershipCache(world)
+    wakeFluids(
+        world = world,
+        steps = mine,
+        footprint = footprint.getValue(WorldId(world.uid)),
+        asItStood = asItStood,
+        owns = ownership,
+        throttle = throttle,
+        afterHop = ownership::clear
+    )
+}
+
+/**
+ * One fluid tick for each of [cells] the freeze stopped mid-move,
+ * on the region that owns it, flag down.
+ */
+internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>) =
+    wakeByPlace(cells) { group -> wakeGroup(group.first(), services, group) }
+
+@Throttled
+internal suspend fun wakeGroup(throttle: Throttle, world: World, services: TracelServices, group: List<BlockPos>) {
+    (val x, val z) = group.first()
+    if (!world.isChunkLoaded(x shr 4, z shr 4)) return
+    for ((val x1 = x, val y, val z1 = z) in group) {
+        throttle.yieldIfSpent()
+        val block = world.getBlockAt(x1, y, z1)
+        if (block.holdsFreeFluid()) block.fluidTickSafely()
+    }
+}

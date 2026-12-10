@@ -16,7 +16,7 @@ import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.cartridges.common.AirBlock
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.TickBudgets
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred

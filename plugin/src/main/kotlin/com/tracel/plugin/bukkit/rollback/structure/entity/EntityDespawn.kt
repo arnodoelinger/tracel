@@ -8,10 +8,10 @@ import com.tracel.plugin.bukkit.bridge.entity.sittingAt
 import com.tracel.plugin.bukkit.bridge.entity.takeOffShoulder
 import com.tracel.plugin.bukkit.bridge.entity.unleash
 import com.tracel.plugin.bukkit.bridge.entity.unleashHeld
-import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.rollback.structure.entity.Despawn
+import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.engine.rollback.structure.entity.Despawn
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -37,6 +37,7 @@ internal fun StructureRestorer.despawn(
     } else {
         Location(world, step.shape.x, step.shape.y, step.shape.z)
     }
+    // TODO: 2.5 radius was derived empirically, should be improved in future
     val entity = Bukkit.getEntity(step.entity)
         ?: step.shape.sittingAt(world, loc, step.entity)
         ?: world.getNearbyEntities(loc, 2.5, 2.5, 2.5).firstOrNull { it.uniqueId == step.entity }
@@ -82,6 +83,7 @@ internal fun StructureRestorer.despawn(
 
     // Knots only
     if (entity is LeashHitch) entity.unleashHeld()
+
     entity.emptyCargo()
     clearTrailUnder(entity)
     runCatching { entity.remove() }

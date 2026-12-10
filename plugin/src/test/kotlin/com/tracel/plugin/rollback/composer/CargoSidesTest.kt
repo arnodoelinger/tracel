@@ -1,5 +1,7 @@
 package com.tracel.plugin.rollback.composer
 
+import com.tracel.engine.rollback.composer.emptiedByLedger
+import com.tracel.engine.rollback.composer.filledByLedger
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.tests.support.Fixtures.block

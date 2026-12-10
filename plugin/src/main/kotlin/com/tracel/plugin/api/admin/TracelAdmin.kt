@@ -22,8 +22,8 @@ import com.tracel.plugin.listener.support.lectern.LecternPages
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.LAG_PROBE_MILLIS
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

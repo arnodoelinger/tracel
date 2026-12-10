@@ -19,9 +19,8 @@ import com.tracel.api.world.NamespacedName
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.api.read.ActorHolders
-import com.tracel.plugin.rollback.material.preflightAddons
-import com.tracel.plugin.rollback.result.outcome.PreflightResult
-import com.tracel.plugin.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.PreflightResult
+import com.tracel.engine.rollback.result.outcome.Unreachable
 import java.time.Instant
 import java.util.UUID
 import java.util.logging.Logger

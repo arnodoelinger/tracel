@@ -397,7 +397,7 @@
       "removed": "<red>убрано <count></red>",
       "returned": "<aqua>предметов возвращено: <count></aqua>",
       "uncrafted": "<aqua>раскрафчено <count></aqua>",
-      "outside": "<light_purple>записей аддонов отменено: <count></light_purple>"
+      "foreign": "<light_purple>записей аддонов отменено: <count></light_purple>"
     },
     "join": {
       "and": " и ",
@@ -424,6 +424,7 @@
       "opposites": "#blocks и #items исключают друг друга — укажите что-то одно, или ничего не указывайте",
       "plan_failed": "не удалось понять, что делать — <reason>",
       "unreachable": "нет доступа к <holder> — <reason>",
+      "world_not_loaded": "мир <world> не загружен",
       "stale": "мир продолжал меняться во время отката (попыток: <attempts>)",
       "blocked": "на этом участке ещё идёт другой откат"
     },

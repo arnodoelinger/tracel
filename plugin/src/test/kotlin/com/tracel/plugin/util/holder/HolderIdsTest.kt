@@ -3,6 +3,10 @@ package com.tracel.plugin.util.holder
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
+import com.tracel.model.holder.blockPos
+import com.tracel.model.holder.carriesCoordinates
+import com.tracel.model.holder.entityUuid
+import com.tracel.model.holder.namedByEntity
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import org.junit.jupiter.api.Assertions.*

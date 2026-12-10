@@ -1,8 +1,8 @@
 package com.tracel.plugin.bukkit.inventory
 
 import com.tracel.api.Unstable
-import com.tracel.plugin.bukkit.GameMaterial
-import com.tracel.plugin.bukkit.materialsOf
+import com.tracel.plugin.bukkit.item.GameMaterial
+import com.tracel.plugin.bukkit.item.materialsOf
 import org.bukkit.Material
 
 @Unstable

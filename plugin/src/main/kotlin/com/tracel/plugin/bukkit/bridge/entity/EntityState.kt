@@ -3,7 +3,7 @@ package com.tracel.plugin.bukkit.bridge.entity
 import com.tracel.model.world.entity.EntityExtras
 import com.tracel.plugin.bukkit.entity.nbt.EntityEssence
 import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Entity

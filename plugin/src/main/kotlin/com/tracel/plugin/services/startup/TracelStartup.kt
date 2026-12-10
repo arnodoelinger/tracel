@@ -69,7 +69,7 @@ import com.tracel.storage.ledger.StoredPendingDeliveryRepository
 import com.tracel.storage.ledger.StoredPendingWear
 import com.tracel.storage.rollback.StoredJournal
 import com.tracel.storage.rollback.StoredLeases
-import com.tracel.storage.rollback.StoredOutsideSteps
+import com.tracel.storage.rollback.StoredForeignSteps
 import com.tracel.storage.rollback.StoredRollbackJobRepository
 import com.tracel.storage.world.StoredBlockNotes
 import com.tracel.storage.world.StoredGroundPositions
@@ -210,7 +210,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         undo = involutionCoordinator,
         undoJournal = undoJournal,
         gate = CaptureGate(storage.ring),
-        outside = StoredOutsideSteps(storage),
+        foreign = StoredForeignSteps(storage),
         exportDirectory = plugin.dataFolder.resolve("database").resolve("exports").toPath(),
         entityRestoreLimit = settings.entityRestoreLimit,
         governorSettings = settings.governor,

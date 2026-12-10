@@ -2,7 +2,7 @@ package com.tracel.plugin.bukkit.rollback.material.cargo
 
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.rollback.material.item.*
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import org.bukkit.entity.ItemFrame
 
 /**

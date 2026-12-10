@@ -1,7 +1,7 @@
 package com.tracel.plugin.cartridges.item
 
-import com.tracel.plugin.bukkit.GameMaterial
-import com.tracel.plugin.bukkit.materialsOf
+import com.tracel.plugin.bukkit.item.GameMaterial
+import com.tracel.plugin.bukkit.item.materialsOf
 import org.bukkit.Material
 
 /**

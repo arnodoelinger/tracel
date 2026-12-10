@@ -1,6 +1,6 @@
 package com.tracel.plugin.cartridges.nature
 
-import com.tracel.plugin.bukkit.materialNamed
+import com.tracel.plugin.bukkit.item.materialNamed
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block

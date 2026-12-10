@@ -2,7 +2,7 @@ package com.tracel.plugin.integration.worldguard
 
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Player

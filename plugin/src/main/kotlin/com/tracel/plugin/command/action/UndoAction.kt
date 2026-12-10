@@ -13,6 +13,7 @@ import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.text.said
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
+import java.util.UUID
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
@@ -73,6 +74,7 @@ class UndoAction internal constructor(private val services: TracelServices, priv
 
             is RollbackError.Unreachable -> unreachable(sender, error.holder, error.reason)
             is RollbackError.AddonMissing -> unreachable(sender, error.holder, error.reason)
+            is RollbackError.WorldNotLoaded -> worldNotLoaded(sender, error.world)
 
             is RollbackError.Blocked, is RollbackError.Borrowed -> {
                 Telemetry.undo("blocked")
@@ -93,6 +95,11 @@ class UndoAction internal constructor(private val services: TracelServices, priv
             RollbackPresenter.unreachable(holder, reason),
             tr("rollback.hint.unreachable"),
         )
+    }
+
+    private fun worldNotLoaded(sender: CommandSender, world: UUID) {
+        Telemetry.undo("unreachable")
+        RollbackPresenter.refusedUndo(sender, RollbackPresenter.worldNotLoaded(world), tr("rollback.hint.unreachable"))
     }
 
     private fun failed(sender: CommandSender, message: String) {

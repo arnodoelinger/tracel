@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.material.holder
 
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.bukkit.Bukkit
 import kotlin.coroutines.resume

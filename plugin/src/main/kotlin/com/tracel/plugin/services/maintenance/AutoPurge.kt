@@ -6,8 +6,8 @@ import com.tracel.engine.store.PurgeSpec
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.config.AutoPurgeSettings
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescueAll
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescueAll
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
 import com.tracel.plugin.util.units.shortSpan
 import com.tracel.plugin.util.units.toMib

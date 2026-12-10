@@ -9,9 +9,9 @@ import com.tracel.plugin.bukkit.rollback.material.item.stackFor
 import com.tracel.plugin.bukkit.rollback.material.spill.spillInRegion
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.read.ApiConversions
-import com.tracel.plugin.rollback.material.ApplyResult
-import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.rollback.material.spill.Spill
+import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.engine.rollback.material.spill.Spill
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.Location

@@ -1,5 +1,6 @@
 package com.tracel.plugin.util.runtime
 
+import com.tracel.platform.failure.messageOrName
 import java.util.logging.Level
 import java.util.logging.Logger
 

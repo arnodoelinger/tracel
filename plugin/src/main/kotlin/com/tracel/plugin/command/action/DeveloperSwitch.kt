@@ -1,7 +1,7 @@
 package com.tracel.plugin.command.action
 
 import com.tracel.plugin.TracelPlugin
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.text.send
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender

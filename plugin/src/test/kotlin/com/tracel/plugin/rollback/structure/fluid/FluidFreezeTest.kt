@@ -2,6 +2,7 @@ package com.tracel.plugin.rollback.structure.fluid
 
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.Box
 import com.tracel.model.world.WorldId

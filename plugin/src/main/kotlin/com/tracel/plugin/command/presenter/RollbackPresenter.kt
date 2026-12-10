@@ -14,6 +14,7 @@ import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.usage
+import java.util.UUID
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -43,6 +44,11 @@ object RollbackPresenter {
         "holder" to ChangeLinePresenter.holder(ActorHolders.holderId(holder)),
         "reason" to reason,
     )
+
+    /**
+     * Why a rollback or an undo stopped: the world it writes into is not loaded.
+     */
+    fun worldNotLoaded(world: UUID): Component = tr("rollback.reason.world_not_loaded", "world" to world.toString())
 
     /**
      * A preview of what a rollback would do, with a link to apply it.
@@ -139,22 +145,22 @@ object RollbackPresenter {
         val reclaimed: Int,
         val uncrafted: Int,
         val compensated: Int,
-        val outside: Int,
+        val foreign: Int,
     ) {
-        fun isEmpty() = restored + removed + reclaimed + uncrafted + compensated + outside == 0
+        fun isEmpty() = restored + removed + reclaimed + uncrafted + compensated + foreign == 0
         fun world() = listOf("restored" to restored, "removed" to removed).tally()
         fun items() = listOf("returned" to reclaimed + compensated, "uncrafted" to uncrafted).tally()
-        fun all() = world() + items() + listOf("outside" to outside).tally()
+        fun all() = world() + items() + listOf("foreign" to foreign).tally()
 
         private fun List<Pair<String, Int>>.tally(): List<Component> =
             filter { it.second > 0 }.map { [key, count] -> tr("rollback.summary.$key", "count" to count) }
     }
 
     private fun counts(done: RollbackApplied): Counts = Counts(
-        done.restored, done.removed, done.balance.taken, done.balance.unmade, done.balance.minted, done.outside,
+        done.restored, done.removed, done.balance.taken, done.balance.unmade, done.balance.minted, done.foreign,
     )
 
     private fun counts(ready: RollbackReady): Counts = Counts(
-        ready.restores, ready.removals, ready.balance.taken, ready.balance.unmade, ready.balance.minted, ready.outside,
+        ready.restores, ready.removals, ready.balance.taken, ready.balance.unmade, ready.balance.minted, ready.foreign,
     )
 }

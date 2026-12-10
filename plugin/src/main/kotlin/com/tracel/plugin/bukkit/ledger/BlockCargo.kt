@@ -53,10 +53,10 @@ fun CargoSlots.snapshot(): List<ItemStack?> =
  */
 fun CargoSlots.takeAll(): List<ItemStack> {
     val removed = ArrayList<ItemStack>(size)
-    // Don't write this as buildList { for (slot in indices) }. The lambda's
-    // receiver is the list being built, so indices / size are the empty result
-    // and the chest is never emptied; vanilla drops the books, the ledger never
-    // saw them leave, and the next rollback is "insufficient balance".
+    // Warning: don't write this as buildList { for (slot in indices) }.
+    // The lambda's  receiver is the list being built, so indices / size are
+    // the empty result and the chest is never emptied; vanilla drops the books,
+    // the ledger never saw them leave, and the next rollback is "insufficient balance".
     for (slot in 0 until size) {
         val stack = get(slot).takeIf { it.isReal() } ?: continue
         removed += stack.clone()

@@ -3,8 +3,10 @@ package com.tracel.engine.rollback.structure
 import com.tracel.engine.rollback.plan.RollbackPlan
 
 /**
- * A whole rollback in the only order that works: [create] what has to appear, then the [material] moves, then [destroy]
- * what has to go. Reverse that and, for one, a container comes back empty.
+ * A whole rollback in the only order that works: [create] what has to appear,
+ * then the [material] moves, then [destroy] what has to go.
+ *
+ * Reverse that and, for one, a container comes back empty.
  */
 public data class CompositeRollbackPlan(
     public val create: List<StructureStep>,

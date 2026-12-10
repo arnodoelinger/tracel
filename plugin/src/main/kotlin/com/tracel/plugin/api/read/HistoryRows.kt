@@ -17,8 +17,8 @@ import com.tracel.model.world.WorldChange
 import com.tracel.plugin.api.addon.withItemLens
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.sync.withLock
 
 /**

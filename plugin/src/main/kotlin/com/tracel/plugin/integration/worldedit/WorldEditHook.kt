@@ -6,7 +6,7 @@ import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.bukkit.ledger.cargoSlots
 import com.tracel.plugin.bukkit.ledger.cargoTotals
 import com.tracel.plugin.bukkit.ledger.holdsAnything
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.WorldEditException

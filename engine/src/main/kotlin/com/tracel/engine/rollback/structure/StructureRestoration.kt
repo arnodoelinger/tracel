@@ -1,0 +1,143 @@
+package com.tracel.engine.rollback.structure
+
+import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.engine.rollback.result.outcome.PreflightResult
+import com.tracel.engine.rollback.result.report.SkippedStep
+import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.world.BlockPos
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescueAll
+import java.util.logging.Level
+import java.util.logging.Logger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicIntegerArray
+
+private const val MAX_REDISPATCH = 3
+
+/**
+ * The structural half: groups by place, all dispatched at once, claimed once,
+ * the places kept loaded until the last write. What the game does inside a place
+ * is [world]'s.
+ *
+ * Physics off on writes, fluids held still until the job is done, then woken.
+ *
+ * Standalone first.
+ */
+public class StructureRestoration(private val world: StructureWorld) : StructureHalf {
+    private val logger = Logger.getLogger(StructureRestoration::class.java.name)
+
+    override fun preflight(steps: List<StructureStep>): PreflightResult = world.preflight(steps)
+
+    override suspend fun restore(steps: List<StructureStep>, pass: StructurePass): StructureReport {
+        if (steps.isEmpty()) return StructureReport.empty
+
+        for (step in steps) if (step is StructureStep.SetBlock) world.warm(step)
+
+        val first = dispatch(steps, pass)
+
+        val unsupported = first.flatMap { it.skipped }.filter { it.reason == "nothing is left for it to hang on" }.mapTo(HashSet()) { it.at }
+        val retry =
+            if (unsupported.isEmpty()) emptyList() else steps.filter { it is StructureStep.SetBlock && it.at in unsupported }
+        val reports = if (retry.isEmpty()) first else {
+            first.map { report -> report.copy(skipped = report.skipped.filterNot { it.reason == "nothing is left for it to hang on" }) } +
+                    dispatch(retry, pass)
+        }
+
+        val applied = reports.flatMap { it.applied }
+        world.rescue(applied)
+
+        return StructureReport(applied, reports.flatMap { it.skipped }, reports.sumOf { it.overwritten })
+    }
+
+    override suspend fun <T> holdingFluids(steps: List<StructureStep>, work: suspend () -> T): T =
+        world.fluidFreeze.holding(steps, world::wake, work)
+
+    override suspend fun <T> holdingArea(region: LookupRegion?, work: suspend () -> T): T =
+        world.fluidFreeze.holdingArea(region, world::wake, work)
+
+    override suspend fun letGoOfArea() {
+        world.fluidFreeze.letGoOfArea()
+    }
+
+    override suspend fun settleFluids(written: List<StructureStep>, asItStood: LookupRegion?) {
+        world.settle(written, asItStood)
+    }
+
+    override suspend fun wakeRedstone(positions: Sequence<BlockPos>) {
+        world.wakeRedstone(positions)
+    }
+
+    private suspend fun dispatch(steps: List<StructureStep>, pass: StructurePass, round: Int = 0): List<StructureReport> {
+        val groups = groupByTile(steps) { world.anchorOf(it) }
+
+        // Not a lock
+        val claimed = AtomicIntegerArray(groups.size)
+
+        // A group is only taken once its place is loaded: a thread that claimed a group whose load was still on its
+        // way loaded it itself, synchronously, and the tick waited for it
+        val ready = AtomicIntegerArray(groups.size)
+
+        // Holds keep a loaded place from unloading again before its group is written
+        val holds = ConcurrentLinkedQueue<ChunkHold>()
+
+        // Steps whose place changed hands while a slow group waited for its next tick
+        val deferred = StepSink()
+
+        val reports = try {
+            coroutineScope {
+                groups.indices.map { index ->
+                    async {
+                        val anchor = world.anchorOf(groups[index].first())
+                        // A group is one place. Loaded off the writing thread, all of them at once, before the hop
+                        world.hold(anchor)?.let { holds += it }
+                        ready.set(index, 1)
+                        world.onRegion(anchor) { writeGroup(index, groups, claimed, ready, pass, deferred) }
+                    }
+                }.awaitAll()
+            }
+        } finally {
+            for (hold in holds) runCatching { hold.release() }
+        }
+
+        val again = deferred.all()
+        return when {
+            again.isEmpty() -> reports
+            round >= MAX_REDISPATCH -> reports + again.map {
+                StructureReport(emptyList(), listOf(SkippedStep(it.at, "the region changed hands while this was restoring")))
+            }
+
+            else -> reports + dispatch(again, pass, round + 1)
+        }
+    }
+
+    private suspend fun writeGroup(
+        index: Int,
+        groups: List<List<StructureStep>>,
+        claimed: AtomicIntegerArray,
+        ready: AtomicIntegerArray,
+        pass: StructurePass,
+        deferred: StepSink,
+    ): StructureReport {
+        val anchor = world.anchorOf(groups[index].first())
+        if (!world.isLoaded(anchor.world)) {
+            return StructureReport(emptyList(), groups[index].map { SkippedStep(it.at, "world is not loaded") })
+        }
+        val mine = world.claim(index, groups, claimed, ready)
+        return rescueAll({ failure ->
+            logger.log(
+                Level.WARNING,
+                "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
+                failure,
+            )
+            val why = "restore failed here: ${failure.messageOrName()}"
+            StructureReport(emptyList(), mine.map { SkippedStep(it.at, why) })
+        }) {
+            mine.firstOrNull()?.let { first -> world.write(world.anchorOf(first), mine, pass, deferred) }
+                ?: StructureReport(emptyList(), mine.map { SkippedStep(it.at, "world is not loaded") })
+        }
+    }
+}

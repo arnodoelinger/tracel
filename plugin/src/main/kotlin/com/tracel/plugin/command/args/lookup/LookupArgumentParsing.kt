@@ -10,7 +10,7 @@ import com.tracel.plugin.command.args.time.TimeExpr
 import com.tracel.plugin.command.suggest.LookupSuggest
 import com.tracel.plugin.command.suggest.SuggestLists
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.text.said
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.units.parseDuration

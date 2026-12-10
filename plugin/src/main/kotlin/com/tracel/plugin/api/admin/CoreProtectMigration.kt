@@ -14,8 +14,8 @@ import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.plugin.integration.coreprotect.translate.ServerImportPlatform
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import com.tracel.plugin.util.units.MILLIS_PER_SECOND
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

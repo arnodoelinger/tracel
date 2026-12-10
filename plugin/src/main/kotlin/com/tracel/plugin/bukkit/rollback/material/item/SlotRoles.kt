@@ -8,6 +8,8 @@ import org.bukkit.inventory.CookingRecipe
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.RecipeChoice
 
+private val cooking: Pair<Set<Material>, Set<Material>> by lazy { cookingMaterials() }
+
 internal fun furnaceSlot(stack: ItemStack): Int = when {
     stack.type.isFuel && !isSmeltable(stack.type) -> FurnaceSlot.FUEL.slot
     isCooked(stack.type) -> FurnaceSlot.RESULT.slot
@@ -15,8 +17,6 @@ internal fun furnaceSlot(stack: ItemStack): Int = when {
 }
 
 internal fun brewingSlots(stack: ItemStack): List<Int> = BrewingSlot.of(stack.type).slots
-
-private val cooking: Pair<Set<Material>, Set<Material>> by lazy { cookingMaterials() }
 
 private fun isCooked(material: Material): Boolean = material in cooking.first
 

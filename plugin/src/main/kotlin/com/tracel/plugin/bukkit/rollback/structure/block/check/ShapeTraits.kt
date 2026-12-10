@@ -34,14 +34,8 @@ internal object ShapeTraits {
         AIR,
         SNOW,
         FLUID,
-
-        /** Makes bubbles when something is put on it under water. */
         FEEDS_BUBBLES,
-
-        /** Is a fluid, may be waterlogged, or is unknown: a fluid beside it can move. */
         TOUCHES_FLUID,
-
-        /** A flowing fluid, not a source. */
         FLOWING,
     }
 

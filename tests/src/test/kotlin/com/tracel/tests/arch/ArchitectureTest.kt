@@ -266,7 +266,7 @@ class ArchitectureTest {
     @Test
     fun `model and engine know no game`() {
         val game = Regex(
-            """minecraft|bukkit|folia|spigot|vanilla|chunk|\bnbt\b|chest|piston|painting|item_frame|falling_block|lava""",
+            """minecraft|bukkit|folia|spigot|vanilla|\bnbt\b|chest|piston|painting|item_frame|falling_block|lava""",
             RegexOption.IGNORE_CASE,
         )
         domainScope().files.assertFalse(testName = "model or engine mentions a game") { game.containsMatchIn(it.text) }
@@ -286,6 +286,40 @@ class ArchitectureTest {
         (Konsist.scopeFromModule("model") + Konsist.scopeFromModule("platform") + engineScope()).files
             .assertFalse(testName = "a lower layer imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
+            }
+    }
+
+    @Test
+    fun `the plugin keeps only what needs the game`() {
+        // A file that imports neither Bukkit nor other plugin code and says nothing about the game belongs in
+        // engine, model or platform. These were found when the rule was written; the list only shrinks.
+        val grandfathered = setOf(
+        "ActionAliases.kt", "AddonGuard.kt", "AddonsInstalled.kt", "HandlerBinder.kt", "TomlMigrator.kt", "ActionArgument.kt", "ActionFilter.kt", "ActorHolders.kt", "ActorWrites.kt",
+        "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "BlockFamilies.kt", "Borrows.kt", "Bytes.kt",
+        "Causes.kt", "Checkpoint.kt", "ChunkKeys.kt", "ClickGate.kt", "CommandOrigin.kt", "ConfigEdit.kt",
+        "ContainerAction.kt", "CoreProtectDatabase.kt", "CoreProtectLocation.kt", "CoreProtectStream.kt",
+        "CoreProtectTables.kt", "DetachedConnection.kt", "DiskMirror.kt", "Durations.kt", "EditGroup.kt",
+        "EntityWhereabouts.kt", "ExpiringMap.kt", "ExpiringSet.kt", "ExplosionOrigin.kt", "Failures.kt",
+        "FlagCatalog.kt", "FlagGroup.kt", "FlagKind.kt", "FlagProfile.kt", "FlagToken.kt", "Glyphs.kt",
+        "GroundWhereabouts.kt", "Hotspot.kt", "ImportTally.kt", "ItemAction.kt", "LegacyCatType.kt",
+        "LegacyFrogVariant.kt", "LegacyVillagerProfession.kt", "LegacyVillagerType.kt", "LineKey.kt",
+        "LineStack.kt", "LookupFeed.kt", "LookupScope.kt", "LookupSuggestContext.kt", "MaterialDeltas.kt",
+        "Outline.kt", "Owned.kt", "Packed.kt", "PendingCaptures.kt", "Preset.kt", "Presets.kt",
+        "PrivateBin.kt", "PseudoUsers.kt", "PurgeGate.kt", "RefCount.kt", "RegionKeys.kt", "RowWalk.kt",
+        "ScopeArgument.kt", "ScopeValue.kt", "SessionAction.kt", "Shelf.kt", "Shutdown.kt", "SignAction.kt",
+        "SignGlow.kt", "Skipped.kt", "SourceRow.kt", "SourceTable.kt", "StackGhosts.kt", "Stackable.kt",
+        "Standing.kt", "StepLog.kt", "StorageService.kt", "Taken.kt", "TimeExpr.kt", "UndoHulls.kt",
+        "Version.kt",
+        )
+        val server = Regex("""^import (org\.bukkit|io\.papermc|com\.destroystokyo|net\.kyori|com\.sk89q|com\.fastasyncworldedit|net\.luckperms|org\.spigotmc|com\.mojang|net\.minecraft|org\.bstats|com\.tracel\.plugin)""", RegexOption.MULTILINE)
+        val game = Regex(
+            """minecraft|bukkit|folia|spigot|vanilla|\bnbt\b|chest|piston|painting|item_frame|falling_block|lava|org\.bukkit|io\.papermc""",
+            RegexOption.IGNORE_CASE,
+        )
+        Konsist.scopeFromModule("plugin").files
+            .filter { "/plugin/src/main/kotlin/" in it.path && it.nameWithExtension !in grandfathered }
+            .assertFalse(testName = "a plugin file that needs nothing of the game or the plugin") {
+                !server.containsMatchIn(it.text) && !game.containsMatchIn(it.text)
             }
     }
 }

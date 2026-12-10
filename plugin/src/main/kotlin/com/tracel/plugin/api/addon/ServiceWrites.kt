@@ -23,10 +23,11 @@ import com.tracel.plugin.api.write.TracelAttribution
 import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.integration.worldedit.EditBuffer
-import com.tracel.plugin.rollback.outside.OutsideReconciler
+import com.tracel.engine.rollback.foreign.ForeignReconciler
+import com.tracel.plugin.rollback.ForeignRestorer
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.launch
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -48,9 +49,10 @@ internal class ServiceWrites(
 ) : AddonWrites {
     override fun recorder(addon: String, owned: Owned): AddonRecorder = Recorder(owned)
 
-    private val reconciler = OutsideReconciler(services.storage.rolledBack::of, services.outside::ofKind, services.outside::told, services.scope) { kind ->
-        extensions.reversibles[kind]
-    }
+    private val reconciler = ForeignReconciler(
+        services.storage.rolledBack::of, services.foreign::ofKind, services.foreign::told, services.scope,
+        ForeignRestorer(services, extensions)::tell,
+    )
 
     override fun reconcile(kind: String) {
         services.scope.launch { reconciler.reconcileKind(kind) }

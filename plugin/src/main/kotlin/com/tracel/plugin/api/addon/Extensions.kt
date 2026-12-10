@@ -21,14 +21,15 @@ import com.tracel.model.item.ItemKey
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
-import com.tracel.plugin.rollback.RollbackSignals
-import com.tracel.plugin.rollback.result.outcome.Blocked
-import com.tracel.plugin.rollback.result.outcome.Planned
-import com.tracel.plugin.rollback.result.outcome.RollbackResult
-import com.tracel.plugin.rollback.result.outcome.UndoResult
-import com.tracel.plugin.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.RollbackSignals
+import com.tracel.engine.rollback.result.outcome.Blocked
+import com.tracel.engine.rollback.result.outcome.Planned
+import com.tracel.engine.rollback.result.outcome.RollbackResult
+import com.tracel.engine.rollback.result.outcome.UndoResult
+import com.tracel.engine.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.WorldMissing
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.text.titleWords
 import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemStack
@@ -248,6 +249,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         )
         RollbackResult.Stale -> RollbackOutcome.Refused("history moved on while it was being planned.")
         is Unreachable -> RollbackOutcome.Refused(result.reason)
+        is WorldMissing -> RollbackOutcome.Refused("the world is not loaded.")
         is Blocked -> RollbackOutcome.Refused("another rollback holds some of its items.")
         null -> RollbackOutcome.Failed(failure?.message ?: failure?.javaClass?.simpleName ?: "it broke.")
     }

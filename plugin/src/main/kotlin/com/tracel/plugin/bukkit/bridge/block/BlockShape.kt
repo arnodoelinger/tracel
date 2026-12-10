@@ -16,7 +16,7 @@ import com.tracel.plugin.cartridges.cargo.DISABLED_SLOTS
 import com.tracel.plugin.cartridges.cargo.NameableExtras
 import com.tracel.plugin.cartridges.cargo.SkullExtras
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Material
 import org.bukkit.Nameable
 import org.bukkit.block.*

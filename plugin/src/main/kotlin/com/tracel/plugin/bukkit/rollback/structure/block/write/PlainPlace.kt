@@ -10,10 +10,10 @@ import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShape
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.plugin.bukkit.rollback.structure.block.check.drifted
-import com.tracel.plugin.rollback.structure.block.write.Applied
-import com.tracel.plugin.rollback.structure.block.write.Outcome
-import com.tracel.plugin.rollback.structure.block.write.Refused
-import com.tracel.plugin.rollback.structure.block.write.Unchanged
+import com.tracel.engine.rollback.structure.block.write.Applied
+import com.tracel.engine.rollback.structure.block.write.Outcome
+import com.tracel.engine.rollback.structure.block.write.Refused
+import com.tracel.engine.rollback.structure.block.write.Unchanged
 import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.cartridges.nature.isTreePart

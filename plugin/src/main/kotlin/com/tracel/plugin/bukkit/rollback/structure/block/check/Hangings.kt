@@ -3,9 +3,9 @@ package com.tracel.plugin.bukkit.rollback.structure.block.check
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.bukkit.world.ownsChunkAt
-import com.tracel.plugin.util.geometry.chunkKey
-import com.tracel.plugin.util.geometry.chunkKeyX
-import com.tracel.plugin.util.geometry.chunkKeyZ
+import com.tracel.platform.geometry.chunkKey
+import com.tracel.platform.geometry.chunkKeyX
+import com.tracel.platform.geometry.chunkKeyZ
 import org.bukkit.World
 import org.bukkit.entity.Hanging
 import org.bukkit.entity.LeashHitch
