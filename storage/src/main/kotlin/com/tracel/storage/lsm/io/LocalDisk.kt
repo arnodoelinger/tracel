@@ -11,6 +11,8 @@ import java.nio.file.*
  * Local disk implementation of [Disk], using the filesystem and memory-mapped files.
  */
 object LocalDisk : Disk {
+    private val WINDOWS = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+
     // Warning: only FileOutputStream here
     override fun write(path: Path, fresh: Boolean): Disk.Sink = Appender(FileOutputStream(path.toFile(), !fresh))
 
@@ -44,6 +46,7 @@ object LocalDisk : Disk {
     }
 
     override fun syncDirectory(directory: Path) {
+        if (WINDOWS) return
         FileChannel.open(directory, StandardOpenOption.READ).use { it.force(true) }
     }
 
