@@ -34,12 +34,13 @@ import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+
+private val PAGE_AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
 private const val WATCH_EVERY_MILLIS = 1_000L
 private const val WATCH_LATE_MILLIS = 5_000L
 private const val AHEAD_FROM = 4096
-
-private val PAGE_AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
 
 /**
  * [HistoryReads] over the world, transaction and event logs.
@@ -106,7 +107,7 @@ internal class TracelReads(
         return flow {
             val seen = HashSet<HistoryRecord>()
             while (open()) {
-                delay(WATCH_EVERY_MILLIS)
+                delay(WATCH_EVERY_MILLIS.milliseconds)
                 val since = maxOf(from, System.currentTimeMillis() - WATCH_LATE_MILLIS)
                 val recent = read(query.copy(since = Instant.ofEpochMilli(since))).page(null, Int.MAX_VALUE)
                     .getOrElse { throw TracelException(it) }.records
@@ -124,9 +125,9 @@ internal class TracelReads(
         var from: HistoryCursor? = null
         var size = History.DEFAULT_PAGE
         do {
-            val page = history.page(from, size).getOrElse { return Res.Err(it) }
-            page.records.firstOrNull(wanted)?.let { return Res.Ok(it) }
-            from = page.next
+            (val records, val next) = history.page(from, size).getOrElse { return Res.Err(it) }
+            records.firstOrNull(wanted)?.let { return Res.Ok(it) }
+            from = next
             size = grown(size)
         } while (from != null)
         return Res.Ok(null)
@@ -148,9 +149,9 @@ internal class TracelReads(
                 var from: HistoryCursor? = null
                 var size = History.DEFAULT_PAGE
                 do {
-                    val page = page(from, size).getOrElse { throw TracelException(it) }
-                    for (record in page.records) emit(record)
-                    from = page.next
+                    (val records1 = records, val next) = page(from, size).getOrElse { throw TracelException(it) }
+                    for (record in records1) emit(record)
+                    from = next
                     size = grown(size)
                 } while (from != null)
             }

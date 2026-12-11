@@ -12,7 +12,7 @@ import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.RecordKind
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.BlockPlace
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import java.util.logging.Level
 import java.util.logging.Logger
 

@@ -44,6 +44,7 @@ import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.services.monitoring.TracelMetrics
 import com.tracel.plugin.services.specifics.ActorWrites
 import com.tracel.plugin.services.specifics.TracelSchedulers
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.text.Messages
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.InterruptedImport
@@ -68,7 +69,7 @@ import com.tracel.storage.ledger.StoredPendingDeliveryRepository
 import com.tracel.storage.ledger.StoredPendingWear
 import com.tracel.storage.rollback.StoredJournal
 import com.tracel.storage.rollback.StoredLeases
-import com.tracel.storage.rollback.StoredOutsideSteps
+import com.tracel.storage.rollback.StoredForeignSteps
 import com.tracel.storage.rollback.StoredRollbackJobRepository
 import com.tracel.storage.world.StoredBlockNotes
 import com.tracel.storage.world.StoredGroundPositions
@@ -99,6 +100,7 @@ internal class TracelRuntime(
  * Run startup sequence.
  */
 internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
+    GameClock.start(plugin)
     // A development build runs only in developer mode
     Developer.require(plugin.pluginMeta.version)
 
@@ -208,7 +210,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         undo = involutionCoordinator,
         undoJournal = undoJournal,
         gate = CaptureGate(storage.ring),
-        outside = StoredOutsideSteps(storage),
+        foreign = StoredForeignSteps(storage),
         exportDirectory = plugin.dataFolder.resolve("database").resolve("exports").toPath(),
         entityRestoreLimit = settings.entityRestoreLimit,
         governorSettings = settings.governor,
@@ -310,7 +312,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     for (listener in listenersOf(services)) {
         val handlers = registerObserved(listener, plugin)
         check(handlers > 0) {
-            "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it"
+            "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it."
         }
     }
     registerObserved(CommandOrderListener(), plugin)

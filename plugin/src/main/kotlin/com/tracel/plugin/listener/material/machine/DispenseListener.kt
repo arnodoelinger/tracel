@@ -6,9 +6,9 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toHolderId
-import com.tracel.plugin.bukkit.item.isSpawnEgg
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
+import com.tracel.plugin.cartridges.item.isSpawnEgg
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.DispenseCell

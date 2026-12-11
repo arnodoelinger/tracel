@@ -2,7 +2,7 @@ package com.tracel.plugin.listener.support.drop
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.util.concurrent.tickMap
 import java.util.*
 
 /**
@@ -11,9 +11,9 @@ import java.util.*
 internal object ContainerDrop {
     data class Pending(val from: HolderId, val itemKey: ItemKey)
 
-    private const val TTL_MS = 1_000L
+    private const val TTL_TICKS = 20L
 
-    private val byPlayer = ExpiringMap<UUID, Pending>(TTL_MS, 4_096)
+    private val byPlayer = tickMap<UUID, Pending>(TTL_TICKS, 4_096)
 
     fun expect(player: UUID, from: HolderId, itemKey: ItemKey) {
         byPlayer.put(player, Pending(from, itemKey))

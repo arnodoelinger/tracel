@@ -1,0 +1,89 @@
+package com.tracel.plugin.rollback
+
+import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.engine.rollback.result.outcome.PreflightResult
+import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.structure.ChunkHold
+import com.tracel.engine.rollback.structure.StepSink
+import com.tracel.engine.rollback.structure.StructurePass
+import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.StructureWorld
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.model.holder.HolderId
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
+import com.tracel.plugin.bukkit.rollback.structure.block.PasteShapes
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.plugin.bukkit.rollback.structure.region.claimGroups
+import com.tracel.plugin.bukkit.rollback.structure.region.dispatchAt
+import com.tracel.plugin.bukkit.rollback.structure.apply.settleWritten
+import com.tracel.plugin.bukkit.rollback.structure.apply.wakeCells
+import com.tracel.plugin.bukkit.rollback.structure.apply.applyGroup
+import com.tracel.plugin.bukkit.rollback.structure.region.holdChunk
+import com.tracel.plugin.bukkit.rollback.structure.apply.wakeRedstoneAt
+import com.tracel.plugin.bukkit.rollback.structure.apply.rescuePlayers
+import com.tracel.plugin.bukkit.world.preflightWorlds
+import com.tracel.plugin.bukkit.world.worldOf
+import com.tracel.plugin.services.TracelServices
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicIntegerArray
+import java.util.logging.Logger
+import com.tracel.engine.rollback.structure.StructureRestoration
+
+/**
+ * The server's hands for putting blocks back: loading chunks, hopping to the thread
+ * that owns them, writing blocks, entities, fluid actions, redstone, etc.
+ *
+ * Grouping, claiming and retries are decided in [StructureRestoration].
+ */
+class StructureRestorer(internal val services: TracelServices) : StructureWorld {
+    internal val logger = Logger.getLogger(StructureRestorer::class.java.name)
+
+    override val fluidFreeze: FluidFreeze get() = services.restoring.fluidFreeze
+
+    override fun preflight(steps: List<StructureStep>): PreflightResult =
+        preflightWorlds(steps.asSequence().map { it.at.world })
+
+    override fun isLoaded(world: WorldId): Boolean = worldOf(world) != null
+
+    override fun warm(step: StructureStep) {
+        if (step !is StructureStep.SetBlock) return
+        PasteShapes.of(step.target)
+        PasteShapes.of(step.expected)
+        ShapeTraits.of(step.target)
+        ShapeTraits.of(step.expected)
+    }
+
+    override fun anchorOf(step: StructureStep): BlockPos = dispatchAt(step)
+
+    override suspend fun hold(anchor: BlockPos): ChunkHold? = holdChunk(anchor)
+
+    override suspend fun <T> onRegion(anchor: BlockPos, work: suspend () -> T): T =
+        withContext(services.schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) { work() }
+
+    override fun claim(
+        index: Int,
+        groups: List<List<StructureStep>>,
+        claimed: AtomicIntegerArray,
+        ready: AtomicIntegerArray,
+    ): List<StructureStep> = claimGroups(index, groups, claimed, ready)
+
+    override suspend fun write(
+        anchor: BlockPos,
+        steps: List<StructureStep>,
+        pass: StructurePass,
+        deferred: StepSink,
+    ): StructureReport? = applyGroup(
+        anchor, steps, pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
+        pass.dumpHeldCargo, pass.driftOnly, deferred,
+    )
+
+    override suspend fun rescue(applied: List<StructureStep>) = rescuePlayers(applied)
+
+    override suspend fun wake(cells: List<BlockPos>) = wakeCells(cells)
+
+    override suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?) =
+        settleWritten(written, asItStood)
+
+    override suspend fun wakeRedstone(positions: Sequence<BlockPos>) = wakeRedstoneAt(positions)
+}

@@ -1,8 +1,8 @@
 package com.tracel.plugin.listener.support.cell
 
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.block.Block
 import java.util.*
 
@@ -10,9 +10,9 @@ import java.util.*
  * Who last clicked a dragon egg.
  */
 internal object DragonEggCell {
-    private const val TTL_MS = 5_000L
+    private const val TTL_TICKS = 100L
 
-    private val byEgg = ExpiringMap<BlockPos, UUID>(TTL_MS, 1_024)
+    private val byEgg = tickMap<BlockPos, UUID>(TTL_TICKS, 1_024)
 
     fun clicked(egg: Block, player: UUID) {
         byEgg.put(egg.toBlockPos(), player)

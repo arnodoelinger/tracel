@@ -1,0 +1,80 @@
+package com.tracel.engine.rollback.structure
+
+import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.engine.rollback.result.outcome.PreflightResult
+import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
+import java.util.concurrent.atomic.AtomicIntegerArray
+
+/**
+ * What putting blocks back needs from the game: the rest of it is [StructureRestoration].
+ */
+public interface StructureWorld {
+    public val fluidFreeze: FluidFreeze
+
+    /** Preflight the world. */
+    public fun preflight(steps: List<StructureStep>): PreflightResult
+
+    /** Weather world is loaded. */
+    public fun isLoaded(world: WorldId): Boolean
+
+    /**
+     * Builds what [step] will need, off the thread that writes.
+     */
+    public fun warm(step: StructureStep)
+
+    /**
+     * The cell whose place [step] is done in: where the thing is now, when it has moved.
+     */
+    public fun anchorOf(step: StructureStep): BlockPos
+
+    /**
+     * Has the place of [anchor] loaded and keeps it so. `null` if it cannot.
+     */
+    public suspend fun hold(anchor: BlockPos): ChunkHold?
+
+    /**
+     * Runs [work] on whatever may touch the place of [anchor].
+     */
+    public suspend fun <T> onRegion(anchor: BlockPos, work: suspend () -> T): T
+
+    /**
+     * The steps of group [index] together with every other group this thread may
+     * do right now, and nothing else.
+     *
+     * Each group is claimed once.
+     */
+    public fun claim(
+        index: Int,
+        groups: List<List<StructureStep>>,
+        claimed: AtomicIntegerArray,
+        ready: AtomicIntegerArray,
+    ): List<StructureStep>
+
+    /**
+     * Writes [steps], which share a place. Steps that must wait for another turn go
+     * to [deferred]. `null` when the world is gone by now.
+     */
+    public suspend fun write(
+        anchor: BlockPos,
+        steps: List<StructureStep>,
+        pass: StructurePass,
+        deferred: StepSink,
+    ): StructureReport?
+
+    /**
+     * Gets players out of whatever [applied] has built around them.
+     */
+    public suspend fun rescue(applied: List<StructureStep>)
+
+    /**
+     * Ticks the fluids at [cells], to move on from being held.
+     */
+    public suspend fun wake(cells: List<BlockPos>)
+
+    public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?)
+
+    public suspend fun wakeRedstone(positions: Sequence<BlockPos>)
+}

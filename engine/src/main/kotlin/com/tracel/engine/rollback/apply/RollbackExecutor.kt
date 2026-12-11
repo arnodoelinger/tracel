@@ -94,7 +94,7 @@ public class RollbackExecutor(
                     is RollbackStep.Take -> {
                         val quantity = moved.getValue(done.lotId)
                         expectHeld(done.lotId, quantity.raw, done.holder, done.quantity.raw)
-                        val to = routeOf(done) ?: error("lot ${done.lotId} lost its destination mid-batch")
+                        val to = routeOf(done) ?: error("Lot ${done.lotId} lost its destination mid-batch.")
                         flows += Flow(ledger.itemKeyOf(done.lotId), quantity, done.holder, to, FlowKind.MOVE)
                     }
 
@@ -117,7 +117,7 @@ public class RollbackExecutor(
                         )
                     }
 
-                    else -> error("a batch of takes held a ${done::class.simpleName}")
+                    else -> error("A batch of takes held a ${done::class.simpleName}.")
                 }
             }
             i = end
@@ -305,5 +305,5 @@ public class RollbackExecutor(
 }
 
 private fun expectHeld(lot: LotId, held: Long, holder: HolderId, expected: Long) {
-    check(held == expected) { "lot $lot holds $held at $holder, the plan expected $expected" }
+    check(held == expected) { "Lot $lot holds $held at $holder, the plan expected $expected." }
 }

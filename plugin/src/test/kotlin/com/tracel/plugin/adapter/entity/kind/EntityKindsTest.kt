@@ -1,5 +1,9 @@
 package com.tracel.plugin.bukkit.entity
 
+import com.tracel.plugin.bukkit.bridge.entity.SpawnKind
+import com.tracel.plugin.bukkit.bridge.entity.kind
+import com.tracel.plugin.bukkit.bridge.entity.shouldLogRemoval
+import com.tracel.plugin.bukkit.bridge.entity.shouldLogSpawn
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason
 import org.bukkit.event.entity.EntityRemoveEvent
 import org.junit.jupiter.api.Assertions.*
@@ -98,7 +102,7 @@ class EntityKindsTest {
             SpawnReason.EGG, SpawnReason.BREEDING, SpawnReason.BUILD_IRONGOLEM,
             SpawnReason.BUILD_WITHER, SpawnReason.CURED, SpawnReason.BUCKET,
         )) {
-            assertTrue(reason.kind() != SpawnKind.World) { "$reason is somebody's doing" }
+            assertTrue(reason.kind() != SpawnKind.WORLD) { "$reason is somebody's doing" }
             assertTrue(shouldLogSpawn(reason)) { "$reason is somebody's doing" }
         }
     }

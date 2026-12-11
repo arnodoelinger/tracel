@@ -1,9 +1,9 @@
 package com.tracel.plugin.listener.support.cell
 
 import com.tracel.annotations.Unstable
-import com.tracel.plugin.bukkit.block.fluidOf
+import com.tracel.plugin.cartridges.fluid.fluidOf
 import com.tracel.plugin.bukkit.server.BlockClock
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -23,14 +23,14 @@ import java.util.UUID
 internal object FluidCell {
     private val NEIGHBOURS = BlockFace.entries.filter { it.isCartesian }
 
-    private val owners = ExpiringMap<Cell, Owner>(OWN_KEEP_MS)
-    private val stirs = ExpiringMap<Cell, Stir>(STIR_KEEP_MS)
+    private val owners = tickMap<Cell, Owner>(OWN_KEEP_TICKS)
+    private val stirs = tickMap<Cell, Stir>(STIR_KEEP_TICKS)
 
     // Memory hygiene only
-    private const val OWN_KEEP_MS = 600_000L
+    private const val OWN_KEEP_TICKS = 12_000L
 
     // TODO coral answers last, a hundred ticks at most; should be reviewed in future i think
-    private const val STIR_KEEP_MS = 10_000L
+    private const val STIR_KEEP_TICKS = 200L
 
     private const val LAVA_SPREAD_SLOWDOWN = 4
     private const val CORAL_DIES_FROM = 60L

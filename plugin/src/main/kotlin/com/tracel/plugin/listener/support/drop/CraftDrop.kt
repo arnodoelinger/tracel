@@ -2,8 +2,8 @@ package com.tracel.plugin.listener.support.drop
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.util.concurrent.ExpiringMap
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.tickMap
+import com.tracel.plugin.util.concurrent.tickSet
 import java.util.*
 
 /**
@@ -12,10 +12,10 @@ import java.util.*
 internal object CraftDrop {
     data class Thrown(val pile: HolderId.ItemEntity, val itemKey: ItemKey, val quantity: Long)
 
-    private const val TTL_MS = 2_000L
+    private const val TTL_TICKS = 40L
 
-    private val expecting = ExpiringSet<UUID>(TTL_MS, 4_096)
-    private val thrown = ExpiringMap<UUID, List<Thrown>>(TTL_MS, 4_096)
+    private val expecting = tickSet<UUID>(TTL_TICKS, 4_096)
+    private val thrown = tickMap<UUID, List<Thrown>>(TTL_TICKS, 4_096)
 
     fun expect(player: UUID) {
         expecting.mark(player)

@@ -1,16 +1,11 @@
 package com.tracel.plugin.services.monitoring
 
-import com.tracel.api.rollback.RollbackApplied
 import com.tracel.engine.store.StoreReport
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
-import com.tracel.model.holder.HolderId
-import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
-import com.tracel.plugin.command.args.scope.LookupScope
 import com.tracel.plugin.config.DEFAULT_PASTE_URL
 import com.tracel.plugin.config.Settings
 import com.tracel.plugin.integration.worldedit.WorldEditSupport
-import com.tracel.plugin.rollback.result.report.SkippedStep
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.units.BYTES_PER_GIB
 import com.tracel.plugin.util.units.BYTES_PER_MIB
@@ -25,9 +20,7 @@ import org.bstats.json.JsonObjectBuilder
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.LongAdder
 
 /**
  * bStats` charts.

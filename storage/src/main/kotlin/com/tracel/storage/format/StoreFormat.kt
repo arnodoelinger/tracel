@@ -40,7 +40,7 @@ class Migration(
 ) {
     init {
         require(from.major == to.major && to.minor == from.minor + 1) {
-            "a migration goes from $from to the next minor version, not to $to."
+            "A migration goes from $from to the next minor version, not to $to."
         }
     }
 }
@@ -77,7 +77,7 @@ object StoreFormat {
         current: FormatVersion = CURRENT,
         migrations: List<Migration> = MIGRATIONS,
     ): FormatOutcome {
-        require(migrations.distinctBy { it.from }.size == migrations.size) { "two migrations start at one format." }
+        require(migrations.distinctBy { it.from }.size == migrations.size) { "Two migrations start at one format." }
         val engine = storage.engine
         val [stored, empty] = StorageUnit.open(engine).use { unit ->
             unit.get(Tag.META[0])?.let(::decode) to !unit.scan(ByteArray(0)).use { it.next() }

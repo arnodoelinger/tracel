@@ -43,7 +43,7 @@ class InMemoryWorldLogTest {
         log.append(broke(2, 300, 5, by = steve))
         log.append(broke(3, 6, 6, by = steve, cause = CauseKind.ROLLBACK))
 
-        val nearby = LookupRegion(world, 0, 0, 0, 0, minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10)
+        val nearby = LookupRegion(world, 0, 0, 0, 0, box = Box(minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10))
         assertEquals(
             listOf(1L),
             log.query(LookupFilter(holders = setOf(steve), region = nearby)).map { it.seq.raw },

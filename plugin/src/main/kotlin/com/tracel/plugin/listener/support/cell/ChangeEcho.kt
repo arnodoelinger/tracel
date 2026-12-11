@@ -1,8 +1,8 @@
 package com.tracel.plugin.listener.support.cell
 
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.util.concurrent.ExpiringMap
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.util.concurrent.tickMap
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 
@@ -10,9 +10,9 @@ import org.bukkit.block.data.BlockData
  * Changes an entity's event already logged.
  */
 internal object ChangeEcho {
-    private const val TTL_MS = 250L
+    private const val TTL_TICKS = 5L
 
-    private val logged = ExpiringMap<BlockPos, String>(TTL_MS, 1_024)
+    private val logged = tickMap<BlockPos, String>(TTL_TICKS, 1_024)
 
     /**
      * An entity's event logged [block] becoming [after].

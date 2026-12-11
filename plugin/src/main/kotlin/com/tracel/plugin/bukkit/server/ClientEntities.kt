@@ -13,27 +13,10 @@ import java.lang.reflect.Method
  */
 @Unstable
 internal object ClientEntities {
-    private class Handles {
-        val entity: Method = ServerClass.CRAFT_ENTITY.load().getMethod("getHandle")
-        val player: Method = ServerClass.CRAFT_PLAYER.load().getMethod("getHandle")
-        val connection: Field = ServerClass.SERVER_PLAYER.load().getField("connection")
-        val send: Method = ServerClass.COMMON_LISTENER.load().getMethod("send", ServerClass.PACKET.load())
-        val id: Method = ServerClass.ENTITY.load().getMethod("getId")
-        val data: Method = ServerClass.ENTITY.load().getMethod("getEntityData")
-        val packAll: Method = ServerClass.ENTITY_DATA.load().getMethod("packAll")
-        val pos: Constructor<*> = ServerClass.BLOCK_POS.load()
-            .getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-        val add: Constructor<*> = ServerClass.ADD_ENTITY.load()
-            .getConstructor(ServerClass.ENTITY.load(), Int::class.javaPrimitiveType, ServerClass.BLOCK_POS.load())
-        val setData: Constructor<*> = ServerClass.SET_ENTITY_DATA.load()
-            .getConstructor(Int::class.javaPrimitiveType, List::class.java)
-        val remove: Constructor<*> = ServerClass.REMOVE_ENTITIES.load().getConstructor(IntArray::class.java)
-        val bundle: Constructor<*> = ServerClass.BUNDLE.load().getConstructor(Iterable::class.java)
-    }
-
-    @Volatile
     private var broken = false
     private val handles: Handles? by lazy { runCatching { Handles() }.onFailure(::fail).getOrNull() }
+
+    private const val BUNDLE_MOST = 4_000
 
     val works: Boolean get() = !broken && handles != null
 
@@ -71,6 +54,24 @@ internal object ClientEntities {
         }
     }
 
+    private class Handles {
+        val entity: Method = ServerClass.CRAFT_ENTITY.load().getMethod("getHandle")
+        val player: Method = ServerClass.CRAFT_PLAYER.load().getMethod("getHandle")
+        val connection: Field = ServerClass.SERVER_PLAYER.load().getField("connection")
+        val send: Method = ServerClass.COMMON_LISTENER.load().getMethod("send", ServerClass.PACKET.load())
+        val id: Method = ServerClass.ENTITY.load().getMethod("getId")
+        val data: Method = ServerClass.ENTITY.load().getMethod("getEntityData")
+        val packAll: Method = ServerClass.ENTITY_DATA.load().getMethod("packAll")
+        val pos: Constructor<*> = ServerClass.BLOCK_POS.load()
+            .getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+        val add: Constructor<*> = ServerClass.ADD_ENTITY.load()
+            .getConstructor(ServerClass.ENTITY.load(), Int::class.javaPrimitiveType, ServerClass.BLOCK_POS.load())
+        val setData: Constructor<*> = ServerClass.SET_ENTITY_DATA.load()
+            .getConstructor(Int::class.javaPrimitiveType, List::class.java)
+        val remove: Constructor<*> = ServerClass.REMOVE_ENTITIES.load().getConstructor(IntArray::class.java)
+        val bundle: Constructor<*> = ServerClass.BUNDLE.load().getConstructor(Iterable::class.java)
+    }
+
     private fun state(h: Handles, entity: Entity, handle: Any): Any =
         h.setData.newInstance(entity.entityId, h.packAll.invoke(h.data.invoke(handle)))
 
@@ -90,6 +91,4 @@ internal object ClientEntities {
         broken = true
         Telemetry.error(failure)
     }
-
-    private const val BUNDLE_MOST = 4_000
 }

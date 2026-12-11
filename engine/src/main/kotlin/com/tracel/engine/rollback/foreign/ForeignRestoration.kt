@@ -1,0 +1,75 @@
+package com.tracel.engine.rollback.foreign
+
+import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.rollback.RollbackGenius
+import com.tracel.engine.rollback.result.outcome.Planned
+import com.tracel.engine.rollback.result.outcome.RollbackResult
+import com.tracel.engine.rollback.result.outcome.UndoResult
+import com.tracel.engine.rollback.result.outcome.Unreachable
+import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.RollbackJobId
+
+/**
+ * [inner], with addon records that live outside the world taken back alongside it.
+ *
+ * Plans pick up the reversible addon events the filter reaches; their sequence numbers
+ * join what the job takes, so the job's rolled-back marks cover them and its undo
+ * clears them. Telling the addons is left to the reconciler, after the world part is written:
+ * if `Tracel` dies in between, it tells them on the way back up.
+ *
+ * Also where an item name a lens knows becomes the item keys it stands for, so every rollback,
+ * command or API, sees custom items the same way.
+ */
+public class ForeignRestoration(
+    private val world: ForeignWorld,
+    private val inner: RollbackGenius,
+) : RollbackGenius by inner {
+    private val reconciler = ForeignReconciler(
+        world.rolledBack::of, world.steps::ofKind, world.steps::told, world.scope, world::tell,
+    )
+
+    override suspend fun plan(filter: LookupFilter, structure: Boolean, material: Boolean): Planned {
+        val lensed = world.lens(filter)
+        val planned = inner.plan(lensed, structure, material)
+        if (!material || !lensed.reachesEvents()) return planned
+        val steps = reversibleIn(lensed)
+        if (steps.isEmpty()) return planned
+        return planned.copy(taken = planned.taken + LongArray(steps.size) { steps[it].seq }, foreign = steps)
+    }
+
+    override suspend fun apply(planned: Planned, strict: Boolean): RollbackResult {
+        if (planned.foreign.isEmpty()) return inner.apply(planned, strict)
+        orphanOf(planned.foreign)?.let { return it }
+        world.steps.stage(planned.foreign)
+        val result = inner.apply(planned, strict)
+        if (result is RollbackResult.Done) {
+            val seqs = LongArray(planned.foreign.size) { planned.foreign[it].seq }
+            world.steps.bind(result.job.raw, seqs)
+            reconciler.reconcile(world.steps.ofJob(result.job.raw))
+        }
+        return result
+    }
+
+    override suspend fun undo(job: RollbackJobId): UndoResult {
+        val steps = world.steps.ofJob(job.raw)
+        orphanOf(steps)?.let { return it }
+        val result = inner.undo(job)
+        if (result is UndoResult.Done && steps.isNotEmpty()) reconciler.reconcile(world.steps.ofJob(job.raw))
+        return result
+    }
+
+    private fun orphanOf(steps: List<ForeignStep>): Unreachable? {
+        val orphan = steps.firstOrNull { !world.isInstalled(it.kind) } ?: return null
+        return Unreachable(HolderId.Custom(orphan.kind, ""), "the addon that takes back ${orphan.kind} is not installed.")
+    }
+
+    private suspend fun reversibleIn(filter: LookupFilter): List<ForeignStep> {
+        val found = world.reversibleIn(filter.copy(limit = Int.MAX_VALUE, offset = 0))
+        if (found.isEmpty()) return found
+        val held = world.rolledBack.of(found.map { it.seq })
+        return found.filter { it.seq !in held }
+    }
+
+    private fun LookupFilter.reachesEvents(): Boolean =
+        actions.isEmpty() && material == null && itemKeys.isEmpty() && blockMaterials.isEmpty() && entity == null
+}

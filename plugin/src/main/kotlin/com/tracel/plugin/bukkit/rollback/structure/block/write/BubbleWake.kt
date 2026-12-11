@@ -1,22 +1,17 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.write
 
-import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.bukkit.block.BubbleMaker
+import com.tracel.plugin.cartridges.fluid.BubbleMaker
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Levelled
 import org.bukkit.block.data.type.BubbleColumn
 
-private const val MAX_BUBBLE_COLUMN = 384
-
-@Unstable
 internal fun Block.wakeBubbles() {
     val drag = BubbleMaker.dragOf(type)
     var cell = getRelative(BlockFace.UP)
-    var left = MAX_BUBBLE_COLUMN
-    while (left-- > 0) {
+    while (cell.y < world.maxHeight) {
         val data = cell.blockData
         val source = (data as? Levelled)?.let { cell.type == Material.WATER && it.level == 0 } ?: false
         when {

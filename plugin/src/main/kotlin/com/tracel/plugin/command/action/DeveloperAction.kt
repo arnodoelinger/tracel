@@ -62,5 +62,5 @@ class DeveloperAction(private val services: TracelServices) {
         admin.capture.awaitApplied(10_000L)
     }
 
-    private fun bench() = admin.workbench ?: error("this store has no workbench")
+    private fun bench() = admin.workbench ?: error("This store has no workbench.")
 }

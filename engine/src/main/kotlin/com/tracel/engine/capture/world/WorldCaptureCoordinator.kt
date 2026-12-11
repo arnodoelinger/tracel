@@ -69,7 +69,7 @@ public class WorldCaptureCoordinator(
         before: EntityShape?,
         after: EntityShape?,
     ) {
-        val shape = after ?: before ?: error("an entity change with neither a before nor an after says nothing")
+        val shape = after ?: before ?: error("An entity change with neither a before nor an after says nothing.")
         log.append(
             WorldChange(
                 nextSeq(),

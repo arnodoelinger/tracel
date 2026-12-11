@@ -219,7 +219,7 @@ internal class LookupKeys(
         private fun keyOf(world: WorldRows, i: Int, at: Long): Any {
             val record = ApiConversions.record(world.change(i), query, at.takeIf { it != RolledAt.NOT }) ?: return HIDDEN
             val keys = lines.keys(listOf(record))
-            check(keys.size <= 1) { "a world record made ${keys.size} lines." }
+            check(keys.size <= 1) { "A world record made ${keys.size} lines." }
             return keys.firstOrNull() ?: HIDDEN
         }
 

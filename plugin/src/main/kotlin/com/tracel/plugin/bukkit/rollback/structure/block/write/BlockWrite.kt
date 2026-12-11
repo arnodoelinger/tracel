@@ -1,23 +1,30 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.write
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.*
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.applyTo
+import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.ledger.cargoSlots
+import com.tracel.plugin.bukkit.ledger.holdsAnything
+import com.tracel.plugin.bukkit.ledger.resyncCargo
+import com.tracel.plugin.bukkit.ledger.snapshot
+import com.tracel.plugin.bukkit.ledger.takeAll
 import com.tracel.plugin.bukkit.rollback.structure.block.check.acceptable
 import com.tracel.plugin.bukkit.rollback.structure.block.check.matchesExpected
 import com.tracel.plugin.bukkit.rollback.structure.block.check.onTarget
 import com.tracel.plugin.bukkit.rollback.structure.block.check.sameState
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.rollback.structure.block.write.Applied
-import com.tracel.plugin.rollback.structure.block.write.Outcome
-import com.tracel.plugin.rollback.structure.block.write.Refused
-import com.tracel.plugin.rollback.structure.block.write.Unchanged
-import com.tracel.plugin.bukkit.block.isAirLike
-import com.tracel.plugin.bukkit.block.isMovingPiston
-import com.tracel.plugin.bukkit.block.ticksOnly
+import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.engine.rollback.structure.block.write.Applied
+import com.tracel.engine.rollback.structure.block.write.Outcome
+import com.tracel.engine.rollback.structure.block.write.Refused
+import com.tracel.engine.rollback.structure.block.write.Unchanged
+import com.tracel.plugin.cartridges.common.isAirLike
+import com.tracel.plugin.cartridges.mechanics.isMovingPiston
+import com.tracel.plugin.cartridges.mechanics.ticksOnly
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack
@@ -25,7 +32,6 @@ import org.bukkit.inventory.ItemStack
 /**
  * Apply [step]; report with the live standing shape.
  */
-@Unstable
 internal fun StructureRestorer.apply(
     block: Block,
     step: StructureStep.SetBlock,
@@ -44,7 +50,6 @@ internal fun StructureRestorer.apply(
  *
  * Compare parsed [BlockData], write once.
  */
-@Unstable
 internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetBlock, force: Boolean): Outcome {
     val targetData = BlockDataCache.of(step.target.data)
 
@@ -135,7 +140,7 @@ internal fun StructureRestorer.applyTile(
 /**
  * Re-seat [saved] after the tile rewrite.
  */
-internal fun StructureRestorer.carryOver(block: Block, saved: List<ItemStack?>) {
+internal fun carryOver(block: Block, saved: List<ItemStack?>) {
     val slots = block.cargoSlots() ?: return
     for ([slot, stack] in saved.withIndex()) {
         if (slot >= slots.size) break

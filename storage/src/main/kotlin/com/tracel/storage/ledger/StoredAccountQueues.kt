@@ -52,9 +52,9 @@ internal class StoredAccountQueues(
         txn: TxnId,
     ): List<LotPortion> = storage.write {
         val holderId = interning.findHolderId(this, holder)
-            ?: error("insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
+            ?: error("Insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
         val itemKeyId = interning.findItemKeyId(this, itemKey)
-            ?: error("insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
+            ?: error("Insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
         consume(this, holder, holderId, itemKey, itemKeyId, longArrayOf(quantity.raw), strict = true, txn)[0]
     }
 
@@ -93,7 +93,7 @@ internal class StoredAccountQueues(
             }
         }
         check(!strict || have >= want) {
-            "insufficient balance at $holder for $itemKey: needed $want, short by ${want - have}."
+            "Insufficient balance at $holder for $itemKey: needed $want, short by ${want - have}."
         }
 
         val out = Array(wants.size) { ArrayList<LotPortion>(4) }

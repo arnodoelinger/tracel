@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.shadow
 
-import com.tracel.plugin.util.collection.LongHashSet
+import com.tracel.platform.collection.LongHashSet
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException

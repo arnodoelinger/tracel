@@ -8,8 +8,8 @@ import com.tracel.api.result.Res
 import com.tracel.plugin.api.read.LeanReads
 import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

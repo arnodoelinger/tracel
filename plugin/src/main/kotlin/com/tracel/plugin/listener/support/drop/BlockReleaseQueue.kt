@@ -10,8 +10,9 @@ import com.tracel.model.world.BlockPos
 import com.tracel.plugin.listener.support.flow.flowsFor
 import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.concurrent.RefCount
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.logging.Level
@@ -116,7 +117,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
             causedBy,
             epochMillis,
             at,
-            System.currentTimeMillis() + CLAIM_WINDOW_MILLIS
+            GameClock.now() + CLAIM_WINDOW_TICKS
         )
     }
 
@@ -140,10 +141,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
      * Drain the batches already open for a lookup / rollback that must see the drops. Ones opened
      * after the call are not its business: on a live server the queue is never empty.
      */
-    suspend fun flush(timeoutMs: Long = CLAIM_WINDOW_MILLIS * 2) {
-        val now = System.currentTimeMillis()
-        val deadline = now + timeoutMs
-        val opened = now + CLAIM_WINDOW_MILLIS
+    suspend fun flush(timeoutMs: Long = FLUSH_TIMEOUT_MILLIS) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val opened = GameClock.now() + CLAIM_WINDOW_TICKS
         while (true) {
             pass()
             if (open.none { it.closesAt <= opened } || System.currentTimeMillis() >= deadline) return
@@ -169,12 +169,12 @@ class BlockReleaseQueue(private val services: TracelServices) {
             }
         }
 
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         val closed = mutableListOf<Batch>()
         for (batch in open) {
             if (batch.closesAt > now) break
             val waiting = batch.tokens.any { it in outstanding }
-            if (waiting && now < batch.closesAt + CLAIM_CEILING_MILLIS) continue
+            if (waiting && now < batch.closesAt + CLAIM_CEILING_TICKS) continue
             closed += batch
         }
         if (closed.isEmpty()) return
@@ -258,9 +258,10 @@ class BlockReleaseQueue(private val services: TracelServices) {
     }
 
     companion {
-        private const val CLAIM_WINDOW_MILLIS = 500L
-        private const val CLAIM_CEILING_MILLIS = 5_000L
+        private const val CLAIM_WINDOW_TICKS = 10L
+        private const val CLAIM_CEILING_TICKS = 100L
         private const val TICK_MILLIS = 200L
         private const val FLUSH_POLL_MILLIS = 20L
+        private const val FLUSH_TIMEOUT_MILLIS = 1_000L
     }
 }

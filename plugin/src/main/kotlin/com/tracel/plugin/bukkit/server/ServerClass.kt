@@ -1,10 +1,13 @@
 package com.tracel.plugin.bukkit.server
 
+import com.tracel.api.Unstable
+
 /**
  * Server classes `Tracel` reaches into.
  *
  * None of this is `Paper` API. A Minecraft update that moves or renames one is fixed here.
  */
+@Unstable
 internal enum class ServerClass(val className: String) {
     CRAFT_WORLD("org.bukkit.craftbukkit.CraftWorld"),
     SERVER_LEVEL("net.minecraft.server.level.ServerLevel"),
@@ -16,14 +19,14 @@ internal enum class ServerClass(val className: String) {
     LEVEL_CHUNK("net.minecraft.world.level.chunk.LevelChunk"),
     SECTION("net.minecraft.world.level.chunk.LevelChunkSection"),
     BLOCK_STATE("net.minecraft.world.level.block.state.BlockState"),
-    STATE_BASE("net.minecraft.world.level.block.state.BlockBehaviour\$BlockStateBase"),
+    STATE_BASE($$"net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase"),
     CRAFT_DATA("org.bukkit.craftbukkit.block.data.CraftBlockData"),
     HEIGHTMAP("net.minecraft.world.level.levelgen.Heightmap"),
-    HEIGHTMAP_TYPES("net.minecraft.world.level.levelgen.Heightmap\$Types"),
+    HEIGHTMAP_TYPES($$"net.minecraft.world.level.levelgen.Heightmap$Types"),
     CHUNK_POS("net.minecraft.world.level.ChunkPos"),
     CHUNK_HOLDER("net.minecraft.server.level.ChunkHolder"),
     BLOCK_POS("net.minecraft.core.BlockPos"),
-    MUTABLE_BLOCK_POS("net.minecraft.core.BlockPos\$MutableBlockPos"),
+    MUTABLE_BLOCK_POS($$"net.minecraft.core.BlockPos$MutableBlockPos"),
     POI_TYPES("net.minecraft.world.entity.ai.village.poi.PoiTypes"),
     LIGHT_ENGINE("net.minecraft.world.level.lighting.LightEngine"),
     CRAFT_ENTITY("org.bukkit.craftbukkit.entity.CraftEntity"),
@@ -44,7 +47,8 @@ internal enum class ServerClass(val className: String) {
     ;
 
     /**
-     * The class itself. Throws on a server that does not have it, which turns the section paste off.
+     * The class itself. Throws on a server that does not have it, which
+     * turns the section paste off.
      */
     fun load(): Class<*> = Class.forName(className)
 }

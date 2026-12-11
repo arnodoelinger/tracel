@@ -1,7 +1,7 @@
 package com.tracel.plugin.command.presenter.line
 
-import com.tracel.plugin.util.collection.putOrReset
-import java.util.concurrent.ConcurrentHashMap
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 
 /**
  * Block changes.
@@ -16,9 +16,7 @@ internal object TransitionPresenter {
     private val STAGES = listOf("", "exposed_", "weathered_", "oxidized_")
     private val QUIET_POWER = listOf("comparator", "repeater", "observer", "rail", "tripwire", "daylight", "target")
     private val MISS = Hit("", false)
-    private val seen = ConcurrentHashMap<Triple<String, String, Boolean>, Hit>()
-
-    private const val MEMO = 16_384
+    private val seen: Cache<Triple<String, String, Boolean>, Hit> = Caffeine.newBuilder().maximumSize(16_384).build()
 
     private class Block(val id: String, val props: Map<String, String>) {
         fun int(name: String): Int? = props[name]?.toIntOrNull()
@@ -35,12 +33,7 @@ internal object TransitionPresenter {
      * [before] and [after] are block data as logged, with their state, e.g. `minecraft:wheat[age=3]`.
      */
     fun of(before: String, after: String, byEntity: Boolean): Hit? {
-        val key = Triple(before, after, byEntity)
-        val known = seen[key]
-        if (known != null) return known.takeIf { it !== MISS }
-        val hit = read(before, after, byEntity)
-        seen.putOrReset(MEMO, key, hit ?: MISS)
-        return hit
+        return seen.get(Triple(before, after, byEntity)) { read(before, after, byEntity) ?: MISS }.takeIf { it !== MISS }
     }
 
     private fun read(before: String, after: String, byEntity: Boolean): Hit? {

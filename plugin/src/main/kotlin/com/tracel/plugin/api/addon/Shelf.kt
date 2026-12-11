@@ -9,9 +9,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 internal class Shelf<V : Any>(private val what: String) {
     private val items = ConcurrentHashMap<String, V>()
 
-    operator fun get(key: String): V? = items[key]
-
     val values: Collection<V> get() = items.values
+
+    operator fun get(key: String): V? = items[key]
 
     operator fun contains(key: String): Boolean = items.containsKey(key)
 

@@ -2,24 +2,22 @@ package com.tracel.plugin.bukkit.rollback.structure.block.check
 
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.rollback.structure.block.blockAt
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.isFireBlock
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.cartridges.hazard.isFireBlock
 import org.bukkit.World
 import org.bukkit.block.Block
-
-internal const val UNSUPPORTED = "nothing is left for it to hang on"
 
 /**
  * Solid and not falling; safe to place in any order, needs nothing under or around it first.
  */
-internal fun BlockShape.standsAlone(): Boolean = ShapeTraits.of(this) and ShapeTraits.STANDS_ALONE != 0
+internal fun BlockShape.standsAlone(): Boolean = ShapeTraits.Trait.STANDS_ALONE in ShapeTraits.of(this)
 
 /**
  * Falls without support (sand, gravel, concrete powder, ...) — must go down after its support.
  */
-internal fun BlockShape.hasGravity(): Boolean = ShapeTraits.of(this) and ShapeTraits.GRAVITY != 0
+internal fun BlockShape.hasGravity(): Boolean = ShapeTraits.Trait.GRAVITY in ShapeTraits.of(this)
 
 /**
  * Would pop off, drop and all, the first time physics looks at it.
@@ -40,13 +38,13 @@ internal fun BlockShape.unsupportedAt(world: World, at: BlockPos): Boolean {
 /**
  * Whether it's a fire.
  */
-internal fun BlockShape.isFire(): Boolean = ShapeTraits.of(this) and ShapeTraits.FIRE != 0
+internal fun BlockShape.isFire(): Boolean = ShapeTraits.Trait.FIRE in ShapeTraits.of(this)
 
 /**
  * Whether it's an air.
  */
 internal fun BlockShape.isAir(): Boolean =
-    this == AIR || ShapeTraits.of(this) and ShapeTraits.AIR != 0
+    this == AIR || ShapeTraits.Trait.AIR in ShapeTraits.of(this)
 
 /**
  * Same check as [BlockShape.isFire], against the block actually in the world.

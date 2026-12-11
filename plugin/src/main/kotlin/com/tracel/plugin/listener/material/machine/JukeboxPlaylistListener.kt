@@ -2,8 +2,8 @@ package com.tracel.plugin.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
-import com.tracel.plugin.bukkit.block.JukeboxPlaylist
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.cartridges.cargo.JukeboxPlaylist
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.GameEvent

@@ -1,5 +1,8 @@
 package com.tracel.plugin.rollback.material
 
+import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.engine.rollback.material.shortfallOf
+import com.tracel.engine.rollback.material.withholdUnfunded
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SourceKind
 import com.tracel.model.item.ItemKey

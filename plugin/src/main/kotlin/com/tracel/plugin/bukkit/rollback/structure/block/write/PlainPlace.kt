@@ -4,32 +4,48 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.BlockLikeness
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.cartridges.common.BlockLikeness
 import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShape
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.plugin.bukkit.rollback.structure.block.check.drifted
-import com.tracel.plugin.rollback.structure.block.write.Applied
-import com.tracel.plugin.rollback.structure.block.write.Outcome
-import com.tracel.plugin.rollback.structure.block.write.Refused
-import com.tracel.plugin.rollback.structure.block.write.Unchanged
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.isAirLike
-import com.tracel.plugin.bukkit.block.isTreePart
-import com.tracel.plugin.bukkit.block.wakesBubbles
+import com.tracel.engine.rollback.structure.block.write.Applied
+import com.tracel.engine.rollback.structure.block.write.Outcome
+import com.tracel.engine.rollback.structure.block.write.Refused
+import com.tracel.engine.rollback.structure.block.write.Unchanged
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.cartridges.common.isAirLike
+import com.tracel.plugin.cartridges.nature.isTreePart
+import com.tracel.plugin.cartridges.fluid.wakesBubbles
 import org.bukkit.Material
+
+private sealed interface Plan
+
+private class Ready(val outcome: Outcome) : Plan
+
+private class Pending(
+    val x: Int,
+    val y: Int,
+    val z: Int,
+    val live: Any,
+    val state: Any,
+    val outcome: Outcome,
+    val bubbles: Boolean,
+    val leaves: Boolean,
+) : Plan
 
 /**
  * Plain-block half of a rollback, written through [PalettePaste].
  *
- * Tiles, captured worlds and anything the paste cannot see fall through as `null` so the `Bukkit`
- * path still runs.
+ * Tiles, captured worlds and anything the paste cannot see fall through as
+ * `null` so the `Bukkit` path still runs.
  *
  * A write that already landed never falls through. `Bukkit` would treat it as
  * unchanged and drop it from the report.
  */
 @Unstable
+@Suppress("WHEN_SUBJECT_CAN_BE_NULL_IN_JAVA")
 internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): Outcome? {
     if (capturing()) return null
     if (step.target.extras != null || step.expected.extras != null) return null
@@ -156,18 +172,3 @@ private fun PalettePaste.drifted(live: Any, expected: BlockShape): Boolean = dri
     waterlogged(live),
     expected,
 )
-
-private sealed interface Plan
-
-private class Ready(val outcome: Outcome) : Plan
-
-private class Pending(
-    val x: Int,
-    val y: Int,
-    val z: Int,
-    val live: Any,
-    val state: Any,
-    val outcome: Outcome,
-    val bubbles: Boolean,
-    val leaves: Boolean,
-) : Plan

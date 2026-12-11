@@ -1,13 +1,9 @@
 package com.tracel.plugin.bukkit.item
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.item.ItemKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.CrossbowMeta
-
-@Unstable
-private const val MAX_NESTING = 8
 
 /**
  * Whether this stack can hold other items inside it: a bundle, a crossbow.
@@ -47,11 +43,16 @@ fun ItemStack.withCarried(inside: List<ItemStack>): ItemStack {
 /**
  * Adds this stack and everything it carries, all the way down, to [totals].
  */
-fun ItemStack.addTo(totals: MutableMap<ItemKey, Long>, times: Long = 1L, depth: Int = 0) {
-    if (isEmpty || type.isAir || amount <= 0) return
-    totals.merge(toItemKey(), amount * times, Long::plus)
-    if (depth >= MAX_NESTING) return
-    for (inside in carried()) inside.addTo(totals, amount * times, depth + 1)
+fun ItemStack.addTo(totals: MutableMap<ItemKey, Long>, times: Long = 1L) {
+    val pending = ArrayDeque<Pair<ItemStack, Long>>()
+    pending.add(this to times)
+    while (pending.isNotEmpty()) {
+        val [stack, each] = pending.removeLast()
+        if (stack.isEmpty || stack.type.isAir || stack.amount <= 0) continue
+        val count = stack.amount * each
+        totals.merge(stack.toItemKey(), count, Long::plus)
+        for (inside in stack.carried().asReversed()) pending.add(inside to count)
+    }
 }
 
 /**

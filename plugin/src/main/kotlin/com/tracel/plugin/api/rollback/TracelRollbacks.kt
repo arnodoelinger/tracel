@@ -33,24 +33,24 @@ import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.read.MaterialAliases
 import com.tracel.plugin.api.read.MaterialResolver
-import com.tracel.plugin.bukkit.block.isAirLike
-import com.tracel.plugin.bukkit.rollback.composer.warmForPreview
+import com.tracel.plugin.cartridges.common.isAirLike
+import com.tracel.plugin.bukkit.rollback.preview.warmForPreview
 import com.tracel.plugin.config.ScopeLimits
-import com.tracel.plugin.rollback.result.outcome.Blocked
-import com.tracel.plugin.rollback.result.outcome.Planned
-import com.tracel.plugin.rollback.result.outcome.RollbackResult
-import com.tracel.plugin.rollback.result.outcome.UndoResult
-import com.tracel.plugin.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.Blocked
+import com.tracel.engine.rollback.result.outcome.Planned
+import com.tracel.engine.rollback.result.outcome.RollbackResult
+import com.tracel.engine.rollback.result.outcome.UndoResult
+import com.tracel.engine.rollback.result.outcome.Unreachable
+import com.tracel.engine.rollback.result.outcome.WorldMissing
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.currentCoroutineContext
 import org.bukkit.entity.Player
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
@@ -58,11 +58,14 @@ import kotlin.time.Duration.Companion.minutes
 private val BEFORE_WAIT = 2.minutes
 
 /**
- * [Rollbacks] for one plugin, or for the commands: `/tracel rollback` and its undo run through these too, signed as
- * the player who typed them. Every job it runs is signed with [by], so lookups and undo know whose it was, and holds
+ * [Rollbacks] for one plugin, or for the commands: `/tracel rollback` and its undo run
+ * through these too, signed as the player who typed them.
+ *
+ * Every job it runs is signed with [by], so lookups and undo know whose it was, and holds
  * areas as [signer].
  *
- * [confirmed] is for the commands: the sender has said yes to bringing back more entities than the limit.
+ * [confirmed] is for the commands: the sender has said yes to bringing back more entities
+ * than the limit.
  */
 internal open class TracelRollbacks(
     private val services: TracelServices,
@@ -121,15 +124,11 @@ internal open class TracelRollbacks(
         else -> null
     }
 
-    private object Held : AbstractCoroutineContextElement(Key), CoroutineContext.Element {
-        object Key : CoroutineContext.Key<Held>
-    }
-
     private suspend fun <T> still(region: LookupRegion?, work: suspend () -> T): T =
-        if (coroutineContext[Held.Key] != null) work() else services.restoring.composite.holdingStill(region, work)
+        if (currentCoroutineContext()[Held.Key] != null) work() else services.restoring.composite.holdingStill(region, work)
 
     private suspend fun <T> gated(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> {
-        if (coroutineContext[Held.Key] != null) return work()
+        if (currentCoroutineContext()[Held.Key] != null) return work()
         if (!services.restoring.composite.claimGate()) return Res.Err(RollbackError.Busy)
         return try {
             rescue({ failure ->
@@ -193,6 +192,7 @@ internal open class TracelRollbacks(
             is UndoResult.OutOfOrder -> Res.Err(RollbackError.OutOfOrder(outcome.newer.map { RollbackJobId(it.raw) }))
             is UndoResult.Failed -> Res.Err(RollbackError.Failed(outcome.reason))
             is Unreachable -> Res.Err(unreachable(outcome))
+            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
             is Blocked -> Res.Err(blocked(outcome))
         }
     }
@@ -214,6 +214,10 @@ internal open class TracelRollbacks(
     private fun entityTypes(steps: List<StructureStep>): Map<NamespacedName, Int> =
         steps.filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
             .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()
+
+    private object Held : AbstractCoroutineContextElement(Key), CoroutineContext.Element {
+        object Key : CoroutineContext.Key<Held>
+    }
 
     private inner class Draft(
         override val query: HistoryQuery,
@@ -250,14 +254,14 @@ internal open class TracelRollbacks(
         override val blockChanges: List<PlannedBlock>
             get() = (composite.create.asSequence() + composite.destroy.asSequence())
                 .filterIsInstance<StructureStep.SetBlock>()
-                .map { PlannedBlock(ApiConversions.place(it.at), it.target.data.value, it.expected.data.value) }
+                .map { (val at, val target, val expected) -> PlannedBlock(ApiConversions.place(at), target.data.value, expected.data.value) }
                 .toList()
         override val balance: ItemBalance
             get() = ItemBalance(material.takeCount, material.unmakeCount, material.mintCount)
         override val complete: Boolean get() = planned.flushed
         override val imported: Int get() = planned.imported
-        override val outside: Int get() = planned.outside.size
-        override val isEmpty: Boolean get() = composite.isEmpty && planned.outside.isEmpty()
+        override val foreign: Int get() = planned.foreign.size
+        override val isEmpty: Boolean get() = composite.isEmpty && planned.foreign.isEmpty()
 
         override suspend fun warm() = warmForPreview(services, planned)
 
@@ -293,6 +297,8 @@ internal open class TracelRollbacks(
                     RollbackResult.Stale ->
                         Res.Err(RollbackError.Stale(Ready(draft, filter, plan(draft.query, filter))))
                     is Unreachable -> Res.Err(unreachable(outcome))
+                    is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
+            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
                     is Blocked -> Res.Err(blocked(outcome))
                 }
             }
@@ -310,7 +316,7 @@ internal open class TracelRollbacks(
         override val balance: ItemBalance = done.plan.composite.material.let {
             ItemBalance(it.takeCount, it.unmakeCount, it.mintCount)
         }
-        override val outside: Int = done.plan.outside.size
+        override val foreign: Int = done.plan.foreign.size
         override val records: Int = done.plan.taken.size
         override val skipped: Int = done.structure.skipped.size
         override val overwritten: Int = done.structure.overwritten

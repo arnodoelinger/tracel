@@ -14,10 +14,9 @@ import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.plugin.integration.coreprotect.translate.ServerImportPlatform
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import com.tracel.plugin.util.units.MILLIS_PER_SECOND
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -73,33 +72,31 @@ internal class CoreProtectMigration(
         val location = (source as Source).location
         if (!claim()) return Res.Err(AdminError.Busy)
         try {
-            onStart()
-            services.plugin.logger.info("CoreProtect import from $location started by $signer.")
-            services.purgeGate.awaitIdle(onWait)
-            val outcome = withContext(Dispatchers.IO) {
-                CoreProtectDatabase.open(location).use { database -> importer.run(database, stop, progress) }
+            return rescue({ failure -> Res.Err(errorOf(failure)) }) {
+                onStart()
+                services.plugin.logger.info("CoreProtect import from $location started by $signer.")
+                services.purgeGate.awaitIdle(onWait)
+                val outcome = withContext(Dispatchers.IO) {
+                    CoreProtectDatabase.open(location).use { database -> importer.run(database, stop, progress) }
+                }
+                val tally = outcome.tally
+                val taken = tally.taken.values.sum()
+                services.plugin.logger.info(
+                    "CoreProtect import ${if (outcome.stopped) "paused" else "finished"}: " +
+                            "$taken records from ${tally.rows} rows in ${outcome.tookMillis / MILLIS_PER_SECOND} s.",
+                )
+                Res.Ok(
+                    MigrationOutcome(
+                        stopped = outcome.stopped,
+                        tookMillis = outcome.tookMillis,
+                        rows = tally.rows,
+                        taken = taken,
+                        skipped = tally.skipped.values.sum(),
+                        oldest = tally.oldest.takeIf { it <= tally.newest }?.let(Instant::ofEpochMilli),
+                        newest = tally.newest.takeIf { tally.oldest <= it }?.let(Instant::ofEpochMilli),
+                    ),
+                )
             }
-            val tally = outcome.tally
-            val taken = tally.taken.values.sum()
-            services.plugin.logger.info(
-                "CoreProtect import ${if (outcome.stopped) "paused" else "finished"}: " +
-                        "$taken records from ${tally.rows} rows in ${outcome.tookMillis / MILLIS_PER_SECOND} s.",
-            )
-            return Res.Ok(
-                MigrationOutcome(
-                    stopped = outcome.stopped,
-                    tookMillis = outcome.tookMillis,
-                    rows = tally.rows,
-                    taken = taken,
-                    skipped = tally.skipped.values.sum(),
-                    oldest = tally.oldest.takeIf { it <= tally.newest }?.let(Instant::ofEpochMilli),
-                    newest = tally.newest.takeIf { tally.oldest <= it }?.let(Instant::ofEpochMilli),
-                ),
-            )
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            return Res.Err(errorOf(failure))
         } finally {
             release()
         }

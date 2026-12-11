@@ -1,6 +1,12 @@
 package com.tracel.plugin.integration.worldedit
 
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.ledger.cargoSlots
+import com.tracel.plugin.bukkit.ledger.cargoTotals
+import com.tracel.plugin.bukkit.ledger.holdsAnything
+import com.tracel.platform.failure.messageOrName
 import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.WorldEditException
@@ -23,7 +29,6 @@ import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.*
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings

@@ -70,7 +70,7 @@ public interface RollbackReady {
     /**
      * Addon records it takes back outside the world, through their `Reversible`.
      */
-    public val outside: Int
+    public val foreign: Int
 
     /**
      * True when there is nothing to do.

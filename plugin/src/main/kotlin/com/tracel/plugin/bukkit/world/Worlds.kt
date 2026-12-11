@@ -1,11 +1,8 @@
 package com.tracel.plugin.bukkit.world
 
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.command.args.scope.LookupScope
 import com.tracel.plugin.util.geometry.ExplosionOrigin
-import com.tracel.plugin.util.geometry.lookupRegion
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World
@@ -54,21 +51,4 @@ internal fun ownsChunkAt(at: BlockPos): Boolean {
 internal fun Location.toExplosionOrigin(): ExplosionOrigin? {
     val world = world ?: return null
     return ExplosionOrigin(world.uid, x, y, z)
-}
-
-/**
- * Converts a `Bukkit` [World] instance to a domain [WorldId].
- */
-fun World?.toWorldId(): WorldId? = this?.uid?.let(::WorldId)
-
-/**
- * Creates a [LookupRegion] relative to this [Location].
- */
-fun Location.toLookupRegion(
-    scope: LookupScope?,
-    horizontalOnly: Boolean = false
-): LookupRegion? {
-    if (scope == null) return null
-    val targetWorld = world ?: return null
-    return lookupRegion(WorldId(targetWorld.uid), blockX, blockY, blockZ, scope, horizontalOnly)
 }

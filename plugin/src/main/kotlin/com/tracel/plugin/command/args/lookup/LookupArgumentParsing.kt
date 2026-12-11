@@ -10,7 +10,7 @@ import com.tracel.plugin.command.args.time.TimeExpr
 import com.tracel.plugin.command.suggest.LookupSuggest
 import com.tracel.plugin.command.suggest.SuggestLists
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.text.said
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.units.parseDuration
@@ -101,7 +101,7 @@ internal fun builtInFlags(): Set<String> =
  */
 internal fun parseLookupArgs(args: List<String>, nowMillis: Long, here: FlagHere = FlagHere.NOWHERE): ParsedLookupArgs =
     args.fold(ParsedLookupArgs()) { result, token ->
-        LOOKUP_ARGUMENTS.firstOrNull { it.matches(token) }?.apply(result, token, nowMillis)
+        LOOKUP_ARGUMENTS.firstOrNull { it matches token }?.apply(result, token, nowMillis)
             ?: result.addonFlag(token, here)
             ?: result.copy(errors = result.errors + tr("common.invalid", "token" to token))
     }
@@ -121,7 +121,7 @@ internal class FlagHere(val world: UUID?, val player: UUID?) {
 private fun ParsedLookupArgs.addonFlag(token: String, here: FlagHere): ParsedLookupArgs? {
     val colon = token.indexOf(':')
     if (colon <= 0) return null
-    val flag = Extensions.live.flags[token.substring(0, colon).lowercase()] ?: return null
+    val [flag, _] = Extensions.live.flags[token.substring(0, colon).lowercase()] ?: return null
     val parsed = try {
         flag.parse(FlagInput(token.substring(colon + 1), here.world, here.player))
     } catch (failure: Exception) {

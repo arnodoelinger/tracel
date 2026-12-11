@@ -5,7 +5,7 @@ import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor
 import com.tracel.plugin.bukkit.rollback.material.item.stacksOf
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import org.bukkit.entity.Mob
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack

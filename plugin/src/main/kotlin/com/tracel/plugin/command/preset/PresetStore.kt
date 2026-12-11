@@ -145,6 +145,6 @@ internal class PresetStore(
 
         private val NAME = Regex("""[a-z0-9_-]{1,24}""")
 
-        fun validName(name: String): Boolean = NAME.matches(name)
+        fun validName(name: String): Boolean = NAME matches name
     }
 }

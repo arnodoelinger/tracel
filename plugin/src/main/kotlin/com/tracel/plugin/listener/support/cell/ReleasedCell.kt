@@ -2,8 +2,8 @@ package com.tracel.plugin.listener.support.cell
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.util.concurrent.tickSet
 import org.bukkit.block.Block
 
 /**
@@ -11,9 +11,9 @@ import org.bukkit.block.Block
  * [BlockDestroyEvent] does not open a second one for the same block.
  */
 internal object ReleasedCell {
-    private const val TTL_MS = 1_000L
+    private const val TTL_TICKS = 20L
 
-    private val cells = ExpiringSet<BlockPos>(TTL_MS)
+    private val cells = tickSet<BlockPos>(TTL_TICKS)
 
     /**
      * @return `true` the first time [block] is claimed within the window.

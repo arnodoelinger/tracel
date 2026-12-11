@@ -6,7 +6,7 @@ import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor
 import com.tracel.plugin.bukkit.rollback.material.item.stacksOf
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import org.bukkit.block.ChiseledBookshelf
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
@@ -33,7 +33,7 @@ internal fun MaterialRestorer.applyBookshelf(
         }
         if (delta > 0) {
             val wanted = preferredSlots.filter { it.itemKey == itemKey }
-            for (over in intoBookshelfSlots(inv, itemKey, delta, template, wanted)) {
+            for (over in intoBookshelfSlots(inv, delta, template, wanted)) {
                 moves.overflow += itemKey to over
             }
         } else {
@@ -54,7 +54,6 @@ internal fun MaterialRestorer.applyBookshelf(
 
 private fun intoBookshelfSlots(
     inventory: Inventory,
-    itemKey: ItemKey,
     amount: Long,
     template: ItemStack,
     preferredSlots: List<ContainerSlotEntry> = emptyList(),

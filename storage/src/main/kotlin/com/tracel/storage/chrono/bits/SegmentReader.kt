@@ -26,7 +26,7 @@ class SegmentReader(private val seg: MemorySegment, var at: Long = 0L) {
             result = result or ((b and 0x7F).toLong() shl shift)
             if (b and 0x80 == 0) return result
             shift += 7
-            check(shift < 70) { "a varint at ${at - 1} runs past ten bytes." }
+            check(shift < 70) { "A varint at ${at - 1} runs past ten bytes." }
         }
     }
 
@@ -35,7 +35,7 @@ class SegmentReader(private val seg: MemorySegment, var at: Long = 0L) {
      */
     fun varintInt(): Int {
         val v = varint()
-        check(v in 0..0xFFFF_FFFFL) { "varint $v does not fit an int." }
+        check(v in 0..0xFFFF_FFFFL) { "Varint $v does not fit an int." }
         return v.toInt()
     }
 

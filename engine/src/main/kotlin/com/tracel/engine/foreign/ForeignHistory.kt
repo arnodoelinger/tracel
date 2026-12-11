@@ -74,7 +74,7 @@ public data class ImportRoom(public val ownSince: Long?, public val mark: Import
 /**
  * The store numbered its own history from one, so there is nowhere older history could go.
  */
-public class NoRoomForImport : IllegalStateException("this database numbers its own history from the start")
+public class NoRoomForImport : IllegalStateException("This database numbers its own history from the start.")
 
 /**
  * Handles history from other plugins, filed under this one's.

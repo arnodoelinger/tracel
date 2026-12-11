@@ -23,7 +23,7 @@ public class SingleWriterGuard {
         val current = Thread.currentThread()
         val previous = owner.compareAndExchange(null, current)
         check(previous == null || previous === current) {
-            "single-writer violation: owned by ${previous?.name}, entered from ${current.name}"
+            "Single-writer violation: owned by ${previous?.name}, entered from ${current.name}."
         }
     }
 }

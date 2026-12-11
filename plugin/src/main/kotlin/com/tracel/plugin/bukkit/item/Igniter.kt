@@ -1,7 +1,5 @@
 package com.tracel.plugin.bukkit.item
 
-import com.tracel.plugin.bukkit.GameMaterial
-import com.tracel.plugin.bukkit.materialsOf
 import org.bukkit.Material
 
 /**
@@ -9,7 +7,9 @@ import org.bukkit.Material
  */
 internal enum class Igniter(override val material: Material?) : GameMaterial {
     FLINT_AND_STEEL(Material.FLINT_AND_STEEL),
-    FIRE_CHARGE(Material.FIRE_CHARGE);
+    FIRE_CHARGE(Material.FIRE_CHARGE),
+
+    ;
 
     companion {
         val materials: Set<Material> = materialsOf(entries)

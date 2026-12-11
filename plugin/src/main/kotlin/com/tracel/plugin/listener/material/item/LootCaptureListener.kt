@@ -3,8 +3,8 @@ package com.tracel.plugin.listener.material.item
 import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.bukkit.item.toHolderId
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.listener.TracelListener

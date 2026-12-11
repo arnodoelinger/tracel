@@ -7,8 +7,8 @@ import com.tracel.annotations.Priority
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
-import com.tracel.plugin.bukkit.entity.remember
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.bukkit.item.Experience

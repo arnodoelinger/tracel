@@ -14,11 +14,11 @@ import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.block.CargoSlots
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toHolderId
-import com.tracel.plugin.bukkit.block.toPlacedBlockId
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.ledger.CargoSlots
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toPlacedBlockId
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.*
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.drop.CraftDrop
@@ -29,7 +29,7 @@ import com.tracel.plugin.listener.support.flow.ignoranceIsPermanent
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
 import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.holder.carriesCoordinates
+import com.tracel.model.holder.carriesCoordinates
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
@@ -689,5 +689,4 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         val grid = runCatching { player.openInventory.topInventory as? CraftingInventory }.getOrNull() ?: return
         for ([key, qty] in grid.matrix.toItemTotals()) counted.merge(key, qty, Long::plus)
     }
-
 }

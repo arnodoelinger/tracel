@@ -30,7 +30,7 @@ public class InvolutionPlanner(private val repo: LotRepository) {
         val steps = job.plan.steps.flatMap { if (it is RollbackStep.TakeRun) it.takes() else listOf(it) }
         steps.asReversed().mapNotNull { step ->
             val delivered = when (step) {
-                is RollbackStep.TakeRun -> error("runs were expanded above")
+                is RollbackStep.TakeRun -> error("Runs were expanded above.")
                 is RollbackStep.Take -> job.target.destinationFor(job.plan, step.lotId)
                 is RollbackStep.Mint -> job.target.destinationFor(job.plan, step.lotId)
                 is RollbackStep.Debt -> job.target.destinationFor(job.plan, step.lotId)
@@ -53,7 +53,7 @@ public class InvolutionPlanner(private val repo: LotRepository) {
         step: RollbackStep,
         restoreTo: HolderId
     ): InvolutionStep? = when (step) {
-        is RollbackStep.TakeRun -> error("runs are expanded before they get here")
+        is RollbackStep.TakeRun -> error("Runs are expanded before they get here.")
         is RollbackStep.Take -> {
             val itemKey = repo.lot(step.lotId).itemKey
             books.payable(restoreTo, itemKey, step.quantity, step.lotId)?.let { qty ->

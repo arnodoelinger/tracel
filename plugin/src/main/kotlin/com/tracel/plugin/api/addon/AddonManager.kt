@@ -4,17 +4,18 @@ import com.tracel.api.access.TracelConnection
 import com.tracel.api.addon.Addon
 import com.tracel.api.addon.TracelAddon
 import com.tracel.plugin.api.Owned
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import java.util.logging.Level
 import java.util.logging.Logger
 
 private val ADDON_ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
 /**
- * Hosts addons. They can be registered at any time; they run while the host does, and are disabled with
- * everything they own closed when it stops.
+ * Hosts addons. They can be registered at any time; they run while the host does,
+ * and are disabled with everything they own closed when it stops.
  *
- * A failing addon is disabled on its own and never takes the others, or `Tracel`, down with it.
+ * A failing addon is disabled on its own and never takes the others,
+ * or `Tracel`, down with it.
  */
 internal class AddonManager(
     private val logger: Logger,
@@ -43,7 +44,7 @@ internal class AddonManager(
         val meta = requireNotNull(addon.javaClass.getAnnotation(Addon::class.java)) {
             "${addon.javaClass.name} must be annotated with \"@Addon\" to be registered."
         }
-        require(ADDON_ID.matches(meta.id)) {
+        require(ADDON_ID matches meta.id) {
             "Addon ID \"${meta.id}\" of ${addon.javaClass.name} must be lowercase letters and digits, split by dashes."
         }
         require(meta.id !in addons) { "Addon \"${meta.id}\" is already registered." }

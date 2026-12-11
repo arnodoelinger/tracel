@@ -2,21 +2,21 @@ package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.remember
 import com.tracel.plugin.bukkit.item.Experience
 import com.tracel.plugin.bukkit.rollback.material.census.census
 import com.tracel.plugin.bukkit.rollback.material.census.confirmGone
 import com.tracel.plugin.bukkit.rollback.material.item.WornStacks
-import com.tracel.plugin.rollback.material.ApplyResult
-import com.tracel.plugin.rollback.material.ENTITY_GONE_AFTER_RESTORE
-import com.tracel.plugin.rollback.material.ENTITY_GONE_AT_PLAN
-import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.rollback.material.census.EntityCensus
-import com.tracel.plugin.rollback.material.spill.Spill
+import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.engine.rollback.material.ENTITY_GONE_AFTER_RESTORE
+import com.tracel.engine.rollback.material.ENTITY_GONE_AT_PLAN
+import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.engine.rollback.material.census.EntityCensus
+import com.tracel.engine.rollback.material.spill.Spill
 import com.tracel.plugin.util.geometry.regionKey
-import com.tracel.plugin.util.holder.blockPos
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescueAll
+import com.tracel.model.holder.blockPos
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescueAll
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.ExperienceOrb
@@ -77,8 +77,8 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         }
         missing.retainAll(stillGone)
     }
-    val located = Pair(found, missing)
-    for (holder in located.second) {
+    (val first, val second) = Pair(found, missing)
+    for (holder in second) {
         val deltas = live[holder]
         if (deltas != null && deltas.values.all { it > 0L }) respawn[holder] = deltas
         else out += holder to ENTITY_GONE_AFTER_RESTORE
@@ -89,14 +89,14 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         for (holder in respawn.keys) out += holder to ENTITY_GONE_AFTER_RESTORE
     }
 
-    val grouped = located.first.groupBy { it.at.regionKey() }
+    val grouped = first.groupBy { it.at.regionKey() }
     val applied = coroutineScope {
         grouped.values.map { group ->
             async {
                 val at = group.first().at
                 withContext(services.schedulers.region(at)) {
-                    group.map { row ->
-                        row.holder to inRegion { takeGroundItem(row.holder, row.deltas, worn) }
+                    group.map { (val holder, val deltas) ->
+                        holder to inRegion { takeGroundItem(holder, deltas, worn) }
                     }
                 }
             }
@@ -109,7 +109,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
 /**
  * Whether it's in the region.
  */
-internal suspend inline fun MaterialRestorer.inRegion(work: suspend () -> ApplyResult.Failed?): ApplyResult =
+internal suspend inline fun inRegion(work: suspend () -> ApplyResult.Failed?): ApplyResult =
     rescueAll({ moved -> ApplyResult.Failed(moved.messageOrName()) }) { work() ?: ApplyResult.Ok }
 
 /**
@@ -169,5 +169,5 @@ private fun MaterialRestorer.takeOrb(holder: HolderId.ItemEntity, orb: Experienc
 internal fun HolderId.toBlockHolder(): HolderId.Block? = when (this) {
     is HolderId.Block -> this
     is HolderId.PlacedBlock -> HolderId.Block(world, x, y, z)
-    else -> blockPos()?.let { HolderId.Block(it.world, it.x, it.y, it.z) }
+    else -> blockPos()?.let { (val world, val x, val y, val z) -> HolderId.Block(world, x, y, z) }
 }

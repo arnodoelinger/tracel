@@ -8,18 +8,18 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.block.freezesWaterBeside
-import com.tracel.plugin.bukkit.block.makesBubbles
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toShape
-import com.tracel.plugin.bukkit.block.waterBeside
+import com.tracel.plugin.cartridges.fluid.freezesWaterBeside
+import com.tracel.plugin.cartridges.fluid.makesBubbles
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.cartridges.fluid.waterBeside
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.FluidCell
 import com.tracel.plugin.listener.support.cell.DragonEggCell
 import com.tracel.plugin.listener.support.cell.FireCell
 import com.tracel.plugin.listener.support.flow.causeOr
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.concurrent.ExpiringSet
+import com.tracel.plugin.util.concurrent.tickSet
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -175,7 +175,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
     private fun bubbleColumn(base: Block, by: HolderId) {
         val column = ArrayList<Block>()
         var cell = base.getRelative(BlockFace.UP)
-        while (column.size < MAX_BUBBLE_COLUMN && (cell.type == Material.WATER || cell.type == Material.BUBBLE_COLUMN)) {
+        while (cell.y < base.world.maxHeight && (cell.type == Material.WATER || cell.type == Material.BUBBLE_COLUMN)) {
             column += cell
             cell = cell.getRelative(BlockFace.UP)
         }
@@ -196,7 +196,7 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
         (event.entity as? LightningStrike)?.let(::struck)
     }
 
-    private val seenBolts = ExpiringSet<UUID>(BOLT_SEEN_MS)
+    private val seenBolts = tickSet<UUID>(BOLT_SEEN_TICKS)
 
     private fun struck(bolt: LightningStrike) {
         if (!seenBolts.add(bolt.uniqueId)) return
@@ -214,10 +214,9 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
     }
 
     companion {
-        private const val MAX_BUBBLE_COLUMN = 64
         private const val BUBBLE_DELAY_TICKS = 5L
         private const val LIGHTNING_REACH = 27
         private const val LIGHTNING_SETTLE_TICKS = 5L
-        private const val BOLT_SEEN_MS = 5_000L
+        private const val BOLT_SEEN_TICKS = 100L
     }
 }

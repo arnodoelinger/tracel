@@ -11,6 +11,7 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq
 import com.tracel.model.world.*
+import com.tracel.model.world.Box
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
@@ -249,12 +250,12 @@ class ChronoWorldLogTest {
                     2,
                     -3,
                     2,
-                    minX = -10,
+                    box = Box(minX = -10,
                     maxX = 10,
                     minY = 62,
                     maxY = 66,
                     minZ = -10,
-                    maxZ = 10
+                    maxZ = 10)
                 ), limit = all
             ),
             LookupFilter(

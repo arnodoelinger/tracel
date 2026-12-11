@@ -2,7 +2,7 @@ package com.tracel.plugin.bukkit.rollback.material.cargo
 
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.rollback.material.item.*
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import org.bukkit.entity.ItemFrame
 
 /**
@@ -42,7 +42,7 @@ internal fun MaterialRestorer.applyItemFrame(
         } else {
             when {
                 held == null -> moves.short(itemKey, -delta)
-                held.matches(itemKey) -> {
+                held matches itemKey -> {
                     // Two-arg: one-arg removal has been seen to leave a copy on the ground
                     frame.setItem(null, false)
                     if (-delta > 1) moves.short(itemKey, -delta - 1)

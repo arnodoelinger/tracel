@@ -22,8 +22,8 @@ import com.tracel.plugin.listener.support.lectern.LecternPages
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.LAG_PROBE_MILLIS
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -96,11 +96,11 @@ internal class TracelAdmin(
             delay(GATE_POLL_MILLIS.milliseconds)
         }
         try {
-            val summary = services.storage.store.purgeAll()
+            (val rows, val bytes, val oldest, val newest) = services.storage.store.purgeAll()
             services.capturing.differ.forgetAll()
             LecternPages.forgetAll()
             LiveProjectile.forgetAll()
-            Res.Ok(PurgeSummary(summary.rows, summary.bytes, instant(summary.oldest), instant(summary.newest)))
+            Res.Ok(PurgeSummary(rows, bytes, instant(oldest), instant(newest)))
         } finally {
             services.restoring.composite.releaseGate()
         }
@@ -111,6 +111,7 @@ internal class TracelAdmin(
         transfer { services.storage.store.exportTo(services.exportDirectory.resolve(name), stopped) }
     }
 
+    @Suppress("BlockingMethodInNonBlockingContext")
     override suspend fun snapshot(name: String): Res<Snapshot, AdminError> = guarded {
         val file = snapshotFile(name) ?: return@guarded Res.Err(AdminError.BadName(name))
         Res.Ok(Snapshot(name, file, runCatching { Files.size(file) }.getOrDefault(0L)))
@@ -162,17 +163,16 @@ internal class TracelAdmin(
 
     private suspend fun transfer(work: suspend () -> StoredExport): Res<TransferSummary, AdminError> =
         rescue({ failure -> Res.Err(errorOf(failure)) }) {
-            val done = work()
-            Res.Ok(TransferSummary(done.rows, done.bytes, done.file, instant(done.oldest), instant(done.newest)))
+            (val rows, val bytes, val file, val oldest, val newest) = work()
+            Res.Ok(TransferSummary(rows, bytes, file, instant(oldest), instant(newest)))
         }
 
-    private fun errorOf(failure: Exception): AdminError = when {
-        failure is StoppedByRequest -> AdminError.Stopped
-        failure is AccessDeniedException || failure is ReadOnlyFileSystemException ->
-            AdminError.Denied(services.exportDirectory)
-        failure is NoSuchFileException -> AdminError.NoSuchFile(failure.file.substringAfterLast('/'))
-        failure is FileSystemException && failure.reason?.contains("No space left") == true -> AdminError.NoSpace
-        failure is NoRoomForImport -> AdminError.NoRoom
+    private fun errorOf(failure: Exception): AdminError = when (failure) {
+        is StoppedByRequest -> AdminError.Stopped
+        is AccessDeniedException, is ReadOnlyFileSystemException -> AdminError.Denied(services.exportDirectory)
+        is NoSuchFileException -> AdminError.NoSuchFile(failure.file.substringAfterLast('/'))
+        is FileSystemException if failure.reason?.contains("No space left") == true -> AdminError.NoSpace
+        is NoRoomForImport -> AdminError.NoRoom
         else -> {
             Telemetry.error(failure)
             services.plugin.logger.log(Level.WARNING, "Admin call by $signer failed (${failure.messageOrName()}).", failure)
@@ -202,7 +202,7 @@ internal class TracelAdmin(
     )
 
     private suspend fun read(): StoreStatus {
-        val stored = withContext(Dispatchers.IO) { services.storage.store.report() }
+        (val blockRows, val itemRows, val eventRows, val oldestMillis, val liveBytes) = withContext(Dispatchers.IO) { services.storage.store.report() }
         val database = services.plugin.dataFolder.resolve("database")
 
         // What waits right now, before the wait below changes it
@@ -219,23 +219,23 @@ internal class TracelAdmin(
         val beyond = !applied || !settled
         val lag = if (beyond) LAG_PROBE_MILLIS else took
 
-        val purge = services.purgeSettings
+        (val enabled, val intervalMillis, val keep1 = keep) = services.purgeSettings
         return StoreStatus(
             at = Instant.now(),
-            blockRows = stored.blockRows,
-            itemRows = stored.itemRows,
-            eventRows = stored.eventRows,
-            oldest = instant(stored.oldestMillis),
-            databaseBytes = stored.liveBytes,
+            blockRows = blockRows,
+            itemRows = itemRows,
+            eventRows = eventRows,
+            oldest = instant(oldestMillis),
+            databaseBytes = liveBytes,
             diskFree = database.usableSpace,
             diskTotal = database.totalSpace,
             queued = queued,
             writesPerSecond = services.writeRate.perSecond(),
             rollbacks = services.restoring.composite.activeRollbacks,
             autoPurge = AutoPurgeStatus(
-                purge.enabled,
-                Duration.ofMillis(purge.intervalMillis),
-                purge.keep.entries.associate { [category, keep] ->
+                enabled,
+                Duration.ofMillis(intervalMillis),
+                keep1.entries.associate { [category, keep] ->
                     ApiCategory.valueOf(category.name) to keep?.let(Duration::ofMillis)
                 },
                 instant(services.lastPurgeMillis),
@@ -254,4 +254,7 @@ internal class TracelAdmin(
     }
 }
 
+/**
+ * Converts a millisecond count to an [Instant] if it is non-`null`.
+ */
 internal fun instant(millis: Long?): Instant? = millis?.let(Instant::ofEpochMilli)

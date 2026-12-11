@@ -50,7 +50,7 @@ public class InvolutionExecutor(
         suspend fun debit(holder: HolderId, itemKey: ItemKey, amount: Long) {
             val available = books.balanceOf(holder, itemKey)
             check(available >= amount) {
-                "insufficient balance at $holder for $itemKey: needed $amount, have $available"
+                "Insufficient balance at $holder for $itemKey: needed $amount, have $available."
             }
             books.add(holder, itemKey, -amount)
         }
@@ -84,7 +84,7 @@ public class InvolutionExecutor(
             is InvolutionStep.Retract -> {
                 // The mint's own lot
                 val minted = checkNotNull(step.compensationLot) {
-                    "the lot job ${lease.job} minted for ${step.originalLot} is gone; burning by FIFO would be a guess"
+                    "The lot job ${lease.job} minted for ${step.originalLot} is gone; burning by FIFO would be a guess."
                 }
                 ledger.burnBack(step.from, minted, step.itemKey, step.quantity, SinkKind.ROLLBACK_BURN, txn)
                 step.originalLot?.let { ledger.uncompensate(it, lease.job) }

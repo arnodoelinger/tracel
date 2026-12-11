@@ -14,7 +14,7 @@ import com.tracel.plugin.command.args.rollback.FilterResult
 import com.tracel.plugin.command.args.rollback.RollbackArgument
 import com.tracel.plugin.command.highlight.Highlights
 import com.tracel.plugin.command.presenter.RollbackPresenter
-import com.tracel.plugin.rollback.composer.FULL_FLUSH_SECONDS
+import com.tracel.engine.rollback.composer.FULL_FLUSH_SECONDS
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.text.asReason
@@ -23,6 +23,7 @@ import com.tracel.plugin.util.text.said
 import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
@@ -196,6 +197,7 @@ class RollbackAction internal constructor(
 
             is RollbackError.Unreachable -> unreachable(sender, error.holder, error.reason)
             is RollbackError.AddonMissing -> unreachable(sender, error.holder, error.reason)
+            is RollbackError.WorldNotLoaded -> worldNotLoaded(sender, error.world)
 
             is RollbackError.Blocked, is RollbackError.Borrowed -> {
                 Telemetry.rollback("blocked")
@@ -215,6 +217,11 @@ class RollbackAction internal constructor(
             RollbackPresenter.unreachable(holder, reason),
             tr("rollback.hint.unreachable"),
         )
+    }
+
+    private fun worldNotLoaded(sender: CommandSender, world: UUID) {
+        Telemetry.rollback("unreachable")
+        RollbackPresenter.refused(sender, RollbackPresenter.worldNotLoaded(world), tr("rollback.hint.unreachable"))
     }
 
     private fun failed(sender: CommandSender, message: String, planning: Boolean) {

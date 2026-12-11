@@ -1,18 +1,16 @@
 package com.tracel.plugin.bukkit.rollback.material.cargo
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.rollback.material.item.*
-import com.tracel.plugin.rollback.material.MaterialRestorer
+import com.tracel.plugin.rollback.MaterialRestorer
 import org.bukkit.entity.ArmorStand
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 
 /**
- * Applies [deltas] to a stand's worn equipment: gives go to the natural slot, then hands;
- * takes match the exact key.
+ * Applies [deltas] to a stand's worn equipment: gives go to the natural slot,
+ * then hands; takes match the exact key.
  */
-@Unstable
 internal fun MaterialRestorer.applyArmorStand(
     stand: ArmorStand,
     deltas: Map<ItemKey, Long>,
@@ -67,8 +65,8 @@ internal fun MaterialRestorer.slotsFor(stack: ItemStack): List<EquipmentSlot> {
 }
 
 /**
- * Which equipment slot a stand naturally wears [stack] in, as the server itself says: guessed from the
- * name, a player head or a skull came back in the stand's hand.
+ * Which equipment slot a stand naturally wears [stack] in, as the server itself says:
+ * guessed from the name, a player head or a skull came back in the stand's hand.
  */
 internal fun MaterialRestorer.armorSlot(stack: ItemStack): EquipmentSlot =
     when (val slot = runCatching { stack.type.equipmentSlot }.getOrNull()) {

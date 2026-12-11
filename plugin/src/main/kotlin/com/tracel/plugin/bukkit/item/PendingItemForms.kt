@@ -1,11 +1,12 @@
 package com.tracel.plugin.bukkit.item
 
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.model.item.ContentHash
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.bukkit.item.PendingItemForms.seen
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -19,18 +20,17 @@ import kotlin.time.Duration.Companion.milliseconds
  * right material — which is what every decorated item used to do anyway.
  */
 object PendingItemForms {
-    private val seen = ConcurrentHashMap.newKeySet<String>()
+    private val seen: Cache<String, Boolean> = Caffeine.newBuilder().maximumSize(65_536).build()
     private val pending = ConcurrentLinkedQueue<Pair<ContentHash, ByteArray>>()
     private val woken = Channel<Unit>(Channel.CONFLATED)
-    private const val MAX_REMEMBERED = 1 shl 16
 
     /**
      * Remember a decorated stack, waiting for the storage thread.
      */
     fun remember(hash: ContentHash, bytes: ByteArray) {
-        // A full memory forgets, never refuses: a write twice costs nothing, a form never written is a plain restore
-        if (seen.size >= MAX_REMEMBERED) seen.clear()
-        if (!seen.add(hash.hex)) return
+        // A full memory forgets the rarest, never refuses: a write twice costs nothing,
+        // a form never written is a plain restore.
+        if (seen.asMap().putIfAbsent(hash.hex, true) != null) return
         pending += hash to bytes
         woken.trySend(Unit)
     }
@@ -80,7 +80,7 @@ object PendingItemForms {
      * After a purge, write everything again.
      */
     fun reset() {
-        seen.clear()
+        seen.invalidateAll()
         pending.clear()
         forgetItemKeys()
     }

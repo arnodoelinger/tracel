@@ -1,18 +1,17 @@
 package com.tracel.plugin.bukkit.rollback.structure.entity
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.entity.cargoStacks
-import com.tracel.plugin.bukkit.entity.emptyCargo
-import com.tracel.plugin.bukkit.entity.sittingAt
-import com.tracel.plugin.bukkit.entity.takeOffShoulder
-import com.tracel.plugin.bukkit.entity.unleash
-import com.tracel.plugin.bukkit.entity.unleashHeld
-import com.tracel.plugin.rollback.structure.StructureRestorer
-import com.tracel.plugin.rollback.structure.entity.Despawn
+import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
+import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
+import com.tracel.plugin.bukkit.bridge.entity.sittingAt
+import com.tracel.plugin.bukkit.bridge.entity.takeOffShoulder
+import com.tracel.plugin.bukkit.bridge.entity.unleash
+import com.tracel.plugin.bukkit.bridge.entity.unleashHeld
+import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.engine.rollback.structure.entity.Despawn
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -26,7 +25,6 @@ import org.bukkit.entity.LeashHitch
 import org.bukkit.entity.Snowman
 import java.util.*
 
-@Unstable
 internal fun StructureRestorer.despawn(
     world: World,
     step: StructureStep.RemoveEntity,
@@ -39,6 +37,7 @@ internal fun StructureRestorer.despawn(
     } else {
         Location(world, step.shape.x, step.shape.y, step.shape.z)
     }
+    // TODO: 2.5 radius was derived empirically, should be improved in future
     val entity = Bukkit.getEntity(step.entity)
         ?: step.shape.sittingAt(world, loc, step.entity)
         ?: world.getNearbyEntities(loc, 2.5, 2.5, 2.5).firstOrNull { it.uniqueId == step.entity }
@@ -84,6 +83,7 @@ internal fun StructureRestorer.despawn(
 
     // Knots only
     if (entity is LeashHitch) entity.unleashHeld()
+
     entity.emptyCargo()
     clearTrailUnder(entity)
     runCatching { entity.remove() }

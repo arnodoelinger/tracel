@@ -79,7 +79,7 @@ class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
                     rowCount,
                     indexWidth(uuidCount)
                 ) == tail
-            ) { "entity capsule rows end past the tail at $tail." }
+            ) { "Entity capsule rows end past the tail at $tail." }
         }
     }
 

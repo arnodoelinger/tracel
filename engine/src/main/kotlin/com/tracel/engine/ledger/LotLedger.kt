@@ -75,7 +75,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
         atomically {
             val available = repo.totalOf(holder, itemKey)
             check(available >= quantity.raw) {
-                "insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have $available"
+                "Insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have $available."
             }
 
             repo.takeFifo(holder, itemKey, quantity, txn)
@@ -98,7 +98,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
         val wanted = owed.sumOf { it.second }
         val available = repo.totalOf(holder, itemKey)
         check(available >= wanted) {
-            "insufficient balance at $holder for $itemKey: owed $wanted, have $available"
+            "Insufficient balance at $holder for $itemKey: owed $wanted, have $available."
         }
         repo.drainFifo(holder, itemKey, owed, txn)
     }
@@ -112,7 +112,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
      */
     public suspend fun withdrawExact(holder: HolderId, lotId: LotId): LotPortion = atomically {
         val remaining = repo.placementOf(holder, lotId)?.remaining
-            ?: error("lot $lotId is not currently placed at $holder")
+            ?: error("Lot $lotId is not currently placed at $holder.")
         repo.remove(holder, lotId)
         LotPortion(lotId, remaining)
     }
@@ -268,7 +268,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
      * When [quantity] is the whole placement or more, takes it whole instead.
      */
     private suspend fun takeExactly(holder: HolderId, lotId: LotId, quantity: Quantity, txn: TxnId): LotPortion {
-        val placed = repo.placementOf(holder, lotId) ?: error("lot $lotId is not currently placed at $holder")
+        val placed = repo.placementOf(holder, lotId) ?: error("Lot $lotId is not currently placed at $holder.")
         val left = (placed.remaining - quantity) ?: return withdrawExact(holder, lotId)
         val taken = repo.createLot(placed.lot.itemKey, quantity, txn)
         val kept = repo.createLot(placed.lot.itemKey, left, txn)
@@ -284,7 +284,7 @@ public class LotLedger(private val repo: LotRepository) : UnitOfWork by repo {
      * Throws if the lot is placed anywhere.
      */
     public suspend fun restore(holder: HolderId, lotId: LotId, quantity: Quantity): Unit = atomically {
-        repo.currentHolderOf(lotId)?.let { error("lot $lotId is already placed at $it") }
+        repo.currentHolderOf(lotId)?.let { error("Lot $lotId is already placed at $it.") }
         repo.place(holder, lotId, quantity)
     }
 

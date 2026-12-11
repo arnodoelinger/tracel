@@ -7,7 +7,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.entity.remember
+import com.tracel.plugin.bukkit.bridge.entity.remember
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemStacks
 import com.tracel.plugin.listener.support.flow.releaseFlows

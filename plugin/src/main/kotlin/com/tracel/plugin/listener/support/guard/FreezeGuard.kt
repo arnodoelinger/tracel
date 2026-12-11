@@ -22,7 +22,7 @@ class FreezeGuard {
     /**
      * Whether an automated transfer touching [holder] has to wait.
      */
-    fun isFrozen(holder: HolderId): Boolean = holder in frozen
+    infix fun isFrozen(holder: HolderId): Boolean = holder in frozen
 
     /**
      * Refcount: two jobs on one chest, first finish must not thaw the second.

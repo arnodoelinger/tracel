@@ -5,23 +5,25 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.plugin.bukkit.world.toExplosionOrigin
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.geometry.ExplosionOrigin
 import org.bukkit.Location
 import org.bukkit.World
 import java.util.*
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
 
 @Unstable
 class RedstoneTrigger {
-    private data class Detonation(val origin: ExplosionOrigin, val causedBy: HolderId, val atMillis: Long)
+    private data class Detonation(val origin: ExplosionOrigin, val causedBy: HolderId, val atTick: Long)
 
     private val presses: Cache<BlockKey, HolderId> = Caffeine.newBuilder()
-        .expireAfterWrite(TRIGGER_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
+        .ticker(GameClock.ticker)
+        .expireAfterWrite(GameClock.span(TRIGGER_WINDOW_TICKS))
         .maximumSize(1_000)
         .build()
     private val creeperIgnitions: Cache<UUID, HolderId> = Caffeine.newBuilder()
-        .expireAfterWrite(IGNITION_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
+        .ticker(GameClock.ticker)
+        .expireAfterWrite(GameClock.span(IGNITION_WINDOW_TICKS))
         .maximumSize(1_000)
         .build()
     private val detonations = CopyOnWriteArrayList<Detonation>()
@@ -45,20 +47,20 @@ class RedstoneTrigger {
     }
 
     fun recordExplosion(location: Location, causedBy: HolderId) {
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         val origin = location.toExplosionOrigin() ?: return
         detonations.add(Detonation(origin, causedBy, now))
-        detonations.removeIf { now - it.atMillis > EXPLOSION_CHAIN_WINDOW_MILLIS }
+        detonations.removeIf { now - it.atTick > EXPLOSION_CHAIN_WINDOW_TICKS }
     }
 
     /**
      * A dispenser went off at [location], on account of [causedBy]: whoever pressed it, or the dispenser itself.
      */
     fun recordDispense(location: Location, causedBy: HolderId) {
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         val origin = location.toExplosionOrigin() ?: return
         dispenses.add(Detonation(origin, causedBy, now))
-        dispenses.removeIf { now - it.atMillis > DISPENSE_WINDOW_MILLIS }
+        dispenses.removeIf { now - it.atTick > DISPENSE_WINDOW_TICKS }
     }
 
     /**
@@ -66,25 +68,25 @@ class RedstoneTrigger {
      */
     fun recentDispenseNear(location: Location): HolderId? {
         val world = location.world ?: return null
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         val radiusSq = DISPENSE_RADIUS * DISPENSE_RADIUS
         return dispenses
             .asSequence()
-            .filter { it.origin.world == world.uid && now - it.atMillis <= DISPENSE_WINDOW_MILLIS }
+            .filter { it.origin.world == world.uid && now - it.atTick <= DISPENSE_WINDOW_TICKS }
             .filter { distanceSq(it, location) <= radiusSq }
-            .maxByOrNull { it.atMillis }
+            .maxByOrNull { it.atTick }
             ?.causedBy
     }
 
     fun recentExplosionNear(location: Location): HolderId? {
         val world = location.world ?: return null
-        val now = System.currentTimeMillis()
+        val now = GameClock.now()
         val radiusSq = EXPLOSION_CHAIN_RADIUS * EXPLOSION_CHAIN_RADIUS
         return detonations
             .asSequence()
-            .filter { it.origin.world == world.uid && now - it.atMillis <= EXPLOSION_CHAIN_WINDOW_MILLIS }
+            .filter { it.origin.world == world.uid && now - it.atTick <= EXPLOSION_CHAIN_WINDOW_TICKS }
             .filter { distanceSq(it, location) <= radiusSq }
-            .maxByOrNull { it.atMillis }
+            .maxByOrNull { it.atTick }
             ?.causedBy
     }
 
@@ -98,11 +100,11 @@ class RedstoneTrigger {
     private data class BlockKey(val world: UUID, val x: Int, val y: Int, val z: Int)
 
     companion {
-        private const val TRIGGER_WINDOW_MILLIS = 10_000L
-        private const val IGNITION_WINDOW_MILLIS = 30_000L
-        private const val EXPLOSION_CHAIN_WINDOW_MILLIS = 3_000L
+        private const val TRIGGER_WINDOW_TICKS = 200L
+        private const val IGNITION_WINDOW_TICKS = 600L
+        private const val EXPLOSION_CHAIN_WINDOW_TICKS = 60L
         private const val EXPLOSION_CHAIN_RADIUS = 6.0
-        private const val DISPENSE_WINDOW_MILLIS = 10_000L
+        private const val DISPENSE_WINDOW_TICKS = 200L
         private const val DISPENSE_RADIUS = 8.0
         private val NEIGHBOR_OFFSETS = listOf(
             Triple(0, 0, 0),

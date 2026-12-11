@@ -1,15 +1,12 @@
 package com.tracel.plugin.bukkit.rollback.structure.block
 
-import com.tracel.annotations.Unstable
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.rollback.structure.StructureRestorer
+import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.services.monitoring.ENTITY_WEIGHT
 import com.tracel.plugin.services.monitoring.Throttle
-import com.tracel.plugin.util.runtime.awaitOrNull
-import com.tracel.plugin.util.geometry.chunkKey
-import com.tracel.plugin.util.geometry.chunkKeyX
-import com.tracel.plugin.util.geometry.chunkKeyZ
+import com.tracel.platform.failure.awaitOrNull
+import com.tracel.platform.geometry.chunkKeyX
+import com.tracel.platform.geometry.chunkKeyZ
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -33,7 +30,6 @@ internal fun airBlockData(): BlockData = airBlock
  * A bound [PalettePaste] puts plain states straight into the section. Tiles and a paste that
  * cannot see the chunk still go through `Bukkit`.
  */
-@Unstable
 internal fun Block.paint(data: BlockData) {
     val paste = PalettePaste.current()
     if (paste != null && paste.replace(x, y, z, data)) return
@@ -61,13 +57,4 @@ internal suspend fun StructureRestorer.loadChunks(
         }
         if (throttle.spent(ENTITY_WEIGHT)) checkpoint()
     }
-}
-
-/**
- * Chunks this region thread may touch.
- */
-internal fun chunksOf(steps: List<StructureStep>): Set<Long> {
-    val out = HashSet<Long>()
-    for (step in steps) out += chunkKey(step.at.x, step.at.z)
-    return out
 }

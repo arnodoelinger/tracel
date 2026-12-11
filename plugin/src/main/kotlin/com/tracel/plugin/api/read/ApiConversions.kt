@@ -25,8 +25,9 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.flow.FlowKind as ModelFlow
+import com.tracel.model.world.Box
 import com.tracel.model.world.entity.leashHolder
-import com.tracel.plugin.bukkit.block.SignText
+import com.tracel.plugin.cartridges.cargo.SignText
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.transaction.Transaction
@@ -128,9 +129,9 @@ internal object ApiConversions {
             }
         }
         val causes = query.causes.mapTo(HashSet(), ::cause).let { named ->
-            if (natural) named + (ModelCause.NATURAL_CAUSES - query.notCauses.map(::cause).toSet()) else named
+            if (natural) named + (ModelCause.naturalCauses - query.notCauses.map(::cause).toSet()) else named
         }
-        val hidden = if (query.natural || natural) emptySet() else ModelCause.NATURAL_CAUSES - causes
+        val hidden = if (query.natural || natural) emptySet() else ModelCause.naturalCauses - causes
         val resolved = query.item?.let { materials(it.material) }
         val area = query.area
         return Res.Ok(
@@ -195,13 +196,13 @@ internal object ApiConversions {
         val rolledBack = instant(rolled[transaction.seq.raw])
         val place = transaction.at?.let(::place)
         val wanted = query.item
-        return transaction.flows.mapNotNull { flow ->
-            val kind = item(flow.itemKey)
+        return transaction.flows.mapNotNull { (val itemKey, val quantity, val source, val destination, val kind1 = kind) ->
+            val kind = item(itemKey)
             if (item != null && !kind.material.equals(item, ignoreCase = true)) return@mapNotNull null
             if (wanted != null && query.exactItem && kind.variant != wanted.variant) return@mapNotNull null
             ItemFlow(
                 at, actor, cause(transaction.cause), rolledBack, place, cursor,
-                kind, flow.quantity.raw, ActorHolders.holder(flow.source), ActorHolders.holder(flow.destination), flowKind(flow.kind),
+                kind, quantity.raw, ActorHolders.holder(source), ActorHolders.holder(destination), flowKind(kind1),
             )
         }
     }
@@ -232,7 +233,7 @@ internal object ApiConversions {
         LookupRegion(
             WorldId(world),
             minX shr TILE_SHIFT, maxX shr TILE_SHIFT, minZ shr TILE_SHIFT, maxZ shr TILE_SHIFT,
-            minX, maxX, minY, maxY, minZ, maxZ,
+            Box(minX, maxX, minY, maxY, minZ, maxZ),
         )
 
     private fun instant(millis: Long?): Instant? = millis?.let(Instant::ofEpochMilli)

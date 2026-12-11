@@ -3,7 +3,7 @@ package com.tracel.plugin.listener.material.recipe
 import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.flow.DESTROYED_SINK

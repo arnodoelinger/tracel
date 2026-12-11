@@ -16,7 +16,7 @@ import com.tracel.plugin.api.read.Actors
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.command.presenter.ItemPresenter
 import com.tracel.plugin.command.presenter.PlayerReport
-import com.tracel.plugin.bukkit.block.AIR
+import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -46,7 +46,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = snow, after = craftingTable),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("placed", line.title)
         assertEquals(ItemPresenter.PLUS, line.mark)
     }
@@ -63,7 +63,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = AIR, after = craftingTable),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("placed", line.title)
         assertEquals(ItemPresenter.PLUS, line.mark)
     }
@@ -80,7 +80,7 @@ class BlockPlacePresenterTest {
             subject = ChangeSubject.Block(before = dirt, after = farmland),
         )
 
-        val line = ChangeLinePresenter.logged(record(change), Actors.NONE)
+        val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("tilled", line.title)
     }
 

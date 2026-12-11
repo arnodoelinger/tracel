@@ -5,11 +5,11 @@ import com.tracel.model.item.ItemKey
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.bukkit.item.isGroundPile
 import com.tracel.plugin.bukkit.world.worldOf
-import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.rollback.material.census.EntityCensus
+import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.engine.rollback.material.census.EntityCensus
 import com.tracel.plugin.util.geometry.regionKey
-import com.tracel.plugin.util.holder.namedByEntity
-import com.tracel.plugin.util.runtime.awaitOrNull
+import com.tracel.model.holder.namedByEntity
+import com.tracel.platform.failure.awaitOrNull
 import org.bukkit.Bukkit
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.ItemFrame
@@ -40,9 +40,11 @@ internal suspend fun MaterialRestorer.findVanished(
 }
 
 /**
- * The global thread's word for "gone" is not enough: `Folia` often answers null for an entity two
- * regions away, and a pile marked vanished is compensated while it still lies there. Ask again where
- * it was last seen, with its chunk and entities loaded.
+ * The global thread's word for "gone" is not enough: `Folia` often answers `null`
+ * for an entity two regions away, and a pile marked vanished is compensated while
+ * it still lies there.
+ *
+ * Ask again where it was last seen, with its chunk and entities loaded.
  */
 internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<HolderId> {
     if (suspects.isEmpty()) return suspects
@@ -83,7 +85,7 @@ internal suspend fun MaterialRestorer.locateDestinations(
 ): EntityCensus {
     val wanted: Set<HolderId> =
         deltas.keys.filterTo(HashSet()) { it is HolderId.ItemEntity || it is HolderId.Entity }
-    if (wanted.isEmpty()) return EntityCensus.EMPTY
+    if (wanted.isEmpty()) return EntityCensus.empty
     return withContext(services.schedulers.global) { census(wanted, deltas, respawning) }
 }
 

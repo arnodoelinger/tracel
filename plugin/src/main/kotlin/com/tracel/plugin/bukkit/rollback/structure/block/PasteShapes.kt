@@ -1,19 +1,18 @@
 package com.tracel.plugin.bukkit.rollback.structure.block
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.BlockDataCache
-import com.tracel.plugin.bukkit.block.isMovingPiston
-import com.tracel.plugin.bukkit.block.isTreePart
-import com.tracel.plugin.bukkit.block.wakesBubbles
+import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
+import com.tracel.plugin.cartridges.mechanics.isMovingPiston
+import com.tracel.plugin.cartridges.nature.isTreePart
+import com.tracel.plugin.cartridges.fluid.wakesBubbles
 import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A block shape and its traits, as seen by a paste. The traits are used to determine the order of placement and
- * removal, and to decide whether a block can be placed at all.
+ * A block shape and its traits, as seen by a paste. The traits are used
+ * to determine the order of placement and removal, and to decide whether
+ * a block can be placed at all.
  */
-@Unstable
 internal class PasteShape(
     val data: BlockData?,
     val air: Boolean,
@@ -25,8 +24,11 @@ internal class PasteShape(
     private var state: Any? = null
 
     /**
-     * The server state of [data], or `null` when the paste cannot see one. Server states are the same objects for the
-     * whole run, so the first one found is kept; a miss is not, since a paste that failed says nothing about the next.
+     * The server state of [data], or `null` when the paste cannot see one.
+     *
+     * Server states are the same objects for the whole run, so the first one
+     * found is kept; a miss is not, since a paste that failed says nothing
+     * about the next.
      */
     fun stateIn(paste: PalettePaste): Any? {
         state?.let { return it }
@@ -39,12 +41,12 @@ internal class PasteShape(
 /**
  * [PasteShape]s by state string.
  */
-@Unstable
 internal object PasteShapes {
     private val cache = ConcurrentHashMap<String, PasteShape>()
 
     /**
-     * The resolved [shape]. Its extras play no part; a shape with extras is not written by the section writer.
+     * The resolved [shape]. Its extras play no part; a shape with extras
+     * is not written by the section writer.
      */
     fun of(shape: BlockShape): PasteShape = cache.getOrPut(shape.data.value) { resolve(shape) }
 

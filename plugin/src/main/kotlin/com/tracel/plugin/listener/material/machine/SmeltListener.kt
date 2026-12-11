@@ -4,9 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
-import com.tracel.plugin.bukkit.block.cargoTotals
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toHolderId
+import com.tracel.plugin.bukkit.ledger.cargoTotals
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
 import org.bukkit.block.Block

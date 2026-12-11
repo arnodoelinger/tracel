@@ -1,8 +1,7 @@
 package com.tracel.plugin.bukkit.rollback.material.item
 
 import com.tracel.engine.container.ContainerSlotEntry
-import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.entity.MOUNT_STORAGE_FROM
+import com.tracel.plugin.cartridges.entity.MOUNT_STORAGE_FROM
 import org.bukkit.block.Crafter
 import org.bukkit.inventory.*
 
@@ -11,7 +10,6 @@ import org.bukkit.inventory.*
  */
 internal fun giveInto(
     inventory: Inventory,
-    itemKey: ItemKey,
     amount: Long,
     template: ItemStack,
     preferredSlots: List<ContainerSlotEntry> = emptyList(),
@@ -37,7 +35,7 @@ internal fun giveInto(
     }
 
     if (inventory is ChiseledBookshelfInventory) {
-        over += intoSingleItemSlots(inventory, itemKey, amount, template)
+        over += intoSingleItemSlots(inventory, amount, template)
         return over
     }
 
@@ -80,7 +78,6 @@ private fun Inventory.hasSlotsWithRoles(): Boolean =
 
 private fun intoSingleItemSlots(
     inventory: Inventory,
-    itemKey: ItemKey,
     amount: Long,
     template: ItemStack,
 ): List<ItemStack> {

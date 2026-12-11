@@ -36,7 +36,7 @@ internal fun suggestQuantity(
         for (suggestion in unitSuggestions(prefix, head, number, typedUnit, units, presets, allowed, describeWhole)) {
             out.putIfAbsent(suggestion.text, suggestion)
         }
-    } else if (compound && COMPLETE.matches(needle)) {
+    } else if (compound && COMPLETE matches needle) {
         describeWhole(needle)?.let { out.putIfAbsent("$prefix$needle", Suggestion("$prefix$needle", it)) }
     }
 

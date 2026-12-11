@@ -243,7 +243,7 @@ class Interning(
             is WorldId -> worlds.intern(unit, value) to worlds
             is BlockDataKey -> blockData.intern(unit, value) to blockData
             is EntityTypeKey -> entityTypes.intern(unit, value) to entityTypes
-            else -> error("nothing else is ever interned provisionally: ${value::class}.")
+            else -> error("Nothing else is ever interned provisionally: ${value::class}.")
         }
         val toReal = generation.toReal
         if (table.isPending(unit, real)) unit.afterCommit { toReal[id] = real } else toReal[id] = real
@@ -372,7 +372,7 @@ private class Interned<T : Any>(
         }
 
         val id = counter.incrementAndGet()
-        check(id > 0) { "intern namespace $namespace ran out of IDs." }
+        check(id > 0) { "Intern namespace $namespace ran out of IDs." }
         unit.putPinned(Tag.INTERN_FORWARD[namespace, id], packed)
         register(packed, id)
         unit.afterAbort { unregister(packed, id) }

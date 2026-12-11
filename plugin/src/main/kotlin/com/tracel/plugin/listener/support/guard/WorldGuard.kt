@@ -1,11 +1,12 @@
 package com.tracel.plugin.listener.support.guard
 
 import com.tracel.model.world.BlockPos
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.concurrent.ThreadFlag
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-private const val WRITTEN_TTL_NANOS = 1_000_000_000L
+private const val WRITTEN_TTL_TICKS = 20L
 private const val WRITTEN_KEPT = 1 shl 20
 private const val FULL_SWEEPS_PER_TTL = 10L
 
@@ -19,7 +20,7 @@ class SelfManagedWorldGuard {
     val isRestoring: Boolean get() = active.isSet
 
     private val active = ThreadFlag()
-    private val written = WrittenPositions(WRITTEN_TTL_NANOS, WRITTEN_KEPT)
+    private val written = WrittenPositions(WRITTEN_TTL_TICKS, WRITTEN_KEPT)
 
     @Volatile
     var onWrote: ((Iterable<BlockPos>) -> Unit)? = null
@@ -50,29 +51,29 @@ class SelfManagedWorldGuard {
     }
 
     /**
-     * Marks [cells] as written, so that listeners can ignore them. The mark expires after a second.
+     * Marks [cells] as written, so that listeners can ignore them. The mark expires after a second of game time.
      *
      * This is used for the same reason as [isRestoring].
      */
-    fun wrote(cells: Iterable<BlockPos>, nanos: Long = System.nanoTime()) {
-        written.putAll(cells, nanos)
+    fun wrote(cells: Iterable<BlockPos>, tick: Long = GameClock.now()) {
+        written.putAll(cells, tick)
         onWrote?.invoke(cells)
     }
 
-    fun wroteSince(cell: BlockPos, readNanos: Long): Boolean =
-        written.wroteSince(cell, readNanos)
+    fun wroteSince(cell: BlockPos, readTick: Long): Boolean =
+        written.wroteSince(cell, readTick)
 }
 
 private class WrittenPositions(
-    private val ttlNanos: Long,
+    private val ttl: Long,
     private val capacity: Int,
 ) {
     private val entries = ConcurrentHashMap<BlockPos, Long>()
-    private val sweptAt = AtomicLong(System.nanoTime())
+    private val sweptAt = AtomicLong(GameClock.now())
     private val fullSweptAt = AtomicLong(0L)
 
     fun putAll(keys: Iterable<BlockPos>, timestamp: Long) {
-        val now = System.nanoTime()
+        val now = GameClock.now()
 
         if (entries.size >= capacity) sweepFull(now)
 
@@ -87,28 +88,28 @@ private class WrittenPositions(
         sweep(now)
     }
 
-    fun wroteSince(key: BlockPos, readNanos: Long): Boolean {
+    fun wroteSince(key: BlockPos, readTick: Long): Boolean {
         val timestamp = entries[key] ?: return false
 
-        if (System.nanoTime() - timestamp > ttlNanos) {
+        if (GameClock.now() - timestamp > ttl) {
             removeIfExpired(key)
             return false
         }
 
-        return timestamp >= readNanos
+        return timestamp >= readTick
     }
 
     private fun removeIfExpired(key: BlockPos) {
-        val now = System.nanoTime()
+        val now = GameClock.now()
 
         entries.computeIfPresent(key) { _, timestamp ->
-            if (now - timestamp > ttlNanos) null else timestamp
+            if (now - timestamp > ttl) null else timestamp
         }
     }
 
     private fun sweepFull(now: Long) {
         val previous = fullSweptAt.get()
-        if (now - previous < ttlNanos / FULL_SWEEPS_PER_TTL) return
+        if (now - previous < ttl / FULL_SWEEPS_PER_TTL) return
         if (!fullSweptAt.compareAndSet(previous, now)) return
 
         sweep(now, force = true)
@@ -116,14 +117,14 @@ private class WrittenPositions(
 
     private fun sweep(now: Long, force: Boolean = false) {
         val previous = sweptAt.get()
-        if (!force && now - previous < ttlNanos) return
+        if (!force && now - previous < ttl) return
         if (!sweptAt.compareAndSet(previous, now)) return
 
         for ((key, value) in entries) {
-            if (now - value <= ttlNanos) continue
+            if (now - value <= ttl) continue
 
             entries.computeIfPresent(key) { _, current ->
-                if (now - current > ttlNanos) null else current
+                if (now - current > ttl) null else current
             }
         }
     }

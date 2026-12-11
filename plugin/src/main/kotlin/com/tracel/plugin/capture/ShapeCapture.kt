@@ -11,10 +11,11 @@ import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.bukkit.block.AIR
-import com.tracel.plugin.bukkit.block.toBlockPos
-import com.tracel.plugin.bukkit.block.toShape
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.bukkit.bridge.block.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.geometry.regionKey
 import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
@@ -32,7 +33,6 @@ import java.util.concurrent.ConcurrentHashMap
  * cargo stripped. It is not items. A chest placed is a shape change (air -> chest); the
  * stacks that go into it are [MaterialCapture] and the other log.
  */
-@Unstable
 class ShapeCapture internal constructor(private val services: TracelServices) {
     private val flows = ConcurrentHashMap<Any, FlowBatch>()
     private val pending = ConcurrentHashMap<BlockPos, FlowBatch>()
@@ -184,7 +184,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (restoring) return
         if (blocks.isEmpty()) return
         val epochMillis = System.currentTimeMillis()
-        val readNanos = System.nanoTime()
+        val readTick = GameClock.now()
         val initialCache = HashMap<BlockData, BlockShape>(blocks.size.coerceAtMost(1024))
         val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape(initialCache)) }
         services.capturing.unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
@@ -199,7 +199,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                         cause,
                         causedBy,
                         world,
-                        group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readNanos) }
+                        group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readTick) }
                             .map { [block, at, shape] ->
                                 BlockEdit(at, shape, block.toShape(afterCache))
                             }.filter(keep),
@@ -242,7 +242,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                     for (pos in fresh.cells.keys) pending.remove(pos, fresh)
                     val byWhom = LinkedHashMap<Pair<CauseKind, HolderId?>, MutableList<BlockEdit>>()
                     for ([pos, cell] in fresh.cells) {
-                        if (services.listeners.selfManagedWorld.wroteSince(pos, cell.readNanos)) continue
+                        if (services.listeners.selfManagedWorld.wroteSince(pos, cell.readTick)) continue
                         byWhom.getOrPut(cell.cause to cell.causedBy) { ArrayList() } +=
                             BlockEdit(pos, cell.shape, cell.block.toShape())
                     }
@@ -269,7 +269,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
     private class FlowCell(
         val block: Block,
         val shape: BlockShape,
-        val readNanos: Long,
+        val readTick: Long,
         val cause: CauseKind,
         val causedBy: HolderId?,
     )

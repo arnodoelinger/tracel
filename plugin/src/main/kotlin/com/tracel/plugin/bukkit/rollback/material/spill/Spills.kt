@@ -9,9 +9,9 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.listener.support.drop.dropTracked
-import com.tracel.plugin.rollback.material.MaterialRestorer
-import com.tracel.plugin.rollback.material.spill.Spill
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.engine.rollback.material.spill.Spill
+import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.bukkit.Location
@@ -22,8 +22,8 @@ import java.util.logging.Level
 private val spillRecords = ConcurrentHashMap.newKeySet<Job>()
 
 /**
- * Overflow onto the ground at [at], tracked. Ledger already credited the chest; drop + record
- * or diamonds vanish. Caller is already on the region.
+ * Overflow onto the ground at [at], tracked. Ledger already credited the chest;
+ * drop + record or diamonds vanish. Caller is already on the region.
  *
  * Recorded now.
  */
@@ -43,9 +43,11 @@ internal fun MaterialRestorer.spillInRegion(
 }
 
 /**
- * Books piles already on the ground as moved out of [holder]; [recordSpills] waits for it.
+ * Books piles already on the ground as moved out of [holder]; [recordSpills]
+ * waits for it.
  *
- * Called on the region that just spawned them, and the piles stay frozen until the books know them.
+ * Called on the region that just spawned them, and the piles stay frozen until
+ * the books know them.
  */
 internal fun MaterialRestorer.recordSpilled(holder: HolderId, where: BlockPos, spilled: List<Spill>) {
     if (spilled.isEmpty()) return
@@ -65,7 +67,7 @@ internal fun MaterialRestorer.recordSpilled(holder: HolderId, where: BlockPos, s
 /**
  * Waits until every spill so far is on the books.
  */
-internal suspend fun MaterialRestorer.recordSpills(sink: Collection<Spill>) {
+internal suspend fun recordSpills(sink: Collection<Spill>) {
     if (sink.isEmpty()) return
     for (recording in spillRecords.toList()) recording.join()
 }

@@ -4,7 +4,7 @@ import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.WorldId
-import com.tracel.plugin.bukkit.entity.MOUNT_CHEST
+import com.tracel.plugin.cartridges.entity.MOUNT_CHEST
 import com.tracel.plugin.bukkit.inventory.TransientMenu
 import org.bukkit.entity.ChestedHorse
 import org.bukkit.entity.Entity
@@ -23,7 +23,6 @@ private val CHEST_KEY: ItemKey = ItemStack(MOUNT_CHEST).toItemKey()
  * Player, ender chest, entity cargo, or the block at [Inventory.getLocation].
  * `null` if `Bukkit` has no holder and no location.
  */
-@Unstable
 fun Inventory.toHolderId(): HolderId? = when (val owner = holder) {
     is Player ->
         if (type == InventoryType.ENDER_CHEST) HolderId.PlayerStash(owner.uniqueId)
@@ -56,9 +55,6 @@ fun Inventory.toItemTotals(): Map<ItemKey, Long> {
     return totals
 }
 
-// Folia: getHolder() on a chest in another region throws. We do not need the holder that badly
-private fun Inventory.holderOrNull(): Any? = runCatching { holder }.getOrNull()
-
 /**
  * Add whatever is on the mouse.
  *
@@ -80,7 +76,8 @@ fun HumanEntity.openGrid(): CraftingInventory? =
     runCatching { openInventory.topInventory as? CraftingInventory }.getOrNull()
 
 /**
- * All a player holds: pockets, cursor, the open grid and an open anvil's (or loom's, or trade's) inputs. Rebaselined without the grid, the next click
+ * All a player holds: pockets, cursor, the open grid and an open anvil's
+ * (or loom's, or trade's) inputs. Rebaselined without the grid, the next click
  * found four planks in it and minted them.
  */
 fun Player.heldTotals(): Map<ItemKey, Long> {
@@ -92,7 +89,8 @@ fun Player.heldTotals(): Map<ItemKey, Long> {
 }
 
 /**
- * The input slots of a menu [transientInputs] reads, or `null` for an inventory that is somebody's own.
+ * The input slots of a menu [transientInputs] reads, or `null` for an inventory
+ * that is somebody's own.
  */
 fun Inventory.transientInputSlots(): IntRange? = TransientMenu.inputsOf(type)
 
@@ -110,3 +108,6 @@ fun Inventory.transientInputs(): Map<ItemKey, Long>? {
     }
     return totals
 }
+
+// Folia: getHolder() on a chest in another region throws. We do not need the holder that badly
+private fun Inventory.holderOrNull(): Any? = runCatching { holder }.getOrNull()

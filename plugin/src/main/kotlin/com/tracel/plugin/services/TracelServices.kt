@@ -4,12 +4,12 @@ import com.tracel.engine.capture.CaptureGate
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.journal.Journal
-import com.tracel.engine.rollback.outside.OutsideSteps
+import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.platform.scheduler.TracelSchedulers
 import com.tracel.platform.storage.UnitOfWork
 import com.tracel.plugin.api.CommandApi
 import com.tracel.plugin.api.rollback.Borrows
-import com.tracel.plugin.bukkit.rollback.structure.rescue.rescueJoined
+import com.tracel.plugin.bukkit.rollback.structure.apply.rescueJoined
 import com.tracel.plugin.command.action.CoreProtectImportAction
 import com.tracel.plugin.command.action.LookupAction
 import com.tracel.plugin.command.action.support.PurgeGate
@@ -62,7 +62,7 @@ class TracelServices(
     val undo: InvolutionJobCoordinator,
     val undoJournal: Journal,
     val gate: CaptureGate,
-    val outside: OutsideSteps,
+    val foreign: ForeignSteps,
     val exportDirectory: Path,
     val logEntityDamage: Boolean = DEFAULT_LOG_ENTITY_DAMAGE,
     val paste: PasteSettings = PasteSettings(),

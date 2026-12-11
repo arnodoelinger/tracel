@@ -19,12 +19,12 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.world.ActionKind
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
-import com.tracel.plugin.bukkit.block.toShape
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.runtime.messageOrName
-import com.tracel.plugin.util.runtime.rescue
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import org.bukkit.Bukkit
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -32,8 +32,9 @@ import org.bukkit.inventory.ItemStack
 import kotlinx.coroutines.withContext
 
 /**
- * [Attribution] for one plugin: every write changes the world and books it in the same step, with
- * [CauseKind.PLUGIN] as the cause and [signer] as whoever did it when nobody else is named.
+ * [Attribution] for one plugin: every write changes the world and books it in the same step,
+ * with [CauseKind.PLUGIN] as the cause and [signer] as whoever did it when nobody
+ * else is named.
  */
 internal class TracelAttribution(
     private val services: TracelServices,

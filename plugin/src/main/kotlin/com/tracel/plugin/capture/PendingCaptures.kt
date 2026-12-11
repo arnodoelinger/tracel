@@ -17,11 +17,6 @@ class PendingCaptures {
     private val generation = AtomicLong()
     private val outstanding = ConcurrentHashMap<Long, AtomicInteger>()
 
-    companion {
-        private const val DEFAULT_TIMEOUT_MS = 2_000L
-        private const val POLL_MS = 1L
-    }
-
     /**
      * Marks a capture as pending. Hand the ticket back to [done].
      */
@@ -59,4 +54,9 @@ class PendingCaptures {
     }
 
     private fun owedUpTo(upTo: Long): Boolean = outstanding.any { [ticket, count] -> ticket <= upTo && count.get() > 0 }
+
+    companion {
+        private const val DEFAULT_TIMEOUT_MS = 2_000L
+        private const val POLL_MS = 1L
+    }
 }

@@ -6,7 +6,8 @@ import com.tracel.engine.store.PurgeSpec
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.config.AutoPurgeSettings
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescueAll
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
 import com.tracel.plugin.util.units.shortSpan
 import com.tracel.plugin.util.units.toMib
@@ -42,23 +43,23 @@ private suspend fun sweep(plugin: TracelPlugin, services: TracelServices, keep: 
         return
     }
     try {
-        services.purgeGate.awaitIdle { plugin.logger.info("Automatic purge is waiting for a rollback to finish.") }
-        services.capturing.flushCapture()
-        val now = System.currentTimeMillis()
-        var records = 0L
-        var bytes = 0L
-        for ([category, millis] in keep) {
-            val spec = PurgeSpec(setOf(category), PurgeFilter(now - millis), wholeWindowsOnly = true)
-            val report = services.storage.store.purgeSome(spec) { slice -> services.purgeGate.slice(slice = slice) }
-            records += report.matched
-            bytes += report.bytes
+        rescueAll({ failure ->
+            plugin.logger.log(Level.WARNING, "Automatic purge failed (${failure.messageOrName()}).", failure)
+        }) {
+            services.purgeGate.awaitIdle { plugin.logger.info("Automatic purge is waiting for a rollback to finish.") }
+            services.capturing.flushCapture()
+            val now = System.currentTimeMillis()
+            var records = 0L
+            var bytes = 0L
+            for ([category, millis] in keep) {
+                val spec = PurgeSpec(setOf(category), PurgeFilter(now - millis), wholeWindowsOnly = true)
+                val report = services.storage.store.purgeSome(spec) { slice -> services.purgeGate.slice(slice = slice) }
+                records += report.matched
+                bytes += report.bytes
+            }
+            services.lastPurgeMillis = System.currentTimeMillis()
+            if (records > 0) plugin.logger.info("Automatic purge took $records records, %.1f MiB.".format(bytes.toMib()))
         }
-        services.lastPurgeMillis = System.currentTimeMillis()
-        if (records > 0) plugin.logger.info("Automatic purge took $records records, %.1f MiB.".format(bytes.toMib()))
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Throwable) {
-        plugin.logger.log(Level.WARNING, "Automatic purge failed (${failure.messageOrName()}).", failure)
     } finally {
         services.purging.set(false)
     }

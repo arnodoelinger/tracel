@@ -30,4 +30,4 @@ internal suspend fun List<Flow>.walk(
 }
 
 internal fun notAFlowToApply(): Nothing =
-    error("TRANSFORM flows come from LotLedger.craft() directly, not from applying a Flow generically")
+    error("TRANSFORM flows come from LotLedger.craft() directly, not from applying a Flow generically.")

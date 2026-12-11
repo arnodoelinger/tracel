@@ -164,7 +164,7 @@ internal class StoredLotEdges(
                 RollbackJobId(EdgeRecord.reference[value]),
             )
 
-            else -> error("unrecognized lot edge kind: $kind.")
+            else -> error("Unrecognized lot edge kind: $kind.")
         }
     }
 }

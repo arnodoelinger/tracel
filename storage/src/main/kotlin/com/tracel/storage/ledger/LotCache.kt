@@ -78,7 +78,7 @@ internal class LotCache(private val interning: Interning) {
      */
     fun read(unit: StorageUnit, id: LotId): Lot {
         lots.getIfPresent(id)?.let { return it }
-        val value = unit.get(Tag.LOT[id.raw]) ?: error("lot $id does not exist.")
+        val value = unit.get(Tag.LOT[id.raw]) ?: error("Lot $id does not exist.")
         return decode(unit, id, value).also { put(unit, id, it) }
     }
 

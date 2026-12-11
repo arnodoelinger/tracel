@@ -397,7 +397,7 @@
       "removed": "<red><count> removed</red>",
       "returned": "<aqua><count> item(s) returned</aqua>",
       "uncrafted": "<aqua><count> uncrafted</aqua>",
-      "outside": "<light_purple><count> addon record(s) taken back</light_purple>"
+      "foreign": "<light_purple><count> addon record(s) taken back</light_purple>"
     },
     "join": {
       "and": " and ",
@@ -424,6 +424,7 @@
       "opposites": "#blocks and #items are opposites — give one or neither",
       "plan_failed": "could not work out what to do — <reason>",
       "unreachable": "cannot touch <holder> — <reason>",
+      "world_not_loaded": "the world <world> is not loaded",
       "stale": "the world kept changing under it (<attempts> attempts)",
       "blocked": "another rollback is still running on this area"
     },

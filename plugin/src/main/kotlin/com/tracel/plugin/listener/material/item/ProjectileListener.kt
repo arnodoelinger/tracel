@@ -6,11 +6,11 @@ import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.bukkit.entity.isReclaimable
-import com.tracel.plugin.bukkit.entity.projectileItemKey
-import com.tracel.plugin.bukkit.entity.remember
-import com.tracel.plugin.bukkit.entity.shouldLogProjectile
-import com.tracel.plugin.bukkit.entity.toPlacedEntityId
+import com.tracel.plugin.cartridges.entity.isReclaimable
+import com.tracel.plugin.cartridges.entity.projectileItemKey
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.cartridges.entity.shouldLogProjectile
+import com.tracel.plugin.bukkit.ledger.entity.toPlacedEntityId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.entity.LiveProjectile
 import com.tracel.plugin.listener.support.flow.CREATIVE_SINK

@@ -20,13 +20,14 @@ import com.tracel.plugin.api.Owned
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.write.TracelAttribution
-import com.tracel.plugin.bukkit.entity.toBlockPos
+import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.integration.worldedit.EditBuffer
-import com.tracel.plugin.rollback.outside.OutsideReconciler
+import com.tracel.engine.rollback.foreign.ForeignReconciler
+import com.tracel.plugin.rollback.ForeignRestorer
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.launch
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -48,9 +49,10 @@ internal class ServiceWrites(
 ) : AddonWrites {
     override fun recorder(addon: String, owned: Owned): AddonRecorder = Recorder(owned)
 
-    private val reconciler = OutsideReconciler(services.storage.rolledBack::of, services.outside::ofKind, services.outside::told, services.scope) { kind ->
-        extensions.reversibles[kind]
-    }
+    private val reconciler = ForeignReconciler(
+        services.storage.rolledBack::of, services.foreign::ofKind, services.foreign::told, services.scope,
+        ForeignRestorer(services, extensions)::tell,
+    )
 
     override fun reconcile(kind: String) {
         services.scope.launch { reconciler.reconcileKind(kind) }
@@ -63,6 +65,15 @@ internal class ServiceWrites(
         by: Actor?,
         at: BlockPlace?,
     ): Res<Unit, WriteError> = with(TracelAttribution(services, addon, running)) { record(name, by, at, text) }
+
+    private inline fun booking(what: String, work: () -> Unit) {
+        try {
+            work()
+        } catch (failure: Throwable) {
+            Warnings.once(logger, "addon-book:$what") { "Could not $what ($failure)." }
+            logger.log(Level.FINE, "Could not $what (${failure.messageOrName()}).", failure)
+        }
+    }
 
     private inner class Recorder(private val owned: Owned) : AddonRecorder {
         override fun <T> watching(holder: ItemHolder.Custom, player: Player?, action: () -> T): T {
@@ -144,14 +155,5 @@ internal class ServiceWrites(
         }
 
         private fun shape(data: BlockData) = BlockShape(BlockDataKey(data.asString))
-    }
-
-    private inline fun booking(what: String, work: () -> Unit) {
-        try {
-            work()
-        } catch (failure: Throwable) {
-            Warnings.once(logger, "addon-book:$what") { "Could not $what ($failure)." }
-            logger.log(Level.FINE, "Could not $what (${failure.messageOrName()}).", failure)
-        }
     }
 }

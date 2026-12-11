@@ -152,7 +152,7 @@ object Extras {
         null -> null
         OPAQUE -> BlockExtras.Opaque(rest(v, 1))
         INFLATED -> BlockExtras.Opaque(Gzipped.deflate(rest(v, 1)))
-        else -> error("unrecognized block extras tag: ${v.i8(0)}.")
+        else -> error("Unrecognized block extras tag: ${v.i8(0)}.")
     }
 
     fun decodeEntity(bytes: ByteArray): EntityExtras? = decodeEntity(MemorySegment.ofArray(bytes))
@@ -164,7 +164,7 @@ object Extras {
         FALLING -> EntityExtras.Falling(BlockDataKey(String(rest(v, 1), Charsets.UTF_8)))
         LEASHED -> EntityExtras.Leashed(target(v), decodeEntity(v.asSlice(Link.size)))
         RIDING -> EntityExtras.Riding(target(v), decodeEntity(v.asSlice(Link.size)))
-        else -> error("unrecognized entity extras tag: ${v.i8(0)}.")
+        else -> error("Unrecognized entity extras tag: ${v.i8(0)}.")
     }
 
     fun decodeShape(type: EntityTypeKey, at: BlockPos, bytes: ByteArray): EntityShape? =
@@ -174,7 +174,7 @@ object Extras {
         when (if (v.byteSize() == 0L) null else v.i8(0)) {
             null -> null
             POSED -> {
-                check(v.byteSize() >= Pose.size) { "posed extras truncated at ${v.byteSize()} bytes." }
+                check(v.byteSize() >= Pose.size) { "Posed extras truncated at ${v.byteSize()} bytes." }
                 EntityShape(
                     type,
                     Pose.x[v],
@@ -187,15 +187,15 @@ object Extras {
             }
 
             OPAQUE, INFLATED -> EntityShape(type, at.x + 0.5, at.y.toDouble(), at.z + 0.5, extras = decodeEntity(v))
-            else -> error("unrecognized entity extras tag: ${v.i8(0)}.")
+            else -> error("Unrecognized entity extras tag: ${v.i8(0)}.")
         }
 
     fun check(before: ByteArray, after: ByteArray) = require(before.size <= MAX_BYTES && after.size <= MAX_BYTES) {
-        "extras of ${before.size} / ${after.size} bytes do not fit a u16 length prefix."
+        "Extras of ${before.size} / ${after.size} bytes do not fit a u16 length prefix."
     }
 
     private fun target(v: MemorySegment): UUID {
-        check(v.byteSize() >= LINK_BYTES) { "linked extras truncated at ${v.byteSize()} bytes." }
+        check(v.byteSize() >= LINK_BYTES) { "Linked extras truncated at ${v.byteSize()} bytes." }
         return Link.target[v]
     }
 
@@ -382,7 +382,7 @@ object Section {
         tail: Long, positions: IntArray, count: Int, before: IntArray, after: IntArray, extras: List<SectionExtras>,
         head: Writer.() -> Unit,
     ): ByteArray {
-        require(count > 0) { "a packed section with no positions says nothing." }
+        require(count > 0) { "A packed section with no positions says nothing." }
         val palette = IntLinkedOpenHashSet().apply {
             for (i in 0 until count) {
                 add(before[i]); add(after[i])
@@ -425,7 +425,7 @@ object Section {
         for (i in 0 until count) {
             val b = slot.get(before[i])
             val a = slot.get(after[i])
-            check(b >= 0 && a >= 0) { "a state is missing from its own palette." }
+            check(b >= 0 && a >= 0) { "A state is missing from its own palette." }
             if (wide) {
                 v.putI16(indicesAt + i * 2L, b.toShort()); v.putI16(indicesAt + (count + i) * 2L, a.toShort())
             } else {
@@ -655,7 +655,7 @@ object Rollback {
             )
 
             REMOVE_ENTITY -> StructureStep.RemoveEntity(at, Entity.uuid[v], shape(v, entityType))
-            else -> error("unrecognized structure step kind: $kind.")
+            else -> error("Unrecognized structure step kind: $kind.")
         }
     }
 
@@ -745,7 +745,7 @@ object Rollback {
             )
         }
 
-        else -> error("unrecognized rollback step kind: $kind.")
+        else -> error("Unrecognized rollback step kind: $kind.")
     }
 
     private fun entity(

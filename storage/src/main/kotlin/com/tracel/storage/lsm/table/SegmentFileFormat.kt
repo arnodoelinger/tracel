@@ -57,15 +57,15 @@ object SegmentFileFormat {
         val mapped = MappedFile.openRead(path, disk)
         val segment = mapped.segment
         val footerAt = segment.byteSize() - FOOTER_BYTES
-        require(footerAt >= 0) { "$path is too short to be a segment" }
+        require(footerAt >= 0) { "$path is too short to be a segment." }
         val magic = segment.readBytes(footerAt + FOOTER_BYTES - 4, 4)
         require(magic.contentEquals(MAGIC)) {
-            "$path is not a Tracel segment (starts ${String(magic, Charsets.ISO_8859_1)})"
+            "$path is not a Tracel segment (starts ${String(magic, Charsets.ISO_8859_1)})."
         }
 
         val version = segment.i32(footerAt + FOOTER_BYTES - 8)
         require(version in OLDEST_VERSION..VERSION) {
-            "$path is segment v$version, this build reads v$OLDEST_VERSION to v$VERSION"
+            "$path is segment v$version, this build reads v$OLDEST_VERSION to v$VERSION."
         }
 
         val indexOffset = segment.i64(footerAt)

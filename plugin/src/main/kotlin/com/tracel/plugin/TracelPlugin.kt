@@ -15,7 +15,7 @@ import com.tracel.plugin.services.monitoring.TracelMetrics
 import com.tracel.plugin.services.startup.DeveloperFlagMissing
 import com.tracel.plugin.services.startup.TracelRuntime
 import com.tracel.plugin.services.startup.enableTracel
-import com.tracel.plugin.util.runtime.messageOrName
+import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.runtime.stopping
 import com.tracel.plugin.util.text.Messages
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
@@ -72,7 +72,7 @@ class TracelPlugin : JavaPlugin() {
      * Global region thread.
      */
     internal fun halt() {
-        check(runtime != null) { "Tracel is already stopped" }
+        check(runtime != null) { "Tracel is already stopped." }
         stoppedOnPurpose = true
         close()
         HandlerList.unregisterAll(this)
@@ -87,7 +87,7 @@ class TracelPlugin : JavaPlugin() {
      * Global region thread.
      */
     internal fun resume() {
-        check(runtime == null) { "Tracel is already running" }
+        check(runtime == null) { "Tracel is already running." }
         open()
         stoppedOnPurpose = false
         logger.info("Tracel was started again by a developer.")

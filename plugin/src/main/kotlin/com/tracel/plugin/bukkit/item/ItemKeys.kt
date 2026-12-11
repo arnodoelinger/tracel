@@ -1,8 +1,9 @@
 package com.tracel.plugin.bukkit.item
 
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.model.item.ContentHash
 import com.tracel.model.item.ItemKey
-import com.tracel.plugin.util.collection.putOrReset
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta
@@ -12,11 +13,9 @@ import java.security.MessageDigest
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-private const val MAX_CACHED_KEYS = 16_384
-
 private val PLAIN_BYTES = ConcurrentHashMap<Material, ByteArray>()
 private val NOT_AN_ITEM = ByteArray(0)
-private val KEYS = ConcurrentHashMap<ItemStack, ItemKey>()
+private val KEYS: Cache<ItemStack, ItemKey> = Caffeine.newBuilder().maximumSize(16_384).build()
 private val HEX = HexFormat.of()
 
 /**
@@ -42,24 +41,22 @@ fun ItemStack.toItemKey(): ItemKey {
         stripped = true
     }
     if (stripped) normalized.itemMeta = meta
-    KEYS[normalized]?.let { return it }
-
-    val bytes = normalized.serializeAsBytes()
-    val key = if (bytes.contentEquals(plainBytesOf(type))) {
-        ItemKey(type.name)
-    } else {
-        val hash = ContentHash(HEX.formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
-        PendingItemForms.remember(hash, bytes)
-        ItemKey(type.name, hash)
+    return KEYS.get(normalized) {
+        val bytes = normalized.serializeAsBytes()
+        if (bytes.contentEquals(plainBytesOf(type))) {
+            ItemKey(type.name)
+        } else {
+            val hash = ContentHash(HEX.formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
+            PendingItemForms.remember(hash, bytes)
+            ItemKey(type.name, hash)
+        }
     }
-    KEYS.putOrReset(MAX_CACHED_KEYS, normalized, key)
-    return key
 }
 
 /**
  * Keys decided before a purge would skip remembering their forms again.
  */
-internal fun forgetItemKeys() = KEYS.clear()
+internal fun forgetItemKeys() = KEYS.invalidateAll()
 
 private fun plainBytesOf(material: Material): ByteArray? =
     PLAIN_BYTES.computeIfAbsent(material) {

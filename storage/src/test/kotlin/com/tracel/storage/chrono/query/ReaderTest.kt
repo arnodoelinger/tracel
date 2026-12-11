@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono.query
 
+import com.tracel.model.world.Box
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.Capsule
 import com.tracel.storage.chrono.capsule.CapsuleEncoder
@@ -151,7 +152,7 @@ class ReaderTest {
             val times = f.rows.map { it.millis }.sorted()
             for (q in listOf(0, f.rows.size / 4, f.rows.size / 2, f.rows.size - 20)) {
                 val since = times[q]
-                val box = if (q % 2 == 0) Box.EVERYWHERE else Box(minY = 63, maxY = 65)
+                val box = if (q % 2 == 0) Box.box else Box(minY = 63, maxY = 65)
                 val got = f.reader.rewind(f.tiles, since, box).flatMap { rw ->
                     (0 until rw.size).map { Triple(rw.tile to rw.cells[it], rw.then[it], rw.now[it]) }
                 }.toSet()

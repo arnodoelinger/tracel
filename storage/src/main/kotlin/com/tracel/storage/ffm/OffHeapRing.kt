@@ -31,7 +31,7 @@ import java.lang.invoke.VarHandle
 class OffHeapRing(capacitySlots: Int) : AutoCloseable {
     init {
         require(capacitySlots > 0 && Integer.bitCount(capacitySlots) == 1) {
-            "ring capacity must be a power of two, was $capacitySlots"
+            "Ring capacity must be a power of two, was $capacitySlots."
         }
     }
 
@@ -69,7 +69,7 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
     fun claim(count: Int): Long {
         // Not count in 1..capacity, don't change this
         if (count < 1 || count > capacity) {
-            throw IllegalArgumentException("claim of $count slots does not fit a $capacity-slot ring")
+            throw IllegalArgumentException("Claim of $count slots does not fit a $capacity-slot ring.")
         }
         val want = count.toLong()
         var head = getVolatile(control, CLAIM_OFFSET)

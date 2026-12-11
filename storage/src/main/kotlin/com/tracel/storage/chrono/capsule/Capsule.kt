@@ -222,7 +222,7 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
             actor = Parts.readIndexes(r, rowCount, actorBits)
             kind = Parts.readIndexes(r, rowCount, kindBits)
             after = Parts.readIndexes(r, rowCount, stateBits)
-            check(after.end == tail) { "capsule rows end at ${after.end}, the tail starts at $tail." }
+            check(after.end == tail) { "Capsule rows end at ${after.end}, the tail starts at $tail." }
         }
     }
 

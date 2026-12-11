@@ -38,7 +38,7 @@ public interface RollbackApplied {
     /**
      * Addon records it took back outside the world.
      */
-    public val outside: Int
+    public val foreign: Int
 
     /**
      * How many history records it took back.

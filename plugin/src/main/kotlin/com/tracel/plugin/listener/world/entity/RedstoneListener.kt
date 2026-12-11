@@ -5,10 +5,10 @@ import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.services.TracelServices
-import com.tracel.plugin.bukkit.block.blastsWhenUsed
-import com.tracel.plugin.bukkit.block.canPrimeTnt
-import com.tracel.plugin.bukkit.block.isButtonOrLever
-import com.tracel.plugin.bukkit.block.isPressurePlate
+import com.tracel.plugin.cartridges.mechanics.blastsWhenUsed
+import com.tracel.plugin.cartridges.mechanics.canPrimeTnt
+import com.tracel.plugin.cartridges.mechanics.isButtonOrLever
+import com.tracel.plugin.cartridges.mechanics.isPressurePlate
 import com.tracel.plugin.bukkit.item.ignitesCreepers
 import org.bukkit.entity.Creeper
 import org.bukkit.entity.Player

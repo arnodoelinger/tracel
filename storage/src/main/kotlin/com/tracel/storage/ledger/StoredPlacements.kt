@@ -169,7 +169,7 @@ internal class StoredPlacements(
             val seen = LongOpenHashSet(portions.size)
             val byItem = Int2ObjectLinkedOpenHashMap<Entries>()
             for ((lotId, quantity) in portions) {
-                check(seen.add(lotId.raw)) { "lot $lotId is already placed at $holder." }
+                check(seen.add(lotId.raw)) { "Lot $lotId is already placed at $holder." }
                 notPlaced(this, lotId)
                 val itemKeyId = interning.internItemKey(this, cache.read(this, lotId).itemKey)
                 var entries = byItem.get(itemKeyId)
@@ -209,7 +209,7 @@ internal class StoredPlacements(
         if (lotIds.isEmpty()) return emptyMap()
         return storage.write {
             val fromId = interning.findHolderId(this, from)
-                ?: error("lot ${lotIds.first()} is not currently placed at $from.")
+                ?: error("Lot ${lotIds.first()} is not currently placed at $from.")
             val sorted = rawsOf(lotIds)
             val packOf = Long2LongOpenHashMap(lotIds.size).apply { defaultReturnValue(NO_PACK) }
             walkWanted(Tag.LOT_PACK, sorted, 0, sorted.size) { at, cursor ->
@@ -218,7 +218,7 @@ internal class StoredPlacements(
             val byPack = Long2ObjectLinkedOpenHashMap<LongArrayList>()
             for (lotId in lotIds) {
                 val packId = packOf.get(lotId.raw)
-                if (packId == NO_PACK) error("lot $lotId is not currently placed at $from.")
+                if (packId == NO_PACK) error("Lot $lotId is not currently placed at $from.")
                 var chosen = byPack.get(packId)
                 if (chosen == null) {
                     chosen = LongArrayList()
@@ -233,12 +233,12 @@ internal class StoredPlacements(
                 val packId = entry.longKey
                 val chosen = entry.value
                 val pack = packs.read(this, packId)?.takeIf { it.holderId == fromId }
-                    ?: error("lot ${LotId(chosen.getLong(0))} is not currently placed at $from.")
+                    ?: error("Lot ${LotId(chosen.getLong(0))} is not currently placed at $from.")
                 val take = BooleanArray(pack.size)
                 var sum = 0L
                 for (lot in chosen.toLongArray()) {
                     val i = pack.indexOf(lot)
-                    check(i >= 0) { "lot ${LotId(lot)} is not currently placed at $from." }
+                    check(i >= 0) { "Lot ${LotId(lot)} is not currently placed at $from." }
                     take[i] = true
                     moved[LotId(lot)] = Quantity(pack.remaining[i])
                     sum += pack.remaining[i]
@@ -287,11 +287,11 @@ internal class StoredPlacements(
 
     override suspend fun replace(holder: HolderId, retiredLotId: LotId, newLotId: LotId, remaining: Quantity) {
         storage.write {
-            val holderId = interning.findHolderId(this, holder) ?: error("no placement of $retiredLotId at $holder.")
+            val holderId = interning.findHolderId(this, holder) ?: error("No placement of $retiredLotId at $holder.")
             val pack = packs.of(this, retiredLotId.raw)?.takeIf { it.holderId == holderId }
-                ?: error("no placement of $retiredLotId at $holder.")
+                ?: error("No placement of $retiredLotId at $holder.")
             val i = pack.indexOf(retiredLotId.raw)
-            check(i >= 0) { "no placement of $retiredLotId at $holder." }
+            check(i >= 0) { "No placement of $retiredLotId at $holder." }
             val previous = pack.remaining[i]
 
             // The replacement keeps the retired lot's queue slot: for everyone who comes after,
@@ -309,7 +309,7 @@ internal class StoredPlacements(
     private fun notPlaced(unit: StorageUnit, lotId: LotId) {
         val pointer = unit.get(Tag.LOT_PACK[lotId.raw]) ?: return
         val holderId = packs.holderIdOf(unit, Scalar.asLong(pointer)) ?: return
-        error("lot $lotId is already placed at ${interning.resolveHolder(unit, holderId)}.")
+        error("Lot $lotId is already placed at ${interning.resolveHolder(unit, holderId)}.")
     }
 
     private class Entries {

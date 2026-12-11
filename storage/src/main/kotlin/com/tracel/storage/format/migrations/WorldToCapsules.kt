@@ -333,7 +333,7 @@ internal object WorldToCapsules {
                 into.rows++
             }
 
-            else -> error("world change $seq is of a kind this Tracel does not know.")
+            else -> error("World change $seq is of a kind this Tracel does not know.")
         }
     }
 

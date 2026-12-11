@@ -22,7 +22,6 @@ internal class CommandApi(private val services: TracelServices) {
     private val rows: HistoryRows = HistoryRows(services)
 
     val admin: Admin = TracelAdmin(services, SIGNER)
-
     val reads: HistoryReads = TracelReads(services, rows)
 
     /**

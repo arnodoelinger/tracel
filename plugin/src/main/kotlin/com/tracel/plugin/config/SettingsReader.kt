@@ -98,7 +98,7 @@ internal fun readSettings(
         it.toString().trim().takeIf { url -> runCatching { URI(url) }.getOrNull()?.scheme in setOf("http", "https") }
     }
     val pasteExpire = paste.setting("paste", "paste-expire", DEFAULT_PASTE_EXPIRE, complain) {
-        it.toString().trim().takeIf { value -> PrivateBin.EXPIRE_NAME.matches(value) }
+        it.toString().trim().takeIf { value -> PrivateBin.EXPIRE_NAME matches value }
     }
     val pasteBurn = paste.setting("paste", "paste-burn", false, complain) { it as? Boolean }
 

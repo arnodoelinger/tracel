@@ -12,7 +12,7 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityExtras
-import com.tracel.plugin.bukkit.block.AIR
+import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocation
 import com.tracel.plugin.integration.coreprotect.tally.Skipped

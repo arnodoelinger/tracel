@@ -1,21 +1,19 @@
 package com.tracel.plugin.command.presenter
 
-import com.tracel.plugin.util.collection.putOrReset
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.plugin.util.text.titleWords
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A block, item, or entity as the player's own client names it: e.g. `minecraft:oak_leaves` becomes
  * "Oak Leaves", in their language.
  */
 internal object NamePresenter {
-    private val items = ConcurrentHashMap<String, Component>()
-    private val entities = ConcurrentHashMap<String, Component>()
-
-    private const val MEMO = 16_384
+    private val items: Cache<String, Component> = Caffeine.newBuilder().maximumSize(16_384).build()
+    private val entities: Cache<String, Component> = Caffeine.newBuilder().maximumSize(16_384).build()
 
     /**
      * A kind of item.
@@ -45,9 +43,7 @@ internal object NamePresenter {
     }
 
     private fun named(id: String, entity: Boolean): Component {
-        val memo = if (entity) entities else items
-        memo[id]?.let { return it }
-        return resolve(id, entity).also { memo.putOrReset(MEMO, id, it) }
+        return (if (entity) entities else items).get(id) { resolve(id, entity) }
     }
 
     private fun resolve(id: String, entity: Boolean): Component {

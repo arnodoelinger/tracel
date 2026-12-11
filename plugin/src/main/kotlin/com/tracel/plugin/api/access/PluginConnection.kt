@@ -35,17 +35,15 @@ internal class PluginConnection(
 ) : TracelConnection {
     @Volatile
     private var ended = false
-
-    override val plugin: String = owner.name
-    override val grants: Set<Grant> = services.api.grantsOf(owner.name)
-    override val isOpen: Boolean get() = !ended && owner.isEnabled && running()
-
     private val alive = { isOpen }
     private val rollbacking by lazy { TracelRollbacks(services, plugin, alive, borrows) }
     private val attributing by lazy { TracelAttribution(services, plugin, alive) }
     private val administering by lazy { TracelAdmin(services, plugin, alive) }
     private val quieting by lazy { TracelQuiet(services, alive) }
 
+    override val plugin: String = owner.name
+    override val grants: Set<Grant> = services.api.grantsOf(owner.name)
+    override val isOpen: Boolean get() = !ended && owner.isEnabled && running()
     override val rollbacks: Res<Rollbacks, AccessError> get() = granted(Grant.ROLLBACK) { rollbacking }
     override val attribution: Res<Attribution, AccessError> get() = granted(Grant.ATTRIBUTE) { attributing }
     override val admin: Res<Admin, AccessError> get() = when {
