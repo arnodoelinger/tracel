@@ -122,7 +122,7 @@
     },
     "needed": {
       "title": "<gold>⚠ 需要确认</gold>",
-      "run": "再执行一次：\"<command>\""
+      "run": "再执行一次，并在末尾加上 \"<command>\""
     },
     "button": {
       "continue": "<green>[→ 继续]</green>",
@@ -359,7 +359,7 @@
     "controls": {
       "scroll": "<gray>滚轮</gray>：向下回看，向上前进",
       "shift": "<gray>Shift + 滚轮</gray>：一次十步",
-      "play": "<gray>F</gray>：播放 / 停止回放",
+      "play": "<gray>F</gray>：播放 / 停止延时回放",
       "leave": "<gray>Q</gray>：退出"
     },
     "hint": {
@@ -433,7 +433,7 @@
       "blocked": "等另一个回滚结束后再试",
       "stale": "先停掉红石或其他持续移动物品的装置，再执行"
     },
-    "imported": "<count> 条导入记录（共 <count> 条）保持不变：导入的历史是只读的",
+    "imported": "<count> 条导入记录保持不变：导入的历史是只读的",
     "not_flushed": "等待 <seconds> 秒后历史仍在写入——尚未落盘的部分不在本次回滚中；稍后再执行一次以处理剩余部分",
     "planning": "正在读取历史并规划回滚，范围大会慢一些……",
     "planned": "已规划 <count> 个方块，用时 <seconds> 秒，正在应用……"
