@@ -336,6 +336,247 @@
     },
     "stopped": "已回到现在",
     "started": "<aqua>⏪ 回看</aqua>",
-    "reading": "<gray>正在读取历史…… <records> <records:change:条改动></gray>"
+    "reading": "<gray>正在读取历史…… <records> <records:change:条改动></gray>",
+    "controls": {
+      "scroll": "<gray>滚轮</gray>：向下回看，向上前进",
+      "shift": "<gray>Shift + 滚轮</gray>：一次十步",
+      "play": "<gray>F</gray>：播放 / 停止延时摄影",
+      "leave": "<gray>Q</gray>：退出"
+    },
+    "hint": {
+      "none": "先用 <gold>\"/tracel scrub\"</gold> 开始",
+      "nothing": "换更大范围或更长时段",
+      "again": "换更小范围或更短时段，或查看服务器日志"
+    },
+    "bar": {
+      "now": "<aqua>⏺ 现在</aqua> <gray>· 还可回看 <total> <total:step:步></gray>",
+      "back": "<aqua>⏪ <depth>/<total></aqua> <gray>· 在 <white><who></white> 改动 <white><n></white> × <where> 之前</gray>",
+      "playing": " <yellow>▶</yellow>"
+    },
+    "who": {
+      "world": "世界",
+      "thing": "某物"
+    }
+  },
+  "rollback": {
+    "preview": {
+      "title": "<aqua>☰ 回滚预览</aqua>",
+      "ghost": "<count> 个方块闪烁 <seconds> 秒，只有你能看到",
+      "would": "<gray>将会</gray>：<summary>"
+    },
+    "done": {
+      "title": "<green>✔ 回滚完成！</green>",
+      "result": "<gray>结果</gray>：<parts>",
+      "nothing": "<gray>结果</gray>：没有任何变化，世界已经是目标状态"
+    },
+    "button": {
+      "undo": "<gold>[⏩ 撤销]</gold>",
+      "undo_hover": "<white>撤销这次回滚</white>"
+    },
+    "summary": {
+      "restored": "<green>恢复 <count></green>",
+      "removed": "<red>移除 <count></red>",
+      "returned": "<aqua>归还 <count> 件物品</aqua>",
+      "uncrafted": "<aqua>取消合成 <count></aqua>",
+      "outside": "<light_purple>撤回 <count> 条扩展记录</light_purple>"
+    },
+    "join": {
+      "and": " 和 ",
+      "serial_and": "，以及 "
+    },
+    "took": {
+      "instant": "瞬间"
+    },
+    "mostly": {
+      "all": "全部 <type>",
+      "most": "大部分是 <type>，共 <count> 个",
+      "mixed": "混合"
+    },
+    "halves": {
+      "both": "方块和物品",
+      "blocks": "仅方块",
+      "items": "仅物品",
+      "neither": "两者都不是"
+    },
+    "nothing": "没有匹配内容（检查范围：<halves>）",
+    "entities": "这次会恢复 <count> 个实体（<mostly>），超过本服上限 <limit>",
+    "failed": "<red>✘ 回滚失败！</red>",
+    "reason": {
+      "opposites": "#blocks 和 #items 互相排斥，只能选一个或都不选",
+      "plan_failed": "无法确定要做什么：<reason>",
+      "unreachable": "无法访问 <holder>：<reason>",
+      "stale": "世界一直在变化（尝试 <attempts> 次）",
+      "blocked": "该区域已有另一个回滚在运行"
+    },
+    "hint": {
+      "again": "稍后重试，或查看服务器日志",
+      "unreachable": "先让它可访问，再执行一次",
+      "blocked": "等另一个回滚结束后再试",
+      "stale": "先停掉红石或其他持续移动物品的装置，再执行"
+    },
+    "imported": "<count> 条导入记录保持不变：导入的历史是只读的",
+    "not_flushed": "等待 <seconds> 秒后历史仍在写入，尚未落盘的部分不在本次回滚内",
+    "planning": "正在读取历史并规划回滚，范围大会慢一些……",
+    "planned": "已规划 <count> 个方块，用时 <seconds> 秒，正在应用……"
+  },
+  "undo": {
+    "done": {
+      "title": "<green>✔ 已撤销！</green>",
+      "result": "<gray>结果</gray>：<green>撤回 <changes> 处改动</green>"
+    },
+    "failed": "<red>✘ 撤销失败！</red>",
+    "reason": {
+      "already": "这次回滚已经被撤销过了",
+      "not_found": "记录中已找不到这次回滚",
+      "out_of_order": "别人更新的回滚动过同一批方块或物品",
+      "nothing": "你没有可撤销的回滚"
+    },
+    "hint": {
+      "again": "再执行一次 <gold>\"/tracel rollback undo\"</gold>",
+      "out_of_order": "先让他们撤销自己的回滚",
+      "nothing": "先执行一次回滚"
+    }
+  },
+  "player": {
+    "title": "<red>♦ <name></red>",
+    "window": "<gray>时间范围</gray>：最近 <span>",
+    "scope": "<gray>范围</gray>：<scope>",
+    "records": "<gray>记录</gray>：<records>",
+    "active": "<gray>活跃</gray>：从 <first> 前到 <last> 前",
+    "busiest": "<gray>最活跃</gray>：<x>, <y>, <z> 附近",
+    "blocks": "<gray>方块</gray>：<plus><green><placed></green> <minus><red><broken></red> <both><gold><changed></gold>",
+    "empty": "没有记录",
+    "button": {
+      "tp": "<aqua>[→ 传送]</aqua>",
+      "tp_hover": "<white>把 /tp <x> <y> <z> 放进聊天框</white>",
+      "rollback": "<red>[⏪ 回滚]</red>",
+      "rollback_hover": "<white>回滚 <name> 的改动</white>",
+      "lookup": "<aqua>[☰ 查询]</aqua>",
+      "lookup_hover": "<white>查看 <name> 在此范围的全部记录</white>"
+    },
+    "failed": "<red>✘ 操作失败！</red>",
+    "hint": {
+      "again": "换更短时段或更小范围，或查看服务器日志"
+    }
+  },
+  "preset": {
+    "list": {
+      "title": "<yellow>⚡ 预设</yellow>",
+      "hover": "<white>点击执行 \"/tracel rollback @<name>\"</white>",
+      "entry": "<gray>@<name></gray>：<flags>",
+      "entry_server": "<gray>@<name>（服务器）</gray>：<flags>",
+      "empty": {
+        "info": "还没有预设",
+        "hint": "创建一个"
+      }
+    },
+    "show": "<yellow>⚡ 预设 @<name></yellow>",
+    "saved": "<green>✔ 预设已保存！</green>",
+    "deleted": "<green>✔ 预设已删除！</green>",
+    "shared": "<green>✔ 预设已共享！</green>",
+    "unshared": "<green>✔ 已收回预设！</green>",
+    "button": {
+      "use": "<green>[→ 使用]</green>",
+      "use_hover": "<white>把 \"/tracel rollback @<name>\" 放进聊天框</white>",
+      "share": "<light_purple>[↑ 共享]</light_purple>",
+      "share_hover": "<white>把 @<name> 设为全服预设</white>",
+      "unshare": "<light_purple>[↓ 收回]</light_purple>",
+      "unshare_hover": "<white>把 @<name> 收回为个人预设</white>",
+      "delete": "<red>[✘ 删除]</red>",
+      "delete_hover": "<white>删除 @<name></white>"
+    },
+    "label": {
+      "flags": "<gray>参数</gray>：<flags>",
+      "for": "<gray>归属</gray>：<who>",
+      "name": "<gray>名称</gray>：@<name>"
+    },
+    "for": {
+      "you": "你",
+      "server": "全服"
+    },
+    "failed": "<red>✘ 预设操作失败！</red>",
+    "reason": {
+      "missing": "没有预设 @<name>",
+      "bad_name": "预设名称不合法",
+      "add_empty": "没有可保存的参数",
+      "add_nested": "预设里不能再放预设",
+      "console": "控制台没有自己的预设",
+      "too_many": "你已经有 <limit> 个预设",
+      "global_perm": "修改全服预设需要权限，你没有",
+      "taken": "名称 @<name> 已被占用",
+      "already": "@<name> 已属于 <who>"
+    },
+    "hint": {
+      "list": "检查预设列表",
+      "name": "换一个名字",
+      "add": "先给它加一些参数",
+      "nested": "把参数写出来",
+      "delete": "删掉一个",
+      "admin": "联系管理员",
+      "rename": "用别的名字保存后再共享"
+    }
+  },
+  "export": {
+    "start": "开始导出，请稍候……",
+    "stop": "正在停止导出……",
+    "stopped": "导出已停止，没有写入文件",
+    "not_running": "当前没有导出任务",
+    "preview": {
+      "title": "<dark_aqua>↑ 导出预览</dark_aqua>"
+    },
+    "confirm": {
+      "info": "将向磁盘写入快照：最多 <size> MiB，当前可用 <free> MiB",
+      "low": "需要最多 <size> MiB，但只剩 <free> MiB"
+    },
+    "done": "<green>✔ 导出成功！</green>",
+    "button": {
+      "file": "<aqua>[☷ 复制文件路径]</aqua>",
+      "file_hover": "把文件路径复制到剪贴板",
+      "import": "<gold>[↓ 导入]</gold>",
+      "import_hover": "把导入命令放进聊天框"
+    },
+    "failed": "<red>✘ 导出失败！</red>"
+  },
+  "import": {
+    "start": "开始导入，现有历史将被替换，请稍候……",
+    "stop": "正在停止导入（尚未改动任何数据）……",
+    "stopped": "导入已停止，历史保持原样",
+    "not_running": "当前没有导入任务",
+    "too_late": "已经太晚，无法停止",
+    "preview": {
+      "title": "<dark_aqua>↓ 导入预览</dark_aqua>",
+      "scope": "这会用文件替换全部历史，且无法撤销"
+    },
+    "done": "<green>✔ 导入成功！</green>",
+    "failed": "<red>✘ 导入失败！</red>",
+    "reason": {
+      "missing": "找不到文件",
+      "bad_name": "文件不在导出目录中"
+    },
+    "hint": {
+      "missing": "重新执行命令，从补全里选择文件",
+      "bad_name": "从补全里选文件，不要手输路径"
+    },
+    "coreprotect": {
+      "title": "<dark_aqua>⇵ CoreProtect 迁移</dark_aqua>",
+      "scope": "CoreProtect 与 Tracel 结构不同，此导入为只读，无法回滚",
+      "nothing_left": "这个数据库里的内容都已导入",
+      "start": "开始导入，请稍候……",
+      "progress": "导入中…… <percent>%（<done>/<rows> 行）",
+      "paused": "导入已暂停",
+      "stop": "当前批次结束后停止导入……",
+      "not_running": "当前没有 CoreProtect 迁移",
+      "taken": "<gray>已导入</gray>：<count> 条记录",
+      "skipped": "<gray>已跳过</gray>：<count> 行",
+      "reason": {
+        "not_found": "plugins/CoreProtect 下没有数据库",
+        "no_room": "该数据库由旧版 Tracel 创建，没有为更早的历史预留空间",
+        "unreadable": "CoreProtect 数据库无法读取：<reason>"
+      },
+      "hint": {
+        "not_found": "把 CoreProtect 的文件夹（含配置和数据库）放进 plugins",
+        "no_room": "先执行 /tracel data purge all，再导入"
+      }
+    }
   }
 }
