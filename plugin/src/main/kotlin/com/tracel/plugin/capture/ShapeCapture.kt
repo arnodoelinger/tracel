@@ -17,7 +17,6 @@ import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.geometry.regionKey
-import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.ChunkSnapshot
 import org.bukkit.Location
@@ -68,10 +67,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val batch = BlockEdits(action, cause, causedBy, epochMillis, real)
         if (services.gate.parkedBlocks(batch)) return
 
-        val ticket = services.capturing.pendingCaptures.owed()
-        services.scope.launch {
-            services.atomically { services.capturing.worldCapture.record(batch) }
-        }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
+        services.capturing.write { services.capturing.worldCapture.record(batch) }
     }
 
     /**
@@ -80,10 +76,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      */
     fun burst(world: WorldId, epochMillis: Long, at: Location) {
         if (restoring) return
-        val ticket = services.capturing.pendingCaptures.owed()
-        services.scope.launch {
-            services.atomically { services.capturing.worldCapture.recordBurst(world, epochMillis, at.x, at.y, at.z) }
-        }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
+        services.capturing.write { services.capturing.worldCapture.recordBurst(world, epochMillis, at.x, at.y, at.z) }
     }
 
     /**
@@ -112,8 +105,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (snapshots.isEmpty()) return
         val minY = bukkitWorld.minHeight
         val maxY = bukkitWorld.maxHeight
-        val ticket = services.capturing.pendingCaptures.owed()
-        services.scope.launch {
+        services.capturing.write {
             val out = ArrayList<EmptyCells>(cubes.size)
             for ([cx, cy, cz] in cubes) {
                 val snapshot = snapshots[cx to cz] ?: continue
@@ -125,8 +117,8 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                 }
                 out += EmptyCells(cx shl 4, cy shl 4, cz shl 4, bits)
             }
-            services.atomically { services.capturing.worldCapture.recordEmpty(world, epochMillis, out) }
-        }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
+            services.capturing.worldCapture.recordEmpty(world, epochMillis, out)
+        }
     }
 
     /**
@@ -190,25 +182,20 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         services.capturing.unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
         for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
             val world = group.first().second.world
-            val ticket = services.capturing.pendingCaptures.owed()
-            Bukkit.getRegionScheduler().runDelayed(services.plugin, group.first().first.location, {
-                try {
-                    val afterCache = HashMap<BlockData, BlockShape>(group.size.coerceAtMost(256))
-                    edits(
-                        action,
-                        cause,
-                        causedBy,
-                        world,
-                        group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readTick) }
-                            .map { [block, at, shape] ->
-                                BlockEdit(at, shape, block.toShape(afterCache))
-                            }.filter(keep),
-                        epochMillis,
-                    )
-                } finally {
-                    services.capturing.pendingCaptures.done(ticket)
-                }
-            }, delayTicks.coerceAtLeast(1L))
+            services.capturing.later(group.first().first.location, delayTicks.coerceAtLeast(1L)) {
+                val afterCache = HashMap<BlockData, BlockShape>(group.size.coerceAtMost(256))
+                edits(
+                    action,
+                    cause,
+                    causedBy,
+                    world,
+                    group.filter { !services.listeners.selfManagedWorld.wroteSince(it.second, readTick) }
+                        .map { [block, at, shape] ->
+                            BlockEdit(at, shape, block.toShape(afterCache))
+                        }.filter(keep),
+                    epochMillis,
+                )
+            }
         }
     }
 
@@ -235,24 +222,19 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
             val fresh = FlowBatch(at.world, System.currentTimeMillis())
             flows[key] = fresh
             batch = fresh
-            val ticket = services.capturing.pendingCaptures.owed()
-            Bukkit.getRegionScheduler().runDelayed(services.plugin, block.location, {
-                try {
-                    flows.remove(key, fresh)
-                    for (pos in fresh.cells.keys) pending.remove(pos, fresh)
-                    val byWhom = LinkedHashMap<Pair<CauseKind, HolderId?>, MutableList<BlockEdit>>()
-                    for ([pos, cell] in fresh.cells) {
-                        if (services.listeners.selfManagedWorld.wroteSince(pos, cell.readTick)) continue
-                        byWhom.getOrPut(cell.cause to cell.causedBy) { ArrayList() } +=
-                            BlockEdit(pos, cell.shape, cell.block.toShape())
-                    }
-                    for ([who, changed] in byWhom) {
-                        edits(ActionKind.BLOCK_CHANGE, who.first, who.second, fresh.world, changed, fresh.epochMillis)
-                    }
-                } finally {
-                    services.capturing.pendingCaptures.done(ticket)
+            services.capturing.later(block.location) {
+                flows.remove(key, fresh)
+                for (pos in fresh.cells.keys) pending.remove(pos, fresh)
+                val byWhom = LinkedHashMap<Pair<CauseKind, HolderId?>, MutableList<BlockEdit>>()
+                for ([pos, cell] in fresh.cells) {
+                    if (services.listeners.selfManagedWorld.wroteSince(pos, cell.readTick)) continue
+                    byWhom.getOrPut(cell.cause to cell.causedBy) { ArrayList() } +=
+                        BlockEdit(pos, cell.shape, cell.block.toShape())
                 }
-            }, 1L)
+                for ([who, changed] in byWhom) {
+                    edits(ActionKind.BLOCK_CHANGE, who.first, who.second, fresh.world, changed, fresh.epochMillis)
+                }
+            }
         }
         val first = FlowCell(block, block.toShape(), System.nanoTime(), cause, causedBy)
         if (batch.cells.putIfAbsent(at, first) == null) pending[at] = batch

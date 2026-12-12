@@ -90,21 +90,7 @@ internal class InventoryReads(private val services: TracelServices, private val 
 
     private fun armInventoryRead(player: Player) {
         if (!inventoryQueued.add(player.uniqueId)) return
-        val ticket = services.capturing.pendingCaptures.owed()
-        val scheduled = player.scheduler.runDelayed(services.plugin, {
-            try {
-                flushInventoryRead(player)
-            } finally {
-                services.capturing.pendingCaptures.done(ticket)
-            }
-        }, {
-            inventoryQueued.remove(player.uniqueId)
-            services.capturing.pendingCaptures.done(ticket)
-        }, 1L)
-        if (scheduled == null) {
-            inventoryQueued.remove(player.uniqueId)
-            services.capturing.pendingCaptures.done(ticket)
-        }
+        services.capturing.later(player, gone = { inventoryQueued.remove(player.uniqueId) }) { flushInventoryRead(player) }
     }
 
     private fun flushInventoryRead(player: Player) {

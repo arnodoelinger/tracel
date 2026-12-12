@@ -173,14 +173,10 @@ class StructureCommandListener(services: TracelServices) : TracelListener(servic
                 Warnings.once(logger, "command-hop") {
                     "A /fill, /setblock or /clone reached chunks another region owns. They are read after the command ran."
                 }
-                val ticket = services.capturing.pendingCaptures.owed()
                 val at = Location(world, x0.toDouble(), ys.first.toDouble(), z0.toDouble())
+                val owed = services.capturing.pendingCaptures.owe()
                 Bukkit.getRegionScheduler().execute(services.plugin, at) {
-                    try {
-                        shape.reread(ActionKind.BLOCK_CHANGE, cause, causedBy, blocks)
-                    } finally {
-                        services.capturing.pendingCaptures.done(ticket)
-                    }
+                    owed.run { shape.reread(ActionKind.BLOCK_CHANGE, cause, causedBy, blocks) }
                 }
             }
         }

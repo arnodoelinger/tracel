@@ -43,24 +43,16 @@ internal class AutomationSettle(
         }
         val batch = SettleBatch(at.clone(), HashMap(inventories))
         open += batch
-        val ticket = services.capturing.pendingCaptures.owed()
         val scheduled = runCatching {
-            Bukkit.getRegionScheduler().runDelayed(services.plugin, at, {
-                try {
-                    val holders = synchronized(batch) {
-                        batch.closed = true
-                        HashMap(batch.holders)
-                    }
-                    settle(holders, cause)
-                } finally {
-                    services.capturing.pendingCaptures.done(ticket)
+            services.capturing.later(at) {
+                val holders = synchronized(batch) {
+                    batch.closed = true
+                    HashMap(batch.holders)
                 }
-            }, 1L)
+                settle(holders, cause)
+            }
         }.isSuccess
-        if (!scheduled) {
-            open.remove(batch)
-            services.capturing.pendingCaptures.done(ticket)
-        }
+        if (!scheduled) open.remove(batch)
     }
 
     private fun settle(batch: Map<HolderId, Inventory>, cause: CauseKind) {

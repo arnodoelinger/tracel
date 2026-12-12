@@ -99,8 +99,7 @@ internal class TracelAttribution(
         val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
         val millis = System.currentTimeMillis()
         return guarded {
-            val ticket = services.capturing.pendingCaptures.owed()
-            try {
+            services.capturing.pendingCaptures.owe().run {
                 services.storage.events.append(
                     ActorEvent(
                         services.storage.counters.nextSeq(), EventKind.CUSTOM, causedBy, millis, at?.let(ApiConversions::pos),
@@ -108,8 +107,6 @@ internal class TracelAttribution(
                     ),
                 )
                 Res.Ok(Unit)
-            } finally {
-                services.capturing.pendingCaptures.done(ticket)
             }
         }
     }

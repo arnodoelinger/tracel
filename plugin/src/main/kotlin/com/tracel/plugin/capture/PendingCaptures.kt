@@ -1,7 +1,11 @@
 package com.tracel.plugin.capture
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.milliseconds
@@ -9,9 +13,9 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Tracks captures accepted but not yet written.
  *
- * Counted per generation: [await] waits for what was owed before it was called, never for the
- * steady stream owed after. A single counter needed a moment of total silence, and a busy server
- * has none, so every rollback sat out the whole timeout.
+ * Counted per generation: [await] waits for what was owed before it was called, never
+ * for the steady stream owed after. A single counter needed a moment of total silence,
+ * and a busy server has none, so every rollback sat out the whole timeout.
  */
 class PendingCaptures {
     private val generation = AtomicLong()
@@ -24,6 +28,20 @@ class PendingCaptures {
         val ticket = generation.get()
         outstanding.computeIfAbsent(ticket) { AtomicInteger() }.incrementAndGet()
         return ticket
+    }
+
+    /**
+     * [owed] with the ticket kept inside. Prefer it: the ticket cannot be closed
+     * twice or forgotten.
+     */
+    fun owe(): Owed = Owed(this, owed())
+
+    /**
+     * Runs [work] on [scope]; a flush waits for it.
+     */
+    fun launch(scope: CoroutineScope, work: suspend CoroutineScope.() -> Unit): Job {
+        val owed = owe()
+        return scope.launch(block = work).also { it.invokeOnCompletion { owed.release() } }
     }
 
     /**
@@ -58,5 +76,28 @@ class PendingCaptures {
     companion {
         private const val DEFAULT_TIMEOUT_MS = 2_000L
         private const val POLL_MS = 1L
+    }
+}
+
+/**
+ * One capture owed to [PendingCaptures]. Closed once, however many paths try.
+ */
+class Owed internal constructor(private val pending: PendingCaptures, private val ticket: Long) {
+    private val open = AtomicBoolean(true)
+
+    /**
+     * Releases the ticket.
+     */
+    fun release() {
+        if (open.compareAndSet(true, false)) pending.done(ticket)
+    }
+
+    /**
+     * Runs [work] and closes the ticket after it, thrown or not.
+     */
+    inline fun <T> run(work: () -> T): T = try {
+        work()
+    } finally {
+        release()
     }
 }

@@ -276,13 +276,12 @@ internal class UnseenChanges(
             byAction.getOrPut(action to s.millis) { ArrayList() } +=
                 BlockEdit(at, BlockShape(BlockDataKey(s.was)), BlockShape(BlockDataKey(s.now)))
         }
-        val ticket = services.capturing.pendingCaptures.owed()
-        services.scope.launch {
+        services.capturing.pendingCaptures.launch(services.scope) {
             for ([what, edits] in byAction) {
                 val batch = BlockEdits(what.first, CauseKind.UNSEEN, null, what.second, edits)
                 services.atomically { services.capturing.worldCapture.record(batch) }
             }
-        }.invokeOnCompletion { services.capturing.pendingCaptures.done(ticket) }
+        }
     }
 
     // Fire and fluids come and go by the thousand with events Tracel already follows;
