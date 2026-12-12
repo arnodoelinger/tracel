@@ -1,0 +1,341 @@
+{
+  "prefix": "<gray>T | ",
+  "update": {
+    "title": "Tracel <version> 有新版本",
+    "ran": "<gray>当前版本</gray>：<version>",
+    "advice": "<gray>建议</gray>：更新插件",
+    "download": "<green>[→ 下载]</green>",
+    "download_hover": "<white>在 Modrinth 打开下载页</white>",
+    "news": "<aqua>[☰ 更新内容]</aqua>",
+    "news_hover": "<white>在 Modrinth 查看发布说明</white>",
+    "dev_title": "Tracel <version> 是开发版",
+    "dev_advice": "<gray>注意</gray>：可能有 bug 和未完成功能"
+  },
+  "setup": {
+    "title": "欢迎使用 Tracel",
+    "button": {
+      "continue": "继续",
+      "confirm": "确认",
+      "later": "以后再说",
+      "done": "完成"
+    },
+    "welcome": {
+      "hello": "你好！服务器历史已经可以开始记录了。",
+      "intro": "开始之前，先设置几项。"
+    },
+    "purge": {
+      "title": "历史记录保留多久？",
+      "explain": "Tracel 会自动清理旧记录，避免数据库无限增长。各类记录可单独设置，之后也能改。",
+      "blocks": {
+        "label": "方块保留",
+        "about": "<white>方块</white><newline><gray>放置、破坏、爆炸、流体</gray>"
+      },
+      "items": {
+        "label": "物品保留",
+        "about": "<white>物品</white><newline><gray>谁拿了、丢了、移动了什么</gray>"
+      },
+      "containers": {
+        "label": "容器保留",
+        "about": "<white>容器</white><newline><gray>箱子和木桶里装了什么</gray>"
+      },
+      "events": {
+        "label": "事件保留",
+        "about": "<white>事件</white><newline><gray>聊天、命令、上下线</gray>"
+      },
+      "option": {
+        "0": "永久",
+        "1": "1 个月",
+        "3": "3 个月",
+        "6": "6 个月",
+        "9": "9 个月",
+        "12": "1 年"
+      }
+    },
+    "safety": {
+      "title": "回滚安全",
+      "entities": {
+        "explain": "一次回滚最多恢复多少实体？超过这个数量会先要求确认。",
+        "label": "实体确认上限",
+        "none": "不限制实体"
+      },
+      "radius": {
+        "explain": "限制按半径回滚的最大范围（方块）。",
+        "label": "最大半径",
+        "none": "不限制半径"
+      }
+    },
+    "logging": {
+      "title": "要记录哪些内容？",
+      "explain": "记录得越全，历史越完整，但占用空间也越大。",
+      "blocks": {
+        "label": "方块 <gray>（放置、破坏、爆炸、流体、红石）</gray>"
+      },
+      "items": {
+        "label": "物品 <gray>（容器、背包、漏斗、掉落）</gray>"
+      },
+      "entities": {
+        "label": "实体 <gray>（生成、死亡、击杀、拴绳）</gray>"
+      },
+      "events": {
+        "label": "事件 <gray>（聊天、命令、上下线）</gray>"
+      },
+      "damage": {
+        "label": "实体伤害 <gray>（每次怪物承受的攻击）</gray>"
+      },
+      "unseen": {
+        "label": "未知来源改动 <gray>（其他插件、数据包、命令方块）</gray>"
+      },
+      "before": {
+        "label": "Tracel 之前的改动 <gray>（根据世界种子自行推断）</gray>"
+      }
+    },
+    "migrate": {
+      "title": "发现 CoreProtect",
+      "found": "在服务器上发现了 CoreProtect 的数据库。",
+      "explain": "现在把它的历史迁移过来吗？只会读取，不会修改 CoreProtect 的数据。"
+    },
+    "done": {
+      "config": "之后可以随时在配置文件里修改。",
+      "thanks": "谢谢使用！",
+      "restart": "重启服务器以保存设置。"
+    }
+  },
+  "common": {
+    "usage": "用法：/tracel <命令> <参数>",
+    "busy": "已有任务在运行，请等它结束",
+    "no_permission": "你没有权限使用这个命令",
+    "invalid": "<token> 不是有效参数，可参考补全提示",
+    "invalid_value": "<token> 无效：<reason>",
+    "nothing": "没有可执行的操作",
+    "label": {
+      "info": "<gray>信息</gray>：<info>",
+      "reason": "<gray>原因</gray>：<reason>",
+      "hint": "<gray>建议</gray>：<hint>",
+      "time": "<gray>耗时</gray>：<time>",
+      "database": "<gray>数据库</gray>：<file>",
+      "size": "<gray>大小</gray>：<size> MiB",
+      "records": "<gray>记录</gray>：<from> → <to>",
+      "rows": "<gray>行数</gray>：<rows>"
+    },
+    "next": {
+      "confirm": "<gray>下一步</gray>：确认操作请在命令后加 #confirm 再执行一次"
+    },
+    "needed": {
+      "title": "<gold>⚠ 需要确认</gold>",
+      "run": "再次执行 \"<command>\""
+    },
+    "button": {
+      "continue": "<green>[→ 继续]</green>",
+      "continue_hover": "<white>把带 #confirm 的命令放进聊天框</white>",
+      "backup": "<aqua>[☂ 先备份]</aqua>",
+      "backup_hover": "<white>把 /tracel data export 放进聊天框</white>"
+    },
+    "via": {
+      "projectile": "（投掷物）"
+    },
+    "mark": {
+      "plus": "<green>+</green>",
+      "minus": "<red>-</red>",
+      "both": "<gold>±</gold>",
+      "unseen": "<light_purple>?</light_purple>",
+      "said": "<dark_aqua>●</dark_aqua>"
+    },
+    "reason": {
+      "unknown_player": "找不到玩家 <name>",
+      "unknown_world": "找不到世界 <name>",
+      "unknown_place": "找不到世界或区域 <name>",
+      "region_shape": "区域 <name> 不是方形的，无法用它作为回滚边界",
+      "unknown_action": "未知动作：<name>",
+      "needs_player": "以你为中心的范围需要玩家身份，请在游戏内执行或指定世界",
+      "other_world": "你不在 <world>，无法在那里使用以你为中心的范围",
+      "too_large": "范围太大，最多 <blocks> 方块或 <chunks> 区块",
+      "no_window": "时间范围的开始晚于结束",
+      "need_time": "没有指定时间",
+      "need_scope": "没有指定范围",
+      "denied": "服务器无法写入导出目录",
+      "no_space": "磁盘已满"
+    },
+    "hint": {
+      "fix_flags": "修正参数，见 /tracel <command>",
+      "denied": "给服务器该目录的写权限后重试",
+      "no_space": "清理磁盘空间后重试",
+      "unknown": "查看服务器日志了解详情"
+    }
+  },
+  "help": {
+    "title": "<light_purple>◎ Tracel <version></light_purple>",
+    "about": "<gray>快速、现代的方块记录与回滚系统</gray>",
+    "lookup": "<gray>/tracel lookup</gray>：浏览世界历史",
+    "inspect": "<gray>/tracel inspect</gray>：切换检查模式",
+    "rollback": "<gray>/tracel rollback</gray>：回滚 / 撤销世界历史",
+    "scrub": "<gray>/tracel scrub</gray>：用鼠标滚轮回看时间",
+    "near": "<gray>/tracel near</gray>：最近你周围发生了什么",
+    "player": "<gray>/tracel player</gray>：某个玩家做过什么",
+    "preset": "<gray>/tracel preset</gray>：保存查询 / 回滚预设",
+    "data": "<gray>/tracel data</gray>：导出、导入、迁移或清理数据库",
+    "status": "<gray>/tracel status</gray>：插件运行状况",
+    "help": "<gray>/tracel help</gray>：显示本页"
+  },
+  "lookup": {
+    "headline": "<aqua>☰ 查询结果，第 <page>/<total> 页</aqua>",
+    "title": "<gray><verb> <n> <n:time:次></gray>：<white>最早 <first>，最近 <last></white>",
+    "net": "<gray><plus> <gained>，<minus> <lost></gray>：<white>最早 <first>，最近 <last></white>",
+    "times": "<gray> ⋆<n></gray>",
+    "unseen": "未知来源",
+    "jukebox": "唱片机",
+    "predates": "未知",
+    "no_matches": "没有匹配结果",
+    "no_search": "没有可翻页的查询",
+    "not_flushed": "部分记录尚未写入，本页可能缺少最后一刻",
+    "button": {
+      "back": "<gray>[◀]</gray>",
+      "next": "<gray>[▶]</gray>",
+      "export": "<light_purple>[↑ 导出]</light_purple>",
+      "refresh": "<green>[⏩ 刷新]</green>"
+    },
+    "hover": {
+      "turned": "<white><from> → <to></white>",
+      "time": "<gray>时间</gray>：<white><time></white>",
+      "unseen": "<gray>服务器没有上报这次改动：由其他插件、数据包或命令方块造成</gray>",
+      "predates": "<gray>在 Tracel 安装前发生</gray>",
+      "rolled_back": "<gray>已回滚</gray>：<white><time></white> <gray>（<ago>）</gray>",
+      "coords": "<gray>坐标</gray>：<white><at></white>",
+      "mode": "<gray>游戏模式</gray>：<mode>",
+      "teleport": "<white>点击传送</white>",
+      "page": "<white>第 <page> 页</white>",
+      "refresh": "<white>重新执行这次查询</white>",
+      "export": "<white>导出这些结果</white>"
+    },
+    "none": "无",
+    "mode": {
+      "survival": "<green>生存</green>",
+      "creative": "<gold>创造</gold>",
+      "spectator": "<red>旁观</red>",
+      "adventure": "<dark_aqua>冒险</dark_aqua>"
+    },
+    "ago": {
+      "s": "<n> 秒前",
+      "m": "<n> 分钟前",
+      "h": "<n> 小时前",
+      "d": "<n> 天前",
+      "y": "<n> 年前"
+    },
+    "verb": {
+      "ate": "吃掉",
+      "withered": "枯萎",
+      "spread": "蔓延",
+      "trampled": "踩坏",
+      "tilled": "耕地",
+      "flattened": "压平",
+      "grew": "生长",
+      "updated": "更新",
+      "became": "变为",
+      "shuffled": "打乱",
+      "harvested": "收获",
+      "lit": "点燃",
+      "extinguished": "熄灭",
+      "opened": "打开",
+      "closed": "关闭",
+      "activated": "激活",
+      "deactivated": "停用",
+      "filled": "装满",
+      "emptied": "清空",
+      "stripped": "去皮",
+      "waxed": "涂蜡",
+      "unwaxed": "除蜡",
+      "oxidized": "氧化",
+      "scraped": "刮削",
+      "hardened": "硬化",
+      "cooled": "冷却",
+      "froze": "冻结",
+      "melted": "融化",
+      "cracked": "裂开",
+      "shot_down": "击落",
+      "played": "开始播放",
+      "put_back": "放回",
+      "soaked": "浸湿",
+      "dried": "晾干",
+      "carved": "雕刻",
+      "extended": "伸出",
+      "retracted": "收回",
+      "loaded": "装填",
+      "unloaded": "卸下",
+      "picked": "采摘",
+      "put": "放入",
+      "took": "取出",
+      "dropped": "丢出",
+      "picked_up": "捡起",
+      "moved": "移动",
+      "crafted": "合成",
+      "received": "获得",
+      "lost": "失去",
+      "used": "使用",
+      "conjured": "从创造模式取出",
+      "created": "创建",
+      "destroyed": "摧毁",
+      "damaged": "损坏",
+      "placed": "放置",
+      "broke": "破坏",
+      "changed": "改变",
+      "edited": "编辑",
+      "spawned": "生成",
+      "removed": "移除",
+      "altered": "改动",
+      "leashed": "拴绳",
+      "unleashed": "解绳",
+      "clicked": "点击",
+      "said": "说",
+      "ran": "执行",
+      "joined": "加入",
+      "left": "离开",
+      "shot": "发射",
+      "hit": "击中",
+      "set": "设置",
+      "pulled": "拉动",
+      "blown": "炸毁",
+      "transferred": "转移",
+      "pushed": "推动",
+      "slept": "睡在",
+      "traded": "交易",
+      "teleported": "传送",
+      "died": "被击杀，凶手是"
+    },
+    "slot": {
+      "head": "头盔",
+      "chest": "胸甲",
+      "legs": "护腿",
+      "feet": "靴子",
+      "hand": "主手",
+      "off_hand": "副手",
+      "body": "身体",
+      "saddle": "鞍"
+    },
+    "edit": {
+      "put": "把 <item> 放进 <slot>",
+      "took": "从 <slot> 取出 <item>",
+      "frame_put": "把 <item> 放进展示框",
+      "frame_took": "从展示框取出 <item>",
+      "frame_rotated": "转动展示框里的 <item>"
+    },
+    "deal": {
+      "for": "换取",
+      "with": "与"
+    }
+  },
+  "inspect": {
+    "players_only": "只有玩家能切换检查模式",
+    "on": "检查模式已开启：点击方块或容器，在聊天框查看它的历史",
+    "off": "检查模式已关闭"
+  },
+  "scrub": {
+    "failed": "<red>✘ 回看失败！</red>",
+    "players_only": "只有玩家能回看过去",
+    "reason": {
+      "none": "你当前没有在回看",
+      "nothing": "没有匹配的方块改动"
+    },
+    "stopped": "已回到现在",
+    "started": "<aqua>⏪ 回看</aqua>",
+    "reading": "<gray>正在读取历史…… <records> <records:change:条改动></gray>"
+  }
+}
