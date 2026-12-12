@@ -106,7 +106,7 @@
     "no_permission": "你没有权限使用这个命令",
     "invalid": "<token> 不是有效参数，可参考补全提示",
     "invalid_value": "<token> 无效：<reason>",
-    "nothing": "没有可执行的操作",
+    "nothing": "真没辙了",
     "label": {
       "info": "<gray>信息</gray>：<info>",
       "reason": "<gray>原因</gray>：<reason>",
@@ -122,7 +122,7 @@
     },
     "needed": {
       "title": "<gold>⚠ 需要确认</gold>",
-      "run": "再执行一次，并在末尾加上 #confirm：\"<command> #confirm\""
+      "run": "再执行一次：\"<command>\""
     },
     "button": {
       "continue": "<green>[→ 继续]</green>",
@@ -169,7 +169,7 @@
     "inspect": "<gray>/tracel inspect</gray>：切换检查模式",
     "rollback": "<gray>/tracel rollback</gray>：回滚 / 撤销世界历史",
     "scrub": "<gray>/tracel scrub</gray>：用鼠标滚轮回看时间",
-    "near": "<gray>/tracel near</gray>：最近你周围发生了什么",
+    "near": "<gray>/tracel near</gray>：最近几分钟你周围发生了什么",
     "player": "<gray>/tracel player</gray>：某个玩家做过什么",
     "preset": "<gray>/tracel preset</gray>：保存查询 / 回滚预设",
     "data": "<gray>/tracel data</gray>：导出、导入、迁移或清理数据库",
@@ -181,12 +181,12 @@
     "title": "<gray><verb> <n> <n:次:次></gray>：<white>最早 <first>，最近 <last></white>",
     "net": "<gray><plus> <gained>，<minus> <lost></gray>：<white>最早 <first>，最近 <last></white>",
     "times": "<gray> ⋆<n></gray>",
-    "unseen": "未知来源",
+    "unseen": "某人",
     "jukebox": "唱片机",
     "predates": "未知",
     "no_matches": "没有匹配结果",
     "no_search": "没有可翻页的查询",
-    "not_flushed": "部分记录尚未写入，本页可能缺少最后一刻",
+    "not_flushed": "部分记录尚未写入，本页可能缺少最新一条",
     "button": {
       "back": "<gray>[◀]</gray>",
       "next": "<gray>[▶]</gray>",
@@ -359,7 +359,7 @@
     "controls": {
       "scroll": "<gray>滚轮</gray>：向下回看，向上前进",
       "shift": "<gray>Shift + 滚轮</gray>：一次十步",
-      "play": "<gray>F</gray>：播放 / 停止延时摄影",
+      "play": "<gray>F</gray>：播放 / 停止回放",
       "leave": "<gray>Q</gray>：退出"
     },
     "hint": {
@@ -433,7 +433,7 @@
       "blocked": "等另一个回滚结束后再试",
       "stale": "先停掉红石或其他持续移动物品的装置，再执行"
     },
-    "imported": "<count> 条导入记录（<count:条:条>）保持不变：导入的历史是只读的",
+    "imported": "<count> 条导入记录（共 <count> 条）保持不变：导入的历史是只读的",
     "not_flushed": "等待 <seconds> 秒后历史仍在写入——尚未落盘的部分不在本次回滚中；稍后再执行一次以处理剩余部分",
     "planning": "正在读取历史并规划回滚，范围大会慢一些……",
     "planned": "已规划 <count> 个方块，用时 <seconds> 秒，正在应用……"
@@ -447,7 +447,7 @@
     "reason": {
       "already": "这次回滚已经被撤销过了",
       "not_found": "记录中已找不到这次回滚",
-      "out_of_order": "别人更新的回滚动过同一批方块或物品",
+      "out_of_order": "其他人较新的一次回滚动过同一批方块或物品",
       "nothing": "你没有可撤销的回滚"
     },
     "hint": {
@@ -561,7 +561,7 @@
     "stop": "正在停止导入（尚未改动任何数据）……",
     "stopped": "导入已停止，历史保持原样",
     "not_running": "当前没有导入任务",
-    "too_late": "已经太晚，无法停止",
+    "too_late": "停不了了。早干嘛去了",
     "preview": {
       "title": "<dark_aqua>↓ 导入预览</dark_aqua>",
       "scope": "这会用文件替换全部历史，且无法撤销"
@@ -603,7 +603,7 @@
   "status": {
     "health": {
       "ok": "<green>正常</green>",
-      "forward": "<aqua>超前兼容</aqua>",
+      "forward": "<aqua>向前兼容</aqua>",
       "load": "<yellow>负载偏高</yellow>",
       "degraded": "<yellow>降级，落后 <span></yellow>",
       "low_disk": "<yellow>磁盘空间不足</yellow>",
