@@ -15,7 +15,7 @@ class ResTest {
     @Test
     fun `res stops at the first error and runs nothing after it`() {
         var reached = false
-        val got = res<Int, String> {
+        val got = res {
             half(3).bind()
             reached = true
             0
@@ -26,7 +26,7 @@ class ResTest {
 
     @Test
     fun `an inner res does not swallow an outer fail`() {
-        val outer = res<Int, String> outer@{
+        val outer = res outer@{
             val inner = res<Int, String> { this@outer.fail("outer") }
             inner.getOrElse { 0 }
         }
@@ -36,7 +36,7 @@ class ResTest {
     @Test
     fun `a scope smuggled out of its block refuses to fail`() {
         var leaked: ResScope<String>? = null
-        res<Unit, String> { leaked = this }
+        res { leaked = this }
         assertThrows<IllegalStateException> { leaked!!.fail("late") }
     }
 }

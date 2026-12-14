@@ -12,7 +12,7 @@ import com.tracel.platform.concurrency.SingleWriterGuard
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryJournal : Journal {
+class InMemoryJournal : Journal {
     private val writer = SingleWriterGuard()
     private val completed = mutableMapOf<RollbackJobId, MutableSet<Int>>()
 

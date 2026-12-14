@@ -14,7 +14,7 @@ import com.tracel.platform.concurrency.SingleWriterGuard
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryRollbackJobRepository : RollbackJobRepository {
+class InMemoryRollbackJobRepository : RollbackJobRepository {
     private val writer = SingleWriterGuard()
     private val records = mutableMapOf<RollbackJobId, RollbackJobRecord>()
     private val stack = ArrayDeque<RollbackJobId>()

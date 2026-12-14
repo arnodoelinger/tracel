@@ -32,7 +32,7 @@ import kotlin.math.min
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryLotRepository : LotRepository, UnitOfWork {
+class InMemoryLotRepository : LotRepository, UnitOfWork {
     private val writer = SingleWriterGuard()
 
     private val nextLotId = AtomicLong(1L)

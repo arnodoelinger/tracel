@@ -13,7 +13,7 @@ import com.tracel.platform.concurrency.SingleWriterGuard
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryLeases(private val clock: () -> Long = System::currentTimeMillis) : Leases() {
+class InMemoryLeases(private val clock: () -> Long = System::currentTimeMillis) : Leases() {
     private val writer = SingleWriterGuard()
     private val holders = mutableMapOf<LotId, Entry>()
 

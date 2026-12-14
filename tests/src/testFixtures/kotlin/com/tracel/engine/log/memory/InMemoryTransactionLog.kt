@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentSkipListMap
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryTransactionLog : TransactionLog {
+class InMemoryTransactionLog : TransactionLog {
     private val writer = SingleWriterGuard()
     private val transactions = ConcurrentHashMap<TxnId, Transaction>()
     private val bySeq = ConcurrentSkipListMap<Long, Transaction>()
@@ -74,7 +74,7 @@ public class InMemoryTransactionLog : TransactionLog {
     /**
      * Every transaction, in no order. For tests.
      */
-    public fun all(): Collection<Transaction> = transactions.values
+    fun all(): Collection<Transaction> = transactions.values
 
     private fun seqView(filter: LookupFilter): NavigableMap<Long, Transaction>? {
         val since = filter.since

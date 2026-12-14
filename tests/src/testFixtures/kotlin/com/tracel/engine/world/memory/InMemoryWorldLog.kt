@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentSkipListMap
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryWorldLog : WorldLog {
+class InMemoryWorldLog : WorldLog {
     private val writer = SingleWriterGuard()
 
     private val bySeq = ConcurrentSkipListMap<Long, WorldChange>()
@@ -79,7 +79,7 @@ public class InMemoryWorldLog : WorldLog {
     /**
      * Every change, newest first. For tests.
      */
-    public fun all(): Collection<WorldChange> = bySeq.values
+    fun all(): Collection<WorldChange> = bySeq.values
 
     private fun WorldChange.matches(filter: LookupFilter): Boolean {
         if (cause.isBookkeeping) return false

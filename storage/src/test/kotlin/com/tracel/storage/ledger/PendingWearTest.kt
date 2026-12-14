@@ -55,7 +55,7 @@ class PendingWearTest {
         Stack(dir).use { stack ->
             val wear = StoredPendingWear(stack.storage, stack.counters)
             val steve = UUID(0, 1)
-            runCatching {
+            val _ = runCatching {
                 stack.storage.atomically {
                     wear.keepAll(steve, mapOf(pickaxe to listOf(byteArrayOf(1))))
                     error("the delivery write failed")

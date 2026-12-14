@@ -86,10 +86,10 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
         }
     }
 
-    @Suppress("CanBeVal")
     override val cells: IntArray by lazy {
         val all = decoded.cell.copyOf()
         all.sort()
+        @Suppress("CAN_BE_VAL")
         var n = 0
         for (i in all.indices) if (n == 0 || all[n - 1] != all[i]) all[n++] = all[i]
         all.copyOf(n)

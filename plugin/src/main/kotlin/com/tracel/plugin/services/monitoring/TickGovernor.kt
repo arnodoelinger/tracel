@@ -180,12 +180,11 @@ class TickGovernor(private val plugin: Plugin, val settings: GovernorSettings = 
      */
     internal fun whenRoom(world: World, chunkX: Int, chunkZ: Int, work: () -> Boolean) {
         val region = Bukkit.getRegionScheduler()
-        lateinit var attempt: () -> Unit
-        attempt = {
+        fun attempt() {
             val budget = TickBudgets.here()
             if (budget != null && budget.exhausted()) {
                 budget.deferredOne()
-                runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }.onFailure { work() }
+                runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }.onFailure { val _ = work() }
             } else {
                 val done = budget?.tryRun { work() } ?: work()
                 if (!done) runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }.orLog(Tried.SCHEDULE)

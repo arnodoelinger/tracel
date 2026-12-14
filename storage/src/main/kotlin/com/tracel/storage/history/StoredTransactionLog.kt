@@ -251,7 +251,11 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
                 }
             }
 
-            materialIds != null -> for (item in materialIds) actors += -item
+            materialIds != null -> {
+                val items = materialIds.iterator()
+                while (items.hasNext()) actors += -items.nextInt()
+            }
+
             else -> everywhere = true
         }
         val walk = NewestWalk(

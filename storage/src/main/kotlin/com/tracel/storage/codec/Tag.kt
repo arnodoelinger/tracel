@@ -145,8 +145,8 @@ enum class Tag(val byte: Byte, private vararg val fields: Field) {
 
     fun raw(key: ByteArray, field: Int): ByteArray = key.copyOfRange(offsets[field], key.size)
 
-    @Suppress("CanBeVal")
     private val offsets = IntArray(fields.size).also { offsets ->
+        @Suppress("CAN_BE_VAL")
         var at = 1
         for (i in fields.indices) {
             offsets[i] = at

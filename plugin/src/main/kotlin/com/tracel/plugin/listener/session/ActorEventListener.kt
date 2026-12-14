@@ -201,6 +201,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
     }
 
     @Observes
+    @Suppress("DEPRECATION")
     fun onSleep(event: PlayerBedEnterEvent) {
         if (event.bedEnterResult != PlayerBedEnterEvent.BedEnterResult.OK) return
         record(EventKind.SLEEP, event.player, event.bed.type.key.key, event.bed.toBlockPos())
@@ -273,7 +274,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
         private const val PUSH_QUIET_TICKS = 200L
         private const val PUSHED_SPEED_SQ = 0.04
 
-        @Suppress("REMOVAL")
+        @Suppress("REMOVAL", "DEPRECATION")
         private val TELEPORTS = setOf(
             TeleportCause.COMMAND,
             TeleportCause.ENDER_PEARL,

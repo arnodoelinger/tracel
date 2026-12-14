@@ -31,7 +31,7 @@ internal object RolledSets {
             if (next < 0) break
             from = next
         }
-        while (commit(engine, ::dropSome) >= 0) Unit
+        while (commit(engine, ::dropSome) >= 0) {}
     }
 
     private fun foldSome(unit: StorageUnit, from: Long): Long {

@@ -17,7 +17,7 @@ internal fun fluidOf(block: Block): Material? {
 }
 
 internal fun warmFluidShapes() {
-    WATERLOGGABLE.size
+    val _ = WATERLOGGABLE.size
 }
 
 private val WATERLOGGABLE: Set<Material> by lazy {

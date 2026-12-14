@@ -102,7 +102,7 @@ class ReaderTest {
                 val want = f.rows.filter { r ->
                     sieve.admitsTime(r.millis) && sieve.actors.admits(r.actor) && sieve.kinds.admits(r.kind) &&
                             sieve.box.contains(r.tile, Cell(r.cell)) &&
-                            (sieve.states == null || sieve.states!!.admits(r.before) || sieve.states!!.admits(r.after))
+                            (sieve.states == null || sieve.states.admits(r.before) || sieve.states.admits(r.after))
                 }.map(::key).sortedBy { it.toString() }
                 assertEquals(want, got, "sieve $i, seed $seed")
             }

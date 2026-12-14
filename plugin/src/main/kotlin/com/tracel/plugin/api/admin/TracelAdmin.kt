@@ -70,7 +70,7 @@ internal class TracelAdmin(
     override suspend fun status(): Res<StoreStatus, AdminError> = guarded { Res.Ok(read()) }
 
     override suspend fun previewPurge(request: PurgeRequest): Res<PurgeReport, AdminError> = guarded {
-        services.capturing.flushCapture()
+        val _ = services.capturing.flushCapture()
         Res.Ok(shown(services.storage.store.previewPurge(specOf(request))))
     }
 
@@ -82,7 +82,7 @@ internal class TracelAdmin(
         onStart()
         services.plugin.logger.info("$signer purges ${request.categories.joinToString { it.name.lowercase() }}.")
         services.purgeGate.awaitIdle(onWait)
-        services.capturing.flushCapture()
+        val _ = services.capturing.flushCapture()
         val report = services.storage.store.purgeSome(specOf(request)) { slice -> services.purgeGate.slice(slice = slice) }
         Res.Ok(shown(report))
     }

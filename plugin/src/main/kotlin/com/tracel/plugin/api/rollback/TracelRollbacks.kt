@@ -298,7 +298,6 @@ internal open class TracelRollbacks(
                         Res.Err(RollbackError.Stale(Ready(draft, filter, plan(draft.query, filter))))
                     is Unreachable -> Res.Err(unreachable(outcome))
                     is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
-            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
                     is Blocked -> Res.Err(blocked(outcome))
                 }
             }

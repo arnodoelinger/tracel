@@ -44,7 +44,7 @@ class DiskMirrorTest {
 
         map.put("page", 5)
         failNext = true
-        runCatching { map.flush() }
+        val _ = runCatching { map.flush() }
         map.put("page", 6)
         map.flush()
         assertEquals(mapOf("page" to 6), disk, "the old 5 lost to the newer 6")

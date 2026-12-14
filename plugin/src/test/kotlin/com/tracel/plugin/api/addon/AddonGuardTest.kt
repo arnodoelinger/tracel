@@ -63,7 +63,7 @@ class AddonGuardTest {
             }
             assertTrue(tripped.get()!!.contains("hang"), "the trip says which call hung")
             assertTrue(guard.isTripped)
-            assertThrows<AddonTripped> { guard.now("again") { 1 } }
+            assertThrows<AddonTripped> { guard.now("again") {} }
         }
     }
 

@@ -162,8 +162,6 @@ class CoreProtectTranslator(
                     flush()
                     moved(row, actor, at, millis)?.let { out += it }
                 }
-
-                else -> tally.skip(Skipped.UNREADABLE)
             }
         }
         flush()
