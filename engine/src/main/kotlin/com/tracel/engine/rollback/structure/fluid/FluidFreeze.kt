@@ -46,8 +46,8 @@ public class FluidFreeze {
 
     @Volatile
     private var held: List<Held> = emptyList()
-    private val lock = Any()
 
+    private val lock = Any()
     private val stirred = ConcurrentHashMap.newKeySet<BlockPos>()
 
     /**
@@ -62,8 +62,8 @@ public class FluidFreeze {
     }
 
     /**
-     * The fluid at this cell was about to move and the freeze stopped it. A stopped fluid does not ask again by
-     * itself, so it is handed to whoever lets go last, to be ticked.
+     * The fluid at this cell was about to move and the freeze stopped it. A stopped fluid
+     * does not ask again by itself, so it is handed to whoever lets go last, to be ticked.
      */
     public fun stir(world: WorldId, x: Int, y: Int, z: Int) {
         stirred += BlockPos(world, x, y, z)

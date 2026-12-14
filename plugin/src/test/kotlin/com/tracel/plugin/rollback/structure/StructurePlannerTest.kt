@@ -182,7 +182,7 @@ class StructurePlannerTest {
         )
         val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
         assertTrue(create.isEmpty() && destroy.isEmpty())
-        assertEquals(setOf(here), StructurePlanner(VanillaWorldRules).cellsEmptyToEmpty(changes))
+        assertEquals(setOf(here), StructurePlanner(VanillaWorldRules).planAll(changes).emptyToEmpty)
     }
 
     @Test

@@ -52,30 +52,13 @@ public suspend fun RollbackComposer.ledgerAndStructure(
         val blocks = async {
             structureHalf.restore(
                 layout.createNow,
-                // Forward: un-ledgered cargo in a container is real; refuse, and don't dump
-                StructurePass(
-                    force = !strict,
-                    dumpHeldCargo = false,
-                    driftOnly = true,
-                    keepCargoFor = layout.keepCargoFor,
-                ),
+                forwardPass(strict).copy(keepCargoFor = layout.keepCargoFor),
             )
         }
 
         // locate() skips respawning UUIDs; census-vs-spawn would mark the frame missing
         census = async { materialHalf.locate(deltas, layout.respawning) }
-        val gone = async {
-            structureHalf.restore(
-                layout.prompt,
-                StructurePass(
-                    force = !strict,
-                    dumpHeldCargo = false,
-                    driftOnly = true,
-                    ledgerCargoFor = layout.ledgerCargoFor,
-                    ledgerHeldBy = layout.ledgerHeldBy,
-                ),
-            )
-        }
+        val gone = async { structureHalf.restore(layout.prompt, layout.removalPass(strict)) }
         created = blocks.await()
         destroyedPrompt = gone.await()
         ledger?.await()?.fold({ outcome = it }, { ledgerFailure = it })
@@ -112,10 +95,10 @@ public suspend fun RollbackComposer.materialAndContested(
             withContext(NonCancellable) {
                 host.jobs.begin(
                     RollbackJobRecord(
-                        job,
-                        composite.material,
-                        planned.target,
-                        first.created.applied,
+                        id = job,
+                        plan = composite.material,
+                        target = planned.target,
+                        create = first.created.applied,
                         targetTimeMillis = planned.targetTimeMillis,
                         executedAtMillis = startedAtMillis,
                         by = planned.by,
@@ -135,10 +118,10 @@ public suspend fun RollbackComposer.materialAndContested(
                 val asOf = planned.targetTimeMillis
                 val tools = deltas.values.any { moved -> moved.keys.any(host::wears) }
                 if (asOf != null && tools) materialHalf.rewear(
-                    composite.material,
-                    planned.target,
-                    job,
-                    asOf
+                    plan = composite.material,
+                    target = planned.target,
+                    job = job,
+                    asOf = asOf
                 )
             }
         }
@@ -148,16 +131,7 @@ public suspend fun RollbackComposer.materialAndContested(
             val kept = StructureReport(
                 emptyList(),
                 stuck.map { SkippedStep(it.at, "its contents could not be taken out, so it was left in place") })
-            kept + structureHalf.restore(
-                removable,
-                StructurePass(
-                    force = !strict,
-                    dumpHeldCargo = false,
-                    driftOnly = true,
-                    ledgerCargoFor = layout.ledgerCargoFor,
-                    ledgerHeldBy = layout.ledgerHeldBy,
-                ),
-            )
+            kept + structureHalf.restore(removable, layout.removalPass(strict))
         }
         material = items?.await() ?: material
 
@@ -170,6 +144,17 @@ public suspend fun RollbackComposer.materialAndContested(
     }
     return MaterialWait(contestedReport, material)
 }
+
+// Forward: un-ledgered cargo in a container is real; refuse, and don't dump
+private fun forwardPass(strict: Boolean): StructurePass =
+    StructurePass(
+        force = !strict,
+        dumpHeldCargo = false,
+        driftOnly = true
+    )
+
+private fun ApplyLayout.removalPass(strict: Boolean): StructurePass =
+    forwardPass(strict).copy(ledgerCargoFor = ledgerCargoFor, ledgerHeldBy = ledgerHeldBy)
 
 private fun RollbackComposer.cargoHolderIn(step: StructureStep, failed: Set<HolderId>): Boolean = failed.isNotEmpty() && when (step) {
     is StructureStep.RemoveEntity -> HolderId.Entity(step.entity) in failed

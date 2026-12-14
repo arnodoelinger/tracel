@@ -73,7 +73,6 @@ public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace:
                     else -> attached += step
                 }
             }
-
             is StructureStep.RemoveEntity -> removals += step
             is StructureStep.SpawnEntity -> spawns += step
         }

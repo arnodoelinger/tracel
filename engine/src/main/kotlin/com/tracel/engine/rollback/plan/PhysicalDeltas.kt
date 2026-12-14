@@ -33,11 +33,12 @@ public suspend fun physicalDeltas(
 ): Map<HolderId, Map<ItemKey, Long>> =
     ledger.reading {
         val deltas = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
+        val taken = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
+
         fun add(holder: HolderId, itemKey: ItemKey, amount: Long) = deltas.addDelta(holder, itemKey, amount)
 
         fun destinationFor(lotId: LotId): HolderId = target.destinationFor(plan, lotId)
 
-        val taken = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
         fun takenAdd(holder: HolderId, itemKey: ItemKey, amount: Long) = taken.addDelta(holder, itemKey, amount)
 
         // A run's lots share one item and, mostly, one destination: summed per destination
@@ -68,7 +69,6 @@ public suspend fun physicalDeltas(
                     add(step.holder, key, -step.quantity.raw)
                     add(destinationFor(step.lotId), key, step.quantity.raw)
                 }
-
                 is RollbackStep.TakeRun -> {
                     val [key, byDest] = runs.getValue(step)
                     for ([dest, quantity] in byDest) {
@@ -76,7 +76,6 @@ public suspend fun physicalDeltas(
                         add(dest, key, quantity)
                     }
                 }
-
                 is RollbackStep.Mint -> {
                     val key = ledger.itemKeyOf(step.lotId)
                     val dest = destinationFor(step.lotId)
@@ -87,9 +86,7 @@ public suspend fun physicalDeltas(
                     if (covered > 0L) takenAdd(dest, key, -covered)
                     if (step.quantity.raw > covered) add(dest, key, step.quantity.raw - covered)
                 }
-
                 is RollbackStep.Debt -> add(destinationFor(step.lotId), ledger.itemKeyOf(step.lotId), step.quantity.raw)
-
                 is RollbackStep.Unmake -> {
                     for ((lotId, holder) in step.outputs) {
                         add(holder, ledger.itemKeyOf(lotId), -ledger.quantityOf(lotId).raw)
@@ -98,7 +95,6 @@ public suspend fun physicalDeltas(
                 }
             }
         }
-
         deltas
     }
 

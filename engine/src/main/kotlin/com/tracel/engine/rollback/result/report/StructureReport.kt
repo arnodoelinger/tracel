@@ -13,16 +13,15 @@ public data class StructureReport(
     val overwritten: Int = 0,
 ) {
     val count: Int get() = applied.size
-
     val fullyRestored: Boolean get() = skipped.isEmpty()
-
-    companion {
-        val empty: StructureReport = StructureReport(emptyList(), emptyList())
-    }
 
     /**
      * Full structure report.
      */
     public operator fun plus(other: StructureReport): StructureReport =
         StructureReport(applied + other.applied, skipped + other.skipped, overwritten + other.overwritten)
+
+    companion {
+        val empty: StructureReport = StructureReport(emptyList(), emptyList())
+    }
 }

@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.structure
 
+import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
@@ -46,4 +47,13 @@ public sealed interface StructureStep {
         public val entity: UUID,
         public val shape: EntityShape,
     ) : StructureStep
+}
+
+/**
+ * The placed holder a job's plan names this step's block or entity by.
+ */
+internal fun StructureStep.placedHolder(): HolderId = when (this) {
+    is StructureStep.SetBlock -> HolderId.PlacedBlock(at.world, at.x, at.y, at.z)
+    is StructureStep.SpawnEntity -> HolderId.PlacedEntity(entity)
+    is StructureStep.RemoveEntity -> HolderId.PlacedEntity(entity)
 }

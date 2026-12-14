@@ -76,27 +76,35 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
             for (step in plan.steps) {
                 when (step) {
                     is RollbackStep.Take -> ends[step.lotId] = WearEnd(
-                        step.lotId,
-                        step.lotId,
-                        target.destinationFor(plan, step.lotId),
+                        history = step.lotId,
+                        lot = step.lotId,
+                        holder = target.destinationFor(plan, step.lotId),
                         fresh = ends[step.lotId]?.fresh == true,
                     )
-
                     is RollbackStep.TakeRun -> for (k in 0 until step.size) {
                         val lot = step.lotAt(k)
-                        ends[lot] = WearEnd(lot, lot, target.destinationFor(plan, lot), fresh = ends[lot]?.fresh == true)
+                        ends[lot] = WearEnd(
+                            history = lot,
+                            lot = lot,
+                            holder = target.destinationFor(plan, lot),
+                            fresh = ends[lot]?.fresh == true
+                        )
                     }
-
-                    is RollbackStep.Mint -> world.ledger.compensationOf(step.lotId, job)?.let {
-                        ends[it] = WearEnd(step.lotId, it, target.destinationFor(plan, step.lotId), fresh = true)
+                    is RollbackStep.Mint, is RollbackStep.Debt -> world.ledger.compensationOf(step.lotId, job)?.let {
+                        ends[it] = WearEnd(
+                            history = step.lotId,
+                            lot = it,
+                            holder = target.destinationFor(plan, step.lotId),
+                            fresh = true,
+                        )
                     }
-
-                    is RollbackStep.Debt -> world.ledger.compensationOf(step.lotId, job)?.let {
-                        ends[it] = WearEnd(step.lotId, it, target.destinationFor(plan, step.lotId), fresh = true)
-                    }
-
                     is RollbackStep.Unmake -> {
-                        for ((lotId) in step.inputs) ends[lotId] = WearEnd(lotId, lotId, step.holder, fresh = true)
+                        for ((lotId) in step.inputs) ends[lotId] = WearEnd(
+                            history = lotId,
+                            lot = lotId,
+                            holder = step.holder,
+                            fresh = true
+                        )
                         for ((lotId) in step.outputs) leaving += lotId
                     }
                 }
@@ -111,12 +119,21 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         val leaving = ArrayList<LotId>()
         for (step in steps) {
             when (step) {
-                is InvolutionStep.Return -> ends += WearEnd(step.lotId, step.lotId, step.to, fresh = false)
+                is InvolutionStep.Return -> ends += WearEnd(
+                    history = step.lotId,
+                    lot = step.lotId,
+                    holder = step.to,
+                    fresh = false
+                )
                 is InvolutionStep.Remake -> {
-                    for ([lotId, _, holder] in step.outputs) ends += WearEnd(lotId, lotId, holder, fresh = true)
+                    for ([lotId, _, holder] in step.outputs) ends += WearEnd(
+                        history = lotId,
+                        lot = lotId,
+                        holder = holder,
+                        fresh = true
+                    )
                     for ((lotId) in step.inputs) leaving += lotId
                 }
-
                 is InvolutionStep.Retract -> Unit
             }
         }
@@ -143,7 +160,6 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         deltas: Map<HolderId, Map<ItemKey, Long>>,
         job: RollbackJobId,
         knownGone: Set<HolderId>?,
-        respawnAt: Map<HolderId.ItemEntity, HolderId>,
         census: EntityCensus,
         settled: CompletableDeferred<Set<HolderId>>?,
         asOf: Long?,
@@ -161,10 +177,14 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         val unknown = unchecked - counted.toSet()
         val gone = when {
             unknown.isEmpty() -> knownGone.orEmpty() + censusGone
-            else -> knownGone.orEmpty() + censusGone + world.vanished(unknown)
+            else -> buildSet {
+                addAll(knownGone.orEmpty())
+                addAll(censusGone)
+                addAll(this@MaterialRestoration.world.vanished(unknown))
+            }
         }
 
-        val run = world.begin(job, asOf, forms, gone, census, respawnAt, sink)
+        val run = world.begin(job, asOf, forms, gone, census, sink)
 
         val takes = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
         val gives = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
@@ -201,17 +221,17 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         }
         if (short.isNotEmpty()) {
             logger.warning(
-                "Rollback ${job.raw}: " + short.entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" } +
+                "Rollback ${job.raw}: " + short.listed() +
                         " could not be taken, so as much was not handed out." +
                         if (unfunded.unspent.isEmpty()) "" else " " +
-                                unfunded.unspent.entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" } +
+                                unfunded.unspent.listed() +
                                 " found nothing to hold back, so the world now has a spare.",
             )
         }
         if (failures.isNotEmpty()) {
             logger.warning(
                 "Rollback ${job.raw}: ${failures.size} holders were not fully restored. " +
-                        "First: ${failures.entries.take(SAMPLED_FAILURES).joinToString(", ") { "${it.key} (${it.value})" }}.",
+                        "First: ${failures.sampled()}.",
             )
         }
 
@@ -260,11 +280,17 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         if (failures.isNotEmpty()) {
             logger.warning(
                 "Undo ${job.raw}: ${failures.size} vanished drops could not be put back on the ground. " +
-                        "First: ${failures.entries.take(SAMPLED_FAILURES).joinToString(", ") { "${it.key} (${it.value})" }}.",
+                        "First: ${failures.sampled()}.",
             )
         }
         return RestorationReport(failures, spilled = sink.size, shortfall = unfunded.unspent)
     }
+
+    private fun Map<ItemKey, Long>.listed(): String =
+        entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" }
+
+    private fun Map<HolderId, String>.sampled(): String =
+        entries.take(SAMPLED_FAILURES).joinToString(", ") { "${it.key} (${it.value})" }
 
     private suspend fun HolderRun.fanOut(
         work: Map<HolderId, Map<ItemKey, Long>>,

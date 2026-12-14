@@ -148,7 +148,6 @@ public class RollbackPlanner(
                 is ResolvedLocation.Split -> location.children.forEach { stack.addLast(it to root) }
                 is ResolvedLocation.Settled -> walk.settled += location.lotId
                 is ResolvedLocation.Gone -> Unit
-                // is ResolvedLocation.Destroyed -> Unit
                 is ResolvedLocation.Holder -> if (seenLeaf.add(location.lotId)) {
                     walk.rootOf[location.lotId] = root
                     walk.leaves += actionFor(location)

@@ -3,17 +3,16 @@ package com.tracel.engine.rollback.journal
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.rollback.apply.RollbackExecutor
-import com.tracel.engine.rollback.isSet
+import com.tracel.engine.rollback.doneBits
 import com.tracel.engine.rollback.journal.crash.CrashPoint
-import com.tracel.engine.rollback.journal.support.SparseSteps
 import com.tracel.engine.rollback.lease.Lease
 import com.tracel.engine.rollback.lease.Leases
 import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.engine.rollback.plan.step.RollbackStep
-import com.tracel.engine.rollback.setBit
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
+import java.util.BitSet
 
 /**
  * Runs a [RollbackPlan] in batches and records completed steps in the [Journal].
@@ -36,7 +35,7 @@ public class JournalExecutor(
         lease: Lease,
         plan: RollbackPlan,
         target: RollbackTarget,
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
     ) {
         require(lease.lotIds.containsAll(plan.touchedLots)) {
             "Lease held by job ${lease.job} does not cover every lot this plan touches."
@@ -48,30 +47,33 @@ public class JournalExecutor(
         // running, and nothing could touch them again until a restart.
         leases.holdingFor(job) {
             val n = plan.steps.size
-            val done = journal.completed(job, n + 1)
-            if (done.size == n + 1) return@holdingFor
+            val completed = journal.completed(job, n + 1)
+            if (completed.size == n + 1) return@holdingFor
 
-            val words = LongArray((n + 64) ushr 6)
-            for (index in done) {
-                if (index in 0..n) setBit(words, index)
-            }
+            val done = doneBits(completed, n + 1)
 
             // A crash point is asking to be interrupted between two specific steps, which a batch
             // would swallow.
-            if (crashPoint != CrashPoint.None) {
-                runOneByOne(job, plan, target, crashPoint, words, n, n)
+            if (crashPoint != CrashPoint.crashPoint) {
+                runOneByOne(
+                    job = job,
+                    plan = plan,
+                    target = target,
+                    crashPoint = crashPoint,
+                    done = done,
+                )
                 return@holdingFor
             }
 
-            runBatches(job, plan, target, words, direct = done.isEmpty())
+            runBatches(job, plan, target, done, direct = completed.isEmpty())
 
-            if (n == 0 && !isSet(words, n)) {
-                executor.atomically {
-                    crashPoint.checkBefore(n)
-                    executor.release(job, plan, target, nextTxnId())
-                    journal.markCompleted(job, n)
-                }
-            }
+            if (n == 0) releaseAlone(
+                job = job,
+                plan = plan,
+                target = target,
+                crashPoint = crashPoint,
+                done = done,
+            )
         }
     }
 
@@ -79,7 +81,7 @@ public class JournalExecutor(
         job: RollbackJobId,
         plan: RollbackPlan,
         target: RollbackTarget,
-        words: LongArray,
+        done: BitSet,
         direct: Boolean,
     ) {
         val n = plan.steps.size
@@ -91,16 +93,15 @@ public class JournalExecutor(
             var from = 0
             while (from < n) {
                 val until = minOf(from + batchSize, n)
-                var index = from
-                while (index < until && isSet(words, index)) index++
-                val needRelease = until == n && !isSet(words, n)
-                if (index < until || needRelease) {
+                val pending = done.nextClearBit(from) < until
+                val needRelease = until == n && !done[n]
+                if (pending || needRelease) {
                     executor.atomically {
-                        if (index < until) applyBatch(job, plan, target, words, from, until, direct)
+                        if (pending) applyBatch(job, plan, target, done, from, until, direct)
                         if (needRelease) {
                             if (!direct) executor.release(job, plan, target, nextTxnId())
                             journal.markCompleted(job, n)
-                            setBit(words, n)
+                            done.set(n)
                         }
                     }
                 }
@@ -113,21 +114,21 @@ public class JournalExecutor(
         job: RollbackJobId,
         plan: RollbackPlan,
         target: RollbackTarget,
-        words: LongArray,
+        done: BitSet,
         from: Int,
         until: Int,
         direct: Boolean,
     ) {
         executor.applyAll(
             job,
-            pendingSlice(plan.steps, words, from, until),
+            pendingSlice(plan.steps, done, from, until),
             nextTxnId(),
             nextTxn = nextTxnId,
             plan = if (direct) plan else null,
             target = if (direct) target else null,
         )
         journal.markCompleted(job, from, until)
-        for (marked in from until until) setBit(words, marked)
+        done.set(from, until)
     }
 
     private suspend fun runOneByOne(
@@ -135,49 +136,49 @@ public class JournalExecutor(
         plan: RollbackPlan,
         target: RollbackTarget,
         crashPoint: CrashPoint,
-        words: LongArray,
-        n: Int,
-        releaseIndex: Int,
+        done: BitSet,
     ) {
-        var index = 0
-        while (index < n) {
-            if (!isSet(words, index)) {
-                executor.atomically {
-                    crashPoint.checkBefore(index)
-                    executor.apply(job, plan.steps[index], nextTxnId())
-                    journal.markCompleted(job, index)
-                    setBit(words, index)
-                }
-            }
-            index++
-        }
-        if (!isSet(words, releaseIndex)) {
+        for (index in plan.steps.indices) {
+            if (done[index]) continue
             executor.atomically {
-                crashPoint.checkBefore(releaseIndex)
-                executor.release(job, plan, target, nextTxnId())
-                journal.markCompleted(job, releaseIndex)
+                crashPoint.checkBefore(index)
+                executor.apply(job, plan.steps[index], nextTxnId())
+                journal.markCompleted(job, index)
+                done.set(index)
             }
+        }
+        releaseAlone(
+            job = job,
+            plan = plan,
+            target = target,
+            crashPoint = crashPoint,
+            done = done,
+        )
+    }
+
+    /** The release entry, journaled one past the last step, in a unit of its own. */
+    private suspend fun releaseAlone(
+        job: RollbackJobId,
+        plan: RollbackPlan,
+        target: RollbackTarget,
+        crashPoint: CrashPoint,
+        done: BitSet,
+    ) {
+        val index = plan.steps.size
+        if (done[index]) return
+        executor.atomically {
+            crashPoint.checkBefore(index)
+            executor.release(job, plan, target, nextTxnId())
+            journal.markCompleted(job, index)
         }
     }
 
     companion {
         private const val DEFAULT_BATCH_SIZE = 4096
 
-        private fun pendingSlice(
-            steps: List<RollbackStep>,
-            words: LongArray,
-            from: Int,
-            until: Int,
-        ): List<RollbackStep> {
-            var pending = 0
-            var i = from
-            while (i < until) {
-                if (!isSet(words, i)) pending++
-                i++
-            }
-            if (pending == 0) return emptyList()
-            if (pending == until - from) return steps.subList(from, until)
-            return SparseSteps(steps, words, from, until, pending)
+        private fun pendingSlice(steps: List<RollbackStep>, done: BitSet, from: Int, until: Int): List<RollbackStep> {
+            val pending = (from until until).filterNot(done::get)
+            return if (pending.size == until - from) steps.subList(from, until) else pending.map(steps::get)
         }
     }
 }

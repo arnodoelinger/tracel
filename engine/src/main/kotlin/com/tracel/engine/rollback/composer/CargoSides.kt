@@ -10,17 +10,17 @@ import java.util.*
  * Hulls the ledger will fill.
  */
 public fun filledByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
-    deltas.asSequence()
-        .filter { [_, moved] -> moved.values.any { it > 0L } }
-        .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
-        .toHashSet()
+    hullsWhere(deltas) { it > 0L }
 
 /**
  * Hulls this job withdraws from.
  */
 public fun emptiedByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
+    hullsWhere(deltas) { it < 0L }
+
+private fun hullsWhere(deltas: Map<HolderId, Map<ItemKey, Long>>, moves: (Long) -> Boolean): Set<UUID> =
     deltas.asSequence()
-        .filter { [_, moved] -> moved.values.any { it < 0L } }
+        .filter { [_, moved] -> moved.values.any(moves) }
         .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
         .toHashSet()
 

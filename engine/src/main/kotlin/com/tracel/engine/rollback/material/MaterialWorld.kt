@@ -56,7 +56,6 @@ public interface MaterialWorld {
         forms: Map<ItemKey, ByteArray>,
         gone: Set<HolderId>,
         census: EntityCensus,
-        respawnAt: Map<HolderId.ItemEntity, HolderId>,
         sink: SpillSink,
     ): HolderRun
 

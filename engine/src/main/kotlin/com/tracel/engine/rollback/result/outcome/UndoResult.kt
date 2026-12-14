@@ -17,8 +17,10 @@ public sealed interface UndoResult {
     ) : UndoResult
 
     public data object NotFound : UndoResult
+
     public data object AlreadyUndone : UndoResult
 
     public data class OutOfOrder(val job: RollbackJobId, val newer: List<RollbackJobId>) : UndoResult
+
     public data class Failed(val reason: String) : UndoResult
 }

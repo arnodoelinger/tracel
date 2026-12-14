@@ -23,7 +23,8 @@ import com.tracel.model.lot.LotId
 @RunsOn(ThreadContext.ASYNC)
 public class InvolutionPlanner(private val repo: LotRepository) {
     /**
-     * A holder that vanished since needs nothing special: its lots burned when it did, so nothing is payable off it.
+     * A holder that vanished since needs nothing special: its lots burned when it did,
+     * so nothing is payable off it.
      */
     public suspend fun plan(job: RollbackJobRecord, resuming: Boolean = false): List<InvolutionStep> = repo.reading {
         val books = Books(repo, byLot = !resuming)
@@ -31,9 +32,7 @@ public class InvolutionPlanner(private val repo: LotRepository) {
         steps.asReversed().mapNotNull { step ->
             val delivered = when (step) {
                 is RollbackStep.TakeRun -> error("Runs were expanded above.")
-                is RollbackStep.Take -> job.target.destinationFor(job.plan, step.lotId)
-                is RollbackStep.Mint -> job.target.destinationFor(job.plan, step.lotId)
-                is RollbackStep.Debt -> job.target.destinationFor(job.plan, step.lotId)
+                is RollbackStep.OfLot -> job.target.destinationFor(job.plan, step.lotId)
 
                 // An unmake never delivered anywhere; the holder in the step is where it happened
                 is RollbackStep.Unmake -> step.holder
@@ -44,8 +43,8 @@ public class InvolutionPlanner(private val repo: LotRepository) {
 
     /**
      * Only reverse what is still sitting at [restoreTo]. A dest that has since been emptied
-     * (drained by a machine, vanished drop credited to a `PlacedBlock`, entity gone) is not a reason to abort
-     * the whole undo — take what is there, skip the rest.
+     * (drained by a machine, vanished drop credited to a `PlacedBlock`, entity gone) is not
+     * a reason to abort the whole undo — take what is there, skip the rest.
      */
     private suspend fun stepFor(
         books: Books,
@@ -64,9 +63,13 @@ public class InvolutionPlanner(private val repo: LotRepository) {
             }
         }
 
-        is RollbackStep.Mint -> retract(books, job, step.lotId, step.quantity, restoreTo)
-
-        is RollbackStep.Debt -> retract(books, job, step.lotId, step.quantity, restoreTo)
+        is RollbackStep.Mint, is RollbackStep.Debt -> retract(
+            books = books,
+            job = job,
+            originalLot = step.lotId,
+            quantity = step.quantity,
+            restoreTo = restoreTo,
+        )
 
         is RollbackStep.Unmake -> {
             val wanted = LinkedHashMap<ItemKey, Long>()
@@ -139,7 +142,7 @@ private class Books(private val repo: LotRepository, private val byLot: Boolean)
     /**
      * Debit the given holder with the given quantity of the given item key.
      *
-     * @return the quantity that was actually debited, or `null` if the holder does not have enough
+     * @return the quantity that was actually debited, or `null` if the holder does not have enough/
      */
     fun debit(holder: HolderId, itemKey: ItemKey, amount: Long) {
         if (byLot) incoming.merge(holder to itemKey, -amount, Long::plus)
@@ -148,7 +151,7 @@ private class Books(private val repo: LotRepository, private val byLot: Boolean)
     /**
      * Credit the given holder with the given quantity of the given item key.
      *
-     * @return the quantity that was actually credited, or `null` if the holder already has enough
+     * @return the quantity that was actually credited, or `null` if the holder already has enough/
      */
     suspend fun payable(holder: HolderId, itemKey: ItemKey, wanted: Quantity, lot: LotId?): Quantity? {
         val have = if (holder.isPseudo()) {

@@ -8,6 +8,5 @@ import com.tracel.model.lot.LotId
  */
 public data class LotContribution(
     public val lotId: LotId,
-
     public val quantity: Quantity
 )

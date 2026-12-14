@@ -14,6 +14,5 @@ public data class CompositeRollbackPlan(
     public val destroy: List<StructureStep>,
 ) {
     public val structureCount: Int get() = create.size + destroy.size
-
     public val isEmpty: Boolean get() = create.isEmpty() && destroy.isEmpty() && material.steps.isEmpty()
 }

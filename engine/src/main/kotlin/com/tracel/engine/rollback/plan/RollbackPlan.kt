@@ -15,7 +15,6 @@ public data class RollbackPlan(
     public val settled: Set<LotId> = emptySet(),
 ) {
     public val mintCount: Int get() = steps.count { it is RollbackStep.Mint || it is RollbackStep.Debt }
-
     public val unmakeCount: Int get() = steps.count { it is RollbackStep.Unmake }
 
     public val takeCount: Int
@@ -44,10 +43,8 @@ public data class RollbackPlan(
     public val touchedLots: Set<LotId>
         get() = buildSet {
             for (step in steps) when (step) {
-                is RollbackStep.Take -> add(step.lotId)
+                is RollbackStep.OfLot -> add(step.lotId)
                 is RollbackStep.TakeRun -> for (k in 0 until step.size) add(step.lotAt(k))
-                is RollbackStep.Mint -> add(step.lotId)
-                is RollbackStep.Debt -> add(step.lotId)
                 is RollbackStep.Unmake -> {
                     step.outputs.forEach { add(it.lotId) }
                     step.inputs.forEach { add(it.lotId) }

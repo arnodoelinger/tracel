@@ -8,6 +8,7 @@ import com.tracel.plugin.bukkit.rollback.structure.group.extinguish
 import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.runtime.Tried
 import kotlinx.coroutines.CancellationException
+import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.StepSink
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.group.BlockPlacer
@@ -100,7 +101,7 @@ internal class StructureRun(
         paste?.bind()
         try {
             val waiting = placer().place(layout)
-            for ((at) in waiting) skipped += SkippedStep(at, "nothing is left for it to hang on")
+            for ((at) in waiting) skipped += SkippedStep(at, NOTHING_TO_HANG_ON)
             putOutFires(waiting.mapTo(HashSet()) { it.at })
             unpairOrphanedChests(world, applied) { if (throttle.spent()) blockHop() }
             sweepAgain()

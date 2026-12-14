@@ -6,6 +6,7 @@ import com.tracel.engine.rollback.plan.PreparedPlan
 import com.tracel.engine.rollback.plan.step.RollbackStep
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.inverse
+import com.tracel.engine.rollback.structure.placedHolder
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.engine.rollback.result.outcome.*
@@ -17,6 +18,8 @@ import kotlinx.coroutines.launch
 @Unstable
 private const val STALE_RETRIES = 3
 
+private class Written(val first: FirstWait, val inverted: StructureReport?, val later: MaterialWait?)
+
 /**
  * Preflight both halves, then freeze and hand off. Nothing moves until both preflights pass.
  */
@@ -24,10 +27,7 @@ public suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boole
     (val create, val destroy) = planned.composite
     val allStructure = create + destroy
 
-    when (val preflight = structureHalf.preflight(allStructure)) {
-        is Refused -> return preflight
-        PreflightResult.Ok -> Unit
-    }
+    (structureHalf.preflight(allStructure) as? Refused)?.let { return it }
 
     var attempt = planned
     val left = ArrayList<SkippedStep>()
@@ -43,10 +43,7 @@ public suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boole
             attempt = attempt.without(refused)
             deltas = materialHalf.deltasFor(attempt.composite.material, attempt.target)
         }
-        when (val preflight = materialHalf.preflight(deltas)) {
-            is Refused -> return preflight
-            PreflightResult.Ok -> Unit
-        }
+        (materialHalf.preflight(deltas) as? Refused)?.let { return it }
 
         val held = deltas.filter { [holder, moved] -> holder !is HolderId.Player || moved.values.any { it < 0L } }.keys
         var stale: Reservation.Stale? = null
@@ -59,6 +56,14 @@ public suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boole
         attempt = attempt.copy(composite = attempt.composite.copy(material = replan), witness = replannedAt)
     }
     return RollbackResult.Stale
+}
+
+/**
+ * Physics was off while writing: redstone wakes on its own time, and nothing waits on it.
+ */
+internal fun RollbackComposer.wakeLater(written: List<StructureStep>) {
+    val waking = host.redstoneCells(written).toList()
+    if (waking.isNotEmpty()) host.scope.launch { structureHalf.wakeRedstone(waking.asSequence()) }
 }
 
 /**
@@ -135,22 +140,13 @@ private suspend fun RollbackComposer.applyReserved(
     val settling = first.created.applied + destroyed.applied
     host.scope.launch { structureHalf.settleFluids(settling, planned.asItStood) }
 
-    val waking = host.redstoneCells(first.created.applied + destroyed.applied).toList()
-    if (waking.isNotEmpty()) host.scope.launch { structureHalf.wakeRedstone(waking.asSequence()) }
+    wakeLater(settling)
 
     host.rolledBack.mark(job.raw, planned.taken, System.currentTimeMillis())
 
     val structure = first.created + destroyed
     host.leftUndone(structure.skipped, later.material.failures)
     return RollbackResult.Done(job, planned, structure, later.material)
-}
-
-private class Written(val first: FirstWait, val inverted: StructureReport?, val later: MaterialWait?)
-
-private fun StructureStep.placedHolder(): HolderId? = when (this) {
-    is StructureStep.RemoveEntity -> HolderId.PlacedEntity(entity)
-    is StructureStep.SetBlock -> HolderId.PlacedBlock(at.world, at.x, at.y, at.z)
-    else -> null
 }
 
 private fun Planned.without(placed: Set<HolderId>): Planned {

@@ -32,7 +32,6 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     census: EntityCensus,
     forms: Map<ItemKey, ByteArray> = emptyMap(),
     sink: MutableCollection<Spill>? = null,
-    respawnAt: Map<HolderId.ItemEntity, HolderId> = emptyMap(),
     worn: WornStacks? = null,
 ): List<Pair<HolderId, ApplyResult>> {
     val out = ArrayList<Pair<HolderId, ApplyResult>>(work.size)
@@ -84,7 +83,13 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         else out += holder to ENTITY_GONE_AFTER_RESTORE
     }
     if (respawn.isNotEmpty() && sink != null) {
-        out += spawnReturnedDrops(respawn, respawnAt, forms, sink)
+        out += spawnReturnedDrops(
+            work = respawn,
+            // Only an undo knows where a drop came from; a rollback goes by its last whereabouts
+            respawnAt = emptyMap(),
+            forms = forms,
+            sink = sink,
+        )
     } else {
         for (holder in respawn.keys) out += holder to ENTITY_GONE_AFTER_RESTORE
     }

@@ -4,16 +4,16 @@ import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
 import com.tracel.engine.rollback.involution.plan.InvolutionPlanner
 import com.tracel.engine.rollback.involution.plan.InvolutionStep
-import com.tracel.engine.rollback.isSet
+import com.tracel.engine.rollback.doneBits
 import com.tracel.engine.rollback.job.record.RollbackJobRepository
 import com.tracel.engine.rollback.journal.Journal
 import com.tracel.engine.rollback.journal.crash.CrashPoint
 import com.tracel.engine.rollback.lease.Lease
 import com.tracel.engine.rollback.lease.Leases
 import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
-import com.tracel.engine.rollback.setBit
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
+import java.util.BitSet
 
 /**
  * Journaled undo of an applied job.
@@ -36,7 +36,7 @@ public class InvolutionJobCoordinator(
      */
     public suspend fun undo(
         job: RollbackJobId,
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
     ): InvolutionOutcome {
         val record = jobs.find(job) ?: return InvolutionOutcome.NotFound
 
@@ -59,26 +59,23 @@ public class InvolutionJobCoordinator(
                 }
             }
 
-            val done = journal.completed(job, n)
+            val completed = journal.completed(job, n)
             // Journal is idempotent; physical restore is not. AlreadyUndone means "do not give items again!".
-            if (done.size == n) return@holdingFor InvolutionOutcome.AlreadyUndone(steps)
+            if (completed.size == n) return@holdingFor InvolutionOutcome.AlreadyUndone(steps)
 
-            val words = LongArray((n + 63) ushr 6)
-            for (index in done) {
-                if (index in 0..<n) setBit(words, index)
-            }
+            val done = doneBits(completed, n)
 
             // Only leftover steps: a resume already spent journaled withdrawals; re-checking those fails a half-done job
-            executor.checkSatisfiable(steps.filterIndexed { index, _ -> !isSet(words, index) })
+            executor.checkSatisfiable(steps.filterIndexed { index, _ -> !done[index] })
 
-            val stride = if (crashPoint == CrashPoint.None) batchSize else 1
+            val stride = if (crashPoint == CrashPoint.crashPoint) batchSize else 1
 
             // One unit for the whole undo, as a rollback's journal run is: a failure after the first batch
             // left the ledger half-undone while the world was put back untouched.
-            if (crashPoint == CrashPoint.None) {
-                executor.atomically { runSteps(lease, steps, words, n, stride, crashPoint, job) }
+            if (crashPoint == CrashPoint.crashPoint) {
+                executor.atomically { runSteps(lease, steps, done, stride, crashPoint, job) }
             } else {
-                runSteps(lease, steps, words, n, stride, crashPoint, job)
+                runSteps(lease, steps, done, stride, crashPoint, job)
             }
 
             InvolutionOutcome.Undone(steps)
@@ -88,31 +85,22 @@ public class InvolutionJobCoordinator(
     private suspend fun runSteps(
         lease: Lease,
         steps: List<InvolutionStep>,
-        words: LongArray,
-        n: Int,
+        done: BitSet,
         stride: Int,
         crashPoint: CrashPoint,
         job: RollbackJobId,
     ) {
         var from = 0
-        while (from < n) {
-            val end = from + stride
-            val until = if (end < n) end else n
-            var index = from
-            while (index < until && isSet(words, index)) index++
-            if (index == until) {
-                from = until
-                continue
-            }
-            executor.atomically {
-                while (index < until) {
-                    if (!isSet(words, index)) {
-                        crashPoint.checkBefore(index)
-                        executor.apply(lease, steps[index], nextTxnId())
-                        journal.markCompleted(job, index)
-                        setBit(words, index)
-                    }
-                    index++
+        while (from < steps.size) {
+            val until = minOf(from + stride, steps.size)
+            val first = done.nextClearBit(from)
+            if (first < until) executor.atomically {
+                for (index in first until until) {
+                    if (done[index]) continue
+                    crashPoint.checkBefore(index)
+                    executor.apply(lease, steps[index], nextTxnId())
+                    journal.markCompleted(job, index)
+                    done.set(index)
                 }
             }
             from = until

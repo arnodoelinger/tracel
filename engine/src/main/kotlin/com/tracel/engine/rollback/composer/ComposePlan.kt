@@ -4,6 +4,7 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.rollback.structure.CompositeRollbackPlan
 import com.tracel.engine.rollback.structure.StructurePlanner
 import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.placedHolder
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -23,7 +24,6 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 public const val FULL_FLUSH_SECONDS: Int = 60
-
 private const val FLUSH_ROUND_PAUSE_MILLIS = 50L
 
 /**
@@ -52,8 +52,8 @@ public suspend fun RollbackComposer.planRollback(
         emptyList<WorldChange>() to emptyList()
     } else {
         host.worldLog.queryTogether(
-            host.log,
-            wide,
+            transactions = host.log,
+            filter = wide,
             includeWorld = structure,
             structureEnds = structure,
         )
@@ -98,7 +98,7 @@ public suspend fun RollbackComposer.planRollback(
     val create = outcome?.create?.inPlaceOrder() ?: emptyList()
     val destroy = outcome?.destroy?.inPlaceOrder() ?: emptyList()
     val keepCargoOn = create.mapNotNullTo(HashSet()) { (it as? StructureStep.SpawnEntity)?.entity }
-    val covered = if (!structure) null else placedCovered(create + destroy) + host.liveHolders()
+    val covered = if (!structure) null else (create + destroy).mapTo(HashSet()) { it.placedHolder() } + host.liveHolders()
     (val plan, val target1 = target, val roots, val vanished, val witness, val placedAndUnreachable) = if (!material) NO_MATERIAL else planMaterial(txns, keepCargoOn, structure, covered, census)
     val vanishedCells = outcome?.emptyToEmpty ?: emptySet()
     val bornAndGone = outcome?.bornAndGone ?: emptySet()
@@ -110,16 +110,16 @@ public suspend fun RollbackComposer.planRollback(
         for ((val seq, val action) in everyChange) if (seq.raw >= importedBelow && action != ActionKind.BLOCK_CLICK) seqs += seq.raw
     }.toLongArray()
     Planned(
-        CompositeRollbackPlan(create, plan, destroy),
-        target,
-        roots,
-        vanished,
-        witness,
-        flushed,
-        placedAndUnreachable,
-        filter.since,
-        structure,
-        covered,
+        composite = CompositeRollbackPlan(create, plan, destroy),
+        target = target,
+        roots = roots,
+        vanished = vanished,
+        witness = witness,
+        flushed = flushed,
+        placedAndUnreachable = placedAndUnreachable,
+        targetTimeMillis = filter.since,
+        structural = structure,
+        covered = covered,
         imported = imported,
         taken = taken,
         asItStood = filter.region?.takeIf { structure && imported == 0 && filter.leavesNothingOut() },
@@ -165,16 +165,4 @@ private suspend fun RollbackComposer.flushedFully(): Boolean {
         delay(FLUSH_ROUND_PAUSE_MILLIS.milliseconds)
     }
     return true
-}
-
-private fun placedCovered(steps: List<StructureStep>): Set<HolderId> {
-    val out = HashSet<HolderId>(steps.size)
-    for (step in steps) {
-        out += when (step) {
-            is StructureStep.SetBlock -> HolderId.PlacedBlock(step.at.world, step.at.x, step.at.y, step.at.z)
-            is StructureStep.RemoveEntity -> HolderId.PlacedEntity(step.entity)
-            is StructureStep.SpawnEntity -> HolderId.PlacedEntity(step.entity)
-        }
-    }
-    return out
 }

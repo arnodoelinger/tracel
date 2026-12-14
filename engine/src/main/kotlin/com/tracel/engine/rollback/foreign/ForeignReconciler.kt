@@ -31,7 +31,7 @@ public class ForeignReconciler(
             val undone = seq in taken
             if (undone == undone1) continue
             val generation = generation1 + 1
-            tell(kind, undone, "$seq:$generation", job, text) { went ->
+            val _ = tell(kind, undone, "$seq:$generation", job, text) { went ->
                 if (went) scope.launch { told(seq, undone, generation) }
             }
         }

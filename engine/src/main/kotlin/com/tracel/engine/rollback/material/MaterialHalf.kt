@@ -48,7 +48,6 @@ public interface MaterialHalf {
         deltas: Map<HolderId, Map<ItemKey, Long>>,
         job: RollbackJobId,
         knownGone: Set<HolderId>? = null,
-        respawnAt: Map<HolderId.ItemEntity, HolderId> = emptyMap(),
         census: EntityCensus = EntityCensus.empty,
         settled: CompletableDeferred<Set<HolderId>>? = null,
         asOf: Long? = null,

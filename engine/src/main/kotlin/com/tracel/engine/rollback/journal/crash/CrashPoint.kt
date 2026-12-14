@@ -8,14 +8,14 @@ package com.tracel.engine.rollback.journal.crash
  */
 public class CrashPoint private constructor(private val crashBeforeStep: Int?) {
     /**
-     * Throws [SimulatedCrash] if [stepIndex] is the step this point was set to crash before.
+     * @throws [SimulatedCrash] if [stepIndex] is the step this point was set to crash before.
      */
     public fun checkBefore(stepIndex: Int) {
         if (stepIndex == crashBeforeStep) throw SimulatedCrash(stepIndex)
     }
 
     companion {
-        public val None: CrashPoint = CrashPoint(null)
+        public val crashPoint: CrashPoint = CrashPoint(null)
 
         public fun before(stepIndex: Int): CrashPoint = CrashPoint(stepIndex)
     }

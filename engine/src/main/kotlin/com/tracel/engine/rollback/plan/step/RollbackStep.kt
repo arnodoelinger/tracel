@@ -12,16 +12,25 @@ import java.util.*
  */
 public sealed interface RollbackStep {
     /**
+     * A step about [quantity] of one lot.
+     */
+    public sealed interface OfLot : RollbackStep {
+        public val lotId: LotId
+        public val quantity: Quantity
+    }
+
+    /**
      * Take [quantity] of [lotId], currently sitting at [holder].
      */
     public data class Take(
-        public val lotId: LotId,
-        public val quantity: Quantity,
+        override val lotId: LotId,
+        override val quantity: Quantity,
         public val holder: HolderId,
-    ) : RollbackStep
+    ) : OfLot
 
     /**
-     * Many [Take]s at once: lots that sit together at [holder], untouched since they were traced, each its own root.
+     * Many [Take]s at once: lots that sit together at [holder], untouched since they
+     * were traced, each its own root.
      *
      * Same meaning as one [Take] per lot, in [lots] order.
      */
@@ -60,19 +69,19 @@ public sealed interface RollbackStep {
      * [lotId] was burned; nothing is left to take, so a replacement is minted instead.
      */
     public data class Mint(
-        public val lotId: LotId,
-        public val quantity: Quantity,
+        override val lotId: LotId,
+        override val quantity: Quantity,
         public val reason: SinkKind
-    ) : RollbackStep
+    ) : OfLot
 
     /**
      * Same as [Mint], but the player who owes it back is offline right now.
      */
     public data class Debt(
-        public val lotId: LotId,
-        public val quantity: Quantity,
+        override val lotId: LotId,
+        override val quantity: Quantity,
         public val player: UUID
-    ) : RollbackStep
+    ) : OfLot
 
     /**
      * A craft, undone: every living piece of its output is destroyed and every one of its

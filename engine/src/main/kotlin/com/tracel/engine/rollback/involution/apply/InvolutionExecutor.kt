@@ -43,7 +43,8 @@ public class InvolutionExecutor(
      * The check is done before applying anything. Otherwise, a failed step could leave the undo only
      * partially applied. We don't want that.
      *
-     * [InvolutionStep.Remake] spends its ingredients where [LotLedger.recraft] takes them: at the product's holder.
+     * [InvolutionStep.Remake] spends its ingredients where [LotLedger.recraft] takes them:
+     * at the product's holder.
      */
     public suspend fun checkSatisfiable(steps: List<InvolutionStep>): Unit = atomically {
         val books = PendingBalances(ledger)
@@ -94,11 +95,11 @@ public class InvolutionExecutor(
                 step.originalLot?.let { ledger.uncompensate(it, lease.job) }
                 listOf(
                     Flow(
-                        step.itemKey,
-                        step.quantity,
-                        step.from,
-                        HolderId.Sink(SinkKind.ROLLBACK_BURN),
-                        FlowKind.BURN
+                        itemKey = step.itemKey,
+                        quantity = step.quantity,
+                        source = step.from,
+                        destination = HolderId.Sink(SinkKind.ROLLBACK_BURN),
+                        kind = FlowKind.BURN
                     )
                 )
             }
@@ -106,32 +107,42 @@ public class InvolutionExecutor(
             is InvolutionStep.Remake -> {
                 val holder = step.product.holder
                 ledger.recraft(
-                    holder,
-                    step.outputs.map { it.holder to LotPortion(it.lotId, it.quantity) },
-                    step.inputs.map { it.lotId to it.quantity },
-                    txn,
+                    holder = holder,
+                    outputs = step.outputs.map { (val lotId, val quantity, val holder1 = holder) ->
+                        holder1 to LotPortion(
+                            lotId,
+                            quantity
+                        ) },
+                    inputs = step.inputs.map { (val lotId, val quantity) -> lotId to quantity },
+                    txn = txn,
                 )
 
-                step.inputs.map {
-                    Flow(it.itemKey, it.quantity, holder, HolderId.Sink(SinkKind.CRAFT_CONSUME), FlowKind.TRANSFORM_IN)
+                step.inputs.map { (val itemKey, val quantity) ->
+                    Flow(
+                        itemKey = itemKey,
+                        quantity = quantity,
+                        source = holder,
+                        destination = HolderId.Sink(SinkKind.CRAFT_CONSUME),
+                        kind = FlowKind.TRANSFORM_IN
+                    )
                 } + Flow(
-                    step.product.itemKey,
-                    step.product.quantity,
-                    HolderId.Source(SourceKind.CRAFT),
-                    holder,
-                    FlowKind.TRANSFORM_OUT
+                    itemKey = step.product.itemKey,
+                    quantity = step.product.quantity,
+                    source = HolderId.Source(SourceKind.CRAFT),
+                    destination = holder,
+                    kind = FlowKind.TRANSFORM_OUT
                 )
             }
         }
 
         log.append(
             Transaction(
-                txn,
-                nextSeq(),
-                System.currentTimeMillis(),
-                CauseKind.INVOLUTION,
+                id = txn,
+                seq = nextSeq(),
+                epochMillis = System.currentTimeMillis(),
+                cause = CauseKind.INVOLUTION,
                 causedBy = null,
-                flows
+                flows = flows
             )
         )
     }

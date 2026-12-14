@@ -57,9 +57,16 @@ class MaterialRestorer(internal val services: TracelServices) : MaterialWorld {
         forms: Map<ItemKey, ByteArray>,
         gone: Set<HolderId>,
         census: EntityCensus,
-        respawnAt: Map<HolderId.ItemEntity, HolderId>,
         sink: SpillSink,
-    ): HolderRun = MaterialRun(this, job, asOf, forms, gone, census, respawnAt, sink)
+    ): HolderRun = MaterialRun(
+        restorer = this,
+        job = job,
+        asOf = asOf,
+        forms = forms,
+        gone = gone,
+        census = census,
+        sink = sink,
+    )
 
     override suspend fun respawn(
         drops: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,

@@ -31,13 +31,19 @@ internal class MaterialRun(
     private val forms: Map<ItemKey, ByteArray>,
     private val gone: Set<HolderId>,
     private val census: EntityCensus,
-    private val respawnAt: Map<HolderId.ItemEntity, HolderId>,
     private val sink: SpillSink,
 ) : HolderRun {
     private val worn = WornStacks()
 
     override suspend fun ground(holders: Map<HolderId.ItemEntity, Map<ItemKey, Long>>) =
-        restorer.restoreGroundItems(holders, gone, census, forms, sink, respawnAt, worn)
+        restorer.restoreGroundItems(
+            work = holders,
+            gone = gone,
+            census = census,
+            forms = forms,
+            sink = sink,
+            worn = worn,
+        )
 
     override suspend fun cargo(holders: Map<HolderId.Entity, Map<ItemKey, Long>>) =
         withContext(restorer.layoutsFor(holders.keys, asOf)) {

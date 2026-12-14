@@ -19,16 +19,16 @@ public fun <T> groupByTile(items: List<T>, at: (T) -> BlockPos): List<List<T>> {
     var lastKey = 0L
     var last: ArrayList<T>? = null
     for (item in items) {
-        val pos = at(item)
-        val key = packPair(pos.x shr TILE_SHIFT, pos.z shr TILE_SHIFT)
+        (val world, val x, val z) = at(item)
+        val key = packPair(x shr TILE_SHIFT, z shr TILE_SHIFT)
         val current = last
-        if (current != null && key == lastKey && pos.world == lastWorld) {
+        if (current != null && key == lastKey && world == lastWorld) {
             current += item
             continue
         }
-        val group = byWorld.getOrPut(pos.world) { HashMap() }.getOrPut(key) { ArrayList<T>().also { groups += it } }
+        val group = byWorld.getOrPut(world) { HashMap() }.getOrPut(key) { ArrayList<T>().also { groups += it } }
         group += item
-        lastWorld = pos.world
+        lastWorld = world
         lastKey = key
         last = group
     }

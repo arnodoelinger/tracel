@@ -37,8 +37,11 @@ public class RollbackComposer(
 ) : RollbackGenius {
     private val inFlight = AtomicInteger()
     private val gate = AtomicBoolean()
+    private val applying = ConcurrentHashMap<Any, Long>()
 
     override val isRunning: Boolean get() = gate.get() || inFlight.get() > 0
+
+    override val activeRollbacks: List<Long> get() = applying.values.toList()
 
     override fun claimGate(): Boolean = gate.compareAndSet(false, true)
 
@@ -54,10 +57,6 @@ public class RollbackComposer(
 
     override suspend fun <T> holdingStill(region: LookupRegion?, work: suspend () -> T): T =
         structureHalf.holdingArea(region, work)
-
-    private val applying = ConcurrentHashMap<Any, Long>()
-
-    override val activeRollbacks: List<Long> get() = applying.values.toList()
 
     override suspend fun apply(planned: Planned, strict: Boolean): RollbackResult = tracked {
         val token = Any()

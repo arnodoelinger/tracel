@@ -20,6 +20,11 @@ import java.util.concurrent.atomic.AtomicIntegerArray
 private const val MAX_REDISPATCH = 3
 
 /**
+ * Why a step that found no support was skipped. Exactly these are tried once more.
+ */
+public const val NOTHING_TO_HANG_ON: String = "nothing is left for it to hang on"
+
+/**
  * The structural half: groups by place, all dispatched at once, claimed once,
  * the places kept loaded until the last write. What the game does inside a place
  * is [world]'s.
@@ -40,11 +45,11 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
 
         val first = dispatch(steps, pass)
 
-        val unsupported = first.flatMap { it.skipped }.filter { it.reason == "nothing is left for it to hang on" }.mapTo(HashSet()) { it.at }
+        val unsupported = first.flatMap { it.skipped }.filter { it.reason == NOTHING_TO_HANG_ON }.mapTo(HashSet()) { it.at }
         val retry =
             if (unsupported.isEmpty()) emptyList() else steps.filter { it is StructureStep.SetBlock && it.at in unsupported }
         val reports = if (retry.isEmpty()) first else {
-            first.map { report -> report.copy(skipped = report.skipped.filterNot { it.reason == "nothing is left for it to hang on" }) } +
+            first.map { report -> report.copy(skipped = report.skipped.filterNot { it.reason == NOTHING_TO_HANG_ON }) } +
                     dispatch(retry, pass)
         }
 

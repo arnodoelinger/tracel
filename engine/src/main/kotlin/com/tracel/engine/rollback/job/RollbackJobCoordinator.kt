@@ -35,7 +35,7 @@ public class RollbackJobCoordinator(
         rootLots: List<LotId>,
         target: RollbackTarget,
         vanished: Set<HolderId> = emptySet(),
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
         recordsOwnJob: Boolean = true,
         prepared: PreparedPlan? = null,
         structural: Boolean = true,
@@ -102,8 +102,8 @@ public class RollbackJobCoordinator(
     }
 
     /**
-     * Gives back what [reserve] leased when [apply] never ran: a structure pass failing first left the lots leased till
-     * restart.
+     * Gives back what [reserve] leased when [apply] never ran: a structure pass failing first left
+     * the lots leased till restart.
      */
     public suspend fun cancel(reservation: Reservation.Granted) {
         leases.release(reservation.job)
@@ -115,7 +115,7 @@ public class RollbackJobCoordinator(
     public suspend fun apply(
         reservation: Reservation.Granted,
         target: RollbackTarget,
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
         recordsOwnJob: Boolean = true,
     ): RollbackOutcome {
         journalExecutor.execute(reservation.lease, reservation.plan, target, crashPoint)

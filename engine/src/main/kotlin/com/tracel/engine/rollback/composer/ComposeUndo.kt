@@ -8,11 +8,11 @@ import com.tracel.engine.rollback.job.record.RollbackJobRepository
 import com.tracel.engine.rollback.plan.noiseMints
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.inverse
+import com.tracel.engine.rollback.structure.placedHolder
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.result.outcome.Blocked
-import com.tracel.engine.rollback.result.outcome.PreflightResult
 import com.tracel.engine.rollback.result.outcome.UndoResult
 import com.tracel.engine.rollback.result.outcome.Refused
 import com.tracel.engine.rollback.result.report.RestorationReport
@@ -33,9 +33,11 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     if (!host.jobs.isUndoable(job)) return UndoResult.AlreadyUndone
 
     val mine = record.touches()
+
     val newer = host.jobs.undoable(limit = MAX_STACKED_JOBS * MAX_STACKED_JOBS)
         .filter { it.raw > job.raw }
         .filter { other -> host.jobs.find(other)?.touches()?.any { it in mine } ?: false }
+
     if (newer.isNotEmpty()) return UndoResult.OutOfOrder(job, newer)
 
     val takeAwayAll = record.create.map { it.inverse() }
@@ -54,20 +56,13 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     // A placed hull the ledger cannot give its item back to (the player used it since) stays gone: bringing it back
     // beside the item would be a copy
     val itemBack = materialSteps.mapNotNullTo(HashSet()) { (it as? InvolutionStep.Return)?.to }
+    val bookedAt = record.plan.holders
     val [putBack, unbacked] = record.destroy.map { it.inverse() }.partition { step ->
-        val placed = when (step) {
-            is StructureStep.SpawnEntity -> HolderId.PlacedEntity(step.entity)
-            is StructureStep.SetBlock ->
-                if (host.isAirLike(step.target)) null else HolderId.PlacedBlock(
-                    step.at.world,
-                    step.at.x,
-                    step.at.y,
-                    step.at.z
-                )
-
-            else -> null
-        }
-        placed == null || placed !in record.plan.holders || placed in itemBack
+        // A removal, or a block going back as air, has no item to be a copy of
+        if (step is StructureStep.RemoveEntity) return@partition true
+        if (step is StructureStep.SetBlock && host.isAirLike(step.target)) return@partition true
+        val placed = step.placedHolder()
+        placed !in bookedAt || placed in itemBack
     }
     val notBrought = StructureReport(
         emptyList(),
@@ -81,14 +76,8 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
         },
     )
 
-    when (val preflight = structureHalf.preflight(putBack + takeAway)) {
-        is Refused -> return preflight
-        PreflightResult.Ok -> Unit
-    }
-    when (val preflight = materialHalf.preflight(undoDeltas)) {
-        is Refused -> return preflight
-        PreflightResult.Ok -> Unit
-    }
+    (structureHalf.preflight(putBack + takeAway) as? Refused)?.let { return it }
+    (materialHalf.preflight(undoDeltas) as? Refused)?.let { return it }
 
     // Where a hull that does not come back last stood: what it was owed then lands on the ground there
     for (step in record.destroy.map { it.inverse() }) if (step is StructureStep.SpawnEntity) rememberHull(step)
@@ -98,13 +87,13 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
         val written = ArrayList<StructureStep>()
         val result = structureHalf.holdingFluids(putBack + takeAway) {
             undoFrozen(
-                job,
-                record,
-                putBack,
-                takeAway,
-                undoDeltas,
-                notBrought,
-                written,
+                job = job,
+                record = record,
+                putBack = putBack,
+                takeAway = takeAway,
+                undoDeltas = undoDeltas,
+                notBrought = notBrought,
+                written = written,
             )
         }
         host.scope.launch { structureHalf.settleFluids(written) }
@@ -134,7 +123,10 @@ private suspend fun RollbackComposer.undoFrozen(
     // The ledger does not wait on the world: put-back and the books run side by side, like a forward apply
     val [restored, undone] = coroutineScope {
         val putting = async {
-            structureHalf.restore(putBack, StructurePass(force = true, driftOnly = true, keepCargoFor = undoKeepCargoFor))
+            structureHalf.restore(putBack, StructurePass(
+                force = true,
+                driftOnly = true, keepCargoFor = undoKeepCargoFor
+            ))
         }
         val ledger = async {
             attempt {
@@ -179,18 +171,16 @@ private suspend fun RollbackComposer.undoFrozen(
             host.jobs.markUndone(job)
             host.rolledBack.restore(job.raw)
 
-            // Physics was off; wake redstone after both halves. Nothing in the report waits on it
-            val waking = host.redstoneCells(restored.applied + removed.applied).toList()
-            if (waking.isNotEmpty()) host.scope.launch { structureHalf.wakeRedstone(waking.asSequence()) }
+            wakeLater(restored.applied + removed.applied)
             UndoResult.Done(
-                job,
-                restored + removed + notBrought,
-                RestorationReport(
+                job = job,
+                structure = restored + removed + notBrought,
+                material = RestorationReport(
                     failures + failures1,
                     queued + queued1,
                     spilled + spilled1,
                 ),
-                outcome.steps,
+                steps = outcome.steps,
             )
         }
 
