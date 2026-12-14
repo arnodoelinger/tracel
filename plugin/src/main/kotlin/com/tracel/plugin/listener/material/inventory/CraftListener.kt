@@ -21,6 +21,7 @@ import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.drop.CraftDrop
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
 import com.tracel.plugin.services.TracelServices
+import kotlinx.coroutines.CancellationException
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.Container
@@ -107,6 +108,8 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
                                 "${produced ?: "an unknown recipe"}. Not recorded.",
                     )
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: IllegalStateException) {
                 logger.log(Level.FINE, "Untracked ingredients in a craft by $playerHolder. Not recorded.", e)
             }
@@ -180,6 +183,8 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
                             epochMillis, CauseKind.CRAFT, null, at,
                         )
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: IllegalStateException) {
                     logger.log(Level.FINE, "Untracked ingredients in the crafter at $at. Not recorded.", e)
                 }

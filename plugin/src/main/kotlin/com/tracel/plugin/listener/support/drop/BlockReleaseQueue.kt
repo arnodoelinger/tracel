@@ -231,6 +231,8 @@ class BlockReleaseQueue(private val services: TracelServices) {
                         batch.at
                     )
                     services.release(mark)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: IllegalStateException) {
                     services.rollbackTo(mark)
                     logger.log(Level.FINE, "Block release touched untracked material. Not recorded.", e)
@@ -247,6 +249,8 @@ class BlockReleaseQueue(private val services: TracelServices) {
                         follow.at
                     )
                     services.release(mark)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: IllegalStateException) {
                     services.rollbackTo(mark)
                     logger.log(Level.FINE, "Move off a claimed drop found nothing to move. Not recorded.", e)

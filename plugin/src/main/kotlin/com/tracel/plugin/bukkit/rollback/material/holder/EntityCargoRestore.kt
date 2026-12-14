@@ -2,6 +2,7 @@ package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.platform.failure.attempt
 import com.tracel.plugin.cartridges.entity.MOUNT_CHEST
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.rollback.material.census.census
@@ -88,7 +89,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
             async {
                 val at = group.first().at
                 worldOf(at.world)?.let { world ->
-                    runCatching {
+                    attempt {
                         world.getChunkAtAsync(at.x shr 4, at.z shr 4).await()
                     }
                 }

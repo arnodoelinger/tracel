@@ -6,11 +6,14 @@ import com.tracel.engine.ledger.PendingWear
 import com.tracel.engine.rollback.job.record.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.platform.failure.attempt
 import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.storage.UnitOfWork
 import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * What was queued for one player while they were away, claimed: [claimed] as it stood,
@@ -53,21 +56,24 @@ public class DeliveryQueue(
      */
     public suspend fun requeue(player: UUID, items: Claimed) {
         val now = System.currentTimeMillis()
-        runCatching {
-            unit.atomically {
-                wear.keepAll(player, items.wear)
-                for ([owed, entries] in items.claimed.groupBy { (val job, val stash) -> job to stash }) {
-                    val deltas = LinkedHashMap<ItemKey, Long>()
-                    for ([_, itemKey, delta] in entries) deltas.merge(itemKey, delta, Long::plus)
-                    deliveries.enqueueAll(player, deltas, owed.first, now, owed.second)
+        // Claimed is off the books already: a cancel here would lose it
+        withContext(NonCancellable) {
+            attempt {
+                unit.atomically {
+                    wear.keepAll(player, items.wear)
+                    for ([owed, entries] in items.claimed.groupBy { (val job, val stash) -> job to stash }) {
+                        val deltas = LinkedHashMap<ItemKey, Long>()
+                        for ([_, itemKey, delta] in entries) deltas.merge(itemKey, delta, Long::plus)
+                        deliveries.enqueueAll(player, deltas, owed.first, now, owed.second)
+                    }
                 }
+            }.onFailure {
+                logger.log(
+                    Level.SEVERE,
+                    "Queued material for $player was claimed, but could not be queued again (${it.messageOrName()}).",
+                    it,
+                )
             }
-        }.onFailure {
-            logger.log(
-                Level.SEVERE,
-                "Queued material for $player was claimed, but could not be queued again (${it.messageOrName()}).",
-                it,
-            )
         }
     }
 
@@ -80,9 +86,9 @@ public class DeliveryQueue(
         if (claimed.none { (val itemKey, val delta) -> delta > 0L && wears(itemKey) }) return
         val mine = setOf(HolderId.Player(player), HolderId.PlayerStash(player))
         for (job in claimed.mapTo(LinkedHashSet()) { it.job }) {
-            (val plan, val target, val targetTimeMillis) = runCatching { unit.atomically { jobs.find(job) } }.getOrNull() ?: continue
+            (val plan, val target, val targetTimeMillis) = attempt { unit.atomically { jobs.find(job) } }.getOrNull() ?: continue
             val asOf = targetTimeMillis ?: continue
-            runCatching { material.rewearPlan(plan, target, job, asOf, only = mine) }
+            attempt { material.rewearPlan(plan, target, job, asOf, only = mine) }
                 .onFailure {
                     logger.log(Level.FINE, "Tools delivered to $name kept their damage as it was (${it.messageOrName()}).", it)
                 }

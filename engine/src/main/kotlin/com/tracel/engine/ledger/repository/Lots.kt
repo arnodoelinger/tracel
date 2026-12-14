@@ -5,6 +5,7 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.TxnId
+import com.tracel.platform.failure.attempt
 
 /**
  * The lots themselves: creating one and reading it back.
@@ -24,7 +25,7 @@ public interface Lots {
      * Warms whatever [lot] reads from for every one of [ids], in one pass.
      */
     public suspend fun prefetchLots(ids: Collection<LotId>) {
-        for (id in ids) runCatching { lot(id) }
+        for (id in ids) attempt { lot(id) }
     }
 
     /**

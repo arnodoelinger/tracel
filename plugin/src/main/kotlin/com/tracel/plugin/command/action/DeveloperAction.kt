@@ -1,5 +1,7 @@
 package com.tracel.plugin.command.action
 
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescueAll
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.text.send
 import kotlinx.coroutines.launch
@@ -48,9 +50,7 @@ class DeveloperAction(private val services: TracelServices) {
         }
         services.scope.launch {
             try {
-                work()
-            } catch (failure: Throwable) {
-                sender.send("developer.failed", "reason" to (failure.message ?: failure.javaClass.simpleName))
+                rescueAll({ sender.send("developer.failed", "reason" to it.messageOrName()) }) { work() }
             } finally {
                 busy.set(false)
             }

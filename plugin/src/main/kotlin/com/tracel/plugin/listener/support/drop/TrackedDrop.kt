@@ -14,6 +14,7 @@ import com.tracel.plugin.listener.support.flow.releaseFlows
 import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
@@ -110,6 +111,8 @@ fun TracelServices.releaseAsTrackedDrops(
                     if (rest.isNotEmpty()) capturing.capture.recordDirect(rest, epochMillis, cause, causedBy, where)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: IllegalStateException) {
             releaseLogger.log(Level.FINE, "Untracked material in $holder. Not recorded.", e)
         }
@@ -148,6 +151,8 @@ fun TracelServices.recordAt(
                 if (mintShortfallAt != null) mintUnseen(mintShortfallAt, deltas, epochMillis, cause, causedBy, where)
                 capturing.capture.record(deltas, epochMillis, cause, causedBy, where)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: IllegalStateException) {
             Warnings.once(releaseLogger, "untracked:$cause:${causedBy ?: where}") {
                 "Material in $cause at $where is not on the ledger's books (${e.message}). It was not recorded, " +

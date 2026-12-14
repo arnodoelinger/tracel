@@ -6,6 +6,7 @@ import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.model.event.EventKind
+import com.tracel.platform.failure.attempt
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.bukkit.shadow.ChunkShadow
@@ -97,12 +98,12 @@ class LookupAction(private val services: TracelServices) {
         val search = searches[key(sender)] ?: return sender.send("lookup.no_search")
         sender.send("lookup.export.start")
         services.scope.launch {
-            val done = runCatching {
+            val done = attempt {
                 val taken = when (val read = search.export(MAX_LINES)) {
                     is Res.Ok -> read.value
                     is Res.Err -> error(read.error.describe())
                 }
-                if (taken.lines.isEmpty()) return@runCatching null
+                if (taken.lines.isEmpty()) return@attempt null
                 val text = ChangeLinePresenter.document(
                     taken.lines, taken.more, search.parsed.command, System.currentTimeMillis(),
                 )

@@ -7,6 +7,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.Quantity
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.attempt
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.listener.support.drop.dropTracked
 import com.tracel.plugin.rollback.MaterialRestorer
@@ -74,7 +75,7 @@ internal suspend fun recordSpills(sink: Collection<Spill>) {
 
 private suspend fun MaterialRestorer.recordSpillGroup(holder: HolderId, at: BlockPos, spills: List<Spill>) {
     val flows = spills.map { Flow(it.delta.itemKey, Quantity(it.delta.delta), holder, it.delta.holder, FlowKind.MOVE) }
-    runCatching {
+    attempt {
         services.atomically {
             services.capturing.capture.recordDirect(
                 flows,

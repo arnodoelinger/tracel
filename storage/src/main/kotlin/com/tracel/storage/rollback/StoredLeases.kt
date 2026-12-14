@@ -12,6 +12,8 @@ import com.tracel.storage.util.eachRow
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 import java.nio.ByteBuffer
@@ -55,7 +57,8 @@ class StoredLeases(private val storage: TracelStorage) : Leases() {
             emptyMap()
         }
 
-    override suspend fun release(job: RollbackJobId) {
+    // Callers release from catch blocks: a cancelled one must still get past a busy mutex
+    override suspend fun release(job: RollbackJobId) = withContext(NonCancellable) {
         storage.write {
             load()
             val held = jobs[job.raw] ?: return@write
