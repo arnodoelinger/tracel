@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.shadow
 
-import java.util.Arrays
+import java.util.*
 
 internal class SectionShadow private constructor(
     private val palette: Any,

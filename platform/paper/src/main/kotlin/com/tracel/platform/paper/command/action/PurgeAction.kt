@@ -1,30 +1,18 @@
 package com.tracel.platform.paper.command.action
 
-import com.tracel.api.admin.AdminError
-import com.tracel.api.admin.PurgeCategory
-import com.tracel.api.admin.PurgeReport
-import com.tracel.api.admin.PurgeRequest
-import com.tracel.api.admin.PurgeSummary
+import com.tracel.api.admin.*
 import com.tracel.api.result.Res
 import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
-import com.tracel.platform.paper.command.action.ExportAction.records
 import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.purge.PurgeArgs
 import com.tracel.platform.paper.command.args.purge.PurgeArgument
 import com.tracel.platform.paper.services.TracelServices
-import com.tracel.platform.paper.util.text.asReason
-import com.tracel.platform.paper.util.text.confirmFooter
-import com.tracel.platform.paper.util.text.failed
-import com.tracel.platform.paper.util.text.joined
-import com.tracel.platform.paper.util.text.newlines
-import com.tracel.platform.paper.util.text.say
-import com.tracel.platform.paper.util.text.send
-import com.tracel.platform.paper.util.text.tr
-import com.tracel.platform.paper.util.text.usage
+import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.formatCount
 import com.tracel.platform.paper.util.units.formatMib
 import com.tracel.platform.paper.util.units.shortSpan
 import com.tracel.platform.paper.util.units.toMib
+import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import org.bukkit.Bukkit
@@ -32,7 +20,21 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.time.Instant
 import java.util.*
-import kotlinx.coroutines.launch
+import kotlin.collections.ArrayList
+import kotlin.collections.List
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.filterNot
+import kotlin.collections.firstOrNull
+import kotlin.collections.ifEmpty
+import kotlin.collections.isNotEmpty
+import kotlin.collections.iterator
+import kotlin.collections.joinToString
+import kotlin.collections.map
+import kotlin.collections.minus
+import kotlin.collections.mutableListOf
+import kotlin.collections.plusAssign
+import kotlin.collections.toSet
 
 /**
  * `/tracel data purge`: takes history out of the database, all of it or only what the filters name.

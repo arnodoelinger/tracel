@@ -3,7 +3,7 @@ package com.tracel.platform.paper.command.scrub
 import kotlinx.coroutines.Job
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**

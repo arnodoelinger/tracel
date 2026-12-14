@@ -6,13 +6,13 @@ import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.ItemFlow
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.NamespacedName
-import com.tracel.engine.actor.ActorFacts as StoredFacts
 import com.tracel.model.actor.ModeTimeline
 import com.tracel.model.actor.VisitTimeline
 import com.tracel.platform.paper.listener.session.specifics.PlayerModes
 import org.bukkit.GameMode
 import java.time.Instant
-import java.util.UUID
+import java.util.*
+import com.tracel.engine.actor.ActorFacts as StoredFacts
 
 /**
  * Caches what is known about the mobs and players among the records of a lookup,

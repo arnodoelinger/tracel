@@ -34,7 +34,6 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.inventory.ItemStack
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.collections.iterator
 
 private val PURGE_KINDS: List<Triple<String, PurgeCategory, Material>> = listOf(
     Triple("blocks", PurgeCategory.BLOCKS, Material.GRASS_BLOCK),

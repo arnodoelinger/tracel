@@ -6,7 +6,7 @@ import com.tracel.model.world.packPair
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import org.bukkit.block.data.BlockData
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 /**
  * Block history cut into at most [MAX_STEPS] steps, newest first:

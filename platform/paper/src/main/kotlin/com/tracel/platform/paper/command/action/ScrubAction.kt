@@ -10,20 +10,14 @@ import com.tracel.platform.paper.command.args.rollback.FilterResult
 import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.scrub.ScrubTimelineBuilder
 import com.tracel.platform.paper.services.TracelServices
-import com.tracel.platform.paper.util.text.asReason
-import com.tracel.platform.paper.util.text.failed
-import com.tracel.platform.paper.util.text.newlines
-import com.tracel.platform.paper.util.text.say
-import com.tracel.platform.paper.util.text.send
-import com.tracel.platform.paper.util.text.tr
-import com.tracel.platform.paper.util.text.unexpected
+import com.tracel.platform.paper.util.text.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
 
 /**
  * `/tracel scrub`: the mouse wheel as a time machine for the blocks around you.

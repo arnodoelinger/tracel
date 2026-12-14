@@ -5,11 +5,7 @@ import com.tracel.platform.paper.listener.material.inventory.HandMutationListene
 import com.tracel.platform.paper.listener.material.inventory.InventoryClickListener
 import com.tracel.platform.paper.listener.material.inventory.WearListener
 import com.tracel.platform.paper.listener.material.item.*
-import com.tracel.platform.paper.listener.material.machine.CopperGolemListener
-import com.tracel.platform.paper.listener.material.machine.DispenseListener
-import com.tracel.platform.paper.listener.material.machine.HopperListener
-import com.tracel.platform.paper.listener.material.machine.JukeboxPlaylistListener
-import com.tracel.platform.paper.listener.material.machine.SmeltListener
+import com.tracel.platform.paper.listener.material.machine.*
 import com.tracel.platform.paper.listener.material.place.BlockListener
 import com.tracel.platform.paper.listener.material.place.ContainerListener
 import com.tracel.platform.paper.listener.material.place.HarvestListener

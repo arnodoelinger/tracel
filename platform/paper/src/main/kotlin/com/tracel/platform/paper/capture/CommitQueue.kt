@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.capture
 
 import com.tracel.platform.common.failure.failed
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.common.failure.rescue
+import com.tracel.platform.paper.services.TracelServices
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean

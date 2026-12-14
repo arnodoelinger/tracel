@@ -3,13 +3,13 @@ package com.tracel.platform.paper.services.monitoring
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
 import com.tracel.platform.paper.util.runtime.Tried
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.plugin.Plugin
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 
 internal const val CLOCK_EVERY = 8
 internal const val NBT_WEIGHT = 4

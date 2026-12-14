@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener
 
+import com.tracel.annotations.Observes
 import com.tracel.platform.paper.capture.MaterialCapture
 import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.services.TracelServices
-import com.tracel.annotations.Observes
 import org.bukkit.Location
 import org.bukkit.entity.Entity
 import org.bukkit.event.Listener

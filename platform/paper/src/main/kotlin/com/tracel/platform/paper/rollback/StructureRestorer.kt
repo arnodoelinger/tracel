@@ -13,11 +13,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.paper.bukkit.rollback.structure.apply.applyGroup
-import com.tracel.platform.paper.bukkit.rollback.structure.apply.rescuePlayers
-import com.tracel.platform.paper.bukkit.rollback.structure.apply.settleWritten
-import com.tracel.platform.paper.bukkit.rollback.structure.apply.wakeCells
-import com.tracel.platform.paper.bukkit.rollback.structure.apply.wakeRedstoneAt
+import com.tracel.platform.paper.bukkit.rollback.structure.apply.*
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
 import com.tracel.platform.paper.bukkit.rollback.structure.region.claimGroups

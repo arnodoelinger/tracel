@@ -7,14 +7,7 @@ import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.NamespacedName
 import com.tracel.platform.paper.api.read.ActorHolders
 import com.tracel.platform.paper.command.presenter.line.ChangeLinePresenter
-import com.tracel.platform.paper.util.text.failed
-import com.tracel.platform.paper.util.text.info
-import com.tracel.platform.paper.util.text.newlines
-import com.tracel.platform.paper.util.text.say
-import com.tracel.platform.paper.util.text.send
-import com.tracel.platform.paper.util.text.tr
-import com.tracel.platform.paper.util.text.usage
-import java.util.UUID
+import com.tracel.platform.paper.util.text.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent

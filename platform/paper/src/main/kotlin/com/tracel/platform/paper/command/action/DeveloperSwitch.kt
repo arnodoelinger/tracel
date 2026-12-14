@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.command.action
 
-import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.util.text.send
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender

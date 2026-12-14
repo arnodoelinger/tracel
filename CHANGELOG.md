@@ -1,3 +1,19 @@
+# 1.0.0 Preview 3
+
+## Highlights
+
+## Server
+
+### Features
+
+### Improvements
+
+- Codebase improvements
+
+### Fixes
+
+- Fixed `Windows` storage crash while sync directory operation
+
 # 1.0.0 Preview 2
 
 ## Highlights

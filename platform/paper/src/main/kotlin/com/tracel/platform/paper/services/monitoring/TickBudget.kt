@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.services.monitoring
 
+import org.bukkit.Bukkit
 import java.lang.management.ManagementFactory
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
-import org.bukkit.Bukkit
 
 internal const val CEILING_NANOS = 35_000_000L
 internal const val RECOVER_NANOS = 4_000_000L

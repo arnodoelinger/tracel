@@ -6,11 +6,11 @@ import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.SourceKind
 import com.tracel.api.result.Res
 import com.tracel.api.write.WriteError
-import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.SinkKind as ModelSink
 import com.tracel.model.holder.SourceKind as ModelSource
-import com.tracel.model.rollback.RollbackJobId
 
 /**
  * The one place who did it, and who holds what, turns from what the log keeps ([HolderId])

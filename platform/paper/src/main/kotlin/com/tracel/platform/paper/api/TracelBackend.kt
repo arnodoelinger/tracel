@@ -11,6 +11,7 @@ import com.tracel.api.internal.ApiHolder
 import com.tracel.api.result.Res
 import com.tracel.platform.common.failure.Then
 import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.failure.rescue
 import com.tracel.platform.paper.api.access.PluginConnection
 import com.tracel.platform.paper.api.addon.AddonManager
 import com.tracel.platform.paper.api.addon.Extensions
@@ -18,12 +19,11 @@ import com.tracel.platform.paper.api.addon.HandlerBinder
 import com.tracel.platform.paper.api.addon.ServiceWrites
 import com.tracel.platform.paper.api.read.TracelReads
 import com.tracel.platform.paper.services.TracelServices
-import com.tracel.platform.common.failure.rescue
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.bukkit.plugin.Plugin
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val FEED_RETRY_MILLIS = 5_000L

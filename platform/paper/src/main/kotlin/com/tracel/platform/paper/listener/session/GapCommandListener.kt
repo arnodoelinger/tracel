@@ -2,10 +2,10 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
-import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.bukkit.command.GapCommand
 import com.tracel.platform.paper.bukkit.command.VANILLA_NAMESPACE
+import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerCommandPreprocessEvent

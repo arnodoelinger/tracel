@@ -15,14 +15,10 @@ import com.tracel.platform.paper.command.args.scope.scopeProblem
 import com.tracel.platform.paper.command.presenter.ItemPresenter
 import com.tracel.platform.paper.command.presenter.PlayerReport
 import com.tracel.platform.paper.services.TracelServices
-import com.tracel.platform.paper.util.text.asReason
-import com.tracel.platform.paper.util.text.failed
-import com.tracel.platform.paper.util.text.info
-import com.tracel.platform.paper.util.text.newlines
-import com.tracel.platform.paper.util.text.say
-import com.tracel.platform.paper.util.text.tr
+import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
 import com.tracel.platform.paper.util.units.shortSpan
+import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -30,7 +26,6 @@ import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.time.Instant
-import kotlinx.coroutines.launch
 
 /**
  * `/tracel player <name>`: what a player did, on one screen.

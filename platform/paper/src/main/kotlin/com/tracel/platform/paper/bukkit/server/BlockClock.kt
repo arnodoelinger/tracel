@@ -3,7 +3,7 @@ package com.tracel.platform.paper.bukkit.server
 import com.tracel.annotations.Unstable
 import org.bukkit.World
 import java.lang.reflect.Method
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**

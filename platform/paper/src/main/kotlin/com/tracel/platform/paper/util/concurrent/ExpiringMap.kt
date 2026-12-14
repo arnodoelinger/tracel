@@ -2,7 +2,6 @@ package com.tracel.platform.paper.util.concurrent
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.collections.iterator
 
 private const val FULL_SWEEPS_PER_TTL = 10L
 

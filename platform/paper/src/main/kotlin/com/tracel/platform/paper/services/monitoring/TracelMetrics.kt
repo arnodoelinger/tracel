@@ -19,7 +19,7 @@ import org.bstats.charts.SingleLineChart
 import org.bstats.json.JsonObjectBuilder
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
-import java.util.Locale
+import java.util.*
 import java.util.concurrent.atomic.AtomicLong
 
 /**

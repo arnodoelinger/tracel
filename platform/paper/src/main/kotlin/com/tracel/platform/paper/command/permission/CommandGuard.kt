@@ -6,7 +6,7 @@ import com.tracel.platform.paper.command.tree.HelpTopic
 import com.tracel.platform.paper.util.text.send
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerCommandPreprocessEvent
-import java.util.Locale
+import java.util.*
 
 private val ROOTS = setOf("tracel", "tr")
 

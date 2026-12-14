@@ -6,13 +6,7 @@ import com.tracel.platform.paper.command.permission.Permission
 import com.tracel.platform.paper.command.permission.has
 import com.tracel.platform.paper.command.preset.Preset
 import com.tracel.platform.paper.command.preset.PresetStore
-import com.tracel.platform.paper.util.text.asReason
-import com.tracel.platform.paper.util.text.failed
-import com.tracel.platform.paper.util.text.info
-import com.tracel.platform.paper.util.text.newlines
-import com.tracel.platform.paper.util.text.say
-import com.tracel.platform.paper.util.text.tr
-import com.tracel.platform.paper.util.text.tryHint
+import com.tracel.platform.paper.util.text.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent

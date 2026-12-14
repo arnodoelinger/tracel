@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.util.version
 
-import java.util.Objects
+import java.util.*
 
 private const val NUMBER = """0|[1-9]\d*"""
 private const val IDENTIFIER = """$NUMBER|\d*[a-zA-Z-][0-9a-zA-Z-]*"""

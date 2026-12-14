@@ -13,10 +13,10 @@ import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.text.said
 import com.tracel.platform.paper.util.text.send
 import com.tracel.platform.paper.util.text.tr
-import java.util.UUID
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
+import java.util.*
 
 /**
  * Action responsible for taking back the most recent rollback.

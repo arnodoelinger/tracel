@@ -3,6 +3,7 @@ package com.tracel.platform.paper
 import com.tracel.engine.store.ImportInterrupted
 import com.tracel.engine.store.StoreFormatException
 import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.paper.api.TracelBackend
 import com.tracel.platform.paper.bukkit.item.PendingItemForms
 import com.tracel.platform.paper.bukkit.server.killServer
@@ -16,7 +17,6 @@ import com.tracel.platform.paper.services.monitoring.TracelMetrics
 import com.tracel.platform.paper.services.startup.DeveloperFlagMissing
 import com.tracel.platform.paper.services.startup.TracelRuntime
 import com.tracel.platform.paper.services.startup.enableTracel
-import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.paper.util.runtime.stopping
 import com.tracel.platform.paper.util.text.Messages
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
