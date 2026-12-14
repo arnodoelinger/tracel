@@ -6,8 +6,10 @@ import com.tracel.api.admin.MigrationOutcome
 import com.tracel.api.admin.MigrationOutlook
 import com.tracel.api.admin.MigrationSource
 import com.tracel.api.result.Res
-import com.tracel.engine.foreign.NoRoomForImport
+import com.tracel.engine.log.foreign.NoRoomForImport
 import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import com.tracel.plugin.integration.coreprotect.CoreProtectImport
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocation
@@ -15,8 +17,6 @@ import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.plugin.integration.coreprotect.translate.ServerImportPlatform
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.platform.failure.messageOrName
-import com.tracel.platform.failure.rescue
 import com.tracel.plugin.util.units.MILLIS_PER_SECOND
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

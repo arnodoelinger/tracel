@@ -2,9 +2,6 @@ package com.tracel.storage.history
 
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
-import com.tracel.engine.world.edit.EmptyCells
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -15,7 +12,10 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.*
 import com.tracel.model.world.Box
+import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityExtras

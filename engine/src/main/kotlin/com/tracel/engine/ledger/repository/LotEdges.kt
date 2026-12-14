@@ -27,17 +27,8 @@ public interface LotEdges {
      * The compensation [job] recorded for [originalLotId], if any — a point get, not a scan of
      * every outgoing edge.
      */
-    public suspend fun findCompensateEdge(originalLotId: LotId, job: RollbackJobId): LotEdge.Compensate? {
-        val edges = edgesFrom(originalLotId)
-        var i = 0
-        val n = edges.size
-        while (i < n) {
-            val edge = edges[i]
-            if (edge is LotEdge.Compensate && edge.rollbackJob == job) return edge
-            i++
-        }
-        return null
-    }
+    public suspend fun findCompensateEdge(originalLotId: LotId, job: RollbackJobId): LotEdge.Compensate? =
+        edgesFrom(originalLotId).filterIsInstance<LotEdge.Compensate>().firstOrNull { it.rollbackJob == job }
 
     /**
      * [edgesFrom] for many lots in one snapshot. A rollback of a few thousand roots was opening
@@ -45,12 +36,8 @@ public interface LotEdges {
      *
      * Every ID is present in the result, including lots with no outgoing edges.
      */
-    public suspend fun edgesFromAll(ids: Collection<LotId>): Map<LotId, List<LotEdge>> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<LotId, List<LotEdge>>(ids.size)
-        for (id in ids) out[id] = edgesFrom(id)
-        return out
-    }
+    public suspend fun edgesFromAll(ids: Collection<LotId>): Map<LotId, List<LotEdge>> =
+        ids.associateWith { edgesFrom(it) }
 
     /**
      * Edges where [lotId] is the child - how it came to exist.
@@ -60,10 +47,6 @@ public interface LotEdges {
     /**
      * [edgesInto] for many lots in one snapshot. Same reason as [edgesFromAll].
      */
-    public suspend fun edgesIntoAll(ids: Collection<LotId>): Map<LotId, List<LotEdge>> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<LotId, List<LotEdge>>(ids.size)
-        for (id in ids) out[id] = edgesInto(id)
-        return out
-    }
+    public suspend fun edgesIntoAll(ids: Collection<LotId>): Map<LotId, List<LotEdge>> =
+        ids.associateWith { edgesInto(it) }
 }

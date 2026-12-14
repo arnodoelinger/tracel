@@ -1,8 +1,8 @@
 package com.tracel.storage.support
 
-import com.tracel.engine.capture.material.CaptureCoordinator
-import com.tracel.engine.capture.material.flow.releaseFlows
-import com.tracel.engine.capture.world.WorldCaptureCoordinator
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.releaseFlows
+import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
@@ -46,14 +46,14 @@ class Stack(
     val log: StoredTransactionLog = StoredTransactionLog(storage)
     val worldLog: StoredWorldLog = StoredWorldLog(storage)
     val containerSlots: StoredContainerSlotLog = StoredContainerSlotLog(storage, counters)
-    val worldCapture: WorldCaptureCoordinator =
-        WorldCaptureCoordinator(worldLog, counters::nextSeq, counters::nextSeqRange)
+    val worldCapture: WorldRecorder =
+        WorldRecorder(worldLog, counters::nextSeq, counters::nextSeqRange)
     val leases: StoredLeases = StoredLeases(storage)
     val jobs: StoredRollbackJobRepository = StoredRollbackJobRepository(storage)
     val journal: StoredJournal = StoredJournal.forRollback(storage)
     val involutionJournal: StoredJournal = StoredJournal.forInvolution(storage)
     val pending: StoredPendingDeliveryRepository = StoredPendingDeliveryRepository(storage, counters)
-    val capture: CaptureCoordinator = CaptureCoordinator(ledger, log, counters::nextTxnId, counters::nextSeq)
+    val capture: Recorder = Recorder(ledger, log, counters::nextTxnId, counters::nextSeq)
     val gate: CaptureGate = CaptureGate(storage.ring)
 
     val drainer: CaptureDrainer = CaptureDrainer(

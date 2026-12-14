@@ -6,8 +6,8 @@ import com.tracel.model.world.TILE_SHIFT
 import com.tracel.model.world.WorldId
 
 /**
- * An area of one [world]: a rectangle of tiles, which is what an index can look up cheaply, optionally tightened to an
- * exact [box] of cells.
+ * An area of one [world]: a rectangle of tiles, which is what an index can look up cheaply,
+ * optionally tightened to an exact [box] of cells.
  */
 public data class LookupRegion(
     public val world: WorldId,

@@ -1,5 +1,7 @@
 package com.tracel.engine.capture.world
 
+import com.tracel.model.world.entity.EntityChange
+import com.tracel.platform.failure.attempt
 import com.tracel.platform.io.reason
 import com.tracel.platform.storage.UnitOfWork
 import kotlinx.atomicfu.atomic
@@ -12,14 +14,13 @@ import kotlin.time.Duration.Companion.milliseconds
  * Batches entity changes into one commit.
  */
 public class EntityCaptureQueue(
-    private val coordinator: WorldCaptureCoordinator,
+    private val recorder: WorldRecorder,
     private val unit: UnitOfWork,
     capacity: Int = DEFAULT_CAPACITY,
     private val maxBatch: Int = DEFAULT_MAX_BATCH,
     private val waits: (Throwable) -> Boolean = { false },
 ) {
     private val queue = Channel<EntityChange>(capacity)
-
     private val droppedCount = atomic(0L)
     private val overflowCount = atomic(0L)
     private val offered = atomic(0L)
@@ -75,22 +76,7 @@ public class EntityCaptureQueue(
                 batch += next
             }
             try {
-                while (true) {
-                    try {
-                        unit.atomically {
-                            for (i in batch.indices) write(batch[i])
-                        }
-                        break
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Throwable) {
-                        if (!waits(e)) {
-                            writeOneByOne(batch)
-                            break
-                        }
-                        delay(WAIT_RETRY_MILLIS.milliseconds)
-                    }
-                }
+                writeBatch(batch)
             } finally {
                 settled.addAndGet(batch.size.toLong())
             }
@@ -98,13 +84,19 @@ public class EntityCaptureQueue(
         }
     }
 
+    private suspend fun writeBatch(batch: List<EntityChange>) {
+        while (true) {
+            val failure = attempt {
+                unit.atomically { for (i in batch.indices) recorder.recordEntity(batch[i]) }
+            }.exceptionOrNull() ?: return
+            if (!waits(failure)) return writeOneByOne(batch)
+            delay(WAIT_RETRY_MILLIS.milliseconds)
+        }
+    }
+
     private suspend fun writeOneByOne(batch: List<EntityChange>) {
         for (change in batch) {
-            try {
-                unit.atomically { write(change) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (failure: Throwable) {
+            attempt { unit.atomically { recorder.recordEntity(change) } }.onFailure { failure ->
                 val total = droppedCount.incrementAndGet()
                 logger.warning(
                     "Could not record ${change.action} of entity ${change.entity} at ${change.at} (${failure.reason()}). " +
@@ -114,24 +106,12 @@ public class EntityCaptureQueue(
         }
     }
 
-    private suspend fun write(change: EntityChange) {
-        coordinator.recordEntity(
-            change.action,
-            change.cause,
-            change.causedBy,
-            change.epochMillis,
-            change.at,
-            change.entity,
-            change.before,
-            change.after,
-        )
-    }
-
     companion {
+        private val logger: Logger = Logger.getLogger("EntityCaptureQueue")
+
         private const val DEFAULT_CAPACITY = 1 shl 14
         private const val DEFAULT_MAX_BATCH = 512
         private const val DROP_REPORT_EVERY = 1_000L
         private const val WAIT_RETRY_MILLIS = 1_000L
-        private val logger: Logger = Logger.getLogger("EntityCaptureQueue")
     }
 }

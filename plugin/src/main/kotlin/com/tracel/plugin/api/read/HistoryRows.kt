@@ -7,18 +7,18 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
-import com.tracel.engine.log.RolledBack
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.log.lookup.WorldRows
+import com.tracel.engine.rollback.RolledBack
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.transaction.Transaction
-import com.tracel.engine.world.WorldRows
 import com.tracel.model.world.WorldChange
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import com.tracel.plugin.api.addon.withItemLens
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.platform.failure.messageOrName
-import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.sync.withLock
 
 /**

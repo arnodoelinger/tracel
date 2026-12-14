@@ -3,13 +3,13 @@ package com.tracel.plugin.listener.material.machine
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.annotations.Unstable
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.bridge.block.toHolderId
-import com.tracel.plugin.cartridges.item.isSpawnEgg
 import com.tracel.plugin.bukkit.item.toItemKey
+import com.tracel.plugin.cartridges.item.isSpawnEgg
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.cell.DispenseCell
 import com.tracel.plugin.listener.support.drop.BlockRelease
@@ -68,8 +68,8 @@ class DispenseListener(services: TracelServices) : TracelListener(services) {
                 causedBy = by,
                 at = block.location,
                 deltas = listOf(
-                    InventoryDelta(dispenser, itemKey, -quantity),
-                    InventoryDelta(wearer, itemKey, quantity)
+                    HolderDelta(dispenser, itemKey, -quantity),
+                    HolderDelta(wearer, itemKey, quantity)
                 ),
                 mintShortfallAt = dispenser,
             )

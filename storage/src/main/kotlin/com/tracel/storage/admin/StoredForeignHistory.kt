@@ -1,6 +1,6 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.foreign.*
+import com.tracel.engine.log.foreign.*
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq

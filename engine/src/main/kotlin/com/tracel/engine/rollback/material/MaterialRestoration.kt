@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.material
 
+import com.tracel.engine.ledger.compensationOf
 import com.tracel.engine.rollback.involution.plan.InvolutionStep
 import com.tracel.engine.rollback.involution.plan.physicalDeltasForUndo
 import com.tracel.engine.rollback.material.census.EntityCensus
@@ -21,12 +22,12 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescueAll
-import java.util.logging.Logger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import java.util.UUID
+import java.util.logging.Logger
 
 private const val SAMPLED_FAILURES = 3
 

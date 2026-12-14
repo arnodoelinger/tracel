@@ -2,22 +2,22 @@ package com.tracel.plugin.listener.material.item
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.plugin.bukkit.bridge.entity.HitActor
 import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.command.EntityCommand
 import com.tracel.plugin.bukkit.command.isCommand
-import com.tracel.plugin.bukkit.bridge.entity.HitActor
+import com.tracel.plugin.bukkit.item.toItemKey
+import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
 import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
 import com.tracel.plugin.bukkit.ledger.entity.toCargoHolderId
 import com.tracel.plugin.bukkit.ledger.entity.toPlacedEntityId
 import com.tracel.plugin.cartridges.entity.dropsSelf
 import com.tracel.plugin.cartridges.entity.hullItemKey
-import com.tracel.plugin.bukkit.item.toItemKey
-import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.flow.DESTROYED_SINK
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
@@ -94,8 +94,8 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
             delta = -1L
         )
         val deltas = buildList {
-            add(InventoryDelta(entity.toPlacedEntityId(), itemKey, 1L))
-            if (ledgered) add(InventoryDelta(playerHolder, itemKey, -1L))
+            add(HolderDelta(entity.toPlacedEntityId(), itemKey, 1L))
+            if (ledgered) add(HolderDelta(playerHolder, itemKey, -1L))
         }
         material.positioned(
             cause = CauseKind.PLAYER_ACTION,

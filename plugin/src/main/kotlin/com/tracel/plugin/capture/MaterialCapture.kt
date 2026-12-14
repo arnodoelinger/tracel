@@ -1,25 +1,26 @@
 package com.tracel.plugin.capture
 
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.engine.capture.PlacedDeltas
-import com.tracel.engine.capture.material.flow.releaseFlows
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
-import com.tracel.engine.wear.WearMark
+import com.tracel.engine.capture.material.releaseFlows
+import com.tracel.engine.ledger.Ingredient
+import com.tracel.engine.ledger.Product
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
+import com.tracel.model.holder.carriesCoordinates
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
+import com.tracel.model.lot.WearMark
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.BlockPos
-import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.*
+import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.drop.CraftDrop
 import com.tracel.plugin.listener.support.drop.recordAt
@@ -29,7 +30,6 @@ import com.tracel.plugin.listener.support.flow.ignoranceIsPermanent
 import com.tracel.plugin.listener.support.flow.isLedgeredHolder
 import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
-import com.tracel.model.holder.carriesCoordinates
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
@@ -166,7 +166,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             if (services.blockReleases.afterRelease(flow, cause, causedBy, epochMillis, at)) return
         }
         if (at != null) {
-            val deltas = listOf(InventoryDelta(from, itemKey, -quantity), InventoryDelta(to, itemKey, quantity))
+            val deltas = listOf(HolderDelta(from, itemKey, -quantity), HolderDelta(to, itemKey, quantity))
             if (services.gate.parkedDeltas(PlacedDeltas(deltas, epochMillis, cause, causedBy, at))) return
             committing("$cause move $from -> $to") {
                 services.capturing.capture.record(deltas, epochMillis, cause, causedBy, at, ::ignoranceIsPermanent)
@@ -176,7 +176,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         if (services.gate.move(cause, causedBy, epochMillis, itemKey, from, to, quantity)) return
         committing("$cause move $from -> $to") {
             services.capturing.capture.record(
-                listOf(InventoryDelta(from, itemKey, -quantity), InventoryDelta(to, itemKey, quantity)),
+                listOf(HolderDelta(from, itemKey, -quantity), HolderDelta(to, itemKey, quantity)),
                 epochMillis, cause, causedBy, mintShortfall = ::ignoranceIsPermanent,
             )
         }
@@ -212,7 +212,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         if (services.gate.single(cause, causedBy, epochMillis, itemKey, holder, delta)) return
         committing("$cause at $holder") {
             services.capturing.capture.record(
-                listOf(InventoryDelta(holder, itemKey, delta)),
+                listOf(HolderDelta(holder, itemKey, delta)),
                 epochMillis,
                 cause,
                 causedBy,
@@ -227,7 +227,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     fun many(
         cause: CauseKind,
         causedBy: HolderId?,
-        deltas: List<InventoryDelta>,
+        deltas: List<HolderDelta>,
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         if (deltas.isEmpty()) return
@@ -393,7 +393,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         cause: CauseKind,
         causedBy: HolderId?,
         at: Location,
-        deltas: List<InventoryDelta>,
+        deltas: List<HolderDelta>,
         epochMillis: Long = System.currentTimeMillis(),
         mintShortfallAt: HolderId? = null,
     ) = services.recordAt(cause, causedBy, epochMillis, at, deltas, mintShortfallAt)
@@ -468,7 +468,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     internal suspend fun craftedByPlayer(
         player: HolderId,
         totals: Map<ItemKey, Long>,
-        seeded: List<InventoryDelta>?,
+        seeded: List<HolderDelta>?,
         produced: String?,
         ingredients: List<Ingredient>,
         thrown: List<CraftDrop.Thrown>,
@@ -526,7 +526,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 at,
                 ::ignoranceIsPermanent
             )
-            val rest = net.filterValues { it != 0L }.map { [key, delta] -> InventoryDelta(player, key, delta) }
+            val rest = net.filterValues { it != 0L }.map { [key, delta] -> HolderDelta(player, key, delta) }
             if (rest.isNotEmpty()) services.capturing.capture.record(
                 rest,
                 epochMillis,
@@ -664,7 +664,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         services.capturing.differ.forget(holder)
     }
 
-    private fun gapped(deltas: List<InventoryDelta>, epochMillis: Long, cause: CauseKind, at: BlockPos) {
+    private fun gapped(deltas: List<HolderDelta>, epochMillis: Long, cause: CauseKind, at: BlockPos) {
         val gaps = deltas.map { it.copy(fromGap = true) }
         committing("$cause, a gap") {
             services.capturing.capture.record(

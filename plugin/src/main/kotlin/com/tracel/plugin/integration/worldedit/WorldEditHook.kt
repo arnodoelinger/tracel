@@ -1,13 +1,5 @@
 package com.tracel.plugin.integration.worldedit
 
-import com.tracel.platform.failure.failed
-import com.tracel.platform.failure.orLog
-import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
-import com.tracel.plugin.bukkit.bridge.block.toHolderId
-import com.tracel.plugin.bukkit.bridge.block.toShape
-import com.tracel.plugin.bukkit.ledger.cargoSlots
-import com.tracel.plugin.bukkit.ledger.cargoTotals
-import com.tracel.plugin.bukkit.ledger.holdsAnything
 import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.WorldEditException
@@ -19,17 +11,26 @@ import com.sk89q.worldedit.function.pattern.Pattern
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.regions.Region
 import com.sk89q.worldedit.util.eventbus.Subscribe
+import com.sk89q.worldedit.world.World as WeWorld
 import com.sk89q.worldedit.world.block.BaseBlock
 import com.sk89q.worldedit.world.block.BlockStateHolder
 import com.sk89q.worldedit.world.block.BlockType
-import com.tracel.engine.world.edit.BlockEdit
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
+import com.tracel.plugin.bukkit.bridge.block.toHolderId
+import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.bukkit.ledger.cargoSlots
+import com.tracel.plugin.bukkit.ledger.cargoTotals
+import com.tracel.plugin.bukkit.ledger.holdsAnything
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Tried
@@ -42,7 +43,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
-import com.sk89q.worldedit.world.World as WeWorld
 
 private val logger = Logger.getLogger("WorldEditHook")
 

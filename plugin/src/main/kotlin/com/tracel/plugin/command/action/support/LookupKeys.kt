@@ -7,8 +7,8 @@ import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryRecord
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
-import com.tracel.engine.log.RolledAt
-import com.tracel.engine.world.WorldRows
+import com.tracel.engine.log.lookup.WorldRows
+import com.tracel.engine.rollback.RolledAt
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.read.Lean
 import com.tracel.plugin.api.read.LeanReads

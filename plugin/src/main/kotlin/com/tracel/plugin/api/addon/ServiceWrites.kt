@@ -9,12 +9,13 @@ import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
-import com.tracel.engine.world.edit.BlockEdit
+import com.tracel.engine.rollback.foreign.ForeignReconciler
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.Owned
@@ -24,7 +25,6 @@ import com.tracel.plugin.api.write.TracelAttribution
 import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.integration.worldedit.EditBuffer
-import com.tracel.engine.rollback.foreign.ForeignReconciler
 import com.tracel.plugin.rollback.ForeignRestorer
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings

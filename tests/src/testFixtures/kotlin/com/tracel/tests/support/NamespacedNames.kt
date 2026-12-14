@@ -1,9 +1,7 @@
 package com.tracel.tests.support
 
-import com.tracel.engine.log.lookup.NameMatcher
-
-object NamespacedNames : NameMatcher {
-    override fun matches(stored: String, wanted: String): Boolean {
+object NamespacedNames {
+    fun matches(stored: String, wanted: String): Boolean {
         val end = stored.indexOf('[')
         val storedEnd = if (end < 0) stored.length else end
         if (storedEnd == wanted.length && stored.regionMatches(0, wanted, 0, storedEnd, ignoreCase = true)) return true

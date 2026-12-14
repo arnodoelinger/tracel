@@ -1,9 +1,9 @@
 package com.tracel.plugin.integration.worldedit
 
-import com.tracel.engine.world.edit.BlockEdit
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packCell
 import com.tracel.plugin.cartridges.common.isAirLike

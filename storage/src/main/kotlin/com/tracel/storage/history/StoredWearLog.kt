@@ -1,8 +1,8 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.wear.WearLog
-import com.tracel.engine.wear.WearMark
+import com.tracel.engine.log.WearLog
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.WearMark
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.codec.Tag

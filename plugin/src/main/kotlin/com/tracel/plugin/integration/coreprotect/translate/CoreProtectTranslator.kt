@@ -1,8 +1,7 @@
 package com.tracel.plugin.integration.coreprotect.translate
 
 import com.tracel.annotations.Unstable
-import com.tracel.engine.foreign.ForeignRecord
-import com.tracel.engine.world.edit.BlockEdit
+import com.tracel.engine.log.foreign.ForeignRecord
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.EventKind
 import com.tracel.model.flow.Flow
@@ -17,6 +16,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityExtras

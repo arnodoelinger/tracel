@@ -1,7 +1,7 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Ingredient
+import com.tracel.engine.ledger.Product
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRuns
 import com.tracel.engine.rollback.apply.RollbackExecutor

@@ -1,6 +1,5 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.ledger.LotPortion
 import com.tracel.engine.ledger.repository.PlacedRun
 import com.tracel.engine.ledger.repository.PlacedRuns
 import com.tracel.engine.ledger.repository.Placements
@@ -10,6 +9,7 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
 import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.LotPortion
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -67,16 +67,6 @@ internal class StoredPlacements(
             val slot = get(Tag.PACK_AT[holderId, itemKeyId, tail]) ?: continue
             val pack = packs.decode(holderId, itemKeyId, slot)
             val holder = interning.resolveHolder(this, holderId)
-            for (i in 0 until pack.size) out += cache.accountLot(this, holder, pack, i)
-        }
-        out
-    }
-
-    override suspend fun placementsAt(holder: HolderId): List<AccountLot> = storage.read {
-        val holderId = interning.findHolderId(this, holder) ?: return@read emptyList()
-        val out = ArrayList<AccountLot>()
-        eachRow(Tag.PACK_AT[holderId]) { cursor ->
-            val pack = packs.decode(holderId, KeyReader.u32(cursor.key(), 5), cursor.value())
             for (i in 0 until pack.size) out += cache.accountLot(this, holder, pack, i)
         }
         out

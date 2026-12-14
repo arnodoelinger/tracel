@@ -1,12 +1,9 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeReport
 import com.tracel.engine.store.PurgeSpec
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -19,6 +16,8 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.EntityTypeKey
@@ -96,9 +95,9 @@ class PurgeSomeTest {
         stack.log.append(moved(1001, overworld, steve, 120))
         stack.log.append(moved(1002, nether, steve, 220))
         stack.log.append(moved(1003, overworld, alex, 650))
-        stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 130, listOf(ContainerSlotEntry(0, diamond, 1)))
-        stack.containerSlots.record(HolderId.Block(nether, 1, 64, 1), 230, listOf(ContainerSlotEntry(0, diamond, 1)))
-        stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 630, listOf(ContainerSlotEntry(1, diamond, 1)))
+        stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 130, mapOf(0 to (diamond to 1L)))
+        stack.containerSlots.record(HolderId.Block(nether, 1, 64, 1), 230, mapOf(0 to (diamond to 1L)))
+        stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 630, mapOf(1 to (diamond to 1L)))
     }
 
     /**

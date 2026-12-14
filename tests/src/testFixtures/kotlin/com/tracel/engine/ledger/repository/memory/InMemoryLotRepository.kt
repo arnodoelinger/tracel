@@ -3,7 +3,6 @@ package com.tracel.engine.ledger.repository.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.ledger.LotPortion
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.isPseudo
@@ -14,15 +13,16 @@ import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.LotPortion
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
 import com.tracel.platform.concurrency.SingleWriterGuard
 import com.tracel.platform.storage.UnitOfWork
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentHashMapOf
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.min
-import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.persistentHashMapOf
 
 /**
  * In-memory [LotRepository], the reference the stored one is checked against.
@@ -123,35 +123,6 @@ public class InMemoryLotRepository : LotRepository, UnitOfWork {
         return taken
     }
 
-    override suspend fun drainFifo(
-        holder: HolderId,
-        itemKey: ItemKey,
-        owed: List<Pair<HolderId, Long>>,
-        txn: TxnId,
-    ): List<Pair<HolderId, List<LotPortion>>> {
-        writer.checkIn()
-        val s = state.get()
-        val key = s.keyOrNull(holder, itemKey)
-        val queue = FifoQueue.from(key?.let { s.queues[it] })
-        val out = ArrayList<Pair<HolderId, List<LotPortion>>>(owed.size)
-        if (key == null) return out
-        val draft = Draft(s)
-        for (i in owed.indices) {
-            val dest = owed[i]
-            var stillNeeded = dest.second
-            var taken: ArrayList<LotPortion>? = null
-            while (stillNeeded > 0) {
-                val entry = queue.peekFirst() ?: break
-                val sink = taken ?: ArrayList<LotPortion>(4).also { taken = it }
-                stillNeeded -= takeFromHead(draft, holder, queue, entry, stillNeeded, txn, sink)
-            }
-            val got = taken
-            if (!got.isNullOrEmpty()) out.add(dest.first to got)
-        }
-        commit(draft.commit(s, holder, itemKey, key, queue))
-        return out
-    }
-
     override suspend fun totalOf(holder: HolderId, itemKey: ItemKey): Long {
         val s = state.get()
         val key = s.keyOrNull(holder, itemKey) ?: return 0L
@@ -190,11 +161,6 @@ public class InMemoryLotRepository : LotRepository, UnitOfWork {
     override suspend fun allPlacements(itemKey: ItemKey): List<AccountLot> {
         val s = state.get()
         return s.collectPlacements(s.holdersOf[itemKey]) { holder -> s.keyOrNull(holder, itemKey) }
-    }
-
-    override suspend fun placementsAt(holder: HolderId): List<AccountLot> {
-        val s = state.get()
-        return s.collectPlacements(s.itemsAt[holder]) { itemKey -> s.keyOrNull(holder, itemKey) }
     }
 
     override suspend fun currentHolderOf(lotId: LotId): HolderId? = state.get().holderOf[lotId]

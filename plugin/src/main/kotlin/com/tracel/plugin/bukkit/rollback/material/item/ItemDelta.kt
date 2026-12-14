@@ -2,7 +2,6 @@ package com.tracel.plugin.bukkit.rollback.material.item
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.plugin.bukkit.item.PendingItemForms
@@ -25,7 +24,7 @@ internal fun MaterialRestorer.applyDelta(
     form: ByteArray?,
     moves: Moves,
     inventory: Inventory,
-    preferredSlots: List<ContainerSlotEntry> = emptyList(),
+    preferredSlots: Map<Int, Long> = emptyMap(),
     worn: WornStacks? = null,
 ) {
     val template = stackFor(itemKey, 1, form)

@@ -1,6 +1,6 @@
 package com.tracel.plugin.integration.coreprotect
 
-import com.tracel.engine.foreign.ImportMark
+import com.tracel.engine.log.foreign.ImportMark
 import com.tracel.plugin.integration.coreprotect.source.SourceTable
 
 /**

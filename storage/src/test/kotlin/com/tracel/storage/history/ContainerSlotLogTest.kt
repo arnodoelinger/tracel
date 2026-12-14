@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.container.ContainerSlotEntry
+import com.tracel.model.item.ItemKey
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -17,7 +17,7 @@ class ContainerSlotLogTest {
     fun `a layout round-trips every field`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val holder = block(1, 70, 1)
-            val slots = listOf(ContainerSlotEntry(0, diamond, 64), ContainerSlotEntry(13, diamondBlock, 3))
+            val slots = mapOf(0 to (diamond to 64L), 13 to (diamondBlock to 3L))
             stack.containerSlots.record(holder, epochMillis = 1_000, slots)
 
             assertEquals(slots, stack.containerSlots.layoutAt(holder, asOfMillis = 1_000))
@@ -28,8 +28,8 @@ class ContainerSlotLogTest {
     fun `layoutAt picks the newest entry at or before the instant asked`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val holder = block(2, 70, 2)
-            val sorted = listOf(ContainerSlotEntry(0, diamond, 1))
-            val rearranged = listOf(ContainerSlotEntry(5, diamond, 1))
+            val sorted = mapOf(0 to (diamond to 1L))
+            val rearranged = mapOf(5 to (diamond to 1L))
             stack.containerSlots.record(holder, epochMillis = 1_000, sorted)
             stack.containerSlots.record(holder, epochMillis = 2_000, rearranged)
 
@@ -45,7 +45,7 @@ class ContainerSlotLogTest {
             val holder = block(3, 70, 3)
             assertNull(stack.containerSlots.layoutAt(holder, asOfMillis = 1_000), "no history at all")
 
-            stack.containerSlots.record(holder, epochMillis = 5_000, listOf(ContainerSlotEntry(0, diamond, 1)))
+            stack.containerSlots.record(holder, epochMillis = 5_000, mapOf(0 to (diamond to 1L)))
             assertNull(stack.containerSlots.layoutAt(holder, asOfMillis = 1_000), "only newer history exists")
         }
     }
@@ -55,10 +55,10 @@ class ContainerSlotLogTest {
         runTest {
             Stack(dir).use { stack ->
                 val holder = block(4, 70, 4)
-                stack.containerSlots.record(holder, epochMillis = 1_000, listOf(ContainerSlotEntry(0, diamond, 1)))
-                stack.containerSlots.record(holder, epochMillis = 2_000, emptyList())
+                stack.containerSlots.record(holder, epochMillis = 1_000, mapOf(0 to (diamond to 1L)))
+                stack.containerSlots.record(holder, epochMillis = 2_000, emptyMap())
 
-                assertEquals(emptyList<ContainerSlotEntry>(), stack.containerSlots.layoutAt(holder, asOfMillis = 2_000))
+                assertEquals(emptyMap<Int, Pair<ItemKey, Long>>(), stack.containerSlots.layoutAt(holder, asOfMillis = 2_000))
             }
         }
 
@@ -67,7 +67,7 @@ class ContainerSlotLogTest {
         Stack(dir).use { stack ->
             val holder = block(5, 70, 5)
             val other = block(6, 70, 5)
-            stack.containerSlots.record(other, epochMillis = 1_000, listOf(ContainerSlotEntry(0, diamond, 1)))
+            stack.containerSlots.record(other, epochMillis = 1_000, mapOf(0 to (diamond to 1L)))
 
             assertNull(stack.containerSlots.layoutAt(holder, asOfMillis = 1_000))
         }

@@ -1,8 +1,8 @@
 package com.tracel.plugin.listener.support.flow
 
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
@@ -50,7 +50,7 @@ internal fun releaseFlows(
     holder: HolderId,
     believed: Map<ItemKey, Long>,
     release: Map<ItemKey, Long>,
-    spawned: List<InventoryDelta>,
+    spawned: List<HolderDelta>,
 ): List<Flow> {
     val mints = release.mapNotNull { [itemKey, qty] ->
         val have = believed[itemKey] ?: 0L

@@ -86,22 +86,6 @@ class LotLedgerTest {
     }
 
     @Test
-    fun `drain serves each destination in the order given, oldest lots first`() = runTest {
-        val first = player(1)
-        val second = player(2)
-        val oldest = world.mint(chest, diamond, 2)
-        world.mint(chest, diamond, 4)
-
-        val handed = world.ledger.drain(chest, diamond, listOf(first to 3L, second to 3L), world.nextTxn())
-
-        assertEquals(listOf(first, second), handed.map { it.first })
-        assertEquals(listOf(3L, 3L), handed.map { [_, portions] -> portions.sumOf { it.quantity.raw } })
-        assertEquals(oldest.id, handed[0].second.first().lotId, "FIFO: the first destination gets the oldest lot")
-        assertTrue(handed[1].second.none { it.lotId == oldest.id }, "and the second cannot be given it again")
-        assertNull(world.ledger.totalAt(chest, diamond), "the source is left empty")
-    }
-
-    @Test
     fun `relocate keeps fifo order so the next withdrawal still takes the older lot`() = runTest {
         val to = block(0, 64, 1)
         val older = world.mint(chest, diamond, 1)

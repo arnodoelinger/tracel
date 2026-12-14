@@ -31,10 +31,5 @@ public interface Lots {
     /**
      * [lot] for many ids in one snapshot.
      */
-    public suspend fun lotsOfAll(ids: Collection<LotId>): Map<LotId, Lot> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<LotId, Lot>(ids.size)
-        for (id in ids) out[id] = lot(id)
-        return out
-    }
+    public suspend fun lotsOfAll(ids: Collection<LotId>): Map<LotId, Lot> = ids.associateWith { lot(it) }
 }

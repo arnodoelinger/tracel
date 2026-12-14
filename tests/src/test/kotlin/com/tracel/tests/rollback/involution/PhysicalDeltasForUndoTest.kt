@@ -1,6 +1,6 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Product
 import com.tracel.engine.rollback.involution.plan.InvolutionStep
 import com.tracel.engine.rollback.involution.plan.RemakeInput
 import com.tracel.engine.rollback.involution.plan.RemakeOutput

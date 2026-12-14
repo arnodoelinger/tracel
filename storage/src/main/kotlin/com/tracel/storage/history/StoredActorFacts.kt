@@ -1,8 +1,8 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.actor.ActorFacts
-import com.tracel.engine.actor.ModeTimeline
-import com.tracel.engine.actor.VisitTimeline
+import com.tracel.model.actor.ModeTimeline
+import com.tracel.model.actor.VisitTimeline
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.storage.StorageUnit

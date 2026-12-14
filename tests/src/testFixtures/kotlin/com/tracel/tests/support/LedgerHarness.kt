@@ -1,8 +1,8 @@
 package com.tracel.tests.support
 
+import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Product
 import com.tracel.engine.ledger.repository.memory.InMemoryLotRepository
 import com.tracel.engine.log.memory.InMemoryTransactionLog
 import com.tracel.engine.rollback.apply.RollbackExecutor
@@ -35,7 +35,7 @@ class LedgerHarness {
     val repo: InMemoryLotRepository = InMemoryLotRepository()
     val ledger: LotLedger = LotLedger(repo)
     val leases: InMemoryLeases = InMemoryLeases()
-    val log: InMemoryTransactionLog = InMemoryTransactionLog(NamespacedNames)
+    val log: InMemoryTransactionLog = InMemoryTransactionLog()
     val jobs: InMemoryRollbackJobRepository = InMemoryRollbackJobRepository()
 
     private var nextTxnRaw = 1L

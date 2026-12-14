@@ -7,13 +7,6 @@ import java.nio.file.Path
  * move it in and out, and shut it down.
  */
 public interface StoreAdmin {
-    /**
-     * How big the history is and how old, for the status line and for telemetry.
-     *
-     * Reads disk metadata: not on a server thread.
-     */
-    public fun report(): StoreReport
-
     public val capture: CaptureHealth
 
     public val liveBytes: Long
@@ -23,6 +16,13 @@ public interface StoreAdmin {
     public val writesStopped: WritesStop? get() = null
 
     public val workbench: StoreWorkbench? get() = null
+
+    /**
+     * How big the history is and how old, for the status line and for telemetry.
+     *
+     * Reads disk metadata: not on a server thread.
+     */
+    public fun report(): StoreReport
 
     /**
      * Counts what a purge of [spec] would take, and touches nothing.

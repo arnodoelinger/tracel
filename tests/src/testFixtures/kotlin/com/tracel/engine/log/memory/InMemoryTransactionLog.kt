@@ -1,20 +1,21 @@
 package com.tracel.engine.log.memory
 
-import com.tracel.model.item.ItemKey
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.log.TransactionLog
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.log.lookup.NameMatcher
 import com.tracel.model.flow.FlowLot
 import com.tracel.model.holder.HolderId
+import com.tracel.model.item.ItemKey
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.WorldId
 import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.tests.support.NamespacedNames
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
@@ -23,11 +24,11 @@ import java.util.concurrent.ConcurrentSkipListMap
  * In-memory [TransactionLog], the reference the stored one is checked against.
  *
  * Transactions are kept by id, by sequence and by time, so a query can narrow to a time window before it looks at a
- * single transaction. [names] decides when an item name matches the one a filter asks for.
+ * single transaction. Names are matched by [NamespacedNames].
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher.Exact) : TransactionLog {
+public class InMemoryTransactionLog : TransactionLog {
     private val writer = SingleWriterGuard()
     private val transactions = ConcurrentHashMap<TxnId, Transaction>()
     private val bySeq = ConcurrentSkipListMap<Long, Transaction>()
@@ -61,10 +62,14 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
         return ArrayList(matched.subList(from, matched.size))
     }
 
+    override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): HistoryWalk<Transaction> =
+        error("Nothing pages through a log in memory.")
+
     override suspend fun itemKeys(): List<ItemKey> =
         transactions.values.flatMapTo(LinkedHashSet()) { txn -> txn.flows.map { it.itemKey } }.toList()
 
-    override suspend fun lotsAt(seq: Seq): List<FlowLot> = bySeq[seq.raw]?.lots.orEmpty()
+    override suspend fun lotsAtAll(seqs: List<Seq>): Map<Seq, List<FlowLot>> =
+        seqs.associateWith { bySeq[it.raw]?.lots.orEmpty() }.filterValues { it.isNotEmpty() }
 
     /**
      * Every transaction, in no order. For tests.
@@ -109,7 +114,7 @@ public class InMemoryTransactionLog(private val names: NameMatcher = NameMatcher
         if (material != null) {
             var hit = false
             for ((itemKey) in flows) {
-                if (names.matches(itemKey.material, material)) {
+                if (NamespacedNames.matches(itemKey.material, material)) {
                     hit = true
                     break
                 }

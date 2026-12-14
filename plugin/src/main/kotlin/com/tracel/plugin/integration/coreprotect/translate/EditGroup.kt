@@ -1,12 +1,12 @@
 package com.tracel.plugin.integration.coreprotect.translate
 
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.packCell
 
 private const val MAX_GROUP = 4_096

@@ -10,7 +10,6 @@ import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.NamespacedNames
 import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,7 +36,7 @@ class InMemoryWorldLogTest {
 
     @Test
     fun `excluded causes and a radius both apply when a player is named`() = runTest {
-        val log = InMemoryWorldLog(NamespacedNames)
+        val log = InMemoryWorldLog()
         val steve = player(1)
         log.append(broke(1, 5, 5, by = steve))
         log.append(broke(2, 300, 5, by = steve))

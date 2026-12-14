@@ -1,6 +1,5 @@
 package com.tracel.plugin.bukkit.rollback.material.item
 
-import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.plugin.cartridges.entity.MOUNT_STORAGE_FROM
 import org.bukkit.block.Crafter
 import org.bukkit.inventory.*
@@ -12,14 +11,14 @@ internal fun giveInto(
     inventory: Inventory,
     amount: Long,
     template: ItemStack,
-    preferredSlots: List<ContainerSlotEntry> = emptyList(),
+    preferredSlots: Map<Int, Long> = emptyMap(),
 ): List<ItemStack> {
     if (amount <= 0L) return emptyList()
     val over = ArrayList<ItemStack>()
 
     if (inventory.hasSlotsWithRoles()) {
         var roleLeft = amount
-        for ([slot, _, quantity] in preferredSlots) {
+        for ([slot, quantity] in preferredSlots) {
             if (roleLeft <= 0L) break
             val take = minOf(roleLeft, quantity)
             if (take <= 0L) continue
@@ -40,7 +39,7 @@ internal fun giveInto(
     }
 
     var remaining = amount
-    for ([slot, _, quantity] in preferredSlots) {
+    for ([slot, quantity] in preferredSlots) {
         if (remaining <= 0L) break
         val take = minOf(remaining, quantity)
         if (take <= 0L) continue

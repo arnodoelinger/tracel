@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.involution.plan
 
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Product
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity

@@ -1,8 +1,8 @@
 package com.tracel.plugin.listener.support.drop
 
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.FlowKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
@@ -33,7 +33,7 @@ fun TracelServices.spawnAsRelease(
     quantity: Long,
     world: World,
     location: Location
-): List<InventoryDelta> =
+): List<HolderDelta> =
     itemKey.toItemStacks(quantity).map { stack -> dropTracked(stack, itemKey, world, location) }
 
 internal fun TracelServices.dropTracked(
@@ -41,14 +41,14 @@ internal fun TracelServices.dropTracked(
     itemKey: ItemKey,
     world: World,
     location: Location,
-): InventoryDelta {
+): HolderDelta {
     val item = listeners.selfManagedSpawns.whileSpawning { world.dropItemNaturally(location, stack) }
 
     // Track until pickup / rollback: blast merge swaps UUID, ledger names the dead one, diamonds stay
     listeners.selfManagedSpawns.track(item.uniqueId)
     // the vanished check asks from the global thread, blind to this region: without a hint the pile read as gone
     listeners.groundWhereabouts.remember(item)
-    return InventoryDelta(HolderId.ItemEntity(item.uniqueId), itemKey, stack.amount.toLong())
+    return HolderDelta(HolderId.ItemEntity(item.uniqueId), itemKey, stack.amount.toLong())
 }
 
 internal fun TracelServices.dropTrackedOrb(
@@ -56,14 +56,14 @@ internal fun TracelServices.dropTrackedOrb(
     itemKey: ItemKey,
     world: World,
     location: Location,
-): InventoryDelta {
+): HolderDelta {
     val value = points.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     val orb = listeners.selfManagedSpawns.whileSpawning {
         world.spawn(location, ExperienceOrb::class.java) { it.experience = value }
     }
     listeners.selfManagedSpawns.track(orb.uniqueId)
     listeners.groundWhereabouts.remember(orb)
-    return InventoryDelta(HolderId.ItemEntity(orb.uniqueId), itemKey, value.toLong())
+    return HolderDelta(HolderId.ItemEntity(orb.uniqueId), itemKey, value.toLong())
 }
 
 @Suppress("IfThenToElvis")
@@ -95,7 +95,7 @@ fun TracelServices.releaseAsTrackedDrops(
                 totals
             }
             if (release.isNotEmpty()) {
-                val spawned: List<InventoryDelta> = withContext(schedulers.region(region)) {
+                val spawned: List<HolderDelta> = withContext(schedulers.region(region)) {
                     val world = Bukkit.getWorld(worldId)
                     if (world == null) {
                         releaseLogger.warning("World of $holder unloaded before its contents could be respawned. The contents are lost.")
@@ -141,7 +141,7 @@ fun TracelServices.recordAt(
     causedBy: HolderId?,
     epochMillis: Long,
     at: Location,
-    deltas: List<InventoryDelta>,
+    deltas: List<HolderDelta>,
     mintShortfallAt: HolderId? = null,
 ) {
     if (deltas.isEmpty()) return
@@ -166,7 +166,7 @@ fun TracelServices.recordAt(
 
 private suspend fun TracelServices.mintUnseen(
     holder: HolderId,
-    deltas: List<InventoryDelta>,
+    deltas: List<HolderDelta>,
     epochMillis: Long,
     where: BlockPos,
 ) {

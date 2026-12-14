@@ -1,6 +1,6 @@
 package com.tracel.plugin.integration.coreprotect
 
-import com.tracel.engine.foreign.ForeignHistory
+import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectStream
 import com.tracel.plugin.integration.coreprotect.translate.CoreProtectTranslator

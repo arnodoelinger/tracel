@@ -1,7 +1,7 @@
 package com.tracel.tests.rollback.plan
 
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Ingredient
+import com.tracel.engine.ledger.Product
 import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackPlanner
 import com.tracel.engine.rollback.plan.RollbackTarget
@@ -168,7 +168,7 @@ class RollbackPlannerGoldenTest {
         val world = LedgerHarness()
         val root = world.ledger.mint(steve, log, Quantity(1), world.nextTxn())
         world.craft(steve, log, 1, planks, 4)
-        world.ledger.destroy(steve, LotId(2))
+        world.repo.remove(steve, LotId(2))
 
         val plan = world.planner().plan(listOf(root.id))
 

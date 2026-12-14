@@ -65,9 +65,7 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
             if (attach) horse.isCarryingChest = true
             // After attach, getInventory() is a new wrapper
             val live = if (attach) entity.inventory else inventory
-            val preferredSlots = asOf?.let { layoutFor(holder, it) }
-                ?.groupBy { it.itemKey }
-                .orEmpty()
+            val layout = asOf?.let { layoutFor(holder, it) }.orEmpty()
 
             for ([itemKey, delta] in deltas) {
                 // Worn chest is the flag
@@ -78,7 +76,7 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
                     else -> delta
                 }
                 if (amount != 0L) {
-                    applyDelta(itemKey, amount, forms[itemKey], moves, live, preferredSlots[itemKey].orEmpty(), worn)
+                    applyDelta(itemKey, amount, forms[itemKey], moves, live, layout.slotsOf(itemKey), worn)
                 }
             }
 

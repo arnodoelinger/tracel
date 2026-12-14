@@ -2,8 +2,8 @@ package com.tracel.plugin.listener.material.item
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
@@ -11,14 +11,14 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.bukkit.bridge.entity.HitActor
 import com.tracel.plugin.bukkit.bridge.entity.damageBlame
-import com.tracel.plugin.cartridges.entity.dropsManagedCargo
 import com.tracel.plugin.bukkit.bridge.entity.remember
 import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
-import com.tracel.plugin.bukkit.ledger.entity.toCargoHolderId
 import com.tracel.plugin.bukkit.item.toHolderId
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.bukkit.item.totalsOf
+import com.tracel.plugin.bukkit.ledger.entity.toCargoHolderId
+import com.tracel.plugin.cartridges.entity.dropsManagedCargo
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.drop.BlockRelease
 import com.tracel.plugin.listener.support.drop.ContainerDrop
@@ -410,8 +410,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
             causedBy = causedBy,
             at = spawn.item.location,
             deltas = listOf(
-                InventoryDelta(from, spawn.itemKey, -spawn.qty),
-                InventoryDelta(spawn.ground, spawn.itemKey, spawn.qty),
+                HolderDelta(from, spawn.itemKey, -spawn.qty),
+                HolderDelta(spawn.ground, spawn.itemKey, spawn.qty),
             ),
             epochMillis = spawn.epochMillis,
             mintShortfallAt = from,
@@ -511,7 +511,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         cause = if (causedBy is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.ENTITY_ACTION,
         causedBy = causedBy,
         at = at,
-        deltas = listOf(InventoryDelta(from, itemKey, -qty), InventoryDelta(ground, itemKey, qty)),
+        deltas = listOf(HolderDelta(from, itemKey, -qty), HolderDelta(ground, itemKey, qty)),
         epochMillis = epochMillis,
         mintShortfallAt = from,
     )

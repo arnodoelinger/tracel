@@ -1,17 +1,17 @@
 package com.tracel.plugin.bukkit.rollback.material.apply
 
-import com.tracel.engine.wear.WearMark
-import com.tracel.engine.wear.damageAt
-import com.tracel.engine.wear.damageNow
+import com.tracel.engine.rollback.material.WearEnd
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.WearMark
+import com.tracel.model.lot.damageAt
+import com.tracel.model.lot.damageNow
 import com.tracel.plugin.bukkit.rollback.material.item.WornStacks
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.world.playerOf
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.MaterialRestorer
-import com.tracel.engine.rollback.material.WearEnd
 import io.papermc.paper.block.TileStateInventoryHolder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

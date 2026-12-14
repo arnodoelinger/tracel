@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.foreign
 
-import com.tracel.engine.log.RolledBack
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.rollback.RolledBack
 import kotlinx.coroutines.CoroutineScope
 
 /**

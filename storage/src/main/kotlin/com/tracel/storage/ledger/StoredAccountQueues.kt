@@ -1,6 +1,5 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.ledger.LotPortion
 import com.tracel.engine.ledger.repository.AccountQueues
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -8,6 +7,7 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.LotPortion
 import com.tracel.model.transaction.TxnId
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
@@ -51,103 +51,63 @@ internal class StoredAccountQueues(
         quantity: Quantity,
         txn: TxnId,
     ): List<LotPortion> = storage.write {
+        val want = quantity.raw
         val holderId = interning.findHolderId(this, holder)
-            ?: error("Insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
         val itemKeyId = interning.findItemKeyId(this, itemKey)
-            ?: error("Insufficient balance at $holder for $itemKey: needed ${quantity.raw}, have 0.")
-        consume(this, holder, holderId, itemKey, itemKeyId, longArrayOf(quantity.raw), strict = true, txn)[0]
-    }
+        check(holderId != null && itemKeyId != null) {
+            "Insufficient balance at $holder for $itemKey: needed $want, have 0."
+        }
 
-    override suspend fun drainFifo(
-        holder: HolderId,
-        itemKey: ItemKey,
-        owed: List<Pair<HolderId, Long>>,
-        txn: TxnId,
-    ): List<Pair<HolderId, List<LotPortion>>> = storage.write {
-        if (owed.isEmpty()) return@write emptyList()
-        val holderId = interning.findHolderId(this, holder) ?: return@write emptyList()
-        val itemKeyId = interning.findItemKeyId(this, itemKey) ?: return@write emptyList()
-        val wants = LongArray(owed.size) { owed[it].second }
-        val taken = consume(this, holder, holderId, itemKey, itemKeyId, wants, strict = false, txn)
-        owed.indices.filter { taken[it].isNotEmpty() }.map { owed[it].first to taken[it] }
-    }
-
-    private fun consume(
-        unit: StorageUnit,
-        holder: HolderId,
-        holderId: Int,
-        itemKey: ItemKey,
-        itemKeyId: Int,
-        wants: LongArray,
-        strict: Boolean,
-        txn: TxnId,
-    ): Array<ArrayList<LotPortion>> {
-        val want = wants.sum()
         val queue = ArrayList<LotPack>()
         var have = 0L
-        unit.scan(Tag.PACK_AT[holderId, itemKeyId]).use { cursor ->
+        scan(Tag.PACK_AT[holderId, itemKeyId]).use { cursor ->
             while (have < want && cursor.next()) {
                 val pack = packs.decode(holderId, itemKeyId, cursor.value())
                 queue += pack
                 have += pack.sum
             }
         }
-        check(!strict || have >= want) {
-            "Insufficient balance at $holder for $itemKey: needed $want, short by ${want - have}."
-        }
+        check(have >= want) { "Insufficient balance at $holder for $itemKey: needed $want, short by ${want - have}." }
 
-        val out = Array(wants.size) { ArrayList<LotPortion>(4) }
-        var d = 0
-        var still = wants[0]
-        var spent = 0L
+        val taken = ArrayList<LotPortion>(4)
         val touched = LongArrayList()
-        var done = false
+        var still = want
         for (pack in queue) {
-            if (done) break
             val keep = BooleanArray(pack.size) { true }
-            var lots: LongArray? = null
-            var remaining: LongArray? = null
+            var edited = pack
             for (i in 0 until pack.size) {
-                var lot = pack.lots[i]
-                var left = pack.remaining[i]
+                val lot = pack.lots[i]
+                val left = pack.remaining[i]
                 touched.add(lot)
-                while (left > 0L) {
-                    while (still == 0L && d + 1 < wants.size) still = wants[++d]
-                    if (still == 0L) {
-                        done = true
-                        break
-                    }
-                    if (left <= still) {
-                        keep[i] = false
-                        unit.delete(Tag.LOT_PACK[lot])
-                        out[d] += LotPortion(LotId(lot), Quantity(left))
-                        still -= left
-                        spent += left
-                        left = 0L
-                    } else {
-                        val split = split(unit, itemKey, itemKeyId, lot, left, still, txn)
-                        lots = lots ?: pack.lots.copyOf()
-                        remaining = remaining ?: pack.remaining.copyOf()
-                        lots[i] = split.keptLotId
-                        remaining[i] = split.keptRemaining
-                        unit.delete(Tag.LOT_PACK[lot])
-                        unit.put(Tag.LOT_PACK[split.keptLotId], Scalar.long(pack.id))
-                        out[d] += split.taken
-                        spent += still
-                        left = split.keptRemaining
-                        lot = split.keptLotId
-                        still = 0L
-                    }
+                if (still == 0L) break
+                if (left <= still) {
+                    keep[i] = false
+                    delete(Tag.LOT_PACK[lot])
+                    taken += LotPortion(LotId(lot), Quantity(left))
+                    still -= left
+                } else {
+                    // Only the last lot can be split: its kept part stays in this queue slot
+                    val split = split(this, itemKey, itemKeyId, lot, left, still, txn)
+                    delete(Tag.LOT_PACK[lot])
+                    put(Tag.LOT_PACK[split.keptLotId], Scalar.long(pack.id))
+                    edited = LotPack(
+                        id = pack.id,
+                        holderId = holderId,
+                        itemKeyId = itemKeyId,
+                        lots = pack.lots.copyOf().also { it[i] = split.keptLotId },
+                        remaining = pack.remaining.copyOf().also { it[i] = split.keptRemaining },
+                        fifo = pack.fifo,
+                    )
+                    taken += split.taken
+                    still = 0L
+                    break
                 }
-                if (done) break
             }
-            if (keep.all { it } && lots == null) continue
-            val edited = if (lots == null) pack else LotPack(pack.id, holderId, itemKeyId, lots, remaining!!, pack.fifo)
-            packs.swap(unit, pack, edited.keeping(keep))
+            packs.swap(this, pack, edited.keeping(keep))
         }
-        addToTotal(unit, holderId, itemKeyId, -spent)
-        if (touched.isNotEmpty()) cache.changed(unit, *touched.toLongArray())
-        return out
+        addToTotal(this, holderId, itemKeyId, -want)
+        cache.changed(this, *touched.toLongArray())
+        taken
     }
 
     override suspend fun totalOf(holder: HolderId, itemKey: ItemKey): Long = storage.read {

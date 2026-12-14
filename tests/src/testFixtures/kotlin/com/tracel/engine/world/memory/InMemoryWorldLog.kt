@@ -3,13 +3,14 @@ package com.tracel.engine.world.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.log.WorldLog
+import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.NameMatcher
-import com.tracel.engine.world.WorldLog
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
 import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.tests.support.NamespacedNames
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
 
@@ -17,11 +18,11 @@ import java.util.concurrent.ConcurrentSkipListMap
  * In-memory [WorldLog], the reference the stored one is checked against.
  *
  * Changes are kept newest first, both overall and per cell, so that asking what happened at a cell is a read from the
- * front. [names] decides when a block name matches the one a filter asks for.
+ * front. Names are matched by [NamespacedNames].
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact) : WorldLog {
+public class InMemoryWorldLog : WorldLog {
     private val writer = SingleWriterGuard()
 
     private val bySeq = ConcurrentSkipListMap<Long, WorldChange>()
@@ -47,6 +48,9 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
         if (column.isEmpty()) return emptyList()
         return HeadView(column, limit) // Do not use [i]
     }
+
+    override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): HistoryWalk<WorldChange> =
+        error("Nothing pages through a log in memory.")
 
     override suspend fun query(filter: LookupFilter): List<WorldChange> {
         if (filter.limit <= 0) return emptyList()
@@ -102,7 +106,7 @@ public class InMemoryWorldLog(private val names: NameMatcher = NameMatcher.Exact
     }
 
     private fun ChangeSubject.Block.matchesMaterial(material: String): Boolean =
-        names.matches(before.data.value, material) || names.matches(after.data.value, material)
+        NamespacedNames.matches(before.data.value, material) || NamespacedNames.matches(after.data.value, material)
 
     companion {
         private fun pageCapacity(limit: Int): Int = if (limit in 1..1024) limit else 8

@@ -2,15 +2,15 @@ package com.tracel.plugin.listener.material.item
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.plugin.bukkit.bridge.entity.remember
+import com.tracel.plugin.bukkit.ledger.entity.toPlacedEntityId
 import com.tracel.plugin.cartridges.entity.isReclaimable
 import com.tracel.plugin.cartridges.entity.projectileItemKey
-import com.tracel.plugin.bukkit.bridge.entity.remember
 import com.tracel.plugin.cartridges.entity.shouldLogProjectile
-import com.tracel.plugin.bukkit.ledger.entity.toPlacedEntityId
 import com.tracel.plugin.listener.TracelListener
 import com.tracel.plugin.listener.support.entity.LiveProjectile
 import com.tracel.plugin.listener.support.flow.CREATIVE_SINK
@@ -68,7 +68,7 @@ class ProjectileListener(services: TracelServices) : TracelListener(services) {
             cause = CauseKind.PLAYER_ACTION,
             causedBy = playerHolder,
             at = projectile.location,
-            deltas = listOf(InventoryDelta(holder, itemKey, 1L), InventoryDelta(playerHolder, itemKey, -1L)),
+            deltas = listOf(HolderDelta(holder, itemKey, 1L), HolderDelta(playerHolder, itemKey, -1L)),
         )
         LiveProjectile.add(projectile.uniqueId)
     }

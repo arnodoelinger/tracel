@@ -2,7 +2,7 @@ package com.tracel.engine.rollback.involution.plan
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Product
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.rollback.job.record.RollbackJobRecord
 import com.tracel.engine.rollback.plan.destinationFor

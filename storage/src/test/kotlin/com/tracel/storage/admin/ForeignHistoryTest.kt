@@ -1,14 +1,12 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.foreign.ForeignRecord
-import com.tracel.engine.foreign.ImportMark
-import com.tracel.engine.foreign.NoRoomForImport
+import com.tracel.engine.log.foreign.ForeignRecord
+import com.tracel.engine.log.foreign.ImportMark
+import com.tracel.engine.log.foreign.NoRoomForImport
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.EventKind
 import com.tracel.model.flow.Flow
@@ -19,6 +17,8 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
 import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.EntityTypeKey

@@ -31,10 +31,10 @@ public class FlowGraph(private val repo: LotRepository, private val maxDepth: In
     public suspend fun fateOf(lotId: LotId): FateNode = repo.reading { buildFate(lotId, depth = 0) }
 
     private suspend fun buildOrigin(lotId: LotId, depth: Int): ProvenanceNode {
-        val lot = repo.lot(lotId)
+        (val itemKey, val createdBy) = repo.lot(lotId)
         val parents =
             if (depth >= maxDepth) emptyList() else repo.edgesInto(lotId).map { buildOrigin(it.parent, depth + 1) }
-        return ProvenanceNode(lotId, lot.itemKey, lot.createdBy, parents)
+        return ProvenanceNode(lotId, itemKey, createdBy, parents)
     }
 
     private suspend fun buildFate(lotId: LotId, depth: Int): FateNode {

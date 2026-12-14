@@ -1,6 +1,5 @@
 package com.tracel.plugin.bukkit.rollback.material.cargo
 
-import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
@@ -23,7 +22,7 @@ internal fun MaterialRestorer.applyBookshelf(
     deltas: Map<ItemKey, Long>,
     forms: Map<ItemKey, ByteArray>,
     moves: Moves,
-    preferredSlots: List<ContainerSlotEntry> = emptyList(),
+    preferredSlots: Map<Int, Pair<ItemKey, Long>> = emptyMap(),
 ) {
     val block = shelf.block
     val snap = block.getState(true) as? ChiseledBookshelf ?: shelf
@@ -35,7 +34,7 @@ internal fun MaterialRestorer.applyBookshelf(
             continue
         }
         if (delta > 0) {
-            val wanted = preferredSlots.filter { it.itemKey == itemKey }
+            val wanted = preferredSlots.filterValues { it.first == itemKey }.keys
             for (over in intoBookshelfSlots(inv, delta, template, wanted)) {
                 moves.overflow += itemKey to over
             }
@@ -59,7 +58,7 @@ private fun intoBookshelfSlots(
     inventory: Inventory,
     amount: Long,
     template: ItemStack,
-    preferredSlots: List<ContainerSlotEntry> = emptyList(),
+    preferredSlots: Collection<Int> = emptyList(),
 ): List<ItemStack> {
     var remaining = amount
     fun place(slot: Int): Boolean {
@@ -70,9 +69,9 @@ private fun intoBookshelfSlots(
         remaining -= 1L
         return true
     }
-    for (entry in preferredSlots) {
+    for (slot in preferredSlots) {
         if (remaining <= 0L) break
-        place(entry.slot)
+        place(slot)
     }
     for (slot in 0 until inventory.size) {
         if (remaining <= 0L) break

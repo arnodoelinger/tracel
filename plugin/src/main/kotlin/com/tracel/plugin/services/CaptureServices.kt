@@ -1,10 +1,10 @@
 package com.tracel.plugin.services
 
-import com.tracel.engine.capture.material.CaptureCoordinator
+import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.capture.material.WearCapture
 import com.tracel.engine.capture.world.EntityCaptureQueue
-import com.tracel.engine.capture.world.WorldCaptureCoordinator
+import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.plugin.bukkit.item.Experience
 import com.tracel.plugin.bukkit.shadow.GenesisAudit
 import com.tracel.plugin.bukkit.shadow.UnseenChanges
@@ -26,12 +26,12 @@ class CaptureServices(private val services: TracelServices) {
     }
     val shape: ShapeCapture = ShapeCapture(services)
     val material: MaterialCapture = MaterialCapture(services)
-    val capture: CaptureCoordinator =
-        CaptureCoordinator(storage.ledger, storage.log, storage.counters::nextTxnId, storage.counters::nextSeq)
+    val capture: Recorder =
+        Recorder(storage.ledger, storage.log, storage.counters::nextTxnId, storage.counters::nextSeq)
     val wearCapture: WearCapture =
         WearCapture(storage.repo, storage.log, storage.wear, storage.counters::nextTxnId, storage.counters::nextSeq)
-    val worldCapture: WorldCaptureCoordinator =
-        WorldCaptureCoordinator(storage.worldLog, storage.counters::nextSeq, storage.counters::nextSeqRange)
+    val worldCapture: WorldRecorder =
+        WorldRecorder(storage.worldLog, storage.counters::nextSeq, storage.counters::nextSeqRange)
     val entityCapture: EntityCaptureQueue =
         EntityCaptureQueue(worldCapture, storage.unit, waits = { storage.store.writesStopped != null })
     val pendingCaptures: PendingCaptures = PendingCaptures()

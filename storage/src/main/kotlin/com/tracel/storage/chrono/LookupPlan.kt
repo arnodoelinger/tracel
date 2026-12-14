@@ -101,8 +101,7 @@ internal class LookupPlan private constructor(
             val kinds = IdTest { kind ->
                 val cause = ChronoKinds.cause(kind)
                 !cause.isBookkeeping &&
-                        (causes.isEmpty() || cause in causes) &&
-                        (filter.excludedCauses.isEmpty() || cause !in filter.excludedCauses) &&
+                        filter.admitsCause(cause, causes) &&
                         (filter.actions.isEmpty() || ChronoKinds.action(kind) in filter.actions)
             }
             var actors = if (holders.isNotEmpty()) IdTest.of(holders) else IdTest.ANY

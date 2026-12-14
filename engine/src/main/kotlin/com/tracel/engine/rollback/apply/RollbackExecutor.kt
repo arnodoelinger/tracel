@@ -1,6 +1,8 @@
 package com.tracel.engine.rollback.apply
 
 import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.ledger.compensate
+import com.tracel.engine.ledger.compensationOf
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackTarget

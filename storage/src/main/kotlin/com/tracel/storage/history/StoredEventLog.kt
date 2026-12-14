@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.event.EventLog
+import com.tracel.engine.log.EventLog
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind

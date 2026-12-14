@@ -1,21 +1,20 @@
 package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.annotations.Unstable
-import com.tracel.engine.container.ContainerSlotEntry
+import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.engine.rollback.material.spill.Spill
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.failure.orLog
-import com.tracel.plugin.bukkit.ledger.resyncCargo
+import com.tracel.plugin.bukkit.inventory.BREWING_FUEL
+import com.tracel.plugin.bukkit.inventory.BREWING_FUEL_CHARGES
 import com.tracel.plugin.bukkit.item.toItemTotals
+import com.tracel.plugin.bukkit.ledger.resyncCargo
 import com.tracel.plugin.bukkit.rollback.material.cargo.*
 import com.tracel.plugin.bukkit.rollback.material.item.*
 import com.tracel.plugin.bukkit.rollback.material.spill.spillInRegion
 import com.tracel.plugin.bukkit.world.worldOf
-import com.tracel.engine.rollback.material.ApplyResult
 import com.tracel.plugin.rollback.MaterialRestorer
-import com.tracel.engine.rollback.material.spill.Spill
-import com.tracel.plugin.bukkit.inventory.BREWING_FUEL
-import com.tracel.plugin.bukkit.inventory.BREWING_FUEL_CHARGES
 import com.tracel.plugin.util.runtime.Tried
 import io.papermc.paper.block.TileStateInventoryHolder
 import kotlinx.coroutines.async
@@ -91,11 +90,9 @@ internal suspend fun MaterialRestorer.applyToContainer(
             ?: (state as? InventoryHolder)?.inventory
             ?: return@withContext NOT_A_CONTAINER_FAILURE
 
-        val preferredSlots = asOf?.let { layoutFor(holder, it) }
-            ?.groupBy { it.itemKey }
-            .orEmpty()
+        val layout = asOf?.let { layoutFor(holder, it) }.orEmpty()
         for ([itemKey, delta] in deltas) {
-            applyDelta(itemKey, delta, forms[itemKey], moves, inventory, preferredSlots[itemKey].orEmpty(), worn)
+            applyDelta(itemKey, delta, forms[itemKey], moves, inventory, layout.slotsOf(itemKey), worn)
         }
         if (state is BrewingStand && deltas.any { [key, delta] -> key.material == "BLAZE_POWDER" && delta > 0L }) primeBrewingStandFuel(
             state
@@ -135,17 +132,23 @@ internal suspend fun MaterialRestorer.applyToContainer(
 /**
  * Where [holder]'s stacks sat at [asOf].
  */
-internal suspend fun MaterialRestorer.layoutFor(holder: HolderId, asOf: Long): List<ContainerSlotEntry>? {
+internal suspend fun MaterialRestorer.layoutFor(holder: HolderId, asOf: Long): Map<Int, Pair<ItemKey, Long>>? {
     currentCoroutineContext()[Layouts]?.takeIf { it.asOf == asOf && holder in it.byHolder }?.let { return it.byHolder[holder] }
     return services.storage.containerSlots.layoutAt(holder, asOf) ?: services.storage.containerSlots.layoutAt(holder, Long.MAX_VALUE)
 }
+
+/**
+ * The slots of this layout that held [itemKey], with how many each held.
+ */
+internal fun Map<Int, Pair<ItemKey, Long>>.slotsOf(itemKey: ItemKey): Map<Int, Long> =
+    filterValues { it.first == itemKey }.mapValues { it.value.second }
 
 /**
  * Layouts read before the hop onto a region or entity thread.
  */
 internal class Layouts(
     val asOf: Long,
-    val byHolder: Map<HolderId, List<ContainerSlotEntry>?>,
+    val byHolder: Map<HolderId, Map<Int, Pair<ItemKey, Long>>?>,
 ) : AbstractCoroutineContextElement(Layouts) {
     companion object Key : CoroutineContext.Key<Layouts>
 }

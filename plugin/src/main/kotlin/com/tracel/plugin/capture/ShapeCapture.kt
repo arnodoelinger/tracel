@@ -1,18 +1,18 @@
 package com.tracel.plugin.capture
 
-import com.tracel.engine.capture.world.EntityChange
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
-import com.tracel.engine.world.edit.EmptyCells
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
-import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.model.world.entity.EntityChange
 import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.bridge.block.toShape
+import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.geometry.regionKey
@@ -75,7 +75,15 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      */
     fun burst(world: WorldId, epochMillis: Long, at: Location) {
         if (restoring) return
-        services.capturing.write { services.capturing.worldCapture.recordBurst(world, epochMillis, at.x, at.y, at.z) }
+        services.capturing.write {
+            services.storage.worldLog.noteBurst(
+                world = world,
+                epochMillis = epochMillis,
+                x = at.x,
+                y = at.y,
+                z = at.z,
+            )
+        }
     }
 
     /**
@@ -89,9 +97,9 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         if (restoring || blocks.isEmpty()) return
         val bukkitWorld = blocks.first().world
         val cubes = HashSet<Triple<Int, Int, Int>>()
-        val capture = services.capturing.worldCapture
+        val log = services.storage.worldLog
         for (b in blocks) cubes += Triple(b.x shr 4, b.y shr 4, b.z shr 4)
-        cubes.removeIf { [cx, cy, cz] -> !capture.wantsEmpty(world, epochMillis, cx shl 4, cy shl 4, cz shl 4) }
+        cubes.removeIf { [cx, cy, cz] -> !log.wantsEmpty(world, epochMillis, cx shl 4, cy shl 4, cz shl 4) }
         if (cubes.isEmpty()) return
         val snapshots = HashMap<Pair<Int, Int>, ChunkSnapshot>()
         for ([cx, _, cz] in cubes) {
@@ -116,7 +124,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
                 }
                 out += EmptyCells(cx shl 4, cy shl 4, cz shl 4, bits)
             }
-            services.capturing.worldCapture.recordEmpty(world, epochMillis, out)
+            if (out.isNotEmpty()) log.noteEmpty(world, epochMillis, out)
         }
     }
 

@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback
 
-import com.tracel.engine.foreign.ForeignHistory
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.engine.log.RolledBack
 import com.tracel.engine.log.TransactionLog
+import com.tracel.engine.log.WorldLog
+import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.job.record.RollbackJobRepository
@@ -13,7 +13,6 @@ import com.tracel.engine.rollback.result.report.SkippedStep
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.WorldRules
 import com.tracel.engine.store.Counters
-import com.tracel.engine.world.WorldLog
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
