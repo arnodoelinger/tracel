@@ -10,6 +10,7 @@ import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
+import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -56,7 +57,7 @@ class LedgerScalingTest {
 
         assertTrue(
             large < small * 2.5,
-            "four times the steps cost ${"%.1f".format(large / small)}x per step " +
+            "four times the steps cost ${"%.1f".format(Locale.ROOT, large / small)}x per step " +
                     "($small us -> $large us) — that is the escrow drain gone quadratic again",
         )
     }

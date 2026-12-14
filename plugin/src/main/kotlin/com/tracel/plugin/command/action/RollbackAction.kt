@@ -23,6 +23,7 @@ import com.tracel.plugin.util.text.said
 import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,7 +123,7 @@ class RollbackAction internal constructor(
                 tr(
                     "rollback.planned",
                     "count" to planned.blocks,
-                    "seconds" to "%.1f".format(tookMillis / 1000.0),
+                    "seconds" to "%.1f".format(Locale.ROOT, tookMillis / 1000.0),
                 ),
             )
         }

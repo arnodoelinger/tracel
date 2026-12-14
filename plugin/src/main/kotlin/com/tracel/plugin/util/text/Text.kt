@@ -126,7 +126,7 @@ fun agoText(millis: Long): Component {
         seconds < 31_536_000 -> "d" to seconds / 86_400
         else -> "y" to seconds / 31_536_000
     }
-    return tr("lookup.ago.$unit", "n" to "%02d".format(n))
+    return tr("lookup.ago.$unit", "n" to "%02d".format(Locale.ROOT, n))
 }
 
 /**

@@ -11,6 +11,7 @@ import com.tracel.platform.failure.rescueAll
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
 import com.tracel.plugin.util.units.shortSpan
 import com.tracel.plugin.util.units.toMib
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.*
 
@@ -57,7 +58,7 @@ private suspend fun sweep(plugin: TracelPlugin, services: TracelServices, keep: 
                 bytes += report.bytes
             }
             services.lastPurgeMillis = System.currentTimeMillis()
-            if (records > 0) plugin.logger.info("Automatic purge took $records records, %.1f MiB.".format(bytes.toMib()))
+            if (records > 0) plugin.logger.info("Automatic purge took $records records, %.1f MiB.".format(Locale.ROOT, bytes.toMib()))
         }
     } finally {
         services.purging.set(false)
