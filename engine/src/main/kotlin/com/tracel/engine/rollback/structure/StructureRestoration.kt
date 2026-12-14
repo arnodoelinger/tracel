@@ -9,10 +9,10 @@ import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
-import com.tracel.platform.failure.Chore
-import com.tracel.platform.failure.messageOrName
-import com.tracel.platform.failure.orLog
-import com.tracel.platform.failure.rescueAll
+import com.tracel.platform.common.failure.Chore
+import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.common.failure.orLog
+import com.tracel.platform.common.failure.rescueAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

@@ -1,9 +1,9 @@
 package com.tracel.storage.lsm
 
-import com.tracel.platform.failure.failed
-import com.tracel.platform.failure.orLog
-import com.tracel.platform.io.closeQuietly
-import com.tracel.platform.io.reason
+import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.failure.orLog
+import com.tracel.platform.common.io.closeQuietly
+import com.tracel.platform.common.io.reason
 import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk

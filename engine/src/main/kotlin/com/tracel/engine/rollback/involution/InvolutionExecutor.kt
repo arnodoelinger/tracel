@@ -21,7 +21,7 @@ import com.tracel.model.rollback.InvolutionStep
 import com.tracel.model.rollback.Lease
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 
 /**
  * Physically applies one [InvolutionStep] against the ledger.

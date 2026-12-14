@@ -5,7 +5,7 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.TxnId
-import com.tracel.platform.failure.attempt
+import com.tracel.platform.common.failure.attempt
 
 /**
  * The lots themselves: creating one and reading it back.

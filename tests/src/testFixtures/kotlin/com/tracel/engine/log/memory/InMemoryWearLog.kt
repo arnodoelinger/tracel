@@ -6,7 +6,7 @@ import com.tracel.annotations.ThreadContext
 import com.tracel.engine.log.WearLog
 import com.tracel.model.lot.LotId
 import com.tracel.model.lot.WearMark
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 

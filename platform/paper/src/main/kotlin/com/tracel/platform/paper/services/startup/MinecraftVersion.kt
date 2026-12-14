@@ -1,0 +1,37 @@
+package com.tracel.platform.paper.services.startup
+
+import com.tracel.platform.common.Versions.Minecraft.SUPPORTED
+import com.tracel.platform.paper.bukkit.server.fail
+import com.tracel.platform.paper.util.version.Version
+import org.bukkit.plugin.Plugin
+
+val SUPPORTED_VERSIONS: List<MinecraftVersion> = SUPPORTED.map { [major, minor] -> MinecraftVersion(major, minor) }
+
+/**
+ * Minecraft version checker.
+ */
+data class MinecraftVersion(val major: Int, val minor: Int) : Comparable<MinecraftVersion> {
+    override fun compareTo(other: MinecraftVersion): Int =
+        compareBy<MinecraftVersion>({ it.major }, { it.minor }).compare(this, other)
+
+    override fun toString(): String = "$major.$minor"
+
+    companion {
+        val oldest get() = SUPPORTED_VERSIONS.min()
+        val newest get() = SUPPORTED_VERSIONS.max()
+
+        fun parse(raw: String): MinecraftVersion? = Version.parse(raw)?.let { MinecraftVersion(it.major, it.minor) }
+
+        fun check(raw: String, plugin: Plugin): Boolean {
+            val version = parse(raw) ?: fail(
+                plugin,
+                "Tracel could not read Minecraft version \"$raw\". Oldest supported is $oldest."
+            )
+            if (version < oldest) fail(
+                plugin,
+                "Tracel does not run on Minecraft $version. Versions below $oldest are not supported."
+            )
+            return (version !in SUPPORTED_VERSIONS).also { if (it) plugin.logger.warning("Tracel has not been tested on Minecraft $version. Use with caution!") }
+        }
+    }
+}

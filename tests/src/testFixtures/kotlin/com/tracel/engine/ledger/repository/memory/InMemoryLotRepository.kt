@@ -16,8 +16,8 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.lot.LotPortion
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
-import com.tracel.platform.concurrency.SingleWriterGuard
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.concurrency.SingleWriterGuard
+import com.tracel.platform.common.storage.UnitOfWork
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import java.util.concurrent.atomic.AtomicLong

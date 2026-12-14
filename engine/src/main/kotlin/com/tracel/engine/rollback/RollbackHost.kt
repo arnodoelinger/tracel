@@ -17,7 +17,7 @@ import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 import kotlinx.coroutines.CoroutineScope
 import java.util.UUID
 

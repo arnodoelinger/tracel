@@ -1,6 +1,6 @@
 package com.tracel.storage
 
-import com.tracel.platform.failure.failed
+import com.tracel.platform.common.failure.failed
 import com.tracel.storage.ffm.Key
 import com.tracel.storage.spi.EngineCursor
 import com.tracel.storage.spi.EngineSnapshot

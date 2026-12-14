@@ -21,7 +21,7 @@ import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.rollback.destinationFor
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 
 /**
  * Physically applies one [RollbackStep] against the ledger.

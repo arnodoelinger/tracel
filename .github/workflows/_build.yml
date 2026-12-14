@@ -101,7 +101,7 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
       - name: Build with Gradle
-        run: ./gradlew assemble :plugin:shadowJar --no-daemon --parallel
+        run: ./gradlew assemble :platform:paper:shadowJar --no-daemon --parallel
         env:
           GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true
       - name: Verify plugin jar
@@ -111,7 +111,7 @@ jobs:
           from zipfile import ZipFile
 
           version = "${{ needs.metadata.outputs.version }}"
-          jar = Path(f"plugin/build/libs/Tracel-{version}.jar")
+          jar = Path(f"platform/paper/build/libs/Tracel-{version}.jar")
           if not jar.is_file():
               raise SystemExit(f"Missing jar: {jar}")
 
@@ -121,7 +121,7 @@ jobs:
           required = [
               "paper-plugin.yml",
               "config.toml",
-              "com/tracel/plugin/TracelPlugin.class",
+              "com/tracel/platform/paper/TracelPlugin.class",
           ]
           missing = [entry for entry in required if entry not in names]
           if missing:
@@ -144,7 +144,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
-          cp "plugin/build/libs/Tracel-${{ needs.metadata.outputs.version }}.jar" artifacts/
+          cp "platform/paper/build/libs/Tracel-${{ needs.metadata.outputs.version }}.jar" artifacts/
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7.0.2
         with:

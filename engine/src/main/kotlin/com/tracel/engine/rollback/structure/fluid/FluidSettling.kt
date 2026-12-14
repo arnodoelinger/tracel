@@ -5,7 +5,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
-import com.tracel.platform.collection.LongHashSet
+import com.tracel.platform.common.collection.LongHashSet
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

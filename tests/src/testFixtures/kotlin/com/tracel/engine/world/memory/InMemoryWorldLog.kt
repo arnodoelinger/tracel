@@ -9,7 +9,7 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 import com.tracel.tests.support.NamespacedNames
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap

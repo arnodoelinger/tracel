@@ -23,8 +23,8 @@ import com.tracel.model.rollback.Spill
 import com.tracel.model.rollback.WearEnd
 import com.tracel.model.rollback.destinationFor
 import com.tracel.model.rollback.firstRefusal
-import com.tracel.platform.failure.messageOrName
-import com.tracel.platform.failure.rescueAll
+import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.common.failure.rescueAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

@@ -11,7 +11,7 @@ import com.tracel.model.rollback.PreflightCheck
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.Spill
 import com.tracel.model.rollback.WearEnd
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 import java.util.UUID
 
 /**

@@ -9,9 +9,9 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.failure.Then
-import com.tracel.platform.failure.failed
-import com.tracel.platform.io.reason
+import com.tracel.platform.common.failure.Then
+import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.io.reason
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage

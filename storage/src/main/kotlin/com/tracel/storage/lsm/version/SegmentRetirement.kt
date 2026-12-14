@@ -1,7 +1,7 @@
 package com.tracel.storage.lsm.version
 
-import com.tracel.platform.failure.orLog
-import com.tracel.platform.io.closeQuietly
+import com.tracel.platform.common.failure.orLog
+import com.tracel.platform.common.io.closeQuietly
 import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.memtable.MemTable

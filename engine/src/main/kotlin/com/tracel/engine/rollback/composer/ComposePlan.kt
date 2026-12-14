@@ -16,7 +16,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldChange
-import com.tracel.platform.geometry.chunkKey
+import com.tracel.platform.common.geometry.chunkKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

@@ -23,8 +23,8 @@ bin/
 # macOS
 *.DS_Store
 
-# Plugin
-plugin/run
+# Dev server
+platform/paper/run
 
 # Java / Kotlin
 hs_err_*.log

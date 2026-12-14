@@ -14,7 +14,7 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 import com.tracel.tests.support.NamespacedNames
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap

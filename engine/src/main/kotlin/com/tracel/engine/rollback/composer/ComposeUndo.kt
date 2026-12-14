@@ -20,7 +20,7 @@ import com.tracel.model.rollback.inverse
 import com.tracel.model.rollback.noiseMints
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.rollback.touches
-import com.tracel.platform.failure.attempt
+import com.tracel.platform.common.failure.attempt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch

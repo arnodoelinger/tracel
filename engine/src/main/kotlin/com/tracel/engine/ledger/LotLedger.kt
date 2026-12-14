@@ -13,7 +13,7 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.lot.LotPortion
 import com.tracel.model.lot.Product
 import com.tracel.model.transaction.TxnId
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 
 /**
  * The provenance ledger's core: which lots sit where, and what happens when an

@@ -42,7 +42,7 @@ class ArchitectureTest {
 
     @Test
     fun `no plugin code waits on a future or sleeps a thread`() {
-        Konsist.scopeFromModule("plugin")
+        Konsist.scopeFromModule("platform/paper")
             .files
             .assertFalse(testName = "no blocking waits in plugin") { file ->
                 file.text.contains("Thread.sleep") ||
@@ -70,7 +70,7 @@ class ArchitectureTest {
 
     @Test
     fun `capture listeners do not open a unit of work on the event thread`() {
-        val handlers = Konsist.scopeFromModule("plugin")
+        val handlers = Konsist.scopeFromModule("platform/paper")
             .files
             .filter { it.path.contains("/listener/") }
             .flatMap { it.functions() }
@@ -92,7 +92,7 @@ class ArchitectureTest {
 
     @Test
     fun `no handler is registered by reflection any more`() {
-        Konsist.scopeFromModule("plugin")
+        Konsist.scopeFromModule("platform/paper")
             .functions()
             .assertFalse(testName = "no @EventHandler") { function ->
                 function.annotations.any { it.name == "EventHandler" }
@@ -206,12 +206,12 @@ class ArchitectureTest {
 
     private fun isMutableCollection(type: String?): Boolean = type != null && mutableCollections.matches(type)
 
-    private fun rollbackLayer(layer: String) = Konsist.scopeFromModule("plugin")
+    private fun rollbackLayer(layer: String) = Konsist.scopeFromModule("platform/paper")
         .files
-        .filter { Regex("""/src/main/kotlin/com/tracel/plugin/(bukkit/)?rollback/$layer/""").containsMatchIn(it.path) }
+        .filter { Regex("""/src/main/kotlin/com/tracel/platform/paper/(bukkit/)?rollback/$layer/""").containsMatchIn(it.path) }
 
     private fun importsRollback(text: String, vararg layers: String) = layers.any { layer ->
-        Regex("""^import com\.tracel\.plugin\.(bukkit\.)?rollback\.$layer\.""", RegexOption.MULTILINE)
+        Regex("""^import com\.tracel\.platform\.paper\.(bukkit\.)?rollback\.$layer\.""", RegexOption.MULTILINE)
             .containsMatchIn(text)
     }
 
@@ -221,9 +221,9 @@ class ArchitectureTest {
             """^import (static )?(org\.bukkit|io\.papermc|com\.destroystokyo|net\.kyori|co\.aikar)\.""",
             RegexOption.MULTILINE,
         )
-        Konsist.scopeFromModule("plugin")
+        Konsist.scopeFromModule("platform/paper")
             .files
-            .filter { "/src/main/kotlin/com/tracel/plugin/rollback/" in it.path }
+            .filter { "/src/main/kotlin/com/tracel/platform/paper/rollback/" in it.path }
             .assertFalse(testName = "rollback imports the server API") { server.containsMatchIn(it.text) }
     }
 
@@ -255,10 +255,10 @@ class ArchitectureTest {
 
     @Test
     fun `outside rollback only the wiring touches structure and planning`() {
-        Konsist.scopeFromModule("plugin")
+        Konsist.scopeFromModule("platform/paper")
             .files
-            .filter { "/src/main/kotlin/" in it.path && "/com/tracel/plugin/rollback/" !in it.path }
-            .filterNot { "/com/tracel/plugin/bukkit/rollback/" in it.path }
+            .filter { "/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/rollback/" !in it.path }
+            .filterNot { "/com/tracel/platform/paper/bukkit/rollback/" in it.path }
             .filterNot { it.name in setOf("TracelServices", "RestoreServices") }
             .assertFalse(testName = "rollback internals leak out") { importsRollback(it.text, "structure", "planning") }
     }
@@ -274,8 +274,8 @@ class ArchitectureTest {
 
     @Test
     fun `the plugin reaches storage only where it is wired together`() {
-        Konsist.scopeFromModule("plugin").files
-            .filter { "/plugin/src/main/kotlin/" in it.path && "/plugin/services/startup/" !in it.path }
+        Konsist.scopeFromModule("platform/paper").files
+            .filter { "/platform/paper/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/services/startup/" !in it.path }
             .assertFalse(testName = "plugin code outside services/startup imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
             }
@@ -283,7 +283,7 @@ class ArchitectureTest {
 
     @Test
     fun `nothing below storage knows about it`() {
-        (Konsist.scopeFromModule("model") + Konsist.scopeFromModule("platform") + engineScope()).files
+        (Konsist.scopeFromModule("model") + Konsist.scopeFromModule("platform/common") + engineScope()).files
             .assertFalse(testName = "a lower layer imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
             }
@@ -311,13 +311,13 @@ class ArchitectureTest {
         "Standing.kt", "StepLog.kt", "StorageService.kt", "Taken.kt", "TimeExpr.kt", "UndoHulls.kt",
         "Version.kt",
         )
-        val server = Regex("""^import (org\.bukkit|io\.papermc|com\.destroystokyo|net\.kyori|com\.sk89q|com\.fastasyncworldedit|net\.luckperms|org\.spigotmc|com\.mojang|net\.minecraft|org\.bstats|com\.tracel\.plugin)""", RegexOption.MULTILINE)
+        val server = Regex("""^import (org\.bukkit|io\.papermc|com\.destroystokyo|net\.kyori|com\.sk89q|com\.fastasyncworldedit|net\.luckperms|org\.spigotmc|com\.mojang|net\.minecraft|org\.bstats|com\.tracel\.platform\.paper)""", RegexOption.MULTILINE)
         val game = Regex(
             """minecraft|bukkit|folia|spigot|vanilla|\bnbt\b|chest|piston|painting|item_frame|falling_block|lava|org\.bukkit|io\.papermc""",
             RegexOption.IGNORE_CASE,
         )
-        Konsist.scopeFromModule("plugin").files
-            .filter { "/plugin/src/main/kotlin/" in it.path && it.nameWithExtension !in grandfathered }
+        Konsist.scopeFromModule("platform/paper").files
+            .filter { "/platform/paper/src/main/kotlin/" in it.path && it.nameWithExtension !in grandfathered }
             .assertFalse(testName = "a plugin file that needs nothing of the game or the plugin") {
                 !server.containsMatchIn(it.text) && !game.containsMatchIn(it.text)
             }

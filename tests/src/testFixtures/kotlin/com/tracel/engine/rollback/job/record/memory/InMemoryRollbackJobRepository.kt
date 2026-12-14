@@ -7,7 +7,7 @@ import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 /**
  * In-memory [RollbackJobRepository].

@@ -13,7 +13,7 @@ import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructurePass
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
-import com.tracel.platform.failure.attempt
+import com.tracel.platform.common.failure.attempt
 import kotlinx.coroutines.*
 
 /**

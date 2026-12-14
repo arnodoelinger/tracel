@@ -5,7 +5,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
-import com.tracel.platform.collection.LongHashSet
+import com.tracel.platform.common.collection.LongHashSet
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext

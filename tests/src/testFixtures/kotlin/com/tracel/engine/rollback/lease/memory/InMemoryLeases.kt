@@ -6,7 +6,7 @@ import com.tracel.annotations.ThreadContext
 import com.tracel.engine.rollback.lease.Leases
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 /**
  * In-memory [Leases].

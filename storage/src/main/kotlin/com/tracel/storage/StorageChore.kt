@@ -1,6 +1,6 @@
 package com.tracel.storage
 
-import com.tracel.platform.failure.Chore
+import com.tracel.platform.common.failure.Chore
 import java.util.logging.Level
 
 /**
