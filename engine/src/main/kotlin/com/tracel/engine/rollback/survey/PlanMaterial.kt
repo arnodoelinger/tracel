@@ -5,10 +5,10 @@ import com.tracel.engine.rollback.plan.RollbackPlanner
 import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
+import com.tracel.model.flow.FlowLot
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
-import com.tracel.model.log.Seq
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.Transaction
@@ -43,60 +43,18 @@ public suspend fun RollbackComposer.planMaterial(
     val early = census ?: if (fromLog.isEmpty()) null else async { worldCensus.vanishedEntities(fromLog) }
 
     val byRoot = LinkedHashMap<LotId, HolderId>()
-    val needLots = ArrayList<Seq>()
-    for (txn in txns) {
-        if (txn.lots.isEmpty()) needLots += txn.seq
-        // Same-txn mint-through mob is not a home
-        val passedThrough = txn.mintedStraightThrough()
-        for ((flowIndex, lotId) in txn.lots) {
-            val flow = txn.flows.getOrNull(flowIndex) ?: continue
-            // Transform walk already unmakes it and returns the ingredient
-            if (flow.kind == FlowKind.TRANSFORM_OUT) continue
-            if (flow.isGapCorrection()) continue
-            byRoot.rootedByFlow(lotId, flow.source, passedThrough, keepCargoOn)
-        }
-    }
+    for (txn in txns) byRoot.rootedByTxn(txn, txn.lots, keepCargoOn)
 
     // Finish linkage before the vanished census — storage ms vs. a region tick, twice
-    val extraLots = if (needLots.isEmpty()) null else {
-        host.log.lotsAtAll(needLots)
-    }
-    if (extraLots != null) {
-        for (txn in txns) {
-            if (txn.lots.isNotEmpty()) continue
-            val passedThrough = txn.mintedStraightThrough()
-            for ((flowIndex, lotId) in extraLots[txn.seq].orEmpty()) {
-                val flow = txn.flows.getOrNull(flowIndex) ?: continue
-                if (flow.kind == FlowKind.TRANSFORM_OUT) continue
-                if (flow.isGapCorrection()) continue
-                byRoot.rootedByFlow(lotId, flow.source, passedThrough, keepCargoOn)
-            }
-        }
-    }
+    val unlinked = txns.filter { it.lots.isEmpty() }
+    val extraLots = if (unlinked.isEmpty()) emptyMap() else host.log.lotsAtAll(unlinked.map { it.seq })
+    for (txn in unlinked) byRoot.rootedByTxn(txn, extraLots[txn.seq].orEmpty(), keepCargoOn)
 
     // The mint half of a move the differ split: it goes out with the burn it belongs to
-    val paired = pairedGapMints(txns) { (val seq, val lots) -> lots.ifEmpty { extraLots?.get(seq).orEmpty() } }
+    val paired = pairedGapMints(txns) { (val seq, val lots) -> lots.ifEmpty { extraLots[seq].orEmpty() } }
     for ([lot, dest] in paired) byRoot[lot] = dest
 
-    // Current holders of roots; log does not say where lots sit now
-    if (byRoot.isNotEmpty()) {
-        val holders = host.repo.currentHoldersOf(byRoot.keys)
-        for (holder in holders.values) if (holder.namedByEntity()) candidates += holder
-        val parentOf = HashMap<LotId, LotId>()
-        var frontier: Collection<LotId> = byRoot.keys.filter { holders[it] is HolderId.Sink }
-        val seenLots = HashSet<LotId>()
-        while (frontier.isNotEmpty()) {
-            val into = host.repo.edgesIntoAll(frontier.filter { seenLots.add(it) })
-            val next = ArrayList<LotId>()
-            for ([child, edges] in into) {
-                val split = edges.filterIsInstance<LotEdge.Split>().firstOrNull() ?: continue
-                parentOf[child] = split.parent
-                if (split.parent !in seenLots) next += split.parent
-            }
-            frontier = next
-        }
-        byRoot.inheritMintedBurns(holders, parentOf)
-    }
+    if (byRoot.isNotEmpty()) candidates += inheritBurns(byRoot)
 
     val checked = run {
         val later = candidates - fromLog
@@ -115,31 +73,24 @@ public suspend fun RollbackComposer.planMaterial(
 
     val witness = host.repo.version()
     var vanished = checked
-    var planner = RollbackPlanner(
+    fun plannerNow() = RollbackPlanner(
         host.repo,
         vanished = vanished,
         structural = structural,
         covered = covered,
-        target = target
+        target = target,
     )
+    var planner = plannerNow()
     var plan = planner.plan(roots)
 
     // Holders the plan named that the log never mentioned (pre-window drops).
     // Replan only if vanished.
     val unchecked = plan.holders.filterTo(HashSet()) { it.namedByEntity() && it !in candidates }
-    if (unchecked.isNotEmpty()) {
-        val late = worldCensus.vanishedEntities(unchecked)
-        if (late.isNotEmpty()) {
-            vanished = vanished + late
-            planner = RollbackPlanner(
-                host.repo,
-                vanished = vanished,
-                structural = structural,
-                covered = covered,
-                target = target
-            )
-            plan = planner.plan(roots)
-        }
+    val late = if (unchecked.isEmpty()) emptySet() else worldCensus.vanishedEntities(unchecked)
+    if (late.isNotEmpty()) {
+        vanished = vanished + late
+        planner = plannerNow()
+        plan = planner.plan(roots)
     }
 
     MaterialSurvey(plan, target, roots, vanished, witness, planner.placedAndUnreachable)
@@ -163,3 +114,33 @@ public fun censusCandidates(txns: List<Transaction>): Set<HolderId> {
 private fun Flow.isGapCorrection(): Boolean =
     (source as? HolderId.Source)?.kind == SourceKind.UNTRACKED_GAP ||
             (destination as? HolderId.Sink)?.kind == SinkKind.UNTRACKED_GAP
+
+private fun MutableMap<LotId, HolderId>.rootedByTxn(txn: Transaction, lots: List<FlowLot>, keepCargoOn: Set<UUID>) {
+    // Same-txn mint-through mob is not a home
+    val passedThrough = txn.mintedStraightThrough()
+    for ((flowIndex, lotId) in lots) {
+        val flow = txn.flows.getOrNull(flowIndex) ?: continue
+        // Transform walk already unmakes it and returns the ingredient
+        if (flow.kind == FlowKind.TRANSFORM_OUT || flow.isGapCorrection()) continue
+        rootedByFlow(lotId, flow.source, passedThrough, keepCargoOn)
+    }
+}
+
+private suspend fun RollbackComposer.inheritBurns(byRoot: LinkedHashMap<LotId, HolderId>): List<HolderId> {
+    val holders = host.repo.currentHoldersOf(byRoot.keys)
+    val parentOf = HashMap<LotId, LotId>()
+    var frontier: Collection<LotId> = byRoot.keys.filter { holders[it] is HolderId.Sink }
+    val seenLots = HashSet<LotId>()
+    while (frontier.isNotEmpty()) {
+        val into = host.repo.edgesIntoAll(frontier.filter { seenLots.add(it) })
+        val next = ArrayList<LotId>()
+        for ([child, edges] in into) {
+            val split = edges.filterIsInstance<LotEdge.Split>().firstOrNull() ?: continue
+            parentOf[child] = split.parent
+            if (split.parent !in seenLots) next += split.parent
+        }
+        frontier = next
+    }
+    byRoot.inheritMintedBurns(holders, parentOf)
+    return holders.values.filter { it.namedByEntity() }
+}

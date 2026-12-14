@@ -63,50 +63,7 @@ public class JournalExecutor(
                 return@holdingFor
             }
 
-            val direct = done.isEmpty()
-            val stride = batchSize
-
-            // The unit below holds the storage lock start to end; what it only reads is read before it opens
-            executor.prefetch(plan.steps)
-
-            // One unit for every batch: a capture landing between two of them strands a half-applied job
-            executor.atomically {
-                var from = 0
-                while (from < n) {
-                    val rawEnd = from + stride
-                    val until = if (rawEnd < n) rawEnd else n
-                    var index = from
-                    while (index < until && isSet(words, index)) index++
-                    val last = until == n
-                    val needRelease = last && !isSet(words, n)
-                    if (index == until && !needRelease) {
-                        from = until
-                        continue
-                    }
-
-                    executor.atomically {
-                        if (index < until) {
-                            val slice = pendingSlice(plan.steps, words, from, until)
-                            executor.applyAll(
-                                job,
-                                slice,
-                                nextTxnId(),
-                                nextTxn = nextTxnId,
-                                plan = if (direct) plan else null,
-                                target = if (direct) target else null,
-                            )
-                            journal.markCompleted(job, from, until)
-                            for (marked in from until until) setBit(words, marked)
-                        }
-                        if (needRelease) {
-                            if (!direct) executor.release(job, plan, target, nextTxnId())
-                            journal.markCompleted(job, n)
-                            setBit(words, n)
-                        }
-                    }
-                    from = until
-                }
-            }
+            runBatches(job, plan, target, words, direct = done.isEmpty())
 
             if (n == 0 && !isSet(words, n)) {
                 executor.atomically {
@@ -116,6 +73,61 @@ public class JournalExecutor(
                 }
             }
         }
+    }
+
+    private suspend fun runBatches(
+        job: RollbackJobId,
+        plan: RollbackPlan,
+        target: RollbackTarget,
+        words: LongArray,
+        direct: Boolean,
+    ) {
+        val n = plan.steps.size
+        // The unit below holds the storage lock start to end; what it only reads is read before it opens
+        executor.prefetch(plan.steps)
+
+        // One unit for every batch: a capture landing between two of them strands a half-applied job
+        executor.atomically {
+            var from = 0
+            while (from < n) {
+                val until = minOf(from + batchSize, n)
+                var index = from
+                while (index < until && isSet(words, index)) index++
+                val needRelease = until == n && !isSet(words, n)
+                if (index < until || needRelease) {
+                    executor.atomically {
+                        if (index < until) applyBatch(job, plan, target, words, from, until, direct)
+                        if (needRelease) {
+                            if (!direct) executor.release(job, plan, target, nextTxnId())
+                            journal.markCompleted(job, n)
+                            setBit(words, n)
+                        }
+                    }
+                }
+                from = until
+            }
+        }
+    }
+
+    private suspend fun applyBatch(
+        job: RollbackJobId,
+        plan: RollbackPlan,
+        target: RollbackTarget,
+        words: LongArray,
+        from: Int,
+        until: Int,
+        direct: Boolean,
+    ) {
+        executor.applyAll(
+            job,
+            pendingSlice(plan.steps, words, from, until),
+            nextTxnId(),
+            nextTxn = nextTxnId,
+            plan = if (direct) plan else null,
+            target = if (direct) target else null,
+        )
+        journal.markCompleted(job, from, until)
+        for (marked in from until until) setBit(words, marked)
     }
 
     private suspend fun runOneByOne(

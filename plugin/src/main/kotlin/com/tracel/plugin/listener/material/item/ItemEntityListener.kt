@@ -54,6 +54,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     private val pendingDrops = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
     private val dropBlame = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
     private val sheared = tickSet<UUID>(SHEAR_DROP_TICKS)
+    private val framePops = tickMap<Long, FramePop>(SHEAR_DROP_TICKS)
+    private val nextPop = AtomicLong()
 
     private data class FramePop(
         val world: UUID,
@@ -63,15 +65,13 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         val by: HolderId?
     )
 
-    private val framePops = tickMap<Long, FramePop>(SHEAR_DROP_TICKS)
-    private val nextPop = AtomicLong()
-
-    companion {
-        private const val DROP_CLAIM_DELAY_TICKS = 4L
-        private const val SHEAR_DROP_TICKS = 20L
-        private const val PENDING_DROP_TICKS = 100L
-        private const val FRAME_POP_RADIUS = 1.5
-    }
+    private class Spawned(
+        val item: Item,
+        val itemKey: ItemKey,
+        val qty: Long,
+        val ground: HolderId.ItemEntity,
+        val epochMillis: Long,
+    )
 
     @Observes
     fun onShear(event: PlayerShearEntityEvent) {
@@ -89,145 +89,16 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         // Restore emptying a container dumps stacks as spawns; minting them dupes the ledger move
         if (restoring) return
         val item = event.entity
-        val itemKey = item.itemStack.toItemKey()
-        val qty = item.itemStack.amount.toLong()
-        val groundHolder = HolderId.ItemEntity(item.uniqueId)
+        val spawn = Spawned(
+            item = item,
+            itemKey = item.itemStack.toItemKey(),
+            qty = item.itemStack.amount.toLong(),
+            ground = HolderId.ItemEntity(item.uniqueId),
+            epochMillis = System.currentTimeMillis(),
+        )
+        if (creditedDrop(spawn) || framePop(spawn) || hullDrop(spawn) || blockDrop(spawn)) return
         val thrower = item.thrower
-        val epochMillis = System.currentTimeMillis()
-        val credited = pendingDrops.remove(item.uniqueId)
-        if (credited != null) {
-            creditDrop(
-                credited,
-                itemKey,
-                qty,
-                groundHolder,
-                epochMillis,
-                item.location,
-                dropBlame.remove(item.uniqueId) ?: credited
-            )
-            return
-        }
-        val popped = takeFramePop(item.location, itemKey)
-        if (popped != null) {
-            material.adjust(popped.holder, itemKey, -qty)
-            creditDrop(
-                popped.holder,
-                itemKey,
-                qty,
-                groundHolder,
-                epochMillis,
-                item.location,
-                popped.by ?: popped.holder
-            )
-            return
-        }
-        val hull = services.listeners.hullDrops.take(item.location, itemKey)
-        if (hull != null) {
-            // Same PlacedEntity lot
-            services.listeners.selfManagedSpawns.track(item.uniqueId)
-            material.positioned(
-                cause = when (hull.by) {
-                    is HolderId.Player -> CauseKind.PLAYER_ACTION
-                    is HolderId.Block -> CauseKind.DISPENSER
-                    else -> CauseKind.ENTITY_ACTION
-                },
-                causedBy = hull.by,
-                at = item.location,
-                deltas = listOf(InventoryDelta(hull.holder, itemKey, -qty), InventoryDelta(groundHolder, itemKey, qty)),
-                epochMillis = epochMillis,
-                mintShortfallAt = hull.holder,
-            )
-            return
-        }
-
-        val loc = item.location
-        val window = if (thrower == null) services.listeners.blockDrops.nearestToken(loc.world, loc.x, loc.y, loc.z) else null
-        if (window != null) {
-            // Track before the 4-tick claim. Merge in that window kills the correlator UUID
-            services.listeners.selfManagedSpawns.track(item.uniqueId)
-            services.blockReleases.hold(groundHolder, window)
-            deferToDropClaim(loc.clone(), itemKey, qty, groundHolder, epochMillis, window)
-            return
-        }
-
-        val throwerPlayer = thrower?.let { Bukkit.getPlayer(it) }
-        val outOf = thrower?.let { ContainerDrop.take(it, itemKey) }
-        if (thrower != null && outOf != null) {
-            material.adjust(outOf, itemKey, -qty)
-            material.positioned(
-                cause = CauseKind.PLAYER_ACTION,
-                causedBy = HolderId.Player(thrower),
-                at = item.location,
-                deltas = listOf(InventoryDelta(outOf, itemKey, -qty), InventoryDelta(groundHolder, itemKey, qty)),
-                epochMillis = epochMillis,
-                mintShortfallAt = outOf,
-            )
-            return
-        }
-        if (thrower != null && CraftDrop.expecting(thrower)) {
-            CraftDrop.add(thrower, CraftDrop.Thrown(groundHolder, itemKey, qty))
-            return
-        }
-
-        val stack = item.itemStack
-        if (thrower != null && throwerPlayer != null && !throwerPlayer.isLedgeredHolder()) {
-            movedStack(
-                CauseKind.PLAYER_ACTION,
-                HolderId.Player(thrower),
-                stack,
-                qty,
-                CREATIVE_SOURCE,
-                groundHolder,
-                epochMillis,
-                item.location
-            )
-            return
-        }
-
-        if (thrower != null) {
-            val playerHolder = HolderId.Player(thrower)
-            // Bypass of diff(); without adjust a later click compares against a stale pre-drop snapshot
-            for ([key, amount] in stack.totalsOf(qty)) material.adjust(playerHolder, key, -amount)
-            movedStack(
-                CauseKind.PLAYER_ACTION,
-                playerHolder,
-                stack,
-                qty,
-                playerHolder,
-                groundHolder,
-                epochMillis,
-                item.location
-            )
-        } else {
-            for ([key, amount] in stack.totalsOf(qty)) material.single(
-                CauseKind.NATURAL,
-                null,
-                key,
-                groundHolder,
-                amount,
-                epochMillis
-            )
-        }
-    }
-
-    private fun deferToDropClaim(
-        spawnedAt: Location,
-        itemKey: ItemKey,
-        qty: Long,
-        groundHolder: HolderId.ItemEntity,
-        epochMillis: Long,
-        window: Long,
-    ) {
-        later(spawnedAt, DROP_CLAIM_DELAY_TICKS) {
-            try {
-                val loc = spawnedAt
-                val claimed = services.listeners.blockDrops.claim(loc.world, loc.x, loc.y, loc.z, itemKey, qty, groundHolder)
-                val unclaimed = qty - claimed
-                if (unclaimed > 0) material.single(CauseKind.NATURAL, null, itemKey, groundHolder, unclaimed, epochMillis)
-            } finally {
-                services.blockReleases.claimed(window)
-            }
-        }
+        if (thrower == null) naturalSpawn(spawn) else thrownSpawn(spawn, thrower)
     }
 
     @Observes
@@ -435,6 +306,137 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         )
     }
 
+    private fun creditedDrop(spawn: Spawned): Boolean {
+        val id = spawn.item.uniqueId
+        val credited = pendingDrops.remove(id) ?: return false
+        creditDrop(
+            credited,
+            spawn.itemKey,
+            spawn.qty,
+            spawn.ground,
+            spawn.epochMillis,
+            spawn.item.location,
+            dropBlame.remove(id) ?: credited
+        )
+        return true
+    }
+
+    private fun framePop(spawn: Spawned): Boolean {
+        (val holder, val by) = takeFramePop(spawn.item.location, spawn.itemKey) ?: return false
+        material.adjust(holder, spawn.itemKey, -spawn.qty)
+        creditDrop(
+            holder,
+            spawn.itemKey,
+            spawn.qty,
+            spawn.ground,
+            spawn.epochMillis,
+            spawn.item.location,
+            by ?: holder
+        )
+        return true
+    }
+
+    private fun hullDrop(spawn: Spawned): Boolean {
+        (val holder, val by) = services.listeners.hullDrops.take(spawn.item.location, spawn.itemKey) ?: return false
+        // Same PlacedEntity lot
+        services.listeners.selfManagedSpawns.track(spawn.item.uniqueId)
+        moveToGround(
+            spawn,
+            from = holder,
+            cause = when (by) {
+                is HolderId.Player -> CauseKind.PLAYER_ACTION
+                is HolderId.Block -> CauseKind.DISPENSER
+                else -> CauseKind.ENTITY_ACTION
+            },
+            causedBy = by,
+        )
+        return true
+    }
+
+    private fun blockDrop(spawn: Spawned): Boolean {
+        if (spawn.item.thrower != null) return false
+        val loc = spawn.item.location
+        val window = services.listeners.blockDrops.nearestToken(loc.world, loc.x, loc.y, loc.z) ?: return false
+        // Track before the 4-tick claim. Merge in that window kills the correlator UUID
+        services.listeners.selfManagedSpawns.track(spawn.item.uniqueId)
+        services.blockReleases.hold(spawn.ground, window)
+        deferToDropClaim(loc.clone(), spawn.itemKey, spawn.qty, spawn.ground, spawn.epochMillis, window)
+        return true
+    }
+
+    private fun naturalSpawn(spawn: Spawned) {
+        for ([key, amount] in spawn.item.itemStack.totalsOf(spawn.qty)) material.single(
+            CauseKind.NATURAL,
+            null,
+            key,
+            spawn.ground,
+            amount,
+            spawn.epochMillis
+        )
+    }
+
+    private fun thrownSpawn(spawn: Spawned, thrower: UUID) {
+        val outOf = ContainerDrop.take(thrower, spawn.itemKey)
+        if (outOf != null) {
+            material.adjust(outOf, spawn.itemKey, -spawn.qty)
+            moveToGround(spawn, outOf, CauseKind.PLAYER_ACTION, HolderId.Player(thrower))
+            return
+        }
+        if (CraftDrop.expecting(thrower)) {
+            CraftDrop.add(thrower, CraftDrop.Thrown(spawn.ground, spawn.itemKey, spawn.qty))
+            return
+        }
+
+        val stack = spawn.item.itemStack
+        val player = HolderId.Player(thrower)
+        val unledgered = Bukkit.getPlayer(thrower)?.isLedgeredHolder() == false
+        // Bypass of diff(); without adjust a later click compares against a stale pre-drop snapshot
+        if (!unledgered) for ([key, amount] in stack.totalsOf(spawn.qty)) material.adjust(player, key, -amount)
+        movedStack(
+            CauseKind.PLAYER_ACTION,
+            player,
+            stack,
+            spawn.qty,
+            if (unledgered) CREATIVE_SOURCE else player,
+            spawn.ground,
+            spawn.epochMillis,
+            spawn.item.location
+        )
+    }
+
+    private fun moveToGround(spawn: Spawned, from: HolderId, cause: CauseKind, causedBy: HolderId?) {
+        material.positioned(
+            cause = cause,
+            causedBy = causedBy,
+            at = spawn.item.location,
+            deltas = listOf(
+                InventoryDelta(from, spawn.itemKey, -spawn.qty),
+                InventoryDelta(spawn.ground, spawn.itemKey, spawn.qty),
+            ),
+            epochMillis = spawn.epochMillis,
+            mintShortfallAt = from,
+        )
+    }
+
+    private fun deferToDropClaim(
+        spawnedAt: Location,
+        itemKey: ItemKey,
+        qty: Long,
+        groundHolder: HolderId.ItemEntity,
+        epochMillis: Long,
+        window: Long,
+    ) {
+        later(spawnedAt, DROP_CLAIM_DELAY_TICKS) {
+            try {
+                val claimed = services.listeners.blockDrops.claim(spawnedAt.world, spawnedAt.x, spawnedAt.y, spawnedAt.z, itemKey, qty, groundHolder)
+                val unclaimed = qty - claimed
+                if (unclaimed > 0) material.single(CauseKind.NATURAL, null, itemKey, groundHolder, unclaimed, epochMillis)
+            } finally {
+                services.blockReleases.claimed(window)
+            }
+        }
+    }
+
     private fun takeFramePop(at: Location, key: ItemKey): FramePop? {
         val world = at.world?.uid ?: return null
         var best: Pair<Long, FramePop>? = null
@@ -513,4 +515,11 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         epochMillis = epochMillis,
         mintShortfallAt = from,
     )
+
+    companion {
+        private const val DROP_CLAIM_DELAY_TICKS = 4L
+        private const val SHEAR_DROP_TICKS = 20L
+        private const val PENDING_DROP_TICKS = 100L
+        private const val FRAME_POP_RADIUS = 1.5
+    }
 }

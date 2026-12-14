@@ -29,9 +29,13 @@ public class RollbackExecutor(
     private val log: TransactionLog,
     private val nextSeq: suspend () -> Seq,
 ) : UnitOfWork by ledger {
+    private class Routing(val plan: RollbackPlan, val target: RollbackTarget)
+
+    private data class Route(val from: HolderId, val to: HolderId)
+
     /**
-     * Reads every lot [steps] name ahead, outside any unit: inside one, the whole storage lock waited on
-     * those reads and the drainer with it.
+     * Reads every lot [steps] name ahead, outside any unit: inside one, the whole storage
+     * lock waited on those reads and the drainer with it.
      */
     public suspend fun prefetch(steps: List<RollbackStep>): Unit = ledger.prefetchLots(lotsNamedBy(steps))
 
@@ -50,96 +54,23 @@ public class RollbackExecutor(
         ledger.prefetchLots(lotsNamedBy(steps))
 
         val flows = ArrayList<Flow>(steps.size)
-        fun routeOf(step: RollbackStep): HolderId? =
-            if (plan != null && target != null) destinationOf(plan, target, step) else null
+        val routing = if (plan != null && target != null) Routing(plan, target) else null
 
         var i = 0
         while (i < steps.size) {
             val step = steps[i]
-            val dest = routeOf(step)
+            val dest = routing?.let { destinationOf(it.plan, it.target, step) }
             val batchable = (step is RollbackStep.Take && dest != null) ||
-                    (step is RollbackStep.TakeRun && plan != null && target != null)
-            if (!batchable || plan == null || target == null) {
+                    (step is RollbackStep.TakeRun && routing != null)
+            if (routing != null && batchable) {
+                i = takeBatch(steps, i, routing, flows)
+            } else {
                 flows += applyOne(job, step, txn, dest)
                 i++
-                continue
             }
-
-            // A run of takes, grouped by where from and where to: one bulk move each, so lots that
-            // sit together in a pack move as the pack. Takes name distinct lots, so they commute.
-            val uniform = (target as? RollbackTarget.Uniform)?.holder
-            var end = i
-            val routes = LinkedHashMap<Pair<HolderId, HolderId>, ArrayList<LotId>>()
-            while (end < steps.size) {
-                val next = steps[end]
-                if (next is RollbackStep.Take) {
-                    val to = routeOf(next) ?: break
-                    routes.getOrPut(next.holder to to) { ArrayList() } += next.lotId
-                } else if (next is RollbackStep.TakeRun) {
-                    for (k in 0 until next.size) {
-                        val lot = next.lotAt(k)
-                        val to = uniform ?: target.destinationFor(plan, lot)
-                        routes.getOrPut(next.holder to to) { ArrayList(next.size) } += lot
-                    }
-                } else {
-                    break
-                }
-                end++
-            }
-            val moved = HashMap<LotId, Quantity>()
-            for ([route, lots] in routes) moved += ledger.moveExactAll(route.first, route.second, lots)
-
-            for (index in i until end) {
-                when (val done = steps[index]) {
-                    is RollbackStep.Take -> {
-                        val quantity = moved.getValue(done.lotId)
-                        expectHeld(done.lotId, quantity.raw, done.holder, done.quantity.raw)
-                        val to = routeOf(done) ?: error("Lot ${done.lotId} lost its destination mid-batch.")
-                        flows += Flow(ledger.itemKeyOf(done.lotId), quantity, done.holder, to, FlowKind.MOVE)
-                    }
-
-                    is RollbackStep.TakeRun -> {
-                        // One flow per destination
-                        val itemKey = ledger.itemKeyOf(done.lotAt(0))
-                        val sent = LinkedHashMap<HolderId, Long>()
-                        for (k in 0 until done.size) {
-                            val lot = done.lotAt(k)
-                            val quantity = moved.getValue(lot).raw
-                            expectHeld(lot, quantity, done.holder, done.quantities[k])
-                            sent.merge(uniform ?: target.destinationFor(plan, lot), quantity, Long::plus)
-                        }
-                        for ([to, quantity] in sent) flows += Flow(
-                            itemKey,
-                            Quantity(quantity),
-                            done.holder,
-                            to,
-                            FlowKind.MOVE
-                        )
-                    }
-
-                    else -> error("A batch of takes held a ${done::class.simpleName}.")
-                }
-            }
-            i = end
         }
 
-        var from = 0
-        var id = txn
-        while (from < flows.size) {
-            val until = minOf(from + flowLimit, flows.size)
-            log.append(
-                Transaction(
-                    id,
-                    nextSeq(),
-                    System.currentTimeMillis(),
-                    CauseKind.ROLLBACK,
-                    causedBy = null,
-                    flows.subList(from, until)
-                )
-            )
-            from = until
-            if (from < flows.size) id = nextTxn()
-        }
+        logInChunks(flows, txn, flowLimit, nextTxn)
     }
 
     /**
@@ -205,6 +136,95 @@ public class RollbackExecutor(
                 )
             }
         }
+
+    private suspend fun takeBatch(
+        steps: List<RollbackStep>,
+        start: Int,
+        routing: Routing,
+        flows: MutableList<Flow>,
+    ): Int {
+        val routes = LinkedHashMap<Route, ArrayList<LotId>>()
+        var end = start
+        while (end < steps.size && addRoutes(steps[end], routing, routes)) end++
+
+        val moved = HashMap<LotId, Quantity>()
+        for ([route, lots] in routes) moved += ledger.moveExactAll(route.from, route.to, lots)
+
+        for (index in start until end) {
+            when (val done = steps[index]) {
+                is RollbackStep.Take -> flows += takenFlow(done, routing, moved)
+                is RollbackStep.TakeRun -> flows += takenRunFlows(done, routing, moved)
+                else -> error("A batch of takes held a ${done::class.simpleName}.")
+            }
+        }
+        return end
+    }
+
+    private fun addRoutes(
+        step: RollbackStep,
+        routing: Routing,
+        routes: MutableMap<Route, ArrayList<LotId>>,
+    ): Boolean {
+        when (step) {
+            is RollbackStep.Take -> {
+                val to = destinationOf(routing.plan, routing.target, step) ?: return false
+                routes.getOrPut(Route(step.holder, to)) { ArrayList() } += step.lotId
+            }
+
+            is RollbackStep.TakeRun -> for (k in 0 until step.size) {
+                val lot = step.lotAt(k)
+                val to = routing.target.destinationFor(routing.plan, lot)
+                routes.getOrPut(Route(step.holder, to)) { ArrayList(step.size) } += lot
+            }
+
+            else -> return false
+        }
+        return true
+    }
+
+    private suspend fun takenFlow(done: RollbackStep.Take, routing: Routing, moved: Map<LotId, Quantity>): Flow {
+        val quantity = moved.getValue(done.lotId)
+        expectHeld(done.lotId, quantity.raw, done.holder, done.quantity.raw)
+        val to = destinationOf(routing.plan, routing.target, done)
+            ?: error("Lot ${done.lotId} lost its destination mid-batch.")
+        return Flow(ledger.itemKeyOf(done.lotId), quantity, done.holder, to, FlowKind.MOVE)
+    }
+
+    private suspend fun takenRunFlows(
+        done: RollbackStep.TakeRun,
+        routing: Routing,
+        moved: Map<LotId, Quantity>,
+    ): List<Flow> {
+        val itemKey = ledger.itemKeyOf(done.lotAt(0))
+        val sent = LinkedHashMap<HolderId, Long>()
+        for (k in 0 until done.size) {
+            val lot = done.lotAt(k)
+            val quantity = moved.getValue(lot).raw
+            expectHeld(lot, quantity, done.holder, done.quantities[k])
+            sent.merge(routing.target.destinationFor(routing.plan, lot), quantity, Long::plus)
+        }
+        return sent.map { [to, quantity] -> Flow(itemKey, Quantity(quantity), done.holder, to, FlowKind.MOVE) }
+    }
+
+    private suspend fun logInChunks(flows: List<Flow>, txn: TxnId, limit: Int, nextTxn: suspend () -> TxnId) {
+        var from = 0
+        var id = txn
+        while (from < flows.size) {
+            val until = minOf(from + limit, flows.size)
+            log.append(
+                Transaction(
+                    id,
+                    nextSeq(),
+                    System.currentTimeMillis(),
+                    CauseKind.ROLLBACK,
+                    causedBy = null,
+                    flows.subList(from, until)
+                )
+            )
+            from = until
+            if (from < flows.size) id = nextTxn()
+        }
+    }
 
     private fun lotsNamedBy(steps: List<RollbackStep>): Set<LotId> {
         val ids = HashSet<LotId>(steps.size)
@@ -278,10 +298,10 @@ public class RollbackExecutor(
                         FlowKind.TRANSFORM_IN
                     )
                 ) +
-                        step.inputs.map { input ->
+                        step.inputs.map { (val lotId, val quantity) ->
                             Flow(
-                                ledger.itemKeyOf(input.lotId),
-                                input.quantity,
+                                ledger.itemKeyOf(lotId),
+                                quantity,
                                 HolderId.Source(SourceKind.CRAFT),
                                 step.holder,
                                 FlowKind.TRANSFORM_OUT

@@ -13,6 +13,8 @@ import com.tracel.plugin.command.presenter.line.TransitionPresenter
 import com.tracel.platform.geometry.chunkKey
 import java.util.*
 
+private const val TOP = 3
+
 /**
  * What one player did in a window, counted.
  */
@@ -37,145 +39,161 @@ internal data class PlayerReport(
 ) {
     companion {
         /**
-         * Counts [records] for [player]. They are asked for the player already; this is the tally, and it skips what the
-         * player only stood next to.
+         * Counts [records] for [player]. They are asked for the player already; this is the tally,
+         * and it skips what the player only stood next to.
          */
-        fun of(player: UUID, records: List<HistoryRecord>): PlayerReport {
-            val me = Actor.Player(player)
-            val meHolder = ItemHolder.Player(player)
-            val placed = HashMap<String, Int>()
-            val broken = HashMap<String, Int>()
-            val kills = HashMap<String, Int>()
-            val items = HashMap<String, Long>()
-            val columns = HashMap<Long, IntArray>()
-            var place = 0
-            var breakage = 0
-            var change = 0
-            var signs = 0
-            var spawned = 0
-            var first: Long? = null
-            var last: Long? = null
-            var took = 0L
-            var stored = 0L
-            var dropped = 0L
-            var pickedUp = 0L
-
-            fun seen(at: Long) {
-                first = first?.let { minOf(it, at) } ?: at
-                last = last?.let { maxOf(it, at) } ?: at
-            }
-
-            fun column(x: Int, y: Int, z: Int) {
-                val key = chunkKey(x, z)
-                val slot = columns.getOrPut(key) { intArrayOf(0, 0, 0, 0) }
-                slot[0]++
-                slot[1] += y
-                slot[2] = x
-                slot[3] = z
-            }
-
-            for (record in records) {
-                val [action, at] = when (record) {
-                    is BlockRecord -> record.action to record.place
-                    is EntityRecord -> record.action to record.place
-                    else -> continue
-                }
-                if (record.actor != me) continue
-                seen(record.at.toEpochMilli())
-                column(at.x, at.y, at.z)
-                val block = record as? BlockRecord
-                when (action) {
-                    ActionKind.BLOCK_PLACE -> {
-                        place++
-                        block?.let { placed.merge(it.after.named(), 1, Int::plus) }
-                    }
-
-                    ActionKind.BLOCK_BREAK -> {
-                        breakage++
-                        block?.let { broken.merge(it.before.named(), 1, Int::plus) }
-                    }
-
-                    ActionKind.BLOCK_CHANGE, ActionKind.BLOCK_GROW -> {
-                        if (action == ActionKind.BLOCK_CHANGE && block != null && !block.after.isAir() &&
-                            TransitionPresenter.of(block.before, block.after, false) == null &&
-                            (block.before != block.after || block.beforeText != block.afterText)
-                        ) {
-                            place++
-                            placed.merge(block.after.named(), 1, Int::plus)
-                        } else {
-                            change++
-                        }
-                    }
-                    ActionKind.SIGN_EDIT -> signs++
-                    ActionKind.ENTITY_SPAWN -> spawned++
-                    ActionKind.ENTITY_REMOVE -> {
-                        val type = (record as? EntityRecord)?.type
-                        if (type != null) kills.merge(type.removePrefix("minecraft:"), 1, Int::plus)
-                    }
-
-                    ActionKind.ENTITY_CHANGE, ActionKind.BLOCK_CLICK -> Unit
-                }
-            }
-
-            var mine = 0
-            for (flows in records.filterIsInstance<ItemFlow>().groupBy { it.cursor }.values) {
-                var touched = false
-                for (flow in flows) {
-                    if (flow.kind != FlowKind.MOVE) continue
-                    val n = flow.amount
-                    val name = flow.item.material.lowercase()
-                    val from = flow.from
-                    val to = flow.to
-                    when {
-                        to == meHolder && from.isStorage() -> {
-                            took += n; items.merge(name, n, Long::plus); touched = true
-                        }
-
-                        from == meHolder && to.isStorage() -> {
-                            stored += n; items.merge(name, n, Long::plus); touched = true
-                        }
-
-                        from == meHolder && to is ItemHolder.Dropped -> {
-                            dropped += n; touched = true
-                        }
-
-                        to == meHolder && from is ItemHolder.Dropped -> {
-                            pickedUp += n; touched = true
-                        }
-                    }
-                }
-                if (touched) {
-                    mine++
-                    seen(flows.first().at.toEpochMilli())
-                    flows.first().place?.let { column(it.x, it.y, it.z) }
-                }
-            }
-
-            val busiest = columns.values.maxByOrNull { it[0] }
-            return PlayerReport(
-                records = place + breakage + change + signs + spawned + kills.values.sum() + mine,
-                placed = place,
-                broken = breakage,
-                changed = change,
-                signs = signs,
-                topPlaced = placed.top(),
-                topBroken = broken.top(),
-                took = took,
-                stored = stored,
-                dropped = dropped,
-                pickedUp = pickedUp,
-                topItems = items.entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value },
-                kills = kills.top(),
-                spawned = spawned,
-                firstAt = first,
-                lastAt = last,
-                hotspot = busiest?.let { Hotspot(it[2], it[1] / it[0], it[3], it[0]) },
-            )
-        }
+        fun of(player: UUID, records: List<HistoryRecord>): PlayerReport =
+            Tally(player).apply {
+                records.forEach(::placeRecord)
+                records.filterIsInstance<ItemFlow>().groupBy { it.cursor }.values.forEach(::transfer)
+            }.report()
     }
 }
 
-private const val TOP = 3
+/**
+ * The counting half of [PlayerReport.of].
+ */
+private class Tally(player: UUID) {
+    private val me = Actor.Player(player)
+    private val meHolder = ItemHolder.Player(player)
+    private val placed = HashMap<String, Int>()
+    private val broken = HashMap<String, Int>()
+    private val kills = HashMap<String, Int>()
+    private val items = HashMap<String, Long>()
+    private val columns = HashMap<Long, IntArray>()
+    private var place = 0
+    private var breakage = 0
+    private var change = 0
+    private var signs = 0
+    private var spawned = 0
+    private var transfers = 0
+    private var first: Long? = null
+    private var last: Long? = null
+    private var took = 0L
+    private var stored = 0L
+    private var dropped = 0L
+    private var pickedUp = 0L
+
+    /**
+     * A block or entity record; others and other people's are skipped.
+     */
+    fun placeRecord(record: HistoryRecord) {
+        val [action, at] = when (record) {
+            is BlockRecord -> record.action to record.place
+            is EntityRecord -> record.action to record.place
+            else -> return
+        }
+        if (record.actor != me) return
+        seen(record.at.toEpochMilli())
+        column(at.x, at.y, at.z)
+        count(action, record)
+    }
+
+    /**
+     * The flows of one transaction.
+     */
+    fun transfer(flows: List<ItemFlow>) {
+        var touched = false
+        for (flow in flows) {
+            if (flow.kind == FlowKind.MOVE && move(flow)) touched = true
+        }
+        if (!touched) return
+        transfers++
+        seen(flows.first().at.toEpochMilli())
+        flows.first().place?.let { (val x, val y, val z) -> column(x, y, z) }
+    }
+
+    fun report(): PlayerReport = PlayerReport(
+        records = place + breakage + change + signs + spawned + kills.values.sum() + transfers,
+        placed = place,
+        broken = breakage,
+        changed = change,
+        signs = signs,
+        topPlaced = placed.top(),
+        topBroken = broken.top(),
+        took = took,
+        stored = stored,
+        dropped = dropped,
+        pickedUp = pickedUp,
+        topItems = items.entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value },
+        kills = kills.top(),
+        spawned = spawned,
+        firstAt = first,
+        lastAt = last,
+        hotspot = columns.values.maxByOrNull { it[0] }?.let { Hotspot(it[2], it[1] / it[0], it[3], it[0]) },
+    )
+
+    private fun count(action: ActionKind, record: HistoryRecord) {
+        val block = record as? BlockRecord
+        when (action) {
+            ActionKind.BLOCK_PLACE -> {
+                place++
+                block?.let { placed.merge(it.after.named(), 1, Int::plus) }
+            }
+
+            ActionKind.BLOCK_BREAK -> {
+                breakage++
+                block?.let { broken.merge(it.before.named(), 1, Int::plus) }
+            }
+
+            ActionKind.BLOCK_CHANGE -> if (block != null && block.isPlacement()) {
+                place++
+                placed.merge(block.after.named(), 1, Int::plus)
+            } else {
+                change++
+            }
+
+            ActionKind.BLOCK_GROW -> change++
+            ActionKind.SIGN_EDIT -> signs++
+            ActionKind.ENTITY_SPAWN -> spawned++
+            ActionKind.ENTITY_REMOVE -> (record as? EntityRecord)?.type?.let {
+                kills.merge(it.removePrefix("minecraft:"), 1, Int::plus)
+            }
+
+            ActionKind.ENTITY_CHANGE, ActionKind.BLOCK_CLICK -> Unit
+        }
+    }
+
+    private fun BlockRecord.isPlacement(): Boolean =
+        !after.isAir() && TransitionPresenter.of(before, after, false) == null &&
+                (before != after || beforeText != afterText)
+
+    private fun move(flow: ItemFlow): Boolean {
+        val n = flow.amount
+        val name = flow.item.material.lowercase()
+        val from = flow.from
+        val to = flow.to
+        when {
+            to == meHolder && from.isStorage() -> {
+                took += n
+                items.merge(name, n, Long::plus)
+            }
+
+            from == meHolder && to.isStorage() -> {
+                stored += n
+                items.merge(name, n, Long::plus)
+            }
+
+            from == meHolder && to is ItemHolder.Dropped -> dropped += n
+            to == meHolder && from is ItemHolder.Dropped -> pickedUp += n
+            else -> return false
+        }
+        return true
+    }
+
+    private fun seen(at: Long) {
+        first = first?.let { minOf(it, at) } ?: at
+        last = last?.let { maxOf(it, at) } ?: at
+    }
+
+    private fun column(x: Int, y: Int, z: Int) {
+        val slot = columns.getOrPut(chunkKey(x, z)) { intArrayOf(0, 0, 0, 0) }
+        slot[0]++
+        slot[1] += y
+        slot[2] = x
+        slot[3] = z
+    }
+}
 
 private fun <T : Comparable<T>> Map<String, T>.top(): List<Pair<String, T>> =
     entries.sortedByDescending { it.value }.take(TOP).map { it.key to it.value }
