@@ -1,16 +1,16 @@
 package com.tracel.plugin.bukkit.rollback.structure.fluid
 
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
-import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
-import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
-import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
-import com.tracel.plugin.bukkit.world.ownsChunkAt
-import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.platform.collection.LongHashSet
 import com.tracel.platform.geometry.chunkKey
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits.Trait
+import com.tracel.plugin.bukkit.world.ownsChunkAt
+import com.tracel.plugin.cartridges.fluid.holdsFreeFluid
+import com.tracel.plugin.services.monitoring.Throttle
 import org.bukkit.World
 import org.bukkit.block.Block
 

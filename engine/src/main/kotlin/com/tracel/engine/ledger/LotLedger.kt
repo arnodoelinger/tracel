@@ -11,6 +11,7 @@ import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
 import com.tracel.model.lot.LotPortion
+import com.tracel.model.lot.Product
 import com.tracel.model.transaction.TxnId
 import com.tracel.platform.storage.UnitOfWork
 

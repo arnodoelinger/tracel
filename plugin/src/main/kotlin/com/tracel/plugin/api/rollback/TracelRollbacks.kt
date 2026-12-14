@@ -22,38 +22,38 @@ import com.tracel.api.rollback.UndoPreview
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.structure.StructureStep
-import com.tracel.engine.rollback.structure.inverse
-import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.RollbackJobId as ModelJob
+import com.tracel.model.rollback.Blocked
+import com.tracel.model.rollback.Planned
+import com.tracel.model.rollback.RollbackResult
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.UndoResult
+import com.tracel.model.rollback.Unreachable
+import com.tracel.model.rollback.WorldMissing
+import com.tracel.model.rollback.inverse
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.TILE_SHIFT
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.rescue
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
 import com.tracel.plugin.api.read.MaterialAliases
 import com.tracel.plugin.api.read.MaterialResolver
-import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.bukkit.rollback.preview.warmForPreview
+import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.config.ScopeLimits
-import com.tracel.engine.rollback.result.outcome.Blocked
-import com.tracel.engine.rollback.result.outcome.Planned
-import com.tracel.engine.rollback.result.outcome.RollbackResult
-import com.tracel.engine.rollback.result.outcome.UndoResult
-import com.tracel.engine.rollback.result.outcome.Unreachable
-import com.tracel.engine.rollback.result.outcome.WorldMissing
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
-import com.tracel.platform.failure.messageOrName
-import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.bukkit.entity.Player
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
+import com.tracel.model.cause.CauseKind as ModelCause
+import com.tracel.model.rollback.RollbackJobId as ModelJob
 
 private val BEFORE_WAIT = 2.minutes
 

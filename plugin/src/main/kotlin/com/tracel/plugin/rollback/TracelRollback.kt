@@ -1,21 +1,21 @@
 package com.tracel.plugin.rollback
 
 import com.tracel.engine.rollback.RollbackHost
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.WorldRules
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.rollback.material.item.WornStacks
-import com.tracel.plugin.bukkit.rollback.structure.block.check.standsAlone
 import com.tracel.plugin.bukkit.rollback.structure.apply.redstoneCells
+import com.tracel.plugin.bukkit.rollback.structure.block.check.standsAlone
 import com.tracel.plugin.bukkit.world.VanillaWorldRules
+import com.tracel.plugin.bukkit.world.structuralPartnerOf
 import com.tracel.plugin.cartridges.cargo.containerBlockNamed
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.listener.support.entity.LiveProjectile
-import com.tracel.plugin.bukkit.world.structuralPartnerOf
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Telemetry
 import java.util.UUID

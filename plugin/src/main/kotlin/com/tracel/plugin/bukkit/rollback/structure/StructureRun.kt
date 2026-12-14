@@ -1,24 +1,25 @@
 package com.tracel.plugin.bukkit.rollback.structure
 
-import com.tracel.platform.failure.orLog
-import com.tracel.plugin.bukkit.rollback.structure.group.reattachLater
-import com.tracel.plugin.bukkit.rollback.structure.group.linkedAsRecorded
-import com.tracel.plugin.bukkit.rollback.structure.group.unpairOrphanedChests
-import com.tracel.plugin.bukkit.rollback.structure.group.extinguish
-import com.tracel.platform.failure.messageOrName
-import com.tracel.plugin.util.runtime.Tried
-import kotlinx.coroutines.CancellationException
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
-import com.tracel.engine.rollback.structure.StepSink
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.group.BlockPlacer
 import com.tracel.engine.rollback.structure.group.GroupLayout
 import com.tracel.engine.rollback.structure.group.layoutOf
 import com.tracel.engine.rollback.structure.group.spawnOrder
-import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeFacts
+import com.tracel.model.rollback.BlockOutcome.Applied
+import com.tracel.model.rollback.BlockOutcome.Refused
+import com.tracel.model.rollback.BlockOutcome.Unchanged
+import com.tracel.model.rollback.Despawn
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.entity.EntityShape
-import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.orLog
+import com.tracel.platform.geometry.chunkKey
+import com.tracel.platform.geometry.chunkKeyX
+import com.tracel.platform.geometry.chunkKeyZ
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.bridge.block.applyTo
 import com.tracel.plugin.bukkit.bridge.block.toShape
@@ -28,25 +29,24 @@ import com.tracel.plugin.bukkit.bridge.entity.toBlockPos
 import com.tracel.plugin.bukkit.bridge.entity.toShape
 import com.tracel.plugin.bukkit.rollback.structure.block.*
 import com.tracel.plugin.bukkit.rollback.structure.block.check.*
+import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeFacts
 import com.tracel.plugin.bukkit.rollback.structure.block.write.apply
 import com.tracel.plugin.bukkit.rollback.structure.block.write.place
 import com.tracel.plugin.bukkit.rollback.structure.entity.despawn
 import com.tracel.plugin.bukkit.rollback.structure.fluid.fixSnowyGround
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.result.report.StructureReport
-import com.tracel.plugin.rollback.StructureRestorer
-import com.tracel.engine.rollback.structure.block.write.Applied
-import com.tracel.engine.rollback.structure.block.write.Refused
-import com.tracel.engine.rollback.structure.block.write.Unchanged
+import com.tracel.plugin.bukkit.rollback.structure.group.extinguish
+import com.tracel.plugin.bukkit.rollback.structure.group.linkedAsRecorded
+import com.tracel.plugin.bukkit.rollback.structure.group.reattachLater
+import com.tracel.plugin.bukkit.rollback.structure.group.unpairOrphanedChests
 import com.tracel.plugin.bukkit.rollback.structure.region.dispatchAt
-import com.tracel.engine.rollback.structure.entity.Despawn
+import com.tracel.plugin.cartridges.common.AIR
+import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.services.monitoring.CLOCK_EVERY
 import com.tracel.plugin.services.monitoring.ENTITY_WEIGHT
 import com.tracel.plugin.services.monitoring.NBT_WEIGHT
 import com.tracel.plugin.services.monitoring.Throttle
-import com.tracel.platform.geometry.chunkKey
-import com.tracel.platform.geometry.chunkKeyX
-import com.tracel.platform.geometry.chunkKeyZ
+import com.tracel.plugin.util.runtime.Tried
+import kotlinx.coroutines.CancellationException
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.block.BlockFace
@@ -72,7 +72,7 @@ internal class StructureRun(
     private val ledgerHeldBy: Set<UUID>,
     private val dumpHeldCargo: Boolean,
     private val driftOnly: Boolean,
-    private val deferred: StepSink,
+    private val deferred: SharedSink<StructureStep>,
 ) {
     private val services get() = restorer.services
     private val skipped = mutableListOf<SkippedStep>()

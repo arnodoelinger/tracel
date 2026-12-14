@@ -1,15 +1,15 @@
 package com.tracel.engine.rollback.material
 
-import com.tracel.engine.rollback.involution.plan.InvolutionStep
-import com.tracel.engine.rollback.plan.RollbackPlan
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.EntityCensus
+import com.tracel.model.rollback.InvolutionStep
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.RestorationReport
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.engine.rollback.material.census.EntityCensus
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.report.RestorationReport
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackTarget
 import kotlinx.coroutines.CompletableDeferred
 import java.util.*
 
@@ -82,4 +82,14 @@ public interface MaterialHalf {
         hullAt: Map<UUID, HolderId> = emptyMap(),
         shortfall: Map<ItemKey, Long> = emptyMap(),
     ): RestorationReport
+}
+
+/**
+ * All planning needs from the live world: which uuid holders are already gone.
+ */
+public interface WorldCensus {
+    /**
+     * One global pass. The planner uses it so vanished lots are compensated, not taken.
+     */
+    public suspend fun vanishedEntities(holders: Set<HolderId>): Set<HolderId>
 }

@@ -1,10 +1,13 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import java.util.concurrent.atomic.AtomicIntegerArray
 
@@ -61,7 +64,7 @@ public interface StructureWorld {
         anchor: BlockPos,
         steps: List<StructureStep>,
         pass: StructurePass,
-        deferred: StepSink,
+        deferred: SharedSink<StructureStep>,
     ): StructureReport?
 
     /**
@@ -77,4 +80,11 @@ public interface StructureWorld {
     public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?)
 
     public suspend fun wakeRedstone(positions: Sequence<BlockPos>)
+}
+
+/**
+ * A place of the world kept loaded until [release].
+ */
+public fun interface ChunkHold {
+    public fun release()
 }

@@ -1,6 +1,10 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.write
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.BlockOutcome
+import com.tracel.model.rollback.BlockOutcome.Applied
+import com.tracel.model.rollback.BlockOutcome.Refused
+import com.tracel.model.rollback.BlockOutcome.Unchanged
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.failure.orLog
@@ -18,14 +22,10 @@ import com.tracel.plugin.bukkit.rollback.structure.block.check.matchesExpected
 import com.tracel.plugin.bukkit.rollback.structure.block.check.onTarget
 import com.tracel.plugin.bukkit.rollback.structure.block.check.sameState
 import com.tracel.plugin.bukkit.rollback.structure.block.paint
-import com.tracel.plugin.rollback.StructureRestorer
-import com.tracel.engine.rollback.structure.block.write.Applied
-import com.tracel.engine.rollback.structure.block.write.Outcome
-import com.tracel.engine.rollback.structure.block.write.Refused
-import com.tracel.engine.rollback.structure.block.write.Unchanged
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.cartridges.mechanics.isMovingPiston
 import com.tracel.plugin.cartridges.mechanics.ticksOnly
+import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
@@ -39,7 +39,7 @@ internal fun StructureRestorer.apply(
     step: StructureStep.SetBlock,
     force: Boolean,
     dumpHeldCargo: Boolean
-): Outcome {
+): BlockOutcome {
     if (step.target.isMovingPiston()) return Refused("was caught mid-push by a piston; nothing to put back")
     if (block.mayHaveTile() || step.target.extras != null || step.expected.extras != null) {
         return applyTile(block, step, force, dumpHeldCargo)
@@ -52,7 +52,7 @@ internal fun StructureRestorer.apply(
  *
  * Compare parsed [BlockData], write once.
  */
-internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetBlock, force: Boolean): Outcome {
+internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetBlock, force: Boolean): BlockOutcome {
     val targetData = BlockDataCache.of(step.target.data)
 
     val type = block.type
@@ -95,7 +95,7 @@ internal fun StructureRestorer.applyTile(
     step: StructureStep.SetBlock,
     force: Boolean,
     dumpHeldCargo: Boolean
-): Outcome {
+): BlockOutcome {
     if (block.blockData.asString == step.target.data.value && block.ticksOnly()) return Unchanged
     val standing = block.toShape()
     if (standing == step.target) return Unchanged

@@ -1,25 +1,28 @@
 package com.tracel.engine.rollback.material
 
 import com.tracel.engine.ledger.compensationOf
-import com.tracel.engine.rollback.involution.plan.InvolutionStep
-import com.tracel.engine.rollback.involution.plan.physicalDeltasForUndo
-import com.tracel.engine.rollback.material.census.EntityCensus
-import com.tracel.engine.rollback.material.spill.SpillSink
-import com.tracel.engine.rollback.plan.RollbackPlan
-import com.tracel.engine.rollback.plan.RollbackTarget
-import com.tracel.engine.rollback.plan.destinationFor
+import com.tracel.engine.rollback.SharedSink
+import com.tracel.engine.rollback.involution.physicalDeltasForUndo
 import com.tracel.engine.rollback.plan.physicalDeltas
-import com.tracel.engine.rollback.plan.step.RollbackStep
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.outcome.firstRefusal
-import com.tracel.engine.rollback.result.report.RestorationReport
-import com.tracel.engine.rollback.survey.WorldCensus
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.entityUuid
 import com.tracel.model.holder.namedByEntity
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.ApplyResult
+import com.tracel.model.rollback.ENTITY_GONE_AT_PLAN
+import com.tracel.model.rollback.EntityCensus
+import com.tracel.model.rollback.InvolutionStep
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.RestorationReport
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
+import com.tracel.model.rollback.Spill
+import com.tracel.model.rollback.WearEnd
+import com.tracel.model.rollback.destinationFor
+import com.tracel.model.rollback.firstRefusal
 import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescueAll
 import kotlinx.coroutines.CompletableDeferred
@@ -165,7 +168,7 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         asOf: Long?,
     ): RestorationReport {
         // One spill sink across region threads; recorded once at the end
-        val sink = SpillSink()
+        val sink = SharedSink<Spill>()
         val work = deltas
             .mapValues { [_, itemDeltas] -> itemDeltas.filterValues { it != 0L } }
             .filterValues { it.isNotEmpty() }
@@ -269,7 +272,7 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
         }
         val funded = unfunded.funded.entries.associate { [holder, deltas] -> holder as HolderId.ItemEntity to deltas }
         if (funded.isEmpty()) return RestorationReport(emptyMap(), shortfall = unfunded.unspent)
-        val sink = SpillSink()
+        val sink = SharedSink<Spill>()
         val forms = world.forms(funded.mapKeys { it.key })
         val outcomes = world.respawn(funded, respawnAt, forms, sink)
         val failures = mutableMapOf<HolderId, String>()

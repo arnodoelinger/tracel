@@ -1,34 +1,34 @@
 package com.tracel.plugin.rollback
 
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
-import com.tracel.engine.rollback.structure.StepSink
-import com.tracel.engine.rollback.structure.StructurePass
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.StructureWorld
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
+import com.tracel.plugin.bukkit.rollback.structure.apply.applyGroup
+import com.tracel.plugin.bukkit.rollback.structure.apply.rescuePlayers
+import com.tracel.plugin.bukkit.rollback.structure.apply.settleWritten
+import com.tracel.plugin.bukkit.rollback.structure.apply.wakeCells
+import com.tracel.plugin.bukkit.rollback.structure.apply.wakeRedstoneAt
 import com.tracel.plugin.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits
 import com.tracel.plugin.bukkit.rollback.structure.region.claimGroups
 import com.tracel.plugin.bukkit.rollback.structure.region.dispatchAt
-import com.tracel.plugin.bukkit.rollback.structure.apply.settleWritten
-import com.tracel.plugin.bukkit.rollback.structure.apply.wakeCells
-import com.tracel.plugin.bukkit.rollback.structure.apply.applyGroup
 import com.tracel.plugin.bukkit.rollback.structure.region.holdChunk
-import com.tracel.plugin.bukkit.rollback.structure.apply.wakeRedstoneAt
-import com.tracel.plugin.bukkit.rollback.structure.apply.rescuePlayers
 import com.tracel.plugin.bukkit.world.preflightWorlds
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.services.TracelServices
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.logging.Logger
-import com.tracel.engine.rollback.structure.StructureRestoration
 
 /**
  * The server's hands for putting blocks back: loading chunks, hopping to the thread
@@ -72,7 +72,7 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
         anchor: BlockPos,
         steps: List<StructureStep>,
         pass: StructurePass,
-        deferred: StepSink,
+        deferred: SharedSink<StructureStep>,
     ): StructureReport? = applyGroup(
         anchor, steps, pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
         pass.dumpHeldCargo, pass.driftOnly, deferred,

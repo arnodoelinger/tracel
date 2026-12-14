@@ -2,8 +2,8 @@ package com.tracel.plugin.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Throttled
 import com.tracel.api.Unstable
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.packCell
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
@@ -11,6 +11,9 @@ import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.regionKey
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -19,9 +22,6 @@ import org.bukkit.block.data.AnaloguePowerable
 import org.bukkit.block.data.Lightable
 import org.bukkit.block.data.Powerable
 import org.bukkit.block.data.type.*
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 
 private val NEIGHBOURS = listOf(
     BlockFace.UP,

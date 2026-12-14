@@ -1,13 +1,13 @@
 package com.tracel.plugin.rollback.survey.rooting
 
-import com.tracel.engine.rollback.plan.RollbackTarget
-import com.tracel.engine.rollback.survey.rooting.awayFromAirToAir
-import com.tracel.engine.rollback.survey.rooting.inheritMintedBurns
-import com.tracel.engine.rollback.survey.rooting.rootedAt
+import com.tracel.engine.rollback.survey.awayFromAirToAir
+import com.tracel.engine.rollback.survey.inheritMintedBurns
+import com.tracel.engine.rollback.survey.rootedAt
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.world.BlockPos
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals

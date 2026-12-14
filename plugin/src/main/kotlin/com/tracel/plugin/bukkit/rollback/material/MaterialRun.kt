@@ -1,13 +1,14 @@
 package com.tracel.plugin.bukkit.rollback.material
 
 import com.tracel.annotations.Throttled
-import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.material.HolderRun
-import com.tracel.engine.rollback.material.census.EntityCensus
-import com.tracel.engine.rollback.material.spill.SpillSink
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.ApplyResult
+import com.tracel.model.rollback.EntityCensus
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.Spill
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.bukkit.rollback.material.apply.applyHolder
 import com.tracel.plugin.bukkit.rollback.material.holder.layoutsFor
@@ -31,7 +32,7 @@ internal class MaterialRun(
     private val forms: Map<ItemKey, ByteArray>,
     private val gone: Set<HolderId>,
     private val census: EntityCensus,
-    private val sink: SpillSink,
+    private val sink: SharedSink<Spill>,
 ) : HolderRun {
     private val worn = WornStacks()
 

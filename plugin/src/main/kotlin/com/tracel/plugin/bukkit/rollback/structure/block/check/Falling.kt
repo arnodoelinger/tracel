@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.structure.block.check
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.packPair
 import com.tracel.platform.geometry.chunkKey
 import com.tracel.platform.geometry.chunkKeyX

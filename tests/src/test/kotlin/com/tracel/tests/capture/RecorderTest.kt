@@ -2,7 +2,6 @@ package com.tracel.tests.capture
 
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.engine.ledger.Product
 import com.tracel.engine.log.memory.InMemoryTransactionLog
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -14,6 +13,7 @@ import com.tracel.model.holder.SourceKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
+import com.tracel.model.lot.Product
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.tests.support.Fixtures.block

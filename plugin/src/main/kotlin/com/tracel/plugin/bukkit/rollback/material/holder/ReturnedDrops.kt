@@ -2,6 +2,8 @@ package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.ApplyResult
+import com.tracel.model.rollback.Spill
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.bukkit.item.Experience
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor
@@ -10,9 +12,7 @@ import com.tracel.plugin.bukkit.rollback.material.spill.recordSpilled
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.listener.support.drop.dropTracked
 import com.tracel.plugin.listener.support.drop.dropTrackedOrb
-import com.tracel.engine.rollback.material.ApplyResult
 import com.tracel.plugin.rollback.MaterialRestorer
-import com.tracel.engine.rollback.material.spill.Spill
 import com.tracel.plugin.util.geometry.regionKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

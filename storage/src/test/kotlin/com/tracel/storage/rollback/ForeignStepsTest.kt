@@ -1,6 +1,6 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.foreign.ForeignStep
+import com.tracel.model.rollback.ForeignStep
 import com.tracel.storage.support.Stack
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals

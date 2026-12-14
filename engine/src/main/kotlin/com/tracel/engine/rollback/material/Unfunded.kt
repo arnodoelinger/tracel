@@ -2,6 +2,7 @@ package com.tracel.engine.rollback.material
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.ApplyResult
 
 /**
  * What each key's takes fell short by, as the holders reported it.

@@ -1,16 +1,15 @@
 package com.tracel.engine.rollback.involution
 
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
-import com.tracel.engine.rollback.involution.plan.InvolutionPlanner
-import com.tracel.engine.rollback.involution.plan.InvolutionStep
 import com.tracel.engine.rollback.doneBits
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.rollback.journal.CrashPoint
 import com.tracel.engine.rollback.journal.Journal
-import com.tracel.engine.rollback.journal.crash.CrashPoint
-import com.tracel.engine.rollback.lease.Lease
 import com.tracel.engine.rollback.lease.Leases
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
+import com.tracel.model.rollback.InvolutionOutcome
+import com.tracel.model.rollback.InvolutionStep
+import com.tracel.model.rollback.Lease
+import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
 import java.util.BitSet

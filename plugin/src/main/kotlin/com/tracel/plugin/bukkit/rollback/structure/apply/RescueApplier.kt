@@ -1,18 +1,18 @@
 package com.tracel.plugin.bukkit.rollback.structure.apply
 
+import com.tracel.annotations.Unstable
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
 import com.tracel.platform.failure.failed
-import com.tracel.plugin.bukkit.rollback.structure.rescue.surfaceSpotNear
-import com.tracel.plugin.bukkit.rollback.structure.rescue.safeSpotNear
-import com.tracel.plugin.bukkit.rollback.structure.rescue.endangered
+import com.tracel.plugin.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.plugin.bukkit.rollback.structure.rescue.FOLLOW_UPS_MILLIS
 import com.tracel.plugin.bukkit.rollback.structure.rescue.SEARCH_UP
 import com.tracel.plugin.bukkit.rollback.structure.rescue.UNDERFOOT_REACH
-import com.tracel.plugin.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.plugin.bukkit.rollback.structure.rescue.WATCH_MARGIN
-import com.tracel.annotations.Unstable
-import com.tracel.engine.rollback.structure.StructureStep
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
+import com.tracel.plugin.bukkit.rollback.structure.rescue.endangered
+import com.tracel.plugin.bukkit.rollback.structure.rescue.safeSpotNear
+import com.tracel.plugin.bukkit.rollback.structure.rescue.surfaceSpotNear
 import com.tracel.plugin.rollback.StructureRestorer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await

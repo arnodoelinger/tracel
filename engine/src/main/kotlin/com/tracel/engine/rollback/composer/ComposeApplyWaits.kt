@@ -1,18 +1,18 @@
 package com.tracel.engine.rollback.composer
 
-import com.tracel.engine.rollback.job.Reservation
-import com.tracel.engine.rollback.job.RollbackOutcome
-import com.tracel.engine.rollback.job.record.RollbackJobRecord
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.EntityCensus
+import com.tracel.model.rollback.Planned
+import com.tracel.model.rollback.Reservation
+import com.tracel.model.rollback.RestorationReport
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.engine.rollback.material.census.EntityCensus
-import com.tracel.engine.rollback.result.outcome.Planned
-import com.tracel.engine.rollback.result.report.RestorationReport
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.result.report.StructureReport
-import com.tracel.engine.rollback.structure.StructurePass
+import com.tracel.model.rollback.RollbackJobRecord
+import com.tracel.model.rollback.RollbackOutcome
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.platform.failure.attempt
 import kotlinx.coroutines.*
 

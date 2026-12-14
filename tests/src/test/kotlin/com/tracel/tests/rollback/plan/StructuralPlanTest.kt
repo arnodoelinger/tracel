@@ -1,8 +1,8 @@
 package com.tracel.tests.rollback.plan
 
-import com.tracel.engine.rollback.plan.step.RollbackStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.RollbackStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.placedBlock

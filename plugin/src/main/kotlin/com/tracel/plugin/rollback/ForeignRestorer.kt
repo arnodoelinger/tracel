@@ -2,14 +2,14 @@ package com.tracel.plugin.rollback
 
 import com.tracel.api.addon.RollbackStep
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.rollback.foreign.ForeignRestoration
 import com.tracel.engine.rollback.foreign.ForeignWorld
-import com.tracel.engine.rollback.foreign.ForeignStep
 import com.tracel.model.event.EventKind
+import com.tracel.model.rollback.ForeignStep
 import com.tracel.plugin.api.addon.EventText
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.api.addon.withItemLens
 import com.tracel.plugin.services.TracelServices
-import com.tracel.engine.rollback.foreign.ForeignRestoration
 
 /**
  * The addons' side of a rollback. Records that live outside the world, kept by addons.

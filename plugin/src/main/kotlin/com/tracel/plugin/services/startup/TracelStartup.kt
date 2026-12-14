@@ -3,8 +3,8 @@ package com.tracel.plugin.services.startup
 import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.rollback.involution.InvolutionExecutor
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.journal.JournalExecutor
 import com.tracel.platform.Versions

@@ -2,7 +2,7 @@ package com.tracel.plugin.rollback.foreign
 
 import com.tracel.api.addon.RollbackStep
 import com.tracel.engine.rollback.foreign.ForeignReconciler
-import com.tracel.engine.rollback.foreign.ForeignStep
+import com.tracel.model.rollback.ForeignStep
 import com.tracel.plugin.api.addon.AddonGuard
 import com.tracel.plugin.api.addon.BoundReversible
 import kotlinx.coroutines.CoroutineScope

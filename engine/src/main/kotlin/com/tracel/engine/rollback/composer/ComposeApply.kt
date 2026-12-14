@@ -1,18 +1,21 @@
 package com.tracel.engine.rollback.composer
 
 import com.tracel.annotations.Unstable
-import com.tracel.engine.rollback.job.Reservation
-import com.tracel.engine.rollback.plan.PreparedPlan
-import com.tracel.engine.rollback.plan.step.RollbackStep
-import com.tracel.engine.rollback.structure.StructureStep
-import com.tracel.engine.rollback.structure.inverse
-import com.tracel.engine.rollback.structure.placedHolder
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.engine.rollback.result.outcome.*
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.result.report.StructureReport
-import com.tracel.engine.rollback.structure.StructurePass
+import com.tracel.model.rollback.Blocked
+import com.tracel.model.rollback.Planned
+import com.tracel.model.rollback.PreparedPlan
+import com.tracel.model.rollback.Refused
+import com.tracel.model.rollback.Reservation
+import com.tracel.model.rollback.RollbackResult
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.inverse
+import com.tracel.model.rollback.placedHolder
 import kotlinx.coroutines.launch
 
 @Unstable
@@ -81,7 +84,7 @@ private suspend fun RollbackComposer.applyReserved(
     val startedAtMillis = System.currentTimeMillis()
 
     val layout = layoutOf(planned, deltas)
-    for (step in create) if (step is StructureStep.SpawnEntity) rememberHull(step)
+    for (step in create) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
 
     // Reserve before any block moves.
     // Mid-apply refusal left a half-restored world.

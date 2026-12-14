@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.foreign
 
+import com.tracel.model.rollback.ForeignStep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

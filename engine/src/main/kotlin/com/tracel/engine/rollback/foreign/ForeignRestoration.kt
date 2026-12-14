@@ -2,12 +2,13 @@ package com.tracel.engine.rollback.foreign
 
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.rollback.RollbackGenius
-import com.tracel.engine.rollback.result.outcome.Planned
-import com.tracel.engine.rollback.result.outcome.RollbackResult
-import com.tracel.engine.rollback.result.outcome.UndoResult
-import com.tracel.engine.rollback.result.outcome.Unreachable
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.ForeignStep
+import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackResult
+import com.tracel.model.rollback.UndoResult
+import com.tracel.model.rollback.Unreachable
 
 /**
  * [inner], with addon records that live outside the world taken back alongside it.

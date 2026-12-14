@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.structure.fluid
 
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell

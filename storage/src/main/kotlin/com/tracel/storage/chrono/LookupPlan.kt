@@ -1,9 +1,9 @@
 package com.tracel.storage.chrono
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.Box
+import com.tracel.model.world.LookupRegion
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.query.*

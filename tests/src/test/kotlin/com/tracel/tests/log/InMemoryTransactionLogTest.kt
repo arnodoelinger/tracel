@@ -1,7 +1,6 @@
 package com.tracel.tests.log
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.log.memory.InMemoryTransactionLog
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -14,6 +13,7 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond

@@ -3,11 +3,11 @@ package com.tracel.plugin.bukkit.shadow
 import com.tracel.annotations.Unstable
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockEdit

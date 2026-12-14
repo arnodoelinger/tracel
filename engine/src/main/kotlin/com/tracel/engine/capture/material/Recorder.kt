@@ -2,7 +2,6 @@ package com.tracel.engine.capture.material
 
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.Product
 import com.tracel.engine.log.TransactionLog
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -13,6 +12,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
 import com.tracel.model.log.Seq
+import com.tracel.model.lot.Product
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.BlockPos

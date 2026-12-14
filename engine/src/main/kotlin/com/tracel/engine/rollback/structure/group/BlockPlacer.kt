@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.engine.rollback.structure.StepSink
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.SharedSink
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 
 /**
@@ -18,7 +18,7 @@ public class BlockPlacer(
     private val write: (StructureStep.SetBlock) -> Unit,
     private val weigh: (StructureStep.SetBlock) -> Int,
     private val pace: suspend (weight: Int) -> Unit,
-    private val deferred: StepSink,
+    private val deferred: SharedSink<StructureStep>,
 ) {
     /**
      * Places [layout]. The cells of the blocks that found nothing to hang on.

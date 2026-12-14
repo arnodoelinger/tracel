@@ -1,11 +1,11 @@
 package com.tracel.plugin.bukkit.rollback.structure.region
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.engine.rollback.structure.group.claimOwned
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.services.monitoring.TickBudgets
-import com.tracel.engine.rollback.structure.group.claimOwned
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 /**

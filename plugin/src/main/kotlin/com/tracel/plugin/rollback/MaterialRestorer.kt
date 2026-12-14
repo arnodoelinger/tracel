@@ -1,29 +1,29 @@
 package com.tracel.plugin.rollback
 
-import com.tracel.engine.rollback.material.ApplyResult
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.material.HolderRun
+import com.tracel.engine.rollback.material.MaterialRestoration
 import com.tracel.engine.rollback.material.MaterialWorld
-import com.tracel.engine.rollback.material.WearEnd
-import com.tracel.engine.rollback.material.census.EntityCensus
-import com.tracel.engine.rollback.material.spill.Spill
-import com.tracel.engine.rollback.material.spill.SpillSink
-import com.tracel.engine.rollback.result.outcome.PreflightCheck
 import com.tracel.model.holder.HolderId
+import com.tracel.model.holder.worldId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.ApplyResult
+import com.tracel.model.rollback.EntityCensus
+import com.tracel.model.rollback.PreflightCheck
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.Spill
+import com.tracel.model.rollback.WearEnd
 import com.tracel.plugin.api.addon.preflightAddons
 import com.tracel.plugin.bukkit.rollback.material.MaterialRun
-import com.tracel.plugin.bukkit.world.preflightWorlds
-import com.tracel.model.holder.worldId
 import com.tracel.plugin.bukkit.rollback.material.apply.applyWear
 import com.tracel.plugin.bukkit.rollback.material.census.findVanished
 import com.tracel.plugin.bukkit.rollback.material.census.locateDestinations
 import com.tracel.plugin.bukkit.rollback.material.holder.spawnReturnedDrops
 import com.tracel.plugin.bukkit.rollback.material.item.formsFor
 import com.tracel.plugin.bukkit.rollback.material.spill.recordSpills
+import com.tracel.plugin.bukkit.world.preflightWorlds
 import com.tracel.plugin.services.TracelServices
-import com.tracel.engine.rollback.material.MaterialRestoration
 import java.util.UUID
 import java.util.logging.Logger
 
@@ -57,7 +57,7 @@ class MaterialRestorer(internal val services: TracelServices) : MaterialWorld {
         forms: Map<ItemKey, ByteArray>,
         gone: Set<HolderId>,
         census: EntityCensus,
-        sink: SpillSink,
+        sink: SharedSink<Spill>,
     ): HolderRun = MaterialRun(
         restorer = this,
         job = job,
@@ -72,7 +72,7 @@ class MaterialRestorer(internal val services: TracelServices) : MaterialWorld {
         drops: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,
         respawnAt: Map<HolderId.ItemEntity, HolderId>,
         forms: Map<ItemKey, ByteArray>,
-        sink: SpillSink,
+        sink: SharedSink<Spill>,
     ): List<Pair<HolderId, ApplyResult>> = spawnReturnedDrops(drops, respawnAt, forms, sink)
 
     override suspend fun rewear(ends: List<WearEnd>, leaving: List<LotId>, asOf: Long) = applyWear(ends, leaving, asOf)

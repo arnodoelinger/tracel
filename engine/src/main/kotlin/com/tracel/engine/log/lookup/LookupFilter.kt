@@ -6,6 +6,7 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.ActionKind
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import java.util.UUID
 

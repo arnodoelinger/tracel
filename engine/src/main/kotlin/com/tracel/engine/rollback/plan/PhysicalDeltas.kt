@@ -2,11 +2,14 @@ package com.tracel.engine.rollback.plan
 
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.rollback.addDelta
-import com.tracel.engine.rollback.plan.step.RollbackStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
+import com.tracel.model.rollback.destinationFor
 
 /**
  * Net physical change per real holder a [plan] (applied with [restoreTo] as the final
@@ -97,9 +100,3 @@ public suspend fun physicalDeltas(
         }
         deltas
     }
-
-/**
- * Mints the rollback folded into a delivery of the same key: the ones an undo may fold back.
- */
-public fun RollbackPlan.noiseMints(): Set<LotId> =
-    steps.mapNotNullTo(HashSet()) { step -> (step as? RollbackStep.Mint)?.takeIf { it.reason == SinkKind.UNATTRIBUTED }?.lotId }

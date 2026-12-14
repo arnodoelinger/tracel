@@ -1,7 +1,7 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.storage.support.Stack
 import kotlinx.coroutines.test.runTest

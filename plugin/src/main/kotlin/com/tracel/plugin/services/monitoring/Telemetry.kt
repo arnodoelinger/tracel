@@ -2,9 +2,9 @@ package com.tracel.plugin.services.monitoring
 
 import com.tracel.api.rollback.RollbackApplied
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.SkippedStep
 import com.tracel.plugin.command.args.lookup.ParsedLookupArgs
 import com.tracel.plugin.command.args.scope.LookupScope
-import com.tracel.engine.rollback.result.report.SkippedStep
 import com.tracel.plugin.util.units.MILLIS_PER_DAY
 import com.tracel.plugin.util.units.MILLIS_PER_HOUR
 import java.util.Locale

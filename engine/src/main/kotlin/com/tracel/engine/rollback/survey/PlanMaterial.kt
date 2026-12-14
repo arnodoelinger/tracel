@@ -1,27 +1,43 @@
 package com.tracel.engine.rollback.survey
 
-import com.tracel.engine.rollback.plan.RollbackPlan
+import com.tracel.engine.rollback.composer.RollbackComposer
 import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.flow.FlowLot
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
+import com.tracel.model.holder.namedByEntity
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.transaction.Transaction
-import com.tracel.engine.rollback.composer.RollbackComposer
-import com.tracel.engine.rollback.survey.rooting.inheritMintedBurns
-import com.tracel.engine.rollback.survey.rooting.mintedStraightThrough
-import com.tracel.engine.rollback.survey.rooting.pairedGapMints
-import com.tracel.engine.rollback.survey.rooting.rootedByFlow
-import com.tracel.model.holder.namedByEntity
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import java.util.*
+
+/**
+ * Everything the material half of a plan needs, worked out on its own thread.
+ */
+public data class MaterialSurvey(
+    val plan: RollbackPlan,
+    val target: RollbackTarget,
+    val roots: List<LotId>,
+    val vanished: Set<HolderId>,
+    val witness: Long?,
+    val placedAndUnreachable: Int = 0,
+)
+
+public val NO_MATERIAL: MaterialSurvey = MaterialSurvey(
+    RollbackPlan(emptyList()),
+    RollbackTarget.PerRoot(emptyMap()),
+    emptyList(),
+    emptySet(),
+    null,
+)
 
 /**
  * Turns the windowed transactions into a [MaterialSurvey]: where every lot roots,

@@ -1,7 +1,6 @@
 package com.tracel.storage.chrono
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
@@ -10,6 +9,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq
 import com.tracel.model.world.*
 import com.tracel.model.world.Box
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits

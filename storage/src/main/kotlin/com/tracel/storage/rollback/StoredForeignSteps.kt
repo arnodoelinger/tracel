@@ -1,7 +1,7 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.foreign.ForeignStep
 import com.tracel.engine.rollback.foreign.ForeignSteps
+import com.tracel.model.rollback.ForeignStep
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.util.eachRow

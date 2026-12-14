@@ -7,14 +7,14 @@ import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.rollback.journal.Journal
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.WorldRules
 import com.tracel.engine.store.Counters
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.storage.UnitOfWork

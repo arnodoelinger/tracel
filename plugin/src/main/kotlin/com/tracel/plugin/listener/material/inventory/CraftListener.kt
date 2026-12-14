@@ -3,13 +3,13 @@ package com.tracel.plugin.listener.material.inventory
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.engine.ledger.Product
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
+import com.tracel.model.lot.Product
 import com.tracel.model.world.BlockPos
 import com.tracel.platform.failure.Then
 import com.tracel.platform.failure.failed

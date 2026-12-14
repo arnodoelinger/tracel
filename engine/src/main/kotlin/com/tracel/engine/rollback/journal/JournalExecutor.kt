@@ -4,13 +4,12 @@ import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.rollback.apply.RollbackExecutor
 import com.tracel.engine.rollback.doneBits
-import com.tracel.engine.rollback.journal.crash.CrashPoint
-import com.tracel.engine.rollback.lease.Lease
 import com.tracel.engine.rollback.lease.Leases
-import com.tracel.engine.rollback.plan.RollbackPlan
-import com.tracel.engine.rollback.plan.RollbackTarget
-import com.tracel.engine.rollback.plan.step.RollbackStep
+import com.tracel.model.rollback.Lease
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.transaction.TxnId
 import java.util.BitSet
 

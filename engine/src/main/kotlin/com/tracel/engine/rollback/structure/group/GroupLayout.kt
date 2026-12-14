@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.entity.leashHolder
 import com.tracel.model.world.entity.vehicle

@@ -3,7 +3,6 @@ package com.tracel.plugin.capture
 import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.engine.ledger.Product
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -12,6 +11,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.carriesCoordinates
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
+import com.tracel.model.lot.Product
 import com.tracel.model.lot.WearMark
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.BlockPos

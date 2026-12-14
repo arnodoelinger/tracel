@@ -1,10 +1,10 @@
 package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.annotations.Unstable
-import com.tracel.engine.rollback.material.ApplyResult
-import com.tracel.engine.rollback.material.spill.Spill
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.ApplyResult
+import com.tracel.model.rollback.Spill
 import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.inventory.BREWING_FUEL
 import com.tracel.plugin.bukkit.inventory.BREWING_FUEL_CHARGES

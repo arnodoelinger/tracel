@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.structure.fluid
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.rollback.structure.block.check.ShapeTraits

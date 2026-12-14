@@ -2,13 +2,13 @@ package com.tracel.engine.rollback.survey
 
 import com.tracel.annotations.Unstable
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
+import com.tracel.engine.rollback.composer.RollbackComposer
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.Box
 import com.tracel.model.world.ChangeSubject
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldChange
-import com.tracel.engine.rollback.composer.RollbackComposer
 import java.util.*
 
 @Unstable

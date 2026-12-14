@@ -1,9 +1,9 @@
 package com.tracel.plugin.api.addon
 
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.outcome.Unreachable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.Unreachable
 
 /**
  * A container whose addon is gone cannot be put back, and putting back everything else

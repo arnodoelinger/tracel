@@ -1,7 +1,7 @@
 package com.tracel.plugin.bukkit.world
 
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.outcome.WorldMissing
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.WorldMissing
 import com.tracel.model.world.WorldId
 
 /**

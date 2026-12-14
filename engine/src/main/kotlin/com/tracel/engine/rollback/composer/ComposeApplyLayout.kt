@@ -1,11 +1,11 @@
 package com.tracel.engine.rollback.composer
 
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
-import com.tracel.engine.rollback.result.outcome.Planned
 import com.tracel.model.holder.blockPos
+import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.Planned
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.world.BlockPos
 import java.util.*
 
 /**

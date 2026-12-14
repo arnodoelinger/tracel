@@ -2,9 +2,9 @@ package com.tracel.plugin.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Restoring
 import com.tracel.annotations.Throttled
-import com.tracel.engine.rollback.structure.StepSink
-import com.tracel.engine.rollback.structure.StructureStep
-import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.SharedSink
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.plugin.bukkit.rollback.structure.StructureRun
 import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.plugin.services.monitoring.Throttle
@@ -26,7 +26,7 @@ internal suspend fun StructureRestorer.applyGroup(
     ledgerHeldBy: Set<UUID>,
     dumpHeldCargo: Boolean,
     driftOnly: Boolean,
-    deferred: StepSink,
+    deferred: SharedSink<StructureStep>,
 ): StructureReport = StructureRun(
     this, throttle, world, steps, force, keepCargoFor, ledgerCargoFor, ledgerHeldBy, dumpHeldCargo, driftOnly, deferred,
 ).run()

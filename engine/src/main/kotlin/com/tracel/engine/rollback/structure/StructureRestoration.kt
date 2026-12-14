@@ -1,21 +1,25 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.result.report.StructureReport
+import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.LookupRegion
+import com.tracel.platform.failure.Chore
 import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.orLog
 import com.tracel.platform.failure.rescueAll
-import java.util.logging.Level
-import java.util.logging.Logger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicIntegerArray
+import java.util.logging.Level
+import java.util.logging.Logger
 
 private const val MAX_REDISPATCH = 3
 
@@ -91,7 +95,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         val holds = ConcurrentLinkedQueue<ChunkHold>()
 
         // Steps whose place changed hands while a slow group waited for its next tick
-        val deferred = StepSink()
+        val deferred = SharedSink<StructureStep>()
 
         val reports = try {
             coroutineScope {
@@ -126,7 +130,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         claimed: AtomicIntegerArray,
         ready: AtomicIntegerArray,
         pass: StructurePass,
-        deferred: StepSink,
+        deferred: SharedSink<StructureStep>,
     ): StructureReport {
         val anchor = world.anchorOf(groups[index].first())
         if (!world.isLoaded(anchor.world)) {
@@ -146,4 +150,8 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
                 ?: StructureReport(emptyList(), mine.map { SkippedStep(it.at, "world is not loaded") })
         }
     }
+}
+
+internal enum class StructureChore(override val what: String, override val level: Level) : Chore {
+    RELEASE_HOLD("release a hold", Level.WARNING),
 }

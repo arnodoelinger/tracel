@@ -11,7 +11,7 @@ import com.tracel.engine.log.WearLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.rollback.RolledBack
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.rollback.material.PendingDeliveryRepository
 import com.tracel.engine.rollback.material.PendingWear
 import com.tracel.engine.store.Counters

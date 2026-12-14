@@ -1,10 +1,12 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.model.world.BlockPos
-import com.tracel.engine.rollback.result.outcome.PreflightResult
-import com.tracel.engine.rollback.result.report.StructureReport
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.model.rollback.PreflightResult
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.world.BlockPos
+import com.tracel.model.world.LookupRegion
 
 /**
  * World-log half as composition sees it.

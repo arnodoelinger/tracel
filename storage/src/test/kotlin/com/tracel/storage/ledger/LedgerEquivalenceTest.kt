@@ -2,16 +2,16 @@ package com.tracel.storage.ledger
 
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.Product
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.memory.InMemoryLotRepository
-import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackPlanner
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.Product
+import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.transaction.TxnId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block

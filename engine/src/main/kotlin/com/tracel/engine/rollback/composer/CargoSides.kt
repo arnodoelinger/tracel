@@ -1,9 +1,9 @@
 package com.tracel.engine.rollback.composer
 
 import com.tracel.engine.rollback.RollbackHost
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.StructureStep
 import java.util.*
 
 /**

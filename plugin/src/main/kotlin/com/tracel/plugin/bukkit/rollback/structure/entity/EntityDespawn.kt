@@ -1,19 +1,19 @@
 package com.tracel.plugin.bukkit.rollback.structure.entity
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.Despawn
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.orLog
-import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
-import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
 import com.tracel.plugin.bukkit.bridge.entity.sittingAt
 import com.tracel.plugin.bukkit.bridge.entity.takeOffShoulder
 import com.tracel.plugin.bukkit.bridge.entity.unleash
 import com.tracel.plugin.bukkit.bridge.entity.unleashHeld
+import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
+import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
 import com.tracel.plugin.rollback.StructureRestorer
-import com.tracel.engine.rollback.structure.entity.Despawn
 import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material

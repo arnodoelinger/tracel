@@ -1,6 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.structure.group
 
-import com.tracel.engine.rollback.structure.StructureStep
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache

@@ -1,29 +1,30 @@
 package com.tracel.engine.rollback.composer
 
-import com.tracel.engine.rollback.involution.InvolutionOutcome
-import com.tracel.engine.rollback.involution.plan.InvolutionPlanner
-import com.tracel.engine.rollback.involution.plan.InvolutionStep
-import com.tracel.engine.rollback.job.record.RollbackJobRecord
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
-import com.tracel.engine.rollback.plan.noiseMints
-import com.tracel.engine.rollback.structure.StructureStep
-import com.tracel.engine.rollback.structure.inverse
-import com.tracel.engine.rollback.structure.placedHolder
+import com.tracel.engine.rollback.involution.InvolutionPlanner
+import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.Blocked
+import com.tracel.model.rollback.InvolutionOutcome
+import com.tracel.model.rollback.InvolutionStep
+import com.tracel.model.rollback.Refused
+import com.tracel.model.rollback.RestorationReport
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.engine.rollback.result.outcome.Blocked
-import com.tracel.engine.rollback.result.outcome.UndoResult
-import com.tracel.engine.rollback.result.outcome.Refused
-import com.tracel.engine.rollback.result.report.RestorationReport
-import com.tracel.engine.rollback.result.report.SkippedStep
-import com.tracel.engine.rollback.result.report.StructureReport
-import com.tracel.engine.rollback.structure.StructurePass
+import com.tracel.model.rollback.RollbackJobRecord
+import com.tracel.model.rollback.SkippedStep
+import com.tracel.model.rollback.StructurePass
+import com.tracel.model.rollback.StructureReport
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.UndoResult
+import com.tracel.model.rollback.inverse
+import com.tracel.model.rollback.noiseMints
+import com.tracel.model.rollback.placedHolder
+import com.tracel.model.rollback.touches
 import com.tracel.platform.failure.attempt
-import java.util.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.util.*
 
 public const val MAX_STACKED_JOBS: Int = RollbackJobRepository.UNDO_DEPTH
 private const val MATERIAL_RETURNED = Int.MAX_VALUE
@@ -80,7 +81,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     (materialHalf.preflight(undoDeltas) as? Refused)?.let { return it }
 
     // Where a hull that does not come back last stood: what it was owed then lands on the ground there
-    for (step in record.destroy.map { it.inverse() }) if (step is StructureStep.SpawnEntity) rememberHull(step)
+    for (step in record.destroy.map { it.inverse() }) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
 
     return host.whileFrozen(undoDeltas.keys) {
         // Fluids held still while the job is taken back, woken once it is
