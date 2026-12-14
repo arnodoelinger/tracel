@@ -58,7 +58,7 @@ class DeveloperAction(private val services: TracelServices) {
     }
 
     private suspend fun flush() {
-        services.capturing.flushCapture()
+        val _ = services.capturing.flushCapture()
         admin.capture.awaitApplied(10_000L)
     }
 

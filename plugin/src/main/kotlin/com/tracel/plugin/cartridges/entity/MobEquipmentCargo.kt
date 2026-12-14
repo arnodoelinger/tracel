@@ -1,5 +1,6 @@
 package com.tracel.plugin.cartridges.entity
 
+import com.tracel.plugin.bukkit.item.put
 import com.tracel.plugin.bukkit.ledger.entity.CargoSurface
 import com.tracel.plugin.bukkit.ledger.entity.addIfPresent
 import org.bukkit.entity.*
@@ -31,7 +32,7 @@ internal object MobEquipmentCargo : CargoSurface {
 
     override fun empty(entity: Entity) {
         val mob = entity as Mob
-        for (slot in owned(mob)) runCatching { mob.equipment.setItem(slot, ItemStack.empty()) }
+        for (slot in owned(mob)) mob.equipment.put(slot)
     }
 
     override fun save(entity: Entity): Any {
@@ -43,6 +44,6 @@ internal object MobEquipmentCargo : CargoSurface {
         @Suppress("UNCHECKED_CAST")
         val slots = saved as? Map<EquipmentSlot, ItemStack> ?: return
         val mob = entity as Mob
-        for ([slot, stack] in slots) runCatching { mob.equipment.setItem(slot, stack) }
+        for ([slot, stack] in slots) mob.equipment.put(slot, stack)
     }
 }

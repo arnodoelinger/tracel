@@ -7,6 +7,7 @@ import com.tracel.api.admin.MigrationOutlook
 import com.tracel.api.admin.MigrationSource
 import com.tracel.api.result.Res
 import com.tracel.engine.foreign.NoRoomForImport
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.integration.coreprotect.CoreProtectImport
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocation
@@ -20,7 +21,6 @@ import com.tracel.plugin.util.units.MILLIS_PER_SECOND
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.util.logging.Level
 
 /**
  * [Migration] over what `CoreProtect` left in its folder.
@@ -110,7 +110,7 @@ internal class CoreProtectMigration(
             return AdminError.NoRoom
         }
         Telemetry.error(failure)
-        services.plugin.logger.log(Level.WARNING, "CoreProtect import failed (${failure.messageOrName()}).", failure)
+        services.plugin.logger.failed("CoreProtect import failed", failure)
         return AdminError.Failed(failure.messageOrName())
     }
 }

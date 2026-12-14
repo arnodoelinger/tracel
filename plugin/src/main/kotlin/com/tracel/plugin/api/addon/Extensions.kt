@@ -19,6 +19,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ContentHash
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.engine.rollback.RollbackSignals
@@ -29,7 +30,6 @@ import com.tracel.engine.rollback.result.outcome.UndoResult
 import com.tracel.engine.rollback.result.outcome.Unreachable
 import com.tracel.engine.rollback.result.outcome.WorldMissing
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.platform.failure.messageOrName
 import com.tracel.plugin.util.text.titleWords
 import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemStack
@@ -268,7 +268,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         work()
     } catch (failure: Throwable) {
         Warnings.once(logger, "addon:$what") { "Addon $what threw ($failure). Treated as not knowing." }
-        logger.log(Level.FINE, "Addon $what threw (${failure.messageOrName()}).", failure)
+        logger.failed("Addon $what threw", failure, level = Level.FINE)
         null
     }
 

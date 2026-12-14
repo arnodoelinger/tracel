@@ -1,7 +1,10 @@
 package com.tracel.plugin.cartridges.cargo
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.ledger.CargoSurface
+import com.tracel.plugin.bukkit.world.push
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.block.BlockState
 import org.bukkit.block.Jukebox
 import org.bukkit.inventory.ItemStack
@@ -50,10 +53,10 @@ private class JukeboxHeld(private val state: Jukebox) : CargoSlots {
         if (slot != 0) return
         val record = stack ?: ItemStack.empty()
         val box = live()
-        runCatching { box.stopPlaying() }
+        runCatching { box.stopPlaying() }.orLog(Tried.BLOCK)
         box.setRecord(record)
         if (!box.isPlaced) return
-        runCatching { box.update(true, false) }
+        box.push()
     }
 
     private fun live(): Jukebox {

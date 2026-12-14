@@ -2,7 +2,7 @@ package com.tracel.plugin.integration.worldguard
 
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.failed
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Player
@@ -55,7 +55,7 @@ internal object Regions {
         return try {
             read()
         } catch (failure: Throwable) {
-            logger.log(Level.FINE, "WorldGuard regions could not be read (${failure.messageOrName()}).", failure)
+            logger.failed("WorldGuard regions could not be read", failure, level = Level.FINE)
             null
         }
     }

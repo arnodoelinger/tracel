@@ -3,15 +3,14 @@ package com.tracel.plugin.services.maintenance
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.config.AutoPurgeSettings
 import com.tracel.plugin.services.TracelServices
-import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescueAll
 import com.tracel.plugin.util.units.MILLIS_PER_MINUTE
 import com.tracel.plugin.util.units.shortSpan
 import com.tracel.plugin.util.units.toMib
-import java.util.logging.Level
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.*
 
@@ -44,10 +43,10 @@ private suspend fun sweep(plugin: TracelPlugin, services: TracelServices, keep: 
     }
     try {
         rescueAll({ failure ->
-            plugin.logger.log(Level.WARNING, "Automatic purge failed (${failure.messageOrName()}).", failure)
+            plugin.logger.failed("Automatic purge failed", failure)
         }) {
             services.purgeGate.awaitIdle { plugin.logger.info("Automatic purge is waiting for a rollback to finish.") }
-            services.capturing.flushCapture()
+            val _ = services.capturing.flushCapture()
             val now = System.currentTimeMillis()
             var records = 0L
             var bytes = 0L

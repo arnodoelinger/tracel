@@ -1,7 +1,10 @@
 package com.tracel.storage.lsm
 
+import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.orLog
 import com.tracel.platform.io.closeQuietly
 import com.tracel.platform.io.reason
+import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.memtable.MemTable
@@ -497,7 +500,7 @@ class LsmEngine(
                 writing.removeAll(ids)
             }
             flushCount.incrementAndGet()
-            runCatching { compactor.execute { compactWhileNeeded() } }
+            runCatching { compactor.execute { compactWhileNeeded() } }.orLog(StorageChore.COMPACTION)
         } catch (e: Throwable) {
             // The write-ahead log still holds every one of these writes, so a failed flush costs
             // memory and a longer recovery, not data, as long as it is tried again rather than dropped.
@@ -508,7 +511,7 @@ class LsmEngine(
                     e
                 )
             } else {
-                logger.log(Level.FINE, "Flush failed again (${e.reason()}).", e)
+                logger.failed("Flush failed again", e, level = Level.FINE)
             }
             flushFailure = e
             if (!closed) {
@@ -517,7 +520,7 @@ class LsmEngine(
                         Thread.sleep(config.retryMillis)
                         if (!closed) flushOldest()
                     }
-                }
+                }.orLog(StorageChore.FLUSH)
             }
         }
     }
@@ -695,7 +698,7 @@ class LsmEngine(
     private fun publish() {
         val manifest = writeManifest()
         retirement.sweep(published)
-        runCatching { Manifest.sweep(directory, disk, manifest, writing) }
+        runCatching { Manifest.sweep(directory, disk, manifest, writing) }.orLog(StorageChore.SWEEP)
     }
 
     private fun writeManifest(): Manifest {

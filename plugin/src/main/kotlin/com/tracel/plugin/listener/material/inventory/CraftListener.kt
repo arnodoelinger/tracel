@@ -11,6 +11,8 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.world.BlockPos
+import com.tracel.platform.failure.Then
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.bukkit.ledger.container
 import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.bridge.block.toHolderId
@@ -60,58 +62,17 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
         material.craftOwed(player.uniqueId)
         later(player) {
             try {
-                book(player, event.inventory, playerHolder, before, produced, where, productDamage)
+                book(
+                    player = player,
+                    grid = event.inventory,
+                    playerHolder = playerHolder,
+                    before = before,
+                    produced = produced,
+                    where = where,
+                    productDamage = productDamage
+                )
             } finally {
                 material.craftBooked(player.uniqueId)
-            }
-        }
-    }
-
-    private fun book(
-        player: Player,
-        grid: CraftingInventory,
-        playerHolder: HolderId.Player,
-        before: Map<ItemKey, Long>,
-        produced: String?,
-        where: BlockPos,
-        productDamage: Int?,
-    ) {
-        val thrown = CraftDrop.take(player.uniqueId)
-        val matrix = grid.matrix.toItemTotals()
-        val consumed = before.lostRelativeTo(matrix)
-        if (consumed.isEmpty()) return
-
-        // Grid is part of the player snapshot (cursor too)
-        val totals = player.inventory.toItemTotals().mergedWith(matrix).withCursor(player)
-        val ingredients = consumed.map { [key, qty] -> Ingredient(playerHolder, key, Quantity(qty)) }
-        val epochMillis = System.currentTimeMillis()
-
-        // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
-        val seeded = services.capturing.differ.diffIfSeeded(playerHolder, totals)
-
-        owing {
-            try {
-                material.craftedByPlayer(
-                    playerHolder,
-                    totals,
-                    seeded,
-                    produced,
-                    ingredients,
-                    thrown,
-                    where,
-                    epochMillis,
-                    productDamage
-                ) { gains ->
-                    logger.log(
-                        Level.FINE,
-                        "Craft by $playerHolder produced $gains item kinds, and none uniquely matched " +
-                                "${produced ?: "an unknown recipe"}. Not recorded.",
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: IllegalStateException) {
-                logger.log(Level.FINE, "Untracked ingredients in a craft by $playerHolder. Not recorded.", e)
             }
         }
     }
@@ -146,12 +107,12 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
             material.releasing(
                 releases = listOf(
                     BlockRelease(
-                        holder,
-                        block.world,
-                        block.x,
-                        block.y,
-                        block.z,
-                        mapOf(productKey to productQty)
+                        holder = holder,
+                        world = block.world,
+                        x = block.x,
+                        y = block.y,
+                        z = block.z,
+                        contents = mapOf(productKey to productQty)
                     )
                 ),
                 cause = CauseKind.CRAFT,
@@ -179,23 +140,82 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
                     if (into != null) {
                         material.adjust(into, productKey, productQty)
                         services.capturing.capture.recordDirect(
-                            listOf(Flow(productKey, Quantity(productQty), holder, into, FlowKind.MOVE)),
-                            epochMillis, CauseKind.CRAFT, null, at,
+                            flows = listOf(Flow(productKey, Quantity(productQty), holder, into, FlowKind.MOVE)),
+                            epochMillis = epochMillis,
+                            cause = CauseKind.CRAFT,
+                            causedBy = null,
+                            at = at,
                         )
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: IllegalStateException) {
-                    logger.log(Level.FINE, "Untracked ingredients in the crafter at $at. Not recorded.", e)
+                    logger.failed(
+                        "Untracked ingredients in the crafter at $at",
+                        e,
+                        Then.NOT_RECORDED,
+                        Level.FINE,
+                    )
                 }
+            }
+        }
+    }
+
+    private fun book(
+        player: Player,
+        grid: CraftingInventory,
+        playerHolder: HolderId.Player,
+        before: Map<ItemKey, Long>,
+        produced: String?,
+        where: BlockPos,
+        productDamage: Int?,
+    ) {
+        val thrown = CraftDrop.take(player.uniqueId)
+        val matrix = grid.matrix.toItemTotals()
+        val consumed = before.lostRelativeTo(matrix)
+        if (consumed.isEmpty()) return
+
+        // Grid is part of the player snapshot (cursor too)
+        val totals = player.inventory.toItemTotals().mergedWith(matrix).withCursor(player)
+        val ingredients = consumed.map { [key, qty] -> Ingredient(playerHolder, key, Quantity(qty)) }
+        val epochMillis = System.currentTimeMillis()
+
+        // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
+        val seeded = services.capturing.differ.diffIfSeeded(playerHolder, totals)
+
+        owing {
+            try {
+                material.craftedByPlayer(
+                    player = playerHolder,
+                    totals = totals,
+                    seeded = seeded,
+                    produced = produced,
+                    ingredients = ingredients,
+                    thrown = thrown,
+                    at = where,
+                    epochMillis = epochMillis,
+                    productDamage = productDamage
+                ) { gains ->
+                    logger.log(
+                        Level.FINE,
+                        "Craft by $playerHolder produced $gains item kinds, and none uniquely matched " +
+                                "${produced ?: "an unknown recipe"}. Not recorded.",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: IllegalStateException) {
+                logger.failed(
+                    "Untracked ingredients in a craft by $playerHolder",
+                    e,
+                    Then.NOT_RECORDED,
+                    Level.FINE,
+                )
             }
         }
     }
 }
 
-/**
- * Which way a crafter ejects: the first half of its orientation, `NORTH_UP` faces north.
- */
 private fun crafterFront(block: Block): BlockFace? {
     val data = block.blockData as? Crafter ?: return null
     return runCatching { BlockFace.valueOf(data.orientation.name.substringBefore('_')) }.getOrNull()

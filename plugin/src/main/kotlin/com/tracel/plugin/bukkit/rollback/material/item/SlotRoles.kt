@@ -1,7 +1,9 @@
 package com.tracel.plugin.bukkit.rollback.material.item
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.inventory.BrewingSlot
 import com.tracel.plugin.bukkit.inventory.FurnaceSlot
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.inventory.CookingRecipe
@@ -34,6 +36,6 @@ private fun cookingMaterials(): Pair<Set<Material>, Set<Material>> {
             inputs += recipe.inputChoice.itemStack.type
             (recipe.inputChoice as? RecipeChoice.MaterialChoice)?.let { inputs += it.choices }
         }
-    }
+    }.orLog(Tried.SERVER)
     return results to inputs
 }

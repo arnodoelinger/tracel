@@ -1,6 +1,8 @@
 package com.tracel.plugin.command.scrub
 
+import com.tracel.platform.failure.orLog
 import com.tracel.platform.io.closeQuietly
+import com.tracel.plugin.util.runtime.Tried
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -56,7 +58,7 @@ internal class StepLog : AutoCloseable {
 
     override fun close() {
         channel.closeQuietly()
-        runCatching { Files.deleteIfExists(path) }
+        runCatching { Files.deleteIfExists(path) }.orLog(Tried.FILE)
     }
 
     private fun drain() {

@@ -2,6 +2,7 @@ package com.tracel.plugin.services.startup
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.store.PurgeCategory
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.command.permission.Permission
 import com.tracel.plugin.command.permission.has
@@ -11,6 +12,7 @@ import com.tracel.plugin.config.ScopeLimits
 import com.tracel.plugin.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.maintenance.startAutoPurge
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.units.MILLIS_PER_DAY
 import io.papermc.paper.dialog.Dialog
@@ -316,14 +318,14 @@ internal class SetupState(dataFolder: Path) {
      * Marks a fresh install as waiting for its setup.
      */
     fun begin() {
-        runCatching { Files.createFile(marker) }
+        runCatching { Files.createFile(marker) }.orLog(Tried.FILE)
     }
 
     /**
      * The setup is done.
      */
     fun finish() {
-        runCatching { Files.deleteIfExists(marker) }
+        runCatching { Files.deleteIfExists(marker) }.orLog(Tried.FILE)
     }
 
     companion {

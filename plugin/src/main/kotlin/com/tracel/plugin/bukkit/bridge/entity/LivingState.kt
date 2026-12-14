@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
@@ -21,12 +23,12 @@ internal object LivingState : InPlaceState {
             // Health of 0 is a dead body: restoring it plays the death animation and dumps
             // loot again.
             if (health > DEAD_HEALTH) live.health = health.coerceAtMost(ceiling)
-        }
-        runCatching { live.remainingAir = ghost.remainingAir }
-        runCatching { live.setAI(ghost.hasAI()) }
+        }.orLog(Tried.LOOKS)
+        runCatching { live.remainingAir = ghost.remainingAir }.orLog(Tried.LOOKS)
+        runCatching { live.setAI(ghost.hasAI()) }.orLog(Tried.LOOKS)
         runCatching {
             for (effect in live.activePotionEffects) live.removePotionEffect(effect.type)
             for (effect in ghost.activePotionEffects) live.addPotionEffect(effect)
-        }
+        }.orLog(Tried.LOOKS)
     }
 }

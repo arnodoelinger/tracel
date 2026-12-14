@@ -1,5 +1,7 @@
 package com.tracel.plugin.services.specifics
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -11,7 +13,11 @@ internal class ActorWrites(scope: CoroutineScope) {
     private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
     init {
-        scope.launch { for (write in queue) runCatching { write() } }
+        // A stray cancellation from one write must not end the queue
+        scope.launch {
+            @Suppress("SuppressedCancellationException")
+            for (write in queue) runCatching { write() }.orLog(Tried.WRITE)
+        }
     }
 
     /**

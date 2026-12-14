@@ -9,6 +9,8 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.internal.ApiBackend
 import com.tracel.api.internal.ApiHolder
 import com.tracel.api.result.Res
+import com.tracel.platform.failure.Then
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.access.PluginConnection
 import com.tracel.plugin.api.addon.AddonManager
 import com.tracel.plugin.api.addon.Extensions
@@ -16,10 +18,8 @@ import com.tracel.plugin.api.addon.HandlerBinder
 import com.tracel.plugin.api.addon.ServiceWrites
 import com.tracel.plugin.api.read.TracelReads
 import com.tracel.plugin.services.TracelServices
-import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescue
 import java.util.concurrent.ConcurrentHashMap
-import java.util.logging.Level
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -90,7 +90,7 @@ internal class TracelBackend(
         val job = services.scope.launch {
             while (isActive) {
                 rescue({ failure ->
-                    plugin.logger.log(Level.WARNING, "Addon record feed failed (${failure.messageOrName()}). Retrying.", failure)
+                    plugin.logger.failed("Addon record feed failed", failure, Then.RETRYING)
                     delay(FEED_RETRY_MILLIS.milliseconds)
                 }) {
                     reads.watch { if (only.isNotEmpty()) only(*only.toTypedArray()) }.collect { sink(it) }
@@ -102,7 +102,7 @@ internal class TracelBackend(
     }
 
     override fun session(name: String): TracelSession = OwnedSession(name, Owned { resource, failure ->
-        plugin.logger.log(Level.WARNING, "Session \"$name\" failed to close $resource (${failure.messageOrName()}).", failure)
+        plugin.logger.failed("Session \"$name\" failed to close $resource", failure)
     })
 
     private class OwnedSession(override val name: String, private val owned: Owned) : TracelSession {

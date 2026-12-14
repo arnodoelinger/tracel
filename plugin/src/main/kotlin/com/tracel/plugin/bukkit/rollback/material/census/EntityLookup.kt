@@ -4,6 +4,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.bukkit.item.isGroundPile
+import com.tracel.plugin.bukkit.world.loadEntities
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.MaterialRestorer
 import com.tracel.engine.rollback.material.census.EntityCensus
@@ -63,7 +64,7 @@ internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<
                 val chunks = group.mapTo(HashSet()) { (it.value.x shr 4) to (it.value.z shr 4) }
                 chunks.map { [cx, cz] -> async { world.getChunkAtAsync(cx, cz).awaitOrNull() } }.awaitAll()
                 withContext(services.schedulers.region(at)) {
-                    for ([cx, cz] in chunks) runCatching { world.getChunkAt(cx, cz).entities }
+                    for ([cx, cz] in chunks) world.loadEntities(cx, cz)
                     group.filter { [holder, _] -> Bukkit.getEntity((holder as HolderId.ItemEntity).uuid).isGroundPile() }
                         .map { it.key }
                 }

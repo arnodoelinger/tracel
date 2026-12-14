@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono
 
+import com.tracel.platform.failure.failed
 import com.tracel.platform.io.reason
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -43,7 +44,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     private val logger = Logger.getLogger(Chrono::class.java.name)
     private val scope = CoroutineScope(
         SupervisorJob() + storage.dispatcher + CoroutineExceptionHandler { _, failure ->
-            logger.log(Level.WARNING, "Chrono could not merge (${failure.reason()}).", failure)
+            logger.failed("Chrono could not merge", failure)
         },
     )
 

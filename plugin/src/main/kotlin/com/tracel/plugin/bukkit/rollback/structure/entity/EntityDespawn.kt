@@ -2,6 +2,7 @@ package com.tracel.plugin.bukkit.rollback.structure.entity
 
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.entity.cargoStacks
 import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
 import com.tracel.plugin.bukkit.bridge.entity.sittingAt
@@ -10,6 +11,7 @@ import com.tracel.plugin.bukkit.bridge.entity.unleash
 import com.tracel.plugin.bukkit.bridge.entity.unleashHeld
 import com.tracel.plugin.rollback.StructureRestorer
 import com.tracel.engine.rollback.structure.entity.Despawn
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
 import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
@@ -86,7 +88,7 @@ internal fun StructureRestorer.despawn(
 
     entity.emptyCargo()
     clearTrailUnder(entity)
-    runCatching { entity.remove() }
+    runCatching { entity.remove() }.orLog(Tried.ENTITY)
 
     // Only what really went is journaled: undo respawns every entity recorded as removed
     return if (entity.isValid) Despawn.Refused("the ${entity.type.name.lowercase()} could not be removed") else Despawn.Removed(
@@ -103,7 +105,7 @@ private fun clearTrailUnder(entity: Entity) {
             block.setType(Material.AIR, false)
             unsnow(block.getRelative(BlockFace.DOWN))
         }
-    }
+    }.orLog(Tried.BLOCK)
 }
 
 private fun unsnow(block: Block) {

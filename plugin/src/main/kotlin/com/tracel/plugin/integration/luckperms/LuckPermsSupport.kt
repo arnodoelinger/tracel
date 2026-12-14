@@ -1,10 +1,9 @@
 package com.tracel.plugin.integration.luckperms
 
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.listener.registerObserved
 import com.tracel.plugin.services.TracelServices
-import com.tracel.platform.failure.messageOrName
 import org.bukkit.Bukkit
-import java.util.logging.Level
 import java.util.logging.Logger
 
 private val logger = Logger.getLogger("LuckPermsSupport")
@@ -32,7 +31,7 @@ internal object LuckPermsSupport {
             services.luckPerms = hook
             logger.info("Following permission changes made with $LUCKPERMS.")
         } catch (failure: Throwable) {
-            logger.log(Level.WARNING, "Permission changes made with $LUCKPERMS will not be followed live (${failure.messageOrName()}).", failure)
+            logger.failed("Permission changes made with $LUCKPERMS will not be followed live", failure)
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.tracel.plugin.integration.worldedit
 
-import com.tracel.platform.failure.messageOrName
 import com.fastasyncworldedit.core.extent.processor.ProcessorScope
 import com.fastasyncworldedit.core.queue.IBatchProcessor
 import com.fastasyncworldedit.core.queue.IChunk
@@ -12,6 +11,7 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
@@ -54,7 +54,7 @@ private class ChunkLogger(
             record(chunk, get, set)
         } catch (failure: Throwable) {
             Warnings.once(logger, "chunk") { "FAWE edit could not be logged ($failure)." }
-            logger.log(Level.FINE, "FAWE chunk not logged (${failure.messageOrName()}).", failure)
+            logger.failed("FAWE chunk not logged", failure, level = Level.FINE)
         }
         return set
     }

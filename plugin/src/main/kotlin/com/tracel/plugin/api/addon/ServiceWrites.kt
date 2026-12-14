@@ -16,6 +16,7 @@ import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.Owned
 import com.tracel.plugin.api.read.ActorHolders
 import com.tracel.plugin.api.read.ApiConversions
@@ -27,7 +28,6 @@ import com.tracel.engine.rollback.foreign.ForeignReconciler
 import com.tracel.plugin.rollback.ForeignRestorer
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.launch
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -71,7 +71,7 @@ internal class ServiceWrites(
             work()
         } catch (failure: Throwable) {
             Warnings.once(logger, "addon-book:$what") { "Could not $what ($failure)." }
-            logger.log(Level.FINE, "Could not $what (${failure.messageOrName()}).", failure)
+            logger.failed("Could not $what", failure, level = Level.FINE)
         }
     }
 
@@ -140,7 +140,7 @@ internal class ServiceWrites(
                     for ([action, edits] in batch) services.capturing.shape.edits(action, CauseKind.PLUGIN, by, world, edits, at)
                 }
             } catch (failure: Throwable) {
-                logger.log(Level.WARNING, "Addon block batch could not be written (${failure.messageOrName()}).", failure)
+                logger.failed("Addon block batch could not be written", failure)
             } finally {
                 services.capturing.pendingCaptures.done(owed)
             }

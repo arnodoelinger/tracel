@@ -3,6 +3,7 @@ package com.tracel.plugin.bukkit.rollback.structure.block.write
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.bridge.block.applyTo
 import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
@@ -25,6 +26,7 @@ import com.tracel.engine.rollback.structure.block.write.Unchanged
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.cartridges.mechanics.isMovingPiston
 import com.tracel.plugin.cartridges.mechanics.ticksOnly
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack
@@ -79,7 +81,7 @@ internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetB
         step.target.applyTo(block, physics = false)
     }
     block.wakeBubbles()
-    runCatching { block.settleLeaves() }
+    runCatching { block.settleLeaves() }.orLog(Tried.BLOCK)
 
     if (standing == null) return Applied(step)
     return Applied(step.copy(expected = BlockShape(BlockDataKey(standing))), differed = !matchesExpected)

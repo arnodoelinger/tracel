@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Zombie
 import org.bukkit.entity.ZombieVillager
@@ -22,7 +24,7 @@ internal object ZombieConversion {
 
     fun halt(entity: Entity) {
         if (entity !is Zombie) return
-        runCatching { entity.stopDrowning() }
-        runCatching { entity.conversionTime = ABORT }
+        runCatching { entity.stopDrowning() }.orLog(Tried.LOOKS)
+        runCatching { entity.conversionTime = ABORT }.orLog(Tried.LOOKS)
     }
 }

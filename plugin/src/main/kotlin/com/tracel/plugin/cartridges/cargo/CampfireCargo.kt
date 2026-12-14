@@ -3,6 +3,7 @@ package com.tracel.plugin.cartridges.cargo
 import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.ledger.CargoSurface
+import com.tracel.plugin.bukkit.world.push
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
 import org.bukkit.block.Campfire
@@ -21,7 +22,7 @@ internal object CampfireCargo : CargoSurface {
 
     fun resync(block: Block) {
         val state = runCatching { block.getState(false) }.getOrNull() as? Campfire ?: return
-        runCatching { state.update(true, false) }
+        state.push()
     }
 }
 

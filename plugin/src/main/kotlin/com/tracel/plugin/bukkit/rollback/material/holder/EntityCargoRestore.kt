@@ -3,6 +3,7 @@ package com.tracel.plugin.bukkit.rollback.material.holder
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.failure.attempt
+import com.tracel.plugin.bukkit.world.loadEntities
 import com.tracel.plugin.cartridges.entity.MOUNT_CHEST
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.rollback.material.census.census
@@ -95,7 +96,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
                 }
                 withContext(services.schedulers.region(at)) {
                     val world = worldOf(at.world)
-                    if (world != null) runCatching { world.getChunkAt(at.x shr 4, at.z shr 4).entities }
+                    if (world != null) world.loadEntities(at.x shr 4, at.z shr 4)
                     group.map { (val holder, val deltas, val at1 = at) ->
                         holder to inRegion {
                             val failed = fillEntityCargo(holder, deltas, forms, sink, asOf, worn)

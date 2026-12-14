@@ -1,9 +1,11 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
 import com.tracel.model.world.entity.EntityExtras
+import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.entity.nbt.EntityEssence
 import com.tracel.plugin.bukkit.ledger.entity.emptyCargo
-import com.tracel.platform.failure.messageOrName
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Entity
@@ -22,7 +24,7 @@ internal fun applyShapeInPlace(entity: Entity, extras: EntityExtras.Opaque?) {
     val ghost = deserializeEntity(nbt, entity.world, preserveUUID = false) ?: return
     if (ghost.isInWorld) {
         ghost.emptyCargo()
-        runCatching { ghost.remove() }
+        runCatching { ghost.remove() }.orLog(Tried.ENTITY)
         return
     }
     InPlaceStates.apply(entity, ghost)
@@ -35,6 +37,6 @@ internal fun deserializeEntity(nbt: ByteArray, world: World, preserveUUID: Boole
     @Suppress("DEPRECATION")
     Bukkit.getUnsafe().deserializeEntity(nbt, world, preserveUUID)
 }.getOrElse {
-    logger.log(Level.FINE, "Could not deserialize an entity into ${world.name} (${it.messageOrName()}).", it)
+    logger.failed("Could not deserialize an entity into ${world.name}", it, level = Level.FINE)
     null
 }

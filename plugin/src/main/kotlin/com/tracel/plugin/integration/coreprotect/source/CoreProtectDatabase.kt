@@ -1,6 +1,8 @@
 package com.tracel.plugin.integration.coreprotect.source
 
+import com.tracel.platform.failure.orLog
 import com.tracel.platform.io.closeQuietly
+import com.tracel.plugin.util.runtime.Tried
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -259,7 +261,7 @@ class CoreProtectDatabase private constructor(
         }
 
         private fun load(driver: String) {
-            runCatching { Class.forName(driver) }
+            runCatching { Class.forName(driver) }.orLog(Tried.SERVER)
         }
     }
 }

@@ -63,20 +63,6 @@ class LookupAction(private val services: TracelServices) {
 
     private data class Inspected(val place: BlockPlace, val entity: UUID?)
 
-    private fun key(sender: CommandSender): Any = (sender as? Player)?.uniqueId ?: sender.name
-
-    companion {
-        private const val MAX_LINES = 50_000
-        private const val INSPECT_AHEAD = 1
-
-        private val INSPECT_HIDDEN = setOf(
-            EventKind.CHAT,
-            EventKind.COMMAND,
-            EventKind.JOIN,
-            EventKind.QUIT,
-        )
-    }
-
     /**
      * The command and the place of the sender's last search, for a refresh.
      */
@@ -92,7 +78,8 @@ class LookupAction(private val services: TracelServices) {
     }
 
     /**
-     * The whole of the sender's last search, encrypted and put on the `privatebin.net` server the config names.
+     * The whole of the sender's last search, encrypted and put on the `privatebin.net`
+     * server the config names.
      */
     fun export(sender: CommandSender) {
         val search = searches[key(sender)] ?: return sender.send("lookup.no_search")
@@ -107,8 +94,8 @@ class LookupAction(private val services: TracelServices) {
                 val text = ChangeLinePresenter.document(
                     taken.lines, taken.more, search.parsed.command, System.currentTimeMillis(),
                 )
-                val paste = services.paste
-                PrivateBin(URI.create(paste.url), paste.expire, paste.burn).upload(text) to taken.lines.size
+                (val url, val expire, val burn) = services.paste
+                PrivateBin(URI.create(url), expire, burn).upload(text) to taken.lines.size
             }
             done.onSuccess { sent ->
                 if (sent == null) sender.send("lookup.no_matches") else LookupPresenter.exported(
@@ -124,10 +111,13 @@ class LookupAction(private val services: TracelServices) {
     }
 
     /**
-     * What the inspector shows for a click on [block]: the lookup of that one block, pages and all.
+     * What the inspector shows for a click on [block]: the lookup of that one block,
+     * pages and all.
      *
-     * Call on the thread of the click. The lookup itself may wait behind the one before it.
+     * Call on the thread of the click. The lookup itself may wait behind the one
+     * before it.
      */
+    @Suppress("DeferredResultUnused")
     fun inspect(sender: CommandSender, block: Block, entity: Entity? = null) {
         val place = BlockPlace.of(block)
         val parsed = ParsedLookupArgs(anchor = block.location, command = "lookup block", all = true, turnings = true)
@@ -197,6 +187,8 @@ class LookupAction(private val services: TracelServices) {
         runLookup(sender, listOf(query), parsed.copy(anchor = center))
     }
 
+    private fun key(sender: CommandSender): Any = (sender as? Player)?.uniqueId ?: sender.name
+
     private fun show(sender: CommandSender, search: LookupSearch, page: Int) {
         answer(sender) { render(sender, search, page) }
     }
@@ -248,5 +240,18 @@ class LookupAction(private val services: TracelServices) {
         val search = LookupSearch(services.commandApi.reads, rows, queries, parsed, flushed, late, services.scope)
         searches.put(key(sender), search)?.close()
         render(sender, search, parsed.page, extra)
+    }
+
+    companion {
+        private val INSPECT_HIDDEN = setOf(
+            EventKind.CHAT,
+            EventKind.COMMAND,
+            EventKind.JOIN,
+            EventKind.QUIT,
+        )
+
+        private const val MAX_LINES = 50_000
+        private const val INSPECT_AHEAD = 1
+
     }
 }

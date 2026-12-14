@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Entity
 
 /**
@@ -17,6 +19,6 @@ internal object BaseEntityState : InPlaceState {
             live.isSilent = ghost.isSilent
             live.customName(ghost.customName())
             live.isCustomNameVisible = ghost.isCustomNameVisible
-        }
+        }.orLog(Tried.LOOKS)
     }
 }

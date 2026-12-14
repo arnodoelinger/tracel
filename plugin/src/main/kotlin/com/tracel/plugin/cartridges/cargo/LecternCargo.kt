@@ -3,6 +3,7 @@ package com.tracel.plugin.cartridges.cargo
 import com.tracel.plugin.bukkit.bridge.block.toBlockPos
 import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.ledger.CargoSurface
+import com.tracel.plugin.bukkit.world.push
 import com.tracel.plugin.listener.support.lectern.LecternPages
 import org.bukkit.block.BlockState
 import org.bukkit.block.Lectern
@@ -38,6 +39,6 @@ private class LecternHeld(private val lectern: Lectern) : CargoSlots {
         val data = lectern.blockData as? LecternData ?: return
         data.setHasBook(book)
         lectern.blockData = data
-        if (lectern.isPlaced) runCatching { lectern.update(true, false) }
+        if (lectern.isPlaced) lectern.push()
     }
 }

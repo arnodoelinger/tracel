@@ -4,12 +4,12 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.OpaqueBytes
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.entity.*
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.bukkit.entity.nbt.EntityEssence
 import com.tracel.plugin.bukkit.ledger.entity.restoreCargoSurfaces
 import com.tracel.plugin.bukkit.ledger.entity.shapeCargoSurfaces
 import com.tracel.plugin.listener.world.EntityKinds
 import com.tracel.plugin.util.runtime.Warnings
-import com.tracel.platform.failure.messageOrName
 import io.papermc.paper.entity.EntitySerializationFlag
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
@@ -94,7 +94,7 @@ private fun snapshotOf(entity: Entity, leashed: Boolean, riding: Boolean): Entit
         entity.restoreCargoSurfaces(cargo)
     }
 }.getOrElse {
-    logger.log(Level.FINE, "Could not capture entity ${entity.type} in full (${it.messageOrName()}).", it)
+    logger.failed("Could not capture entity ${entity.type} in full", it, level = Level.FINE)
     null
 }
 

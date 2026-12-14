@@ -1,6 +1,8 @@
 package com.tracel.plugin.cartridges.entity
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.entity.CargoSurface
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.*
 import org.bukkit.entity.ChestedHorse
 import org.bukkit.entity.Entity
@@ -20,14 +22,14 @@ internal object ChestedCargo : CargoSurface {
     }
 
     override fun empty(entity: Entity) {
-        runCatching { (entity as ChestedHorse).isCarryingChest = false }
+        runCatching { (entity as ChestedHorse).isCarryingChest = false }.orLog(Tried.ITEMS)
     }
 
     override fun save(entity: Entity): Any = (entity as ChestedHorse).isCarryingChest
 
     override fun restore(entity: Entity, saved: Any?) {
         val chested = saved as? Boolean ?: return
-        runCatching { (entity as ChestedHorse).isCarryingChest = chested }
+        runCatching { (entity as ChestedHorse).isCarryingChest = chested }.orLog(Tried.ITEMS)
     }
 
     override fun resync(entity: Entity, plugin: Plugin) {

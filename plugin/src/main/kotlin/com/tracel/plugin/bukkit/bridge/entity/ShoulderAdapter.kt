@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.entity.HumanEntity
@@ -19,11 +21,11 @@ internal object ShoulderAdapter {
         for (player in world.getNearbyPlayers(near, SEARCH_RADIUS)) {
             if (!Bukkit.isOwnedByCurrentRegion(player)) continue
             if (runCatching { player.shoulderEntityLeft?.uniqueId }.getOrNull() == uuid) {
-                runCatching { player.shoulderEntityLeft = null }
+                runCatching { player.shoulderEntityLeft = null }.orLog(Tried.ITEMS)
                 return true
             }
             if (runCatching { player.shoulderEntityRight?.uniqueId }.getOrNull() == uuid) {
-                runCatching { player.shoulderEntityRight = null }
+                runCatching { player.shoulderEntityRight = null }.orLog(Tried.ITEMS)
                 return true
             }
         }

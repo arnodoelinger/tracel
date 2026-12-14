@@ -7,6 +7,8 @@ import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
+import com.tracel.platform.failure.Then
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.listener.support.flow.flowsFor
 import com.tracel.plugin.listener.support.flow.worldgenMintFlows
 import com.tracel.plugin.services.TracelServices
@@ -32,6 +34,11 @@ private val logger = Logger.getLogger("BlockReleaseQueue")
  */
 @Unstable
 class BlockReleaseQueue(private val services: TracelServices) {
+    private val open = ConcurrentLinkedQueue<Batch>()
+    private val waitingOn = ConcurrentHashMap<HolderId, Long>()
+    private val followUps = ConcurrentHashMap<Long, ConcurrentLinkedQueue<FollowUp>>()
+    private val outstanding = RefCount<Long>()
+
     private class Batch(
         val releases: List<BlockRelease>,
         val tokens: LongArray,
@@ -51,12 +58,6 @@ class BlockReleaseQueue(private val services: TracelServices) {
         val epochMillis: Long,
         val at: BlockPos?
     )
-
-    private val open = ConcurrentLinkedQueue<Batch>()
-
-    private val waitingOn = ConcurrentHashMap<HolderId, Long>()
-    private val followUps = ConcurrentHashMap<Long, ConcurrentLinkedQueue<FollowUp>>()
-    private val outstanding = RefCount<Long>()
 
     /**
      * [drop] spawned inside the window [token] belongs to; whatever happens to it waits for that window,
@@ -107,8 +108,8 @@ class BlockReleaseQueue(private val services: TracelServices) {
     ) {
         if (releases.isEmpty()) return
         val tokens = LongArray(releases.size) { i ->
-            val release = releases[i]
-            services.listeners.blockDrops.open(release.world, release.x, release.y, release.z)
+            (val world, val x, val y, val z) = releases[i]
+            services.listeners.blockDrops.open(world, x, y, z)
         }
         open += Batch(
             releases,
@@ -235,7 +236,12 @@ class BlockReleaseQueue(private val services: TracelServices) {
                     throw cancelled
                 } catch (e: IllegalStateException) {
                     services.rollbackTo(mark)
-                    logger.log(Level.FINE, "Block release touched untracked material. Not recorded.", e)
+                    logger.failed(
+                        "Block release touched untracked material",
+                        e,
+                        Then.NOT_RECORDED,
+                        Level.FINE,
+                    )
                 }
             }
             for (follow in after) {
@@ -253,7 +259,12 @@ class BlockReleaseQueue(private val services: TracelServices) {
                     throw cancelled
                 } catch (e: IllegalStateException) {
                     services.rollbackTo(mark)
-                    logger.log(Level.FINE, "Move off a claimed drop found nothing to move. Not recorded.", e)
+                    logger.failed(
+                        "Move off a claimed drop found nothing to move",
+                        e,
+                        Then.NOT_RECORDED,
+                        Level.FINE,
+                    )
                 }
             }
         }

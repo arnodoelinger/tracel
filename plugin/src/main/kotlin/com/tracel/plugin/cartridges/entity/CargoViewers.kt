@@ -1,5 +1,7 @@
 package com.tracel.plugin.cartridges.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -9,10 +11,10 @@ import org.bukkit.plugin.Plugin
  */
 internal fun Entity.hideThenShow(plugin: Plugin) {
     val viewers = viewersForCargo()
-    for (player in viewers) runCatching { player.hideEntity(plugin, this) }
+    for (player in viewers) runCatching { player.hideEntity(plugin, this) }.orLog(Tried.VIEW)
     scheduler.runDelayed(plugin, {
         if (!isValid) return@runDelayed
-        for (player in viewersForCargo()) runCatching { player.showEntity(plugin, this) }
+        for (player in viewersForCargo()) runCatching { player.showEntity(plugin, this) }.orLog(Tried.VIEW)
     }, {}, 1L)
 }
 

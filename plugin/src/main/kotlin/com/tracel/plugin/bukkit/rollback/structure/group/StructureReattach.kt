@@ -3,9 +3,11 @@ package com.tracel.plugin.bukkit.rollback.structure.group
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.leashHolder
 import com.tracel.model.world.entity.vehicle
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.entity.applyLeash
 import com.tracel.plugin.bukkit.bridge.entity.applyVehicle
 import com.tracel.plugin.rollback.StructureRestorer
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.entity.Entity
 
@@ -38,5 +40,5 @@ internal fun StructureRestorer.reattachLater(
                         "($holder) was not put back in time. It keeps whatever link it has."
             }
         }, {}, REATTACH_DELAY_TICKS)
-    }
+    }.orLog(Tried.SCHEDULE)
 }

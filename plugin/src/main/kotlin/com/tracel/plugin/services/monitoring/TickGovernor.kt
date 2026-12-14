@@ -1,6 +1,8 @@
 package com.tracel.plugin.services.monitoring
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.listener.support.guard.SelfManagedWorldGuard
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.plugin.Plugin
@@ -186,7 +188,7 @@ class TickGovernor(private val plugin: Plugin, val settings: GovernorSettings = 
                 runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }.onFailure { work() }
             } else {
                 val done = budget?.tryRun { work() } ?: work()
-                if (!done) runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }
+                if (!done) runCatching { region.runDelayed(plugin, world, chunkX, chunkZ, { attempt() }, 1L) }.orLog(Tried.SCHEDULE)
             }
         }
         region.execute(plugin, world, chunkX, chunkZ) { attempt() }

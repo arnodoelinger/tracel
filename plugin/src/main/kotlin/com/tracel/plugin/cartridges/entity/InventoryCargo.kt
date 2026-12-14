@@ -1,7 +1,10 @@
 package com.tracel.plugin.cartridges.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.bukkit.item.put
 import com.tracel.plugin.bukkit.ledger.entity.CargoSurface
 import com.tracel.plugin.bukkit.ledger.entity.addIfPresent
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.*
 import org.bukkit.entity.Entity
 import org.bukkit.inventory.InventoryHolder
@@ -23,7 +26,7 @@ internal object InventoryCargo : CargoSurface {
 
     override fun empty(entity: Entity) {
         val inv = (entity as InventoryHolder).inventory
-        for (i in 0 until inv.size) runCatching { inv.setItem(i, ItemStack.empty()) }
+        for (i in 0 until inv.size) inv.put(i)
     }
 
     override fun save(entity: Entity): Any =
@@ -32,6 +35,6 @@ internal object InventoryCargo : CargoSurface {
     override fun restore(entity: Entity, saved: Any?) {
         val contents = saved as? Array<*> ?: return
         val items = Array(contents.size) { contents[it] as? ItemStack }
-        runCatching { (entity as InventoryHolder).inventory.contents = items }
+        runCatching { (entity as InventoryHolder).inventory.contents = items }.orLog(Tried.ITEMS)
     }
 }

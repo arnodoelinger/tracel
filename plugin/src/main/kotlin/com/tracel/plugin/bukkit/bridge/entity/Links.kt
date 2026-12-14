@@ -1,6 +1,8 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.util.concurrent.ThreadFlag
+import com.tracel.plugin.util.runtime.Tried
 import io.papermc.paper.entity.Leashable
 import org.bukkit.Bukkit
 import org.bukkit.Location
@@ -152,7 +154,7 @@ internal fun Entity.applyVehicle(vehicle: UUID?): Boolean {
     }
     val mount = Bukkit.getEntity(vehicle)?.takeIf { it.isValid } ?: return false
     return SelfManagedLink.whileLinking {
-        if (riding != null) runCatching { leaveVehicle() }
+        if (riding != null) runCatching { leaveVehicle() }.orLog(Tried.LOOKS)
         runCatching { mount.addPassenger(this) }.getOrDefault(false)
     }
 }

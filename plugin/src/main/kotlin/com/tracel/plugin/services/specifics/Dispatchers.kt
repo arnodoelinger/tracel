@@ -1,7 +1,9 @@
 package com.tracel.plugin.services.specifics
 
 import com.tracel.model.holder.HolderId
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.world.ownsChunkAt
+import com.tracel.plugin.util.runtime.Tried
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
@@ -120,7 +122,7 @@ private object LastResort {
 
     fun run(block: Runnable) {
         // If even that is gone, the calling thread does it: nothing here can afford to be dropped
-        runCatching { thread.execute(block) }.onFailure { runCatching { block.run() } }
+        runCatching { thread.execute(block) }.onFailure { runCatching { block.run() }.orLog(Tried.SCHEDULE) }
     }
 }
 

@@ -1,7 +1,10 @@
 package com.tracel.plugin.cartridges.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.bukkit.item.put
 import com.tracel.plugin.bukkit.ledger.entity.CargoSurface
 import com.tracel.plugin.bukkit.ledger.entity.addIfPresent
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.*
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Entity
@@ -27,7 +30,7 @@ internal object EquipmentAsCargo : CargoSurface {
     override fun empty(entity: Entity) {
         val equipment = (entity as ArmorStand).equipment
         for (slot in EquipmentSlot.entries) {
-            runCatching { equipment.setItem(slot, ItemStack.empty()) }
+            equipment.put(slot)
         }
     }
 
@@ -40,7 +43,7 @@ internal object EquipmentAsCargo : CargoSurface {
         @Suppress("UNCHECKED_CAST")
         val stand = saved as? Map<EquipmentSlot, ItemStack> ?: return
         val equipment = (entity as ArmorStand).equipment
-        for ([slot, stack] in stand) runCatching { equipment.setItem(slot, stack) }
+        for ([slot, stack] in stand) equipment.put(slot, stack)
     }
 
     override fun resync(entity: Entity, plugin: Plugin) {
@@ -49,7 +52,7 @@ internal object EquipmentAsCargo : CargoSurface {
         for (slot in EquipmentSlot.entries) {
             val stack = runCatching { equipment.getItem(slot) }.getOrNull() ?: continue
             for (player in viewers) {
-                runCatching { player.sendEquipmentChange(entity, slot, stack) }
+                runCatching { player.sendEquipmentChange(entity, slot, stack) }.orLog(Tried.VIEW)
             }
         }
     }

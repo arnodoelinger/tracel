@@ -12,7 +12,7 @@ import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.RecordKind
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.BlockPlace
-import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.failed
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -91,7 +91,7 @@ internal class HandlerBinder(
         try {
             method.work()
         } catch (failure: Throwable) {
-            logger.log(Level.SEVERE, "Addon handler ${method.description} threw (${failure.messageOrName()}).", failure)
+            logger.failed("Addon handler ${method.description} threw", failure, level = Level.SEVERE)
         }
     }
 }

@@ -4,8 +4,10 @@ import com.destroystokyo.paper.profile.ProfileProperty
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.OpaqueBytes
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.integration.coreprotect.legacy.LegacyRegistry
+import com.tracel.plugin.util.runtime.Tried
 import io.papermc.paper.entity.EntitySerializationFlag
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.*
@@ -130,7 +132,7 @@ object ServerImportPlatform : ImportPlatform {
     override fun itemKey(material: String, metadata: List<Any?>?): ItemKey? {
         val type = NamespacedKey.fromString(material)?.let(Registry.MATERIAL::get)?.takeIf { it.isItem } ?: return null
         val item = ItemStack(type)
-        if (metadata != null) runCatching { dress(item, metadata) }
+        if (metadata != null) runCatching { dress(item, metadata) }.orLog(Tried.ITEMS)
         return item.toItemKey()
     }
 
@@ -161,7 +163,7 @@ object ServerImportPlatform : ImportPlatform {
         val map = entry as? Map<*, *> ?: return null
         val bare = (map[0] ?: map["0"]) as? Map<*, *> ?: return null
         val item = ItemStack.deserialize(strings(bare))
-        ((map[1] ?: map["1"]) as? List<*>)?.takeIf { it.isNotEmpty() }?.let { runCatching { dress(item, it) } }
+        ((map[1] ?: map["1"]) as? List<*>)?.takeIf { it.isNotEmpty() }?.let { runCatching { dress(item, it) }.orLog(Tried.ITEMS) }
         return item
     }
 
@@ -329,7 +331,7 @@ object ServerImportPlatform : ImportPlatform {
                     known,
                     AttributeModifier.deserialize(strings(modifier as Map<*, *>))
                 )
-            }
+            }.orLog(Tried.ITEMS)
         }
         item.itemMeta = meta
     }

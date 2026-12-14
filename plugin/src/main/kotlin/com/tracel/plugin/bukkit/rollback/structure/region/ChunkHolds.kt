@@ -3,6 +3,7 @@ package com.tracel.plugin.bukkit.rollback.structure.region
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.model.world.BlockPos
 import com.tracel.platform.failure.awaitOrNull
+import com.tracel.plugin.bukkit.world.releaseTicket
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.plugin.rollback.StructureRestorer
 
@@ -17,5 +18,5 @@ internal suspend fun StructureRestorer.holdChunk(anchor: BlockPos): ChunkHold? {
         world.getChunkAtAsync(cx, cz).awaitOrNull()
     }
     if (!runCatching { world.addPluginChunkTicket(cx, cz, services.plugin) }.getOrDefault(false)) return null
-    return ChunkHold { runCatching { world.removePluginChunkTicket(cx, cz, services.plugin) } }
+    return ChunkHold { world.releaseTicket(cx, cz, services.plugin) }
 }

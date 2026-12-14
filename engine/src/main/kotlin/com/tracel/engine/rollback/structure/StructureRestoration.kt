@@ -7,6 +7,7 @@ import com.tracel.engine.rollback.result.report.StructureReport
 import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.world.BlockPos
 import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.orLog
 import com.tracel.platform.failure.rescueAll
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -100,7 +101,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
                 }.awaitAll()
             }
         } finally {
-            for (hold in holds) runCatching { hold.release() }
+            for (hold in holds) runCatching { hold.release() }.orLog(StructureChore.RELEASE_HOLD)
         }
 
         val again = deferred.all()

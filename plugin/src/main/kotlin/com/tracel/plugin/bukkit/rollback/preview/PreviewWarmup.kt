@@ -3,17 +3,20 @@ package com.tracel.plugin.bukkit.rollback.preview
 import com.tracel.annotations.Throttled
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.holder.HolderId
+import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.plugin.bukkit.world.ownsChunkAt
+import com.tracel.plugin.bukkit.world.releaseTicket
 import com.tracel.plugin.bukkit.world.worldOf
 import com.tracel.engine.rollback.result.outcome.Planned
 import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.services.monitoring.Throttle
 import com.tracel.plugin.util.geometry.regionKey
 import com.tracel.platform.failure.awaitOrNull
-import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescueAll
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.World
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -34,7 +37,7 @@ private val logger = Logger.getLogger("TracelPreviewWarmup")
  */
 internal suspend fun warmForPreview(services: TracelServices, planned: Planned) {
     rescueAll({ failure ->
-        logger.log(Level.FINE, "Preview warm-up gave up (${failure.messageOrName()}).", failure)
+        logger.failed("Preview warm-up gave up", failure, level = Level.FINE)
     }) {
         services.warmRollback()
         val steps = planned.composite.create + planned.composite.destroy
@@ -74,7 +77,7 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
         try {
             delay(HOLD_MILLIS.milliseconds)
         } finally {
-            for ([world, cx, cz] in pinned) runCatching { world.removePluginChunkTicket(cx, cz, services.plugin) }
+            for ([world, cx, cz] in pinned) world.releaseTicket(cx, cz, services.plugin)
         }
     }
 }
@@ -88,7 +91,7 @@ private suspend fun readPass(
         (val x, val y, val z) = group.first().at
         launch {
             withContext(services.schedulers.region(HolderId.Block(id, x, y, z))) {
-                runCatching { PalettePaste.tryOpen(world) }
+                runCatching { PalettePaste.tryOpen(world) }.orLog(Tried.BLOCK)
             }
         }
     }
@@ -101,7 +104,7 @@ internal suspend fun readCell(throttle: Throttle, world: World, services: Tracel
         throttle.yieldIfSpent()
         // Another region's cell by the time we got here: not ours to read
         if (!ownsChunkAt(world, step.at.x, step.at.z)) continue
-        runCatching { world.getBlockAt(step.at.x, step.at.y, step.at.z).type }
+        runCatching { world.getBlockAt(step.at.x, step.at.y, step.at.z).type }.orLog(Tried.BLOCK)
     }
 }
 
@@ -111,6 +114,6 @@ private suspend fun warmMaterial(services: TracelServices, planned: Planned) {
         services.restoring.material.preflight(deltas)
     }.onFailure {
         if (it is CancellationException) throw it
-        logger.log(Level.FINE, "Preview warm-up could not check the items (${it.messageOrName()}).", it)
+        logger.failed("Preview warm-up could not check the items", it, level = Level.FINE)
     }
 }

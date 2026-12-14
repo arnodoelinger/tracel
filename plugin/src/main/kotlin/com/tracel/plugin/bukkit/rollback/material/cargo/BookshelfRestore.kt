@@ -2,11 +2,14 @@ package com.tracel.plugin.bukkit.rollback.material.cargo
 
 import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.item.ItemKey
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor
 import com.tracel.plugin.bukkit.rollback.material.item.stacksOf
+import com.tracel.plugin.bukkit.world.push
 import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.block.ChiseledBookshelf
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
@@ -40,7 +43,7 @@ internal fun MaterialRestorer.applyBookshelf(
             moves.short(itemKey, takeBooks(inv, itemKey, -delta))
         }
     }
-    runCatching { snap.lastInteractedSlot = -1 }
+    runCatching { snap.lastInteractedSlot = -1 }.orLog(Tried.ITEMS)
     val data = snap.blockData as? ChiseledBookshelfData
     if (data != null) {
         for (slot in 0 until data.maximumOccupiedSlots) {
@@ -49,7 +52,7 @@ internal fun MaterialRestorer.applyBookshelf(
         }
         snap.blockData = data
     }
-    if (snap.isPlaced) runCatching { snap.update(true, false) }
+    if (snap.isPlaced) snap.push()
 }
 
 private fun intoBookshelfSlots(

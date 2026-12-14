@@ -9,6 +9,8 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.Then
+import com.tracel.platform.failure.failed
 import com.tracel.platform.io.reason
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
@@ -77,7 +79,7 @@ class CaptureDrainer(
             } catch (e: Throwable) {
                 // If the drain loop dies because of one corrupted batch, the whole
                 // capture pipeline goes up in flames. Log it, skip it, and move on.
-                logger.log(Level.SEVERE, "Capture batch failed to write (${e.reason()}). Retrying.", e)
+                logger.failed("Capture batch failed to write", e, Then.RETRYING, Level.SEVERE)
                 0
             }
             if (drained == 0) delay(idleMillis.milliseconds)

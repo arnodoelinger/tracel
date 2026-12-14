@@ -7,6 +7,7 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.CargoClaims
 import com.tracel.plugin.bukkit.ledger.CargoSnapshot
 import com.tracel.plugin.cartridges.cargo.BannerExtras
@@ -15,6 +16,7 @@ import com.tracel.plugin.cartridges.cargo.ChiseledBookshelfCapture
 import com.tracel.plugin.cartridges.cargo.DISABLED_SLOTS
 import com.tracel.plugin.cartridges.cargo.NameableExtras
 import com.tracel.plugin.cartridges.cargo.SkullExtras
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
 import com.tracel.platform.failure.messageOrName
 import org.bukkit.Material
@@ -170,7 +172,7 @@ private fun applyBlockEntityExtras(
                         slot,
                         true
                     )
-                }
+                }.orLog(Tried.BLOCK)
             }
             state.update(true, physics)
             return

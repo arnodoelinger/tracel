@@ -1,7 +1,9 @@
 package com.tracel.plugin.cartridges.cargo
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.ledger.CargoSurface
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
 import org.bukkit.block.ChiseledBookshelf
@@ -25,7 +27,7 @@ internal object BookshelfCargo : CargoSurface {
     @Suppress("UsePropertyAccessSyntax")
     fun sync(block: Block) {
         val state = runCatching { block.getState(false) }.getOrNull() as? ChiseledBookshelf ?: return
-        runCatching { state.setLastInteractedSlot(-1) }
+        runCatching { state.setLastInteractedSlot(-1) }.orLog(Tried.ITEMS)
     }
 }
 

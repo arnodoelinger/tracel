@@ -4,6 +4,7 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.block.BlockDataCache
 import com.tracel.plugin.cartridges.common.BlockLikeness
 import com.tracel.plugin.bukkit.rollback.structure.block.PalettePaste
@@ -18,6 +19,7 @@ import com.tracel.plugin.cartridges.common.AIR
 import com.tracel.plugin.cartridges.common.isAirLike
 import com.tracel.plugin.cartridges.nature.isTreePart
 import com.tracel.plugin.cartridges.fluid.wakesBubbles
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Material
 
 private sealed interface Plan
@@ -86,7 +88,7 @@ internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, dr
         is Ready -> pending.outcome
         is Pending -> {
             if (!commit(pending.x, pending.y, pending.z, pending.live, pending.state)) return null
-            runCatching { wake(pending) }
+            runCatching { wake(pending) }.orLog(Tried.BLOCK)
             pending.outcome
         }
     }
@@ -98,7 +100,7 @@ private fun PalettePaste.wakeIfNeeded(x: Int, y: Int, z: Int, target: PasteShape
     if (!target.leafy && !target.bubbly && !bubblesWere) return
     val block = world.getBlockAt(x, y, z)
     if (target.bubbly || bubblesWere) block.wakeBubbles()
-    if (target.leafy) runCatching { block.settleLeaves() }
+    if (target.leafy) runCatching { block.settleLeaves() }.orLog(Tried.BLOCK)
 }
 
 private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): Plan? {

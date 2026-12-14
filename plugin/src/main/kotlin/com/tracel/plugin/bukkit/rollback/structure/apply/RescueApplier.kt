@@ -1,5 +1,6 @@
 package com.tracel.plugin.bukkit.rollback.structure.apply
 
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.bukkit.rollback.structure.rescue.surfaceSpotNear
 import com.tracel.plugin.bukkit.rollback.structure.rescue.safeSpotNear
 import com.tracel.plugin.bukkit.rollback.structure.rescue.endangered
@@ -13,7 +14,6 @@ import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.plugin.rollback.StructureRestorer
-import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
 import org.bukkit.Bukkit
@@ -22,7 +22,6 @@ import org.bukkit.Location
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerTeleportEvent
 import java.util.*
-import java.util.logging.Level
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -65,7 +64,7 @@ internal suspend fun StructureRestorer.rescueJoined(player: Player) {
         }
     } catch (failure: Throwable) {
         if (failure is CancellationException) throw failure
-        logger.log(Level.WARNING, "Could not check a joining player's safety (${failure.messageOrName()}).", failure)
+        logger.failed("Could not check a joining player's safety", failure)
     }
 }
 
@@ -81,7 +80,7 @@ private suspend fun StructureRestorer.sweep(online: List<UUID>, byWorld: Map<Wor
                     }
                 } catch (failure: Throwable) {
                     if (failure is CancellationException) throw failure
-                    logger.log(Level.WARNING, "Could not check a player's safety after a restore (${failure.messageOrName()}).", failure)
+                    logger.failed("Could not check a player's safety after a restore", failure)
                 }
             }
         }.awaitAll()

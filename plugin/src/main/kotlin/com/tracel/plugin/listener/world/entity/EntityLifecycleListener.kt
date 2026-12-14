@@ -11,6 +11,7 @@ import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.entity.EntityShape
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.command.EntityCommand
 import com.tracel.plugin.bukkit.command.isCommand
 import com.tracel.plugin.bukkit.bridge.entity.DamageBlame
@@ -35,6 +36,7 @@ import com.tracel.plugin.services.TracelServices
 import com.tracel.plugin.util.concurrent.GameClock
 import com.tracel.plugin.util.concurrent.tickMap
 import com.tracel.plugin.util.concurrent.tickSet
+import com.tracel.plugin.util.runtime.Tried
 import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.NamespacedKey
@@ -142,7 +144,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val player = by as? HolderId.Player ?: return
         runCatching {
             entity.persistentDataContainer.set(madeByKey, PersistentDataType.STRING, player.uuid.toString())
-        }
+        }.orLog(Tried.ENTITY)
     }
 
     private fun madeBy(entity: Entity): HolderId? = runCatching {

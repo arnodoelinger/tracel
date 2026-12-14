@@ -4,6 +4,7 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.ledger.resyncCargo
 import com.tracel.plugin.bukkit.item.toItemTotals
 import com.tracel.plugin.bukkit.rollback.material.cargo.*
@@ -15,6 +16,7 @@ import com.tracel.plugin.rollback.MaterialRestorer
 import com.tracel.engine.rollback.material.spill.Spill
 import com.tracel.plugin.bukkit.inventory.BREWING_FUEL
 import com.tracel.plugin.bukkit.inventory.BREWING_FUEL_CHARGES
+import com.tracel.plugin.util.runtime.Tried
 import io.papermc.paper.block.TileStateInventoryHolder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -71,7 +73,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             val openAt = applyLectern(state, deltas, forms, moves)
             spillInRegion(holder, moves, world, at, sink)
             syncCargoFlags(state)
-            if (openAt != null) runCatching { (block.getState(false) as? Lectern)?.page = openAt }
+            if (openAt != null) runCatching { (block.getState(false) as? Lectern)?.page = openAt }.orLog(Tried.BLOCK)
             services.capturing.differ.rebaseline(holder, state.inventory.toItemTotals())
             return@withContext moves.failure()
         }
@@ -80,7 +82,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             val preferredSlots = asOf?.let { layoutFor(holder, it) }.orEmpty()
             applyBookshelf(state, deltas, forms, moves, preferredSlots)
             spillInRegion(holder, moves, world, at, sink)
-            runCatching { state.lastInteractedSlot = -1 }
+            runCatching { state.lastInteractedSlot = -1 }.orLog(Tried.ITEMS)
             services.capturing.differ.rebaseline(holder, state.inventory.toItemTotals())
             return@withContext moves.failure()
         }

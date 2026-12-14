@@ -1,5 +1,6 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.plugin.bukkit.item.put
 import com.tracel.plugin.cartridges.entity.EquipmentAsCargo
 import com.tracel.plugin.cartridges.entity.MobEquipmentCargo
 import org.bukkit.entity.Entity
@@ -23,7 +24,7 @@ internal object WornEquipmentState : InPlaceState {
         val owned = (live as? Mob)?.let { MobEquipmentCargo.owned(it) }.orEmpty().toSet()
         for (slot in EquipmentSlot.entries) {
             if (slot in owned) continue
-            runCatching { wearing.setItem(slot, worn.getItem(slot)) }
+            wearing.put(slot, worn.getItem(slot))
         }
     }
 }

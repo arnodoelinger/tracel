@@ -17,6 +17,7 @@ import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
 import com.tracel.engine.store.StoppedByRequest
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.listener.support.entity.LiveProjectile
 import com.tracel.plugin.listener.support.lectern.LecternPages
 import com.tracel.plugin.services.TracelServices
@@ -39,7 +40,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.logging.Level
 import kotlin.time.Duration.Companion.milliseconds
 import com.tracel.api.admin.PurgeCategory as ApiCategory
 import com.tracel.api.admin.PurgeTally as ApiTally
@@ -175,7 +175,7 @@ internal class TracelAdmin(
         is NoRoomForImport -> AdminError.NoRoom
         else -> {
             Telemetry.error(failure)
-            services.plugin.logger.log(Level.WARNING, "Admin call by $signer failed (${failure.messageOrName()}).", failure)
+            services.plugin.logger.failed("Admin call by $signer failed", failure)
             AdminError.Failed(failure.messageOrName())
         }
     }

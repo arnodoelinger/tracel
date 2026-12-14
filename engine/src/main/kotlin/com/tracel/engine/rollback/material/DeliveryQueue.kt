@@ -7,7 +7,7 @@ import com.tracel.engine.rollback.job.record.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.failure.attempt
-import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.failed
 import com.tracel.platform.storage.UnitOfWork
 import java.util.UUID
 import java.util.logging.Level
@@ -56,7 +56,6 @@ public class DeliveryQueue(
      */
     public suspend fun requeue(player: UUID, items: Claimed) {
         val now = System.currentTimeMillis()
-        // Claimed is off the books already: a cancel here would lose it
         withContext(NonCancellable) {
             attempt {
                 unit.atomically {
@@ -68,10 +67,10 @@ public class DeliveryQueue(
                     }
                 }
             }.onFailure {
-                logger.log(
-                    Level.SEVERE,
-                    "Queued material for $player was claimed, but could not be queued again (${it.messageOrName()}).",
+                logger.failed(
+                    "Queued material for $player was claimed, but could not be queued again",
                     it,
+                    level = Level.SEVERE,
                 )
             }
         }
@@ -90,7 +89,11 @@ public class DeliveryQueue(
             val asOf = targetTimeMillis ?: continue
             attempt { material.rewearPlan(plan, target, job, asOf, only = mine) }
                 .onFailure {
-                    logger.log(Level.FINE, "Tools delivered to $name kept their damage as it was (${it.messageOrName()}).", it)
+                    logger.failed(
+                        "Tools delivered to $name kept their damage as it was",
+                        it,
+                        level = Level.FINE,
+                    )
                 }
         }
     }

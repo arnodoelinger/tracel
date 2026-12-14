@@ -1,12 +1,13 @@
 package com.tracel.plugin.integration.worldedit
 
+import com.tracel.platform.failure.failed
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.block.mayHaveTile
 import com.tracel.plugin.bukkit.bridge.block.toHolderId
 import com.tracel.plugin.bukkit.bridge.block.toShape
 import com.tracel.plugin.bukkit.ledger.cargoSlots
 import com.tracel.plugin.bukkit.ledger.cargoTotals
 import com.tracel.plugin.bukkit.ledger.holdsAnything
-import com.tracel.platform.failure.messageOrName
 import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.WorldEditException
@@ -31,6 +32,7 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.plugin.bukkit.world.ownsChunkAt
 import com.tracel.plugin.services.TracelServices
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.Bukkit
@@ -98,14 +100,14 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             }
         } catch (failure: Throwable) {
             Warnings.once(logger, "wrap") { "WorldEdit session could not be logged ($failure)." }
-            logger.log(Level.FINE, "WorldEdit session not hooked (${failure.messageOrName()}).", failure)
+            logger.failed("WorldEdit session not hooked", failure, level = Level.FINE)
         }
     }
 
     override fun close() {
         sweeper?.cancel()
         sweeper = null
-        runCatching { WorldEdit.getInstance().eventBus.unregister(this) }
+        runCatching { WorldEdit.getInstance().eventBus.unregister(this) }.orLog(Tried.HOOK)
         for (session in live.toList()) session.flush()
         live.clear()
     }

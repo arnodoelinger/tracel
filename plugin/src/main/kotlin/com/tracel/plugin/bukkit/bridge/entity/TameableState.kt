@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Tameable
 
@@ -14,6 +16,6 @@ internal object TameableState : InPlaceState {
         runCatching {
             live.isTamed = ghost.isTamed
             live.owner = ghost.owner
-        }
+        }.orLog(Tried.LOOKS)
     }
 }

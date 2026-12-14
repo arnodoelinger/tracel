@@ -1,8 +1,10 @@
 package com.tracel.plugin.bukkit.rollback.material.item
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.item.isHorseArmor
 import com.tracel.plugin.bukkit.item.isLlamaDecor
 import com.tracel.plugin.bukkit.item.isSaddle
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.inventory.ArmoredHorseInventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.LlamaInventory
@@ -15,17 +17,17 @@ internal fun intoTack(inventory: SaddledMountInventory, stack: ItemStack): ItemS
     when {
         type.isSaddle() -> {
             worn = runCatching { inventory.saddle }.getOrNull()
-            wear = { runCatching { inventory.saddle = it } }
+            wear = { runCatching { inventory.saddle = it }.orLog(Tried.ITEMS) }
         }
 
         inventory is ArmoredHorseInventory && type.isHorseArmor() -> {
             worn = runCatching { inventory.armor }.getOrNull()
-            wear = { runCatching { inventory.armor = it } }
+            wear = { runCatching { inventory.armor = it }.orLog(Tried.ITEMS) }
         }
 
         inventory is LlamaInventory && type.isLlamaDecor() -> {
             worn = runCatching { inventory.decor }.getOrNull()
-            wear = { runCatching { inventory.decor = it } }
+            wear = { runCatching { inventory.decor = it }.orLog(Tried.ITEMS) }
         }
         // Freight
         else -> return stack

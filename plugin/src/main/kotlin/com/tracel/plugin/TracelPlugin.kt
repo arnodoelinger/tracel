@@ -2,6 +2,7 @@ package com.tracel.plugin
 
 import com.tracel.engine.store.ImportInterrupted
 import com.tracel.engine.store.StoreFormatException
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.TracelBackend
 import com.tracel.plugin.bukkit.item.PendingItemForms
 import com.tracel.plugin.bukkit.server.killServer
@@ -130,7 +131,7 @@ class TracelPlugin : JavaPlugin() {
      */
     internal fun captureFailures() = CoroutineExceptionHandler { _, failure ->
         Telemetry.error(failure)
-        logger.log(Level.WARNING, "Background task failed (${failure.messageOrName()}).", failure)
+        logger.failed("Background task failed", failure)
     }
 
     /**

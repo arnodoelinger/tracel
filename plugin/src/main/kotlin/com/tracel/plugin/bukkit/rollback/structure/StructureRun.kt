@@ -1,10 +1,12 @@
 package com.tracel.plugin.bukkit.rollback.structure
 
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.rollback.structure.group.reattachLater
 import com.tracel.plugin.bukkit.rollback.structure.group.linkedAsRecorded
 import com.tracel.plugin.bukkit.rollback.structure.group.unpairOrphanedChests
 import com.tracel.plugin.bukkit.rollback.structure.group.extinguish
 import com.tracel.platform.failure.messageOrName
+import com.tracel.plugin.util.runtime.Tried
 import kotlinx.coroutines.CancellationException
 import com.tracel.engine.rollback.structure.StepSink
 import com.tracel.engine.rollback.structure.StructureStep
@@ -190,7 +192,7 @@ internal class StructureRun(
             falling.dropItem = false
 
             // Paper still drops unless cancel is set too
-            runCatching { falling.cancelDrop = true }
+            runCatching { falling.cancelDrop = true }.orLog(Tried.ENTITY)
             applied += StructureStep.RemoveEntity(falling.toBlockPos(), falling.uniqueId, falling.toShape())
             falling.remove()
         }

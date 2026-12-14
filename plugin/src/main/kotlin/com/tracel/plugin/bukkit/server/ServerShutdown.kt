@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.server
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.plugin.Plugin
 
@@ -16,10 +18,10 @@ internal fun serverIsStopping(): Boolean =
  */
 internal fun killServer(plugin: Plugin) {
     plugin.logger.handlers.forEach { it.flush() }
-    runCatching { Bukkit.shutdown() }
+    runCatching { Bukkit.shutdown() }.orLog(Tried.SERVER)
     runCatching {
         Bukkit.getGlobalRegionScheduler().execute(plugin) { Bukkit.shutdown() }
-    }
+    }.orLog(Tried.SCHEDULE)
 }
 
 /**

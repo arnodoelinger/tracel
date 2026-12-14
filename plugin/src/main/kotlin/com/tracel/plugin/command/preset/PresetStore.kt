@@ -1,7 +1,9 @@
 package com.tracel.plugin.command.preset
 
 import com.tracel.platform.Versions
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.config.FileVersions
+import com.tracel.plugin.util.runtime.Tried
 import org.tomlj.Toml
 import org.tomlj.TomlTable
 import java.nio.file.Files
@@ -22,7 +24,7 @@ internal class PresetStore(
     init {
         runCatching {
             if (Files.isRegularFile(file)) load() else persist()
-        }
+        }.orLog(Tried.FILE)
     }
 
     /**
@@ -117,7 +119,7 @@ internal class PresetStore(
             val temp = file.resolveSibling(file.fileName.toString() + ".tmp")
             Files.writeString(temp, render())
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        }
+        }.orLog(Tried.FILE)
     }
 
     private fun render(): String {

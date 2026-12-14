@@ -1,7 +1,9 @@
 package com.tracel.plugin.bukkit.shadow
 
 import com.tracel.annotations.Unstable
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.server.ServerClass
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.World
 import java.lang.classfile.ClassFile
 import java.lang.constant.ClassDesc
@@ -144,7 +146,7 @@ internal class Genesis private constructor(
         }
 
         private fun define(base: Class<*>, pos: Class<*>, access: Class<*>, status: Class<*>): Class<*> {
-            runCatching { return Class.forName(MADE, true, base.classLoader) }
+            runCatching { return Class.forName(MADE, true, base.classLoader) }.orLog(Tried.SERVER)
             val self = ClassDesc.of(MADE)
             val baseDesc = ClassDesc.of(base.name)
             val posDesc = ClassDesc.of(pos.name)

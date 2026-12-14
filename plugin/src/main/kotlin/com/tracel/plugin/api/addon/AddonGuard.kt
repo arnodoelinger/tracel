@@ -1,6 +1,6 @@
 package com.tracel.plugin.api.addon
 
-import com.tracel.platform.failure.messageOrName
+import com.tracel.platform.failure.failed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +58,7 @@ internal class AddonGuard(
                 try {
                     work()
                 } catch (failure: Throwable) {
-                    logger.log(Level.SEVERE, "Addon \"$addon\" $what threw (${failure.messageOrName()}).", failure)
+                    logger.failed("Addon \"$addon\" $what threw", failure, level = Level.SEVERE)
                 } finally {
                     running.set(null)
                 }

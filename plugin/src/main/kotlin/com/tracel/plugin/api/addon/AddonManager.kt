@@ -3,6 +3,7 @@ package com.tracel.plugin.api.addon
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.addon.Addon
 import com.tracel.api.addon.TracelAddon
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.api.Owned
 import com.tracel.platform.failure.messageOrName
 import java.util.logging.Level
@@ -84,7 +85,7 @@ internal class AddonManager(
             return
         }
         val owned = Owned { resource, failure ->
-            logger.log(Level.WARNING, "Addon \"${entry.id}\" failed to close $resource (${failure.messageOrName()}).", failure)
+            logger.failed("Addon \"${entry.id}\" failed to close $resource", failure)
         }
         val guard = owned.own(guards(entry.id) { tripped(entry.id) })
         val connection = owned.own(connect(entry.addon))
@@ -111,7 +112,7 @@ internal class AddonManager(
         try {
             (entry.addon as? TracelAddon)?.onDisable()
         } catch (failure: Throwable) {
-            logger.log(Level.SEVERE, "Addon \"${entry.id}\" failed while disabling (${failure.messageOrName()}).", failure)
+            logger.failed("Addon \"${entry.id}\" failed while disabling", failure, level = Level.SEVERE)
         }
         context.owned.close()
     }

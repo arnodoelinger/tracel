@@ -7,6 +7,8 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
+import com.tracel.platform.failure.Then
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.bukkit.bridge.entity.remember
 import com.tracel.plugin.bukkit.item.toItemKey
 import com.tracel.plugin.bukkit.item.toItemStacks
@@ -114,7 +116,7 @@ fun TracelServices.releaseAsTrackedDrops(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: IllegalStateException) {
-            releaseLogger.log(Level.FINE, "Untracked material in $holder. Not recorded.", e)
+            releaseLogger.failed("Untracked material in $holder", e, Then.NOT_RECORDED, Level.FINE)
         }
         capturing.differ.forget(holder)
         andThen?.invoke()

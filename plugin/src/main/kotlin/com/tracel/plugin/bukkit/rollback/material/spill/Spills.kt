@@ -8,17 +8,16 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.platform.failure.attempt
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.listener.support.drop.dropTracked
 import com.tracel.plugin.rollback.MaterialRestorer
 import com.tracel.engine.rollback.material.spill.Spill
-import com.tracel.platform.failure.messageOrName
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.bukkit.Location
 import org.bukkit.World
 import java.util.concurrent.ConcurrentHashMap
-import java.util.logging.Level
 
 private val spillRecords = ConcurrentHashMap.newKeySet<Job>()
 
@@ -86,6 +85,6 @@ private suspend fun MaterialRestorer.recordSpillGroup(holder: HolderId, at: Bloc
             ) { it == holder }
         }
     }.onFailure {
-        logger.log(Level.WARNING, "Material spilled onto the ground, but the move could not be recorded (${it.messageOrName()}).", it)
+        logger.failed("Material spilled onto the ground, but the move could not be recorded", it)
     }
 }

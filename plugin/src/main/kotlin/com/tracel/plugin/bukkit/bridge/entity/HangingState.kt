@@ -1,5 +1,7 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
+import com.tracel.platform.failure.orLog
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Hanging
 
@@ -14,6 +16,6 @@ import org.bukkit.entity.Hanging
 internal object HangingState : InPlaceState {
     override fun apply(live: Entity, ghost: Entity) {
         if (live !is Hanging || ghost !is Hanging) return
-        runCatching { live.setFacingDirection(ghost.facing, true) }
+        runCatching { live.setFacingDirection(ghost.facing, true) }.orLog(Tried.LOOKS)
     }
 }

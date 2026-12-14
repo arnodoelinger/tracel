@@ -1,11 +1,13 @@
 package com.tracel.plugin.bukkit.rollback.material.holder
 
 import com.tracel.model.item.ItemKey
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.rollback.material.item.Moves
 import com.tracel.plugin.bukkit.rollback.material.item.matches
 import com.tracel.plugin.bukkit.rollback.material.item.stackFor
 import com.tracel.plugin.bukkit.rollback.material.item.stacksOf
 import com.tracel.plugin.rollback.MaterialRestorer
+import com.tracel.plugin.util.runtime.Tried
 import org.bukkit.entity.Mob
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
@@ -47,7 +49,7 @@ internal fun MaterialRestorer.applyMobEquipment(
             if (held != null && !held.isEmpty) continue
             val give = if (slot == EquipmentSlot.HAND) minOf(left, template.maxStackSize.toLong()) else 1L
             equipment.setItem(slot, template.clone().apply { amount = give.toInt() })
-            runCatching { equipment.setDropChance(slot, 1f) }
+            runCatching { equipment.setDropChance(slot, 1f) }.orLog(Tried.ITEMS)
             left -= give
         }
         for (over in stacksOf(left, template)) moves.overflow += itemKey to over

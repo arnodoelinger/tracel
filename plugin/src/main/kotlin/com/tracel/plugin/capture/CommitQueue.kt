@@ -1,7 +1,7 @@
 package com.tracel.plugin.capture
 
+import com.tracel.platform.failure.failed
 import com.tracel.plugin.services.TracelServices
-import com.tracel.platform.failure.messageOrName
 import com.tracel.platform.failure.rescue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -52,7 +52,7 @@ internal class CommitQueue(private val services: TracelServices) {
     }
 
     private suspend fun commitAll(batch: List<Commit>) = rescue({ e ->
-        logger.log(Level.WARNING, "Batch of ${batch.size} captures failed to commit (${e.messageOrName()}).", e)
+        logger.failed("Batch of ${batch.size} captures failed to commit", e)
     }) {
         services.atomically {
             for (commit in batch) {

@@ -1,11 +1,14 @@
 package com.tracel.plugin.bukkit.bridge.entity
 
 import com.tracel.model.world.entity.*
+import com.tracel.platform.failure.orLog
 import com.tracel.plugin.bukkit.bridge.block.toBlockFace
+import com.tracel.plugin.bukkit.entity.face
 import com.tracel.plugin.bukkit.entity.nbt.EntityEssence
 import com.tracel.plugin.bukkit.ledger.entity.stripCargo
 import com.tracel.plugin.util.geometry.anchorPoint
 import com.tracel.plugin.util.geometry.facingFromPose
+import com.tracel.plugin.util.runtime.Tried
 import com.tracel.plugin.util.runtime.Warnings
 import org.bukkit.*
 import org.bukkit.attribute.Attribute
@@ -76,11 +79,11 @@ private fun EntityShape.putHullBack(
             self.world != world || self.location.distanceSquared(loc) > DRIFTED * DRIFTED
         }.getOrDefault(false)
         if (drifted && self !is Hanging) {
-            runCatching { self.teleportAsync(loc) }
+            runCatching { self.teleportAsync(loc) }.orLog(Tried.LOOKS)
         }
         self.setRotation(yaw, pitch)
         if (self is Hanging) {
-            runCatching { self.setFacingDirection(facingFromPose(yaw, pitch).toBlockFace(), true) }
+            self.face(yaw, pitch)
         }
         applyShapeInPlace(self, extras.opaque)
         return self
@@ -124,7 +127,7 @@ private fun revive(entity: Entity) {
     if (entity !is LivingEntity || entity.health > DEAD_HEALTH) return
     runCatching {
         entity.health = entity.getAttribute(Attribute.MAX_HEALTH)?.value ?: return@runCatching
-    }
+    }.orLog(Tried.LOOKS)
 }
 
 /**
@@ -143,9 +146,9 @@ private fun place(entity: Entity, loc: Location): Boolean {
     val at = if (entity is Hanging) anchorOf(entity, loc) else loc
     val ok = entity.isInWorld || entity.spawnAt(at)
     if (!ok) return false
-    runCatching { entity.setRotation(loc.yaw, loc.pitch) }
+    runCatching { entity.setRotation(loc.yaw, loc.pitch) }.orLog(Tried.LOOKS)
     if (entity is Hanging) {
-        runCatching { entity.setFacingDirection(facingFromPose(loc.yaw, loc.pitch).toBlockFace(), true) }
+        entity.face(loc.yaw, loc.pitch)
     }
     return entity.isInWorld
 }
@@ -171,7 +174,7 @@ private fun EntityShape.spawnByType(world: World, loc: Location): Entity? {
     return runCatching {
         world.spawn(loc, cls) { entity ->
             if (entity is Hanging) {
-                runCatching { entity.setFacingDirection(facingFromPose(yaw, pitch).toBlockFace(), true) }
+                entity.face(yaw, pitch)
             }
         }
     }.getOrElse {
