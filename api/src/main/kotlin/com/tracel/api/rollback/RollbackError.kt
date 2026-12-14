@@ -4,6 +4,7 @@ import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.NamespacedName
+import java.util.UUID
 
 /**
  * Why a rollback step did not happen.
@@ -83,6 +84,11 @@ public sealed interface RollbackError {
      * and [reason] says why.
      */
     public data class Unreachable(public val holder: ItemHolder, public val reason: String) : RollbackError
+
+    /**
+     * It writes into the world [world], and that world is not loaded: nothing is changed anywhere.
+     */
+    public data class WorldNotLoaded(public val world: UUID) : RollbackError
 
     /**
      * It reaches into [holder], a container of an addon that is not installed, and [reason]

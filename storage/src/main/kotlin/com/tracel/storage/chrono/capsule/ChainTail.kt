@@ -85,7 +85,7 @@ internal object ChainTail {
         var index = -1
         repeat(cursor.varintInt()) {
             val code = cursor.u8()
-            val which = ExtraSide.entries.getOrNull(code) ?: error("extras on side $code, which no capsule has.")
+            val which = ExtraSide.entries.getOrNull(code) ?: error("Extras on side $code, which no capsule has.")
             if (!rowsToo && !which.isCell) return Extras(entry, exit, null, null)
             if (code != side) {
                 side = code

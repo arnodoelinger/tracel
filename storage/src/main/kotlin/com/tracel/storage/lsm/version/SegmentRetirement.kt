@@ -1,6 +1,8 @@
 package com.tracel.storage.lsm.version
 
-import com.tracel.platform.io.closeQuietly
+import com.tracel.platform.common.failure.orLog
+import com.tracel.platform.common.io.closeQuietly
+import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.memtable.MemTable
 import com.tracel.storage.lsm.table.SegmentFileReader
@@ -76,7 +78,7 @@ internal class SegmentRetirement(private val disk: Disk) {
             val [reader, at] = files.next()
             if (oldest < at || published < at) continue
             reader.closeQuietly()
-            runCatching { disk.delete(reader.path) }
+            runCatching { disk.delete(reader.path) }.orLog(StorageChore.RETIRE)
             files.remove()
         }
 

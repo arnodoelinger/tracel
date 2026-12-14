@@ -1,15 +1,17 @@
 package com.tracel.storage.capture
 
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.engine.capture.PlacedDeltas
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.io.reason
+import com.tracel.platform.common.failure.Then
+import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.io.reason
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -32,7 +34,7 @@ class CaptureDrainer(
     private val interning: Interning,
     private val maxBatch: Int = DEFAULT_MAX_BATCH,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
-    private val sink: suspend (List<InventoryDelta>, Long, CauseKind, HolderId?) -> Unit,
+    private val sink: suspend (List<HolderDelta>, Long, CauseKind, HolderId?) -> Unit,
     private val releaseSink: suspend (HolderId, HolderId, Long, CauseKind, HolderId?) -> Unit,
     private val worldSink: suspend (BlockEdits) -> Unit,
     private val placedSink: suspend (PlacedDeltas) -> Unit = { sink(it.deltas, it.epochMillis, it.cause, it.causedBy) },
@@ -77,7 +79,7 @@ class CaptureDrainer(
             } catch (e: Throwable) {
                 // If the drain loop dies because of one corrupted batch, the whole
                 // capture pipeline goes up in flames. Log it, skip it, and move on.
-                logger.log(Level.SEVERE, "Capture batch failed to write (${e.reason()}). Retrying.", e)
+                logger.failed("Capture batch failed to write", e, Then.RETRYING, Level.SEVERE)
                 0
             }
             if (drained == 0) delay(idleMillis.milliseconds)
@@ -259,13 +261,13 @@ class CaptureDrainer(
         )
     }
 
-    private fun resolve(unit: StorageUnit, event: RingEvent.Items): List<InventoryDelta> {
-        val deltas = ArrayList<InventoryDelta>(event.holders.size)
+    private fun resolve(unit: StorageUnit, event: RingEvent.Items): List<HolderDelta> {
+        val deltas = ArrayList<HolderDelta>(event.holders.size)
         for (i in event.holders.indices) {
             val holderId = interning.canonical(unit, event.holders[i])
             val itemKeyId = interning.canonical(unit, event.itemKeys[i])
             if (holderId == 0 || itemKeyId == 0) continue
-            deltas += InventoryDelta(
+            deltas += HolderDelta(
                 interning.resolveHolder(unit, holderId),
                 interning.resolveItemKey(unit, itemKeyId),
                 event.amounts[i],

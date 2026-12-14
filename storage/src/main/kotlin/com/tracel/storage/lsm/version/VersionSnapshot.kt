@@ -1,6 +1,6 @@
 package com.tracel.storage.lsm.version
 
-import com.tracel.platform.io.closeQuietly
+import com.tracel.platform.common.io.closeQuietly
 import com.tracel.storage.lsm.iter.AbstractRun
 import com.tracel.storage.lsm.memtable.MemTable
 import com.tracel.storage.lsm.memtable.MemTableRun

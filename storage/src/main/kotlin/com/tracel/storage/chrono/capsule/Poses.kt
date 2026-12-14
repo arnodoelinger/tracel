@@ -80,7 +80,7 @@ internal object Poses {
             LittleEndian.INT.set(out, at + 24, (cursor.signed() / ANGLE).toBits())
             LittleEndian.INT.set(out, at + 28, (cursor.signed() / ANGLE).toBits())
         }
-        check(cursor.at == end) { "poses end at ${cursor.at}, not at $end." }
+        check(cursor.at == end) { "Poses end at ${cursor.at}, not at $end." }
         return out
     }
 

@@ -1,16 +1,20 @@
 package com.tracel.engine.rollback.job
 
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.engine.rollback.job.record.RollbackJobRecord
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
+import com.tracel.engine.rollback.journal.CrashPoint
 import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.journal.crash.CrashPoint
 import com.tracel.engine.rollback.lease.Leases
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
-import com.tracel.engine.rollback.plan.*
+import com.tracel.engine.rollback.plan.RollbackPlanner
 import com.tracel.model.holder.HolderId
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.LeaseAcquisition
+import com.tracel.model.rollback.PreparedPlan
+import com.tracel.model.rollback.Reservation
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackJobRecord
+import com.tracel.model.rollback.RollbackOutcome
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackTarget
 
 /**
  * The safe way to run a rollback end to end: plan -> acquire -> verify -> apply — never
@@ -21,7 +25,6 @@ import com.tracel.model.rollback.RollbackJobId
  */
 public class RollbackJobCoordinator(
     private val repo: LotRepository,
-    private val worldQuery: WorldQuery,
     private val leases: Leases,
     private val journalExecutor: JournalExecutor,
     private val jobs: RollbackJobRepository,
@@ -36,7 +39,7 @@ public class RollbackJobCoordinator(
         rootLots: List<LotId>,
         target: RollbackTarget,
         vanished: Set<HolderId> = emptySet(),
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
         recordsOwnJob: Boolean = true,
         prepared: PreparedPlan? = null,
         structural: Boolean = true,
@@ -62,7 +65,6 @@ public class RollbackJobCoordinator(
     ): Reservation {
         val planner = RollbackPlanner(
             repo = repo,
-            worldQuery = worldQuery,
             vanished = vanished,
             structural = structural,
             covered = covered,
@@ -104,8 +106,8 @@ public class RollbackJobCoordinator(
     }
 
     /**
-     * Gives back what [reserve] leased when [apply] never ran: a structure pass failing first left the lots leased till
-     * restart.
+     * Gives back what [reserve] leased when [apply] never ran: a structure pass failing first left
+     * the lots leased till restart.
      */
     public suspend fun cancel(reservation: Reservation.Granted) {
         leases.release(reservation.job)
@@ -117,7 +119,7 @@ public class RollbackJobCoordinator(
     public suspend fun apply(
         reservation: Reservation.Granted,
         target: RollbackTarget,
-        crashPoint: CrashPoint = CrashPoint.None,
+        crashPoint: CrashPoint = CrashPoint.crashPoint,
         recordsOwnJob: Boolean = true,
     ): RollbackOutcome {
         journalExecutor.execute(reservation.lease, reservation.plan, target, crashPoint)

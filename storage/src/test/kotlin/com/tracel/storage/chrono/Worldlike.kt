@@ -4,7 +4,6 @@ import kotlin.random.Random
 
 class Worldlike(
     seed: Int,
-    private val tile: Tile = Tile.of(1, 12, -4),
     private val breakRate: Double = 0.0,
     startSeq: Long = 1_000_000L,
     startMillis: Long = 1_700_000_000_000L,

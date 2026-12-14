@@ -1,18 +1,18 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.TransactionLog
-import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
-import com.tracel.engine.world.WorldLog
-import com.tracel.engine.world.WorldRows
-import com.tracel.engine.world.edit.BlockEdits
-import com.tracel.engine.world.edit.EmptyCells
+import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
+import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.capture.RawBlockEdits
@@ -218,7 +218,7 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 lane,
                 seq.raw
             )
-        ) { "world change at $seq already appended; the log is append-only." }
+        ) { "World change at $seq already appended; the log is append-only." }
     }
 
     private fun select(unit: StorageUnit, filter: LookupFilter, ends: Boolean): List<WorldChange> {

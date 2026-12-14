@@ -34,12 +34,12 @@ abstract class AbstractCapsule(
     init {
         val cursor = SegmentReader(bytes)
         val magic = cursor.u8()
-        check(magic == lane.magic) { "not a ${kind.noun}: starts with 0x${magic.toString(16)}." }
+        check(magic == lane.magic) { "Not a ${kind.noun}: starts with 0x${magic.toString(16)}." }
         val version = cursor.u8()
         check(version == kind.version) { "${kind.noun} v$version, this build reads v${kind.version}." }
         flags = cursor.u8()
         val sections = cursor.u8()
-        check(sections == CapsuleSection.COUNT) { "a ${kind.noun} of $sections sections, expected ${CapsuleSection.COUNT}." }
+        check(sections == CapsuleSection.COUNT) { "A ${kind.noun} of $sections sections, expected ${CapsuleSection.COUNT}." }
         for (s in offsets.indices) offsets[s] = cursor.u32().toLong() and 0xFFFF_FFFFL
         rowCount = cursor.varintInt()
         cellCount = cursor.varintInt()

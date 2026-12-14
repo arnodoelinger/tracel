@@ -21,8 +21,8 @@ class EntityCapsuleEncoder(magic: Int) : AbstractCapsuleEncoder(CapsuleKind.ENTI
 
     override fun write(rows: Rows, order: IntArray, extent: Extent) {
         val n = order.size
-        val high = requireNotNull(rows.uuidHigh) { "entity rows carry a uuid." }
-        val low = requireNotNull(rows.uuidLow) { "entity rows carry a uuid." }
+        val high = requireNotNull(rows.uuidHigh) { "Entity rows carry a UUID." }
+        val low = requireNotNull(rows.uuidLow) { "Entity rows carry a UUID." }
         val cellIdx = IntArray(n)
         val typeIdx = IntArray(n)
         val actorIdx = IntArray(n)

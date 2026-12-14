@@ -43,9 +43,9 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
     init {
         val c = SegmentReader(bytes)
         val magic = c.u8()
-        check(magic == Lane.BLOCKS.magic) { "not a block capsule: starts with 0x${magic.toString(16)}." }
+        check(magic == Lane.BLOCKS.magic) { "Not a block capsule: starts with 0x${magic.toString(16)}." }
         val version = c.u8()
-        check(version == VERSION) { "lithified capsule v$version, this build reads v$VERSION." }
+        check(version == VERSION) { "Lithified capsule v$version, this build reads v$VERSION." }
         flags = c.u8()
         rowCount = c.varintInt()
         cellCount = c.varintInt()
@@ -86,10 +86,10 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
         }
     }
 
-    @Suppress("CanBeVal")
     override val cells: IntArray by lazy {
         val all = decoded.cell.copyOf()
         all.sort()
+        @Suppress("CAN_BE_VAL")
         var n = 0
         for (i in all.indices) if (n == 0 || all[n - 1] != all[i]) all[n++] = all[i]
         all.copyOf(n)
@@ -151,7 +151,7 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
             bursts: Bursts = Bursts.NONE,
             voids: Voids = Voids.NONE,
         ): ByteArray {
-            require(rows.size > 0) { "a capsule of nothing says... nothing." }
+            require(rows.size > 0) { "A capsule of nothing says... nothing." }
             val sorted = rows.sorted()
             val n = sorted.size
             var yLo = Int.MAX_VALUE

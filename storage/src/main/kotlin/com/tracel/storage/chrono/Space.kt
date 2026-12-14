@@ -14,7 +14,7 @@ value class Cell(val packed: Int) {
 
     companion {
         fun of(x: Int, y: Int, z: Int): Cell {
-            require(y in MIN_Y..MAX_Y) { "y $y is outside what a cell holds." }
+            require(y in MIN_Y..MAX_Y) { "Y $y is outside what a cell holds." }
             return Cell((y shl 8) or ((z and 15) shl 4) or (x and 15))
         }
 
@@ -46,8 +46,8 @@ value class Tile(val packed: Long) {
         private const val AXIS_MIN: Int = -(1 shl (AXIS_BITS - 1))
 
         fun of(world: Int, x: Int, z: Int): Tile {
-            require(world in 0 until (1 shl WORLD_BITS)) { "world $world does not fit $WORLD_BITS bits." }
-            require(x in AXIS_MIN..AXIS_MAX && z in AXIS_MIN..AXIS_MAX) { "tile $x, $z is past the edge of any world." }
+            require(world in 0 until (1 shl WORLD_BITS)) { "World $world does not fit $WORLD_BITS bits." }
+            require(x in AXIS_MIN..AXIS_MAX && z in AXIS_MIN..AXIS_MAX) { "Tile $x, $z is past the edge of any world." }
             val axisMask = (1L shl AXIS_BITS) - 1
             return Tile((world.toLong() shl (AXIS_BITS * 2)) or ((x.toLong() and axisMask) shl AXIS_BITS) or (z.toLong() and axisMask))
         }

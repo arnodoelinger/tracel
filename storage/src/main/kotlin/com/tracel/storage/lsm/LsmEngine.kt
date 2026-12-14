@@ -1,7 +1,10 @@
 package com.tracel.storage.lsm
 
-import com.tracel.platform.io.closeQuietly
-import com.tracel.platform.io.reason
+import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.failure.orLog
+import com.tracel.platform.common.io.closeQuietly
+import com.tracel.platform.common.io.reason
+import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.memtable.MemTable
@@ -183,11 +186,11 @@ class LsmEngine(
         if (batch.isEmpty()) return
 
         lock.withLock {
-            check(!closed) { "storage engine is closed." }
+            check(!closed) { "Storage engine is closed." }
             failure?.let { throw WritesStopped(it.since, it.cause ?: it, it.fatal) }
             if (!fits(version.active, batch)) stopOnFailure { rotate(batch) }
             check(fits(version.active, batch)) {
-                "a ${needs(batch)}-byte batch does not fit a freshly rotated " +
+                "A ${needs(batch)}-byte batch does not fit a freshly rotated " +
                         "${version.active.capacity}-byte memtable; the size accounting is wrong."
             }
 
@@ -201,7 +204,7 @@ class LsmEngine(
             val table = version.active
             batch.forEach { key, value ->
                 check(table.put(key, value, seq)) {
-                    "memtable overflowed mid-batch (${table.bytesUsed} of ${table.capacity} bytes used, the batch " +
+                    "Memtable overflowed mid-batch (${table.bytesUsed} of ${table.capacity} bytes used, the batch " +
                             "needs ${needs(batch)} for ${batch.size} entries); the fit check above exists so this " +
                             "cannot happen."
                 }
@@ -287,7 +290,7 @@ class LsmEngine(
         }.sortedWith(compareBy({ it.window }, { it.id }))
 
     override fun dropHistory(category: Int, endedBefore: Long): Dropped {
-        require(category != SegmentClassifier.STATE) { "state is not history, and is never dropped." }
+        require(category != SegmentClassifier.STATE) { "State is not history, and is never dropped." }
         return compactor.submit<Dropped> { dropNow(category, endedBefore) }.get()
     }
 
@@ -325,7 +328,7 @@ class LsmEngine(
                                 value,
                                 seq
                             )
-                        ) { "the memtable made for a wipe cannot hold what the wipe keeps." }
+                        ) { "The memtable made for a wipe cannot hold what the wipe keeps." }
                     }
                     logs.sync()
                     last = seq
@@ -445,7 +448,7 @@ class LsmEngine(
     private fun rotate(oversized: MutationBatch?) {
         var waited = 0L
         while (version.frozen.size >= config.maxFrozenMemtables) {
-            check(!closed) { "storage engine is closed." }
+            check(!closed) { "Storage engine is closed." }
             flushFailure?.let { throw stop(it) }
             flushed.await(FLUSH_POLL_MILLIS.toLong(), TimeUnit.MILLISECONDS)
             waited += FLUSH_POLL_MILLIS
@@ -497,7 +500,7 @@ class LsmEngine(
                 writing.removeAll(ids)
             }
             flushCount.incrementAndGet()
-            runCatching { compactor.execute { compactWhileNeeded() } }
+            runCatching { compactor.execute { compactWhileNeeded() } }.orLog(StorageChore.COMPACTION)
         } catch (e: Throwable) {
             // The write-ahead log still holds every one of these writes, so a failed flush costs
             // memory and a longer recovery, not data, as long as it is tried again rather than dropped.
@@ -508,7 +511,7 @@ class LsmEngine(
                     e
                 )
             } else {
-                logger.log(Level.FINE, "Flush failed again (${e.reason()}).", e)
+                logger.failed("Flush failed again", e, level = Level.FINE)
             }
             flushFailure = e
             if (!closed) {
@@ -517,7 +520,7 @@ class LsmEngine(
                         Thread.sleep(config.retryMillis)
                         if (!closed) flushOldest()
                     }
-                }
+                }.orLog(StorageChore.FLUSH)
             }
         }
     }
@@ -647,7 +650,7 @@ class LsmEngine(
                 }
                 val current = version
                 check(current.active === tables.last() && current.frozen == tables.dropLast(1)) {
-                    "the memtables changed while writes were stopped."
+                    "The memtables changed while writes were stopped."
                 }
                 val fresh = MemTable(config.memtableBytes)
                 fresh.walId = nextFileId++
@@ -695,7 +698,7 @@ class LsmEngine(
     private fun publish() {
         val manifest = writeManifest()
         retirement.sweep(published)
-        runCatching { Manifest.sweep(directory, disk, manifest, writing) }
+        runCatching { Manifest.sweep(directory, disk, manifest, writing) }.orLog(StorageChore.SWEEP)
     }
 
     private fun writeManifest(): Manifest {

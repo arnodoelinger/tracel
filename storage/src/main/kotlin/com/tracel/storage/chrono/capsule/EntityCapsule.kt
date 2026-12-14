@@ -69,7 +69,7 @@ class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
             val tail = offset(CapsuleSection.TAIL)
             val r = SegmentReader(bytes, offset(CapsuleSection.ROWS))
             cellAt = skipCellColumn(r)
-            timeline = Timeline.read(bytes, r, rowCount)
+            timeline = Timeline.read(r, rowCount)
             actorAt = r.at
             kindAt = actorAt + packedBytes(rowCount, indexWidth(actors.size))
             typeAt = kindAt + packedBytes(rowCount, indexWidth(kinds.size))
@@ -79,7 +79,7 @@ class EntityCapsule(bytes: MemorySegment, lane: Lane = Lane.ENTITIES) :
                     rowCount,
                     indexWidth(uuidCount)
                 ) == tail
-            ) { "entity capsule rows end past the tail at $tail." }
+            ) { "Entity capsule rows end past the tail at $tail." }
         }
     }
 

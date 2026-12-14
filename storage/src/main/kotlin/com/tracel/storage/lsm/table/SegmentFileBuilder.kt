@@ -1,7 +1,7 @@
 package com.tracel.storage.lsm.table
 
 import com.github.luben.zstd.Zstd
-import com.tracel.platform.io.closeQuietly
+import com.tracel.platform.common.io.closeQuietly
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.io.VarintCodec
@@ -63,7 +63,7 @@ class SegmentFileBuilder(
      * The key must be greater than the last one added.
      */
     fun add(internalKey: ByteArray, value: ByteArray?) {
-        require(internalKey.size <= 0xFFFF) { "internal key ${internalKey.size} does not fit a u16 length." }
+        require(internalKey.size <= 0xFFFF) { "Internal key ${internalKey.size} does not fit a u16 length." }
         if (blockUsed >= blockTarget) flushBlock()
         val first = blockUsed == 0
         val restart = if (tabled) blockEntries % SegmentFileFormat.RESTART_INTERVAL == 0 else first
@@ -147,7 +147,7 @@ class SegmentFileBuilder(
 
     private fun flushBlock() {
         if (blockUsed == 0) return
-        val first = blockFirstKey ?: error("a non-empty block has no first key.")
+        val first = blockFirstKey ?: error("A non-empty block has no first key.")
         stageIndex(first, dataBytes)
         if (tabled) {
             ensureBlock(restartCount * 4 + 4)

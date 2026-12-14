@@ -1,19 +1,19 @@
 package com.tracel.tests.rollback.plan
 
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
-import com.tracel.engine.rollback.plan.RollbackPlan
+import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.engine.rollback.plan.physicalDeltas
-import com.tracel.engine.rollback.plan.step.LotContribution
-import com.tracel.engine.rollback.plan.step.RollbackStep
-import com.tracel.engine.rollback.plan.step.UnmadeOutput
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.Product
+import com.tracel.model.rollback.LotContribution
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
+import com.tracel.model.rollback.UnmadeOutput
 import com.tracel.model.transaction.TxnId
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -33,14 +33,13 @@ class RollbackPlannerGoldenTest {
     private val planks = ItemKey("minecraft:oak_planks")
     private val table = ItemKey("minecraft:crafting_table")
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `simple take stays a take even when its player is offline`(online: Boolean) = runTest {
+    @Test
+    fun `a simple take stays a take`() = runTest {
         val world = LedgerHarness()
         val root = world.ledger.mint(chest, diamond, Quantity(10), world.nextTxn())
         world.ledger.move(chest, steve, diamond, Quantity(10), world.nextTxn())
 
-        val plan = RollbackPlanner(world.repo, { online }).plan(listOf(root.id))
+        val plan = RollbackPlanner(world.repo).plan(listOf(root.id))
 
         golden(plan, listOf(take(1, 10, steve)), mapOf(LotId(1) to LotId(1)))
         assertEquals(
@@ -169,7 +168,7 @@ class RollbackPlannerGoldenTest {
         val world = LedgerHarness()
         val root = world.ledger.mint(steve, log, Quantity(1), world.nextTxn())
         world.craft(steve, log, 1, planks, 4)
-        world.ledger.destroy(steve, LotId(2))
+        world.repo.remove(steve, LotId(2))
 
         val plan = world.planner().plan(listOf(root.id))
 

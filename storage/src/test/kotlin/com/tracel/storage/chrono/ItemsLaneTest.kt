@@ -1,8 +1,6 @@
 package com.tracel.storage.chrono
 
-import com.tracel.engine.container.ContainerSlotEntry
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -15,6 +13,7 @@ import com.tracel.model.lot.LotId
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.player
@@ -187,20 +186,20 @@ class ItemsLaneTest {
         Stack(dir).use { stack ->
             val chest = HolderId.Block(overworld, 3, 64, 3)
             val barrel = HolderId.Block(nether, 1, 64, 1)
-            stack.containerSlots.record(chest, 100, listOf(ContainerSlotEntry(0, items[0], 5)))
+            stack.containerSlots.record(chest, 100, mapOf(0 to (items[0] to 5L)))
             stack.containerSlots.record(
                 chest,
                 200,
-                listOf(ContainerSlotEntry(0, items[0], 5), ContainerSlotEntry(4, items[2], 64))
+                mapOf(0 to (items[0] to 5L), 4 to (items[2] to 64L))
             )
-            stack.containerSlots.record(barrel, 150, listOf(ContainerSlotEntry(2, items[1], 9)))
-            stack.containerSlots.record(chest, 300, emptyList())
+            stack.containerSlots.record(barrel, 150, mapOf(2 to (items[1] to 9L)))
+            stack.containerSlots.record(chest, 300, emptyMap())
             Chrono.of(stack.storage).mergeAll()
             assertNull(stack.containerSlots.layoutAt(chest, 50))
-            assertEquals(listOf(ContainerSlotEntry(0, items[0], 5)), stack.containerSlots.layoutAt(chest, 150))
+            assertEquals(mapOf(0 to (items[0] to 5L)), stack.containerSlots.layoutAt(chest, 150))
             assertEquals(2, stack.containerSlots.layoutAt(chest, 250)?.size)
-            assertEquals(emptyList<ContainerSlotEntry>(), stack.containerSlots.layoutAt(chest, 999))
-            assertEquals(listOf(ContainerSlotEntry(2, items[1], 9)), stack.containerSlots.layoutAt(barrel, 999))
+            assertEquals(emptyMap<Int, Pair<ItemKey, Long>>(), stack.containerSlots.layoutAt(chest, 999))
+            assertEquals(mapOf(2 to (items[1] to 9L)), stack.containerSlots.layoutAt(barrel, 999))
             assertNull(stack.containerSlots.layoutAt(chest, 999, limit = 0))
         }
     }

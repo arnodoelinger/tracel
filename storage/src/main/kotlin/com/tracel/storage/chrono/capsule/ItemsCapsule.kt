@@ -73,7 +73,7 @@ class ItemsCapsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.ITEMS, Ca
         init {
             val r = SegmentReader(bytes, offset(CapsuleSection.ROWS))
             cellAt = skipCellColumn(r)
-            timeline = Timeline.read(bytes, r, rowCount)
+            timeline = Timeline.read(r, rowCount)
             val holderBits = indexWidth(actors.size)
             actorAt = r.at
             kindAt = actorAt + packedBytes(rowCount, holderBits)
@@ -87,7 +87,7 @@ class ItemsCapsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.ITEMS, Ca
             txn = Parts.readFramed(r, rowCount)
             home = Array(3) { Parts.readFramed(r, rowCount) }
             check(home[2].end == offset(CapsuleSection.TAIL)) {
-                "items capsule rows end at ${home[2].end}, the tail starts at ${
+                "Items capsule rows end at ${home[2].end}, the tail starts at ${
                     offset(
                         CapsuleSection.TAIL
                     )

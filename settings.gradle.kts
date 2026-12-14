@@ -27,10 +27,10 @@ include(
     "api",
     "model",
     "engine",
-    "platform",
+    "platform:common",
+    "platform:paper",
     "tests",
     "annotations",
     "storage",
-    "plugin",
     "codegen",
 )

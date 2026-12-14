@@ -1,10 +1,6 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
-import com.tracel.engine.world.edit.EmptyCells
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -14,7 +10,12 @@ import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.*
+import com.tracel.model.world.Box
+import com.tracel.model.world.EmptyCells
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityExtras
@@ -163,7 +164,7 @@ class WorldLogTest {
 
             val nearby = LookupRegion(
                 world, minTileX = 0, maxTileX = 0, minTileZ = 0, maxTileZ = 0,
-                minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10,
+                box = Box(minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10),
             )
             assertEquals(
                 listOf(1L),
@@ -217,7 +218,7 @@ class WorldLogTest {
             stack.worldLog.append(broke(1, at(1, 70, 1), by = steve, epochMillis = 1_000))
             val region = LookupRegion(
                 world, minTileX = 0, maxTileX = 0, minTileZ = 0, maxTileZ = 0,
-                minX = 0, maxX = 16, minY = 60, maxY = 80, minZ = 0, maxZ = 16,
+                box = Box(minX = 0, maxX = 16, minY = 60, maxY = 80, minZ = 0, maxZ = 16),
             )
             val [worlds, _] = stack.worldLog.queryTogether(
                 stack.log,
@@ -236,7 +237,7 @@ class WorldLogTest {
 
             val nearby = LookupRegion(
                 world, 0, 0, 0, 0,
-                minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10,
+                box = Box(minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10),
             )
             assertEquals(
                 listOf(2_001L),
@@ -255,7 +256,7 @@ class WorldLogTest {
 
             val around = LookupRegion(
                 world, 0, 0, 0, 0,
-                minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10,
+                box = Box(minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10),
             )
             assertEquals(
                 listOf(1L),

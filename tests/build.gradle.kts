@@ -6,7 +6,7 @@ plugins {
 dependencies {
     api(project(":model"))
     api(project(":engine"))
-    api(project(":platform"))
+    api(project(":platform:common"))
     api(libs.kotlinx.coroutines.test)
     api(libs.konsist)
     api(libs.hdrhistogram)
@@ -17,7 +17,7 @@ dependencies {
 tasks.test {
     inputs.files(
         rootProject.layout.projectDirectory.asFileTree.matching {
-            include("*/src/**/*.kt")
+            include("*/src/**/*.kt", "platform/*/src/**/*.kt")
             exclude("**/build/**")
         }
     ).withPropertyName("projectSources").withPathSensitivity(PathSensitivity.RELATIVE)

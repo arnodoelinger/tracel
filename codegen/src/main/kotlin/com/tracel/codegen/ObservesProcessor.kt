@@ -6,14 +6,14 @@ import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
 import com.squareup.kotlinpoet.ksp.writeTo
 
-private const val OBSERVES = "com.tracel.annotations.Observes"
-
 private val LISTENER = ClassName("org.bukkit.event", "Listener")
 private val EVENT = ClassName("org.bukkit.event", "Event")
 private val EVENT_PRIORITY = ClassName("org.bukkit.event", "EventPriority")
 private val PLUGIN = ClassName("org.bukkit.plugin", "Plugin")
 private val PLUGIN_MANAGER = ClassName("org.bukkit.plugin", "PluginManager")
-private val TICK_BUDGETS = ClassName("com.tracel.plugin.services.monitoring", "TickBudgets")
+private val TICK_BUDGETS = ClassName("com.tracel.platform.paper.services.monitoring", "TickBudgets")
+
+private const val OBSERVES = "com.tracel.annotations.Observes"
 
 /**
  * Provider.
@@ -137,7 +137,7 @@ public class ObservesProcessor(
             )
             .build()
 
-        FileSpec.builder("com.tracel.plugin.listener", "ObservedEvents")
+        FileSpec.builder("com.tracel.platform.paper.listener", "ObservedEvents")
             .indent("    ")
             .addFunction(register)
             .addFunction(observe)

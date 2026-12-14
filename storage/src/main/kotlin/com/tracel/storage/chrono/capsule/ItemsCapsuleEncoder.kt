@@ -22,9 +22,9 @@ class ItemsCapsuleEncoder : AbstractCapsuleEncoder(CapsuleKind.ITEMS, Lane.ITEMS
 
     override fun write(rows: Rows, order: IntArray, extent: Extent) {
         val n = order.size
-        val quantity = requireNotNull(rows.uuidHigh) { "flow rows carry a quantity." }
-        val txn = requireNotNull(rows.uuidLow) { "flow rows carry a transaction." }
-        val destination = requireNotNull(rows.aux) { "flow rows carry a destination and an index." }[0]
+        val quantity = requireNotNull(rows.uuidHigh) { "Flow rows carry a quantity." }
+        val txn = requireNotNull(rows.uuidLow) { "Flow rows carry a transaction." }
+        val destination = requireNotNull(rows.aux) { "Flow rows carry a destination and an index." }[0]
         val flowIndex = rows.aux[1]
         val homeWorld = rows.aux[2]
         val homeX = rows.aux[3]

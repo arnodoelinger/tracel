@@ -102,7 +102,7 @@ class LongMap<V : Any>(expected: Int = 16) {
         var gap = hole
         var at = (hole + 1) and mask
         while (true) {
-            values[at] ?: break
+            if (values[at] == null) break
             val home = mix(keys[at]) and mask
             val stays = if (gap <= at) home in (gap + 1)..at else home in (gap + 1)..mask || home <= at
             if (!stays) {

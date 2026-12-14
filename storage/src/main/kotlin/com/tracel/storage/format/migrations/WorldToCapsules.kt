@@ -1,6 +1,6 @@
 package com.tracel.storage.format.migrations
 
-import com.tracel.engine.actor.VisitTimeline
+import com.tracel.model.actor.VisitTimeline
 import com.tracel.model.flow.FlowLot
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.Quantity
@@ -333,7 +333,7 @@ internal object WorldToCapsules {
                 into.rows++
             }
 
-            else -> error("world change $seq is of a kind this Tracel does not know.")
+            else -> error("World change $seq is of a kind this Tracel does not know.")
         }
     }
 

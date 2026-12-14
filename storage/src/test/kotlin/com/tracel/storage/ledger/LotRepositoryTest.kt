@@ -111,22 +111,6 @@ class LotRepositoryTest {
     }
 
     @Test
-    fun `placementsAt returns every item key at a holder, not just one`(@TempDir dir: Path) = runTest {
-        Stack(dir).use { stack ->
-            val chest = block(0, 64, 0)
-            val steve = player(1)
-            val diamondLot = stack.repo.createLot(diamond, Quantity(4), TxnId(1))
-            val blockLot = stack.repo.createLot(diamondBlock, Quantity(1), TxnId(1))
-            val elsewhere = stack.repo.createLot(diamond, Quantity(7), TxnId(1))
-            stack.repo.place(chest, diamondLot.id, Quantity(4))
-            stack.repo.place(chest, blockLot.id, Quantity(1))
-            stack.repo.place(steve, elsewhere.id, Quantity(7))
-
-            assertEquals(setOf(diamondLot.id, blockLot.id), stack.repo.placementsAt(chest).map { it.lot.id }.toSet())
-        }
-    }
-
-    @Test
     fun `every LotEdge variant round-trips its own fields exactly`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val steve = player(1)

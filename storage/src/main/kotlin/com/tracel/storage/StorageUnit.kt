@@ -1,13 +1,12 @@
 package com.tracel.storage
 
-import com.tracel.platform.io.reason
+import com.tracel.platform.common.failure.failed
 import com.tracel.storage.ffm.Key
 import com.tracel.storage.spi.EngineCursor
 import com.tracel.storage.spi.EngineSnapshot
 import com.tracel.storage.spi.KeyValueEngine
 import com.tracel.storage.spi.MutationBatch
 import java.lang.foreign.MemorySegment
-import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
@@ -120,11 +119,7 @@ class StorageUnit(
     internal fun committed() {
         onCommit?.forEach { hook ->
             runCatching(hook).onFailure {
-                hookLogger.log(
-                    Level.WARNING,
-                    "Commit hook failed (${it.reason()}).",
-                    it
-                )
+                hookLogger.failed("Commit hook failed", it)
             }
         }
     }
@@ -144,11 +139,7 @@ class StorageUnit(
     internal fun aborted() {
         onAbort?.forEach { hook ->
             runCatching(hook).onFailure {
-                hookLogger.log(
-                    Level.WARNING,
-                    "Abort hook failed (${it.reason()}).",
-                    it
-                )
+                hookLogger.failed("Abort hook failed", it)
             }
         }
     }

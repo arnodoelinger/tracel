@@ -72,7 +72,7 @@ class RowsBuilder(initial: Int = 64) {
      * Forgets every row from [n] on.
      */
     fun truncate(n: Int) {
-        require(n in 0..size) { "cannot cut $size rows back to $n." }
+        require(n in 0..size) { "Cannot cut $size rows back to $n." }
         beforeExtras?.fill(null, n, size)
         afterExtras?.fill(null, n, size)
         size = n

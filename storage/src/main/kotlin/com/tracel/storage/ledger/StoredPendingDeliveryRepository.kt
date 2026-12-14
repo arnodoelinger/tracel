@@ -1,8 +1,8 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.ledger.PendingDelivery
-import com.tracel.engine.ledger.PendingDeliveryRepository
+import com.tracel.engine.rollback.material.PendingDeliveryRepository
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.PendingDelivery
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage

@@ -11,7 +11,7 @@ internal object VarintCodec {
      * Writes [value] to [dst] starting at [at], returning the index after the last byte written.
      */
     fun write(dst: ByteArray, at: Int, value: Int): Int {
-        require(value >= 0) { "varint is unsigned, got $value." }
+        require(value >= 0) { "Varint is unsigned, got $value." }
         var v = value
         var i = at
         while (v >= 0x80) {
@@ -37,7 +37,7 @@ internal object VarintCodec {
             result = result or ((b and 0x7F) shl shift)
             if (b and 0x80 == 0) break
             shift += 7
-            check(shift <= 28) { "varint too long at $offset." }
+            check(shift <= 28) { "Varint too long at $offset." }
         }
         return ((at - offset) shl 32) or (result.toLong() and 0xFFFFFFFFL)
     }
@@ -54,7 +54,7 @@ internal object VarintCodec {
             result = result or ((b and 0x7F) shl shift)
             if (b and 0x80 == 0) break
             shift += 7
-            check(shift <= 28) { "varint too long at $offset." }
+            check(shift <= 28) { "Varint too long at $offset." }
         }
         return ((at - offset).toLong() shl 32) or (result.toLong() and 0xFFFFFFFFL)
     }

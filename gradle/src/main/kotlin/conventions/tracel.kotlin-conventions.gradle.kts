@@ -13,10 +13,18 @@ kotlin {
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
-        freeCompilerArgs.add("-Xjsr305=strict")
-        freeCompilerArgs.add("-Xcollection-literals")
-        freeCompilerArgs.add("-Xcompanion-blocks")
-        freeCompilerArgs.add("-Xname-based-destructuring=complete")
+        allWarningsAsErrors.set(true)
+        extraWarnings.set(true)
+        progressiveMode.set(true)
+
+        freeCompilerArgs.addAll(
+            "-Xjsr305=strict",
+            "-Xcollection-literals",
+            "-Xcompanion-blocks",
+            "-Xname-based-destructuring=complete",
+            "-Xstrict-equality-for-structural-classes",
+            "-Xreturn-value-checker=check",
+        )
     }
 }
 

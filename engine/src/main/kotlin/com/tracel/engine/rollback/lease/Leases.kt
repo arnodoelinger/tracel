@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.lease
 
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
-import com.tracel.engine.rollback.lease.support.KeepsLease
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.Lease
+import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
 
 /**
@@ -69,3 +69,8 @@ public abstract class Leases {
         }
     }
 }
+
+/**
+ * A failure that leaves the lease where it is.
+ */
+public interface KeepsLease

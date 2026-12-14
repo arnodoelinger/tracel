@@ -69,7 +69,7 @@ class ByteWriter(initial: Int = 256) {
      * Rewrites four bytes already written at [at].
      */
     fun patchU32(at: Int, v: Int) {
-        require(at >= 0 && at + 4 <= size) { "patch at $at overruns the $size bytes written." }
+        require(at >= 0 && at + 4 <= size) { "Patch at $at overruns the $size bytes written." }
         LittleEndian.INT.set(buf, at, v)
     }
 

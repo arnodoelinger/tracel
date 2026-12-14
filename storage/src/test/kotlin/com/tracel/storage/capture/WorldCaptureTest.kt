@@ -1,12 +1,12 @@
 package com.tracel.storage.capture
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.world.edit.BlockEdit
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockExtras
 import com.tracel.model.world.block.BlockShape
 import com.tracel.storage.support.Stack

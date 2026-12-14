@@ -1,10 +1,10 @@
 package com.tracel.engine.ledger.repository
 
-import com.tracel.engine.ledger.LotPortion
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
+import com.tracel.model.lot.LotPortion
 import com.tracel.model.transaction.TxnId
 
 /**
@@ -31,16 +31,6 @@ public interface AccountQueues {
         quantity: Quantity,
         txn: TxnId,
     ): List<LotPortion>
-
-    /**
-     * Same FIFO consume as [takeFifo], handed to several destinations in [owed] order.
-     */
-    public suspend fun drainFifo(
-        holder: HolderId,
-        itemKey: ItemKey,
-        owed: List<Pair<HolderId, Long>>,
-        txn: TxnId,
-    ): List<Pair<HolderId, List<LotPortion>>>
 
     /**
      * What [holder] holds of [itemKey] in total, without reading the queue that says so.

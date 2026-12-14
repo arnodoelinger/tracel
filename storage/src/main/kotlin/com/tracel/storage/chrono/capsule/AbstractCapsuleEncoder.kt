@@ -32,7 +32,7 @@ abstract class AbstractCapsuleEncoder(private val kind: CapsuleKind, private val
         lastSeqAtLeast: Long = Long.MIN_VALUE,
         maxMillisAtLeast: Long = Long.MIN_VALUE
     ): ByteArray {
-        require(rows.size > 0) { "a capsule of nothing says nothing." }
+        require(rows.size > 0) { "A capsule of nothing says nothing." }
         this.window = window
         this.lastSeqAtLeast = lastSeqAtLeast
         this.maxMillisAtLeast = maxMillisAtLeast

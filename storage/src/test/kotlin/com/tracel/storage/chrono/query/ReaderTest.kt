@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono.query
 
+import com.tracel.model.world.Box
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.Capsule
 import com.tracel.storage.chrono.capsule.CapsuleEncoder
@@ -28,7 +29,7 @@ class ReaderTest {
         val all = ArrayList<Row>()
         var injected = 0
         for ([i, tile] in tiles.withIndex()) {
-            val world = Worldlike(seed * 31 + i, tile, breakRate = 0.01, startSeq = (i + 1) * 1_000_000_000L)
+            val world = Worldlike(seed * 31 + i, breakRate = 0.01, startSeq = (i + 1) * 1_000_000_000L)
             val rows = world.open(n = 1500 + random.nextInt(1500)).rows()
             injected += world.injectedBreaks
             for (r in 0 until rows.size) {
@@ -101,7 +102,7 @@ class ReaderTest {
                 val want = f.rows.filter { r ->
                     sieve.admitsTime(r.millis) && sieve.actors.admits(r.actor) && sieve.kinds.admits(r.kind) &&
                             sieve.box.contains(r.tile, Cell(r.cell)) &&
-                            (sieve.states == null || sieve.states!!.admits(r.before) || sieve.states!!.admits(r.after))
+                            (sieve.states == null || sieve.states.admits(r.before) || sieve.states.admits(r.after))
                 }.map(::key).sortedBy { it.toString() }
                 assertEquals(want, got, "sieve $i, seed $seed")
             }
@@ -151,7 +152,7 @@ class ReaderTest {
             val times = f.rows.map { it.millis }.sorted()
             for (q in listOf(0, f.rows.size / 4, f.rows.size / 2, f.rows.size - 20)) {
                 val since = times[q]
-                val box = if (q % 2 == 0) Box.EVERYWHERE else Box(minY = 63, maxY = 65)
+                val box = if (q % 2 == 0) Box.box else Box(minY = 63, maxY = 65)
                 val got = f.reader.rewind(f.tiles, since, box).flatMap { rw ->
                     (0 until rw.size).map { Triple(rw.tile to rw.cells[it], rw.then[it], rw.now[it]) }
                 }.toSet()

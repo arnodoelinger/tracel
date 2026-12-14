@@ -1,16 +1,15 @@
 package com.tracel.tests.log
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.engine.world.memory.InMemoryWorldLog
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq
 import com.tracel.model.world.*
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.NamespacedNames
 import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,13 +36,13 @@ class InMemoryWorldLogTest {
 
     @Test
     fun `excluded causes and a radius both apply when a player is named`() = runTest {
-        val log = InMemoryWorldLog(NamespacedNames)
+        val log = InMemoryWorldLog()
         val steve = player(1)
         log.append(broke(1, 5, 5, by = steve))
         log.append(broke(2, 300, 5, by = steve))
         log.append(broke(3, 6, 6, by = steve, cause = CauseKind.ROLLBACK))
 
-        val nearby = LookupRegion(world, 0, 0, 0, 0, minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10)
+        val nearby = LookupRegion(world, 0, 0, 0, 0, box = Box(minX = 0, maxX = 10, minY = 60, maxY = 80, minZ = 0, maxZ = 10))
         assertEquals(
             listOf(1L),
             log.query(LookupFilter(holders = setOf(steve), region = nearby)).map { it.seq.raw },

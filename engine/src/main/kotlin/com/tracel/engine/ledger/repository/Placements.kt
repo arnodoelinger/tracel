@@ -1,11 +1,12 @@
 package com.tracel.engine.ledger.repository
 
-import com.tracel.engine.ledger.LotPortion
 import com.tracel.model.holder.HolderId
+import com.tracel.model.holder.isPseudo
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.LotPortion
 
 /**
  * Where lots sit right now, and every way of putting them somewhere else.
@@ -30,26 +31,8 @@ public interface Placements {
     /**
      * Units of [itemKey] sitting on real holders and escrow, not `Source` / `Sink`.
      */
-    public suspend fun census(itemKey: ItemKey): Long {
-        var total = 0L
-        val placements = allPlacements(itemKey)
-        var i = 0
-        val n = placements.size
-        while (i < n) {
-            val at = placements[i]
-            when (at.holder) {
-                is HolderId.Source, is HolderId.Sink -> {}
-                else -> total += at.remaining.raw
-            }
-            i++
-        }
-        return total
-    }
-
-    /**
-     * Every current placement at [holder], across every item key it holds.
-     */
-    public suspend fun placementsAt(holder: HolderId): List<AccountLot>
+    public suspend fun census(itemKey: ItemKey): Long =
+        allPlacements(itemKey).sumOf { if (it.holder.isPseudo()) 0L else it.remaining.raw }
 
     /**
      * Where [lotId] currently sits, or `null` if nothing places it anywhere right now.
@@ -59,11 +42,8 @@ public interface Placements {
     /**
      * [currentHolderOf] for many lots in one snapshot. Missing ids are absent from the map.
      */
-    public suspend fun currentHoldersOf(ids: Collection<LotId>): Map<LotId, HolderId> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<LotId, HolderId>(ids.size)
-        for (id in ids) currentHolderOf(id)?.let { out[id] = it }
-        return out
+    public suspend fun currentHoldersOf(ids: Collection<LotId>): Map<LotId, HolderId> = buildMap {
+        for (id in ids) currentHolderOf(id)?.let { put(id, it) }
     }
 
     /**
@@ -91,11 +71,8 @@ public interface Placements {
     /**
      * [rehome] for many lots at once. Throws if any is not at [from]; returns what each held.
      */
-    public suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> {
-        val out = LinkedHashMap<LotId, Quantity>(lotIds.size)
-        for (lotId in lotIds) out[lotId] = rehome(from, to, lotId)
-        return out
-    }
+    public suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> =
+        lotIds.associateWith { rehome(from, to, it) }
 
     /**
      * Moves every placement at [from] over to [to], lots, quantities, and queue positions intact.
@@ -117,3 +94,17 @@ public interface Placements {
      */
     public suspend fun placedRuns(roots: Collection<LotId>): PlacedRuns = PlacedRuns(emptyList(), roots.distinct())
 }
+
+/**
+ * Lots of one pack, oldest first, all at [holder] and all untouched since: no edge leads out of any.
+ */
+public class PlacedRun(
+    public val holder: HolderId,
+    public val lots: LongArray,
+    public val quantities: LongArray,
+)
+
+/**
+ * What [LotRepository.placedRuns] sorted out: [runs] to take whole, [rest] to walk one by one.
+ */
+public class PlacedRuns(public val runs: List<PlacedRun>, public val rest: List<LotId>)

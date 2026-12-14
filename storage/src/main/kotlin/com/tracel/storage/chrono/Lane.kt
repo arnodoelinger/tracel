@@ -117,6 +117,6 @@ enum class Lane(val id: Int, val magic: Int) {
 
         fun ofMagic(magic: Int): Lane? = BY_ID.firstOrNull { it.magic == magic }
 
-        fun of(id: Int): Lane = BY_ID.getOrNull(id) ?: error("no lane $id.")
+        fun of(id: Int): Lane = BY_ID.getOrNull(id) ?: error("No lane $id.")
     }
 }

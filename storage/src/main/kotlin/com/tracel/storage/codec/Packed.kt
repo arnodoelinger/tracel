@@ -81,7 +81,7 @@ object Packed {
         SINK -> HolderId.Sink(SinkKind.entries[v.i8(1).toInt()])
         PLUGIN -> HolderId.Plugin(text(v, 1))
         CUSTOM -> HolderId.Custom(text(v, 1), text(v, 3L + length(v, 1)))
-        else -> error("unrecognized holder tag: $tag.")
+        else -> error("Unrecognized holder tag: $tag.")
     }
 
     fun itemKey(itemKey: ItemKey): ByteArray = text(itemKey.material) + text(itemKey.decoration?.hex ?: "")

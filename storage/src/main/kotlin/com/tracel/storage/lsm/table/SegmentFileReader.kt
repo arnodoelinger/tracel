@@ -161,7 +161,7 @@ class SegmentFileReader internal constructor(
         val compressed = packed and SegmentFileFormat.FLAG_ZSTD != 0
         val payload = packed and SegmentFileFormat.PAYLOAD_MASK
         check(offset + 8L + payload + trailer() <= dataEnd) {
-            "segment ${path.fileName} block at $offset is corrupt: its length runs past the data."
+            "Segment ${path.fileName} block at $offset is corrupt: its length runs past the data."
         }
         val scratch = Scratch.current()
         val length = 8 + payload
@@ -171,7 +171,7 @@ class SegmentFileReader internal constructor(
             scratch.crc.reset()
             scratch.crc.update(buffer, 0, length)
             check(scratch.crc.value.toInt() == segment.i32(offset + 8 + payload)) {
-                "segment ${path.fileName} block at $offset is corrupt: checksum mismatch."
+                "Segment ${path.fileName} block at $offset is corrupt: checksum mismatch."
             }
         }
         val block = ByteArray(uncompressed)
@@ -181,7 +181,7 @@ class SegmentFileReader internal constructor(
         }
         val got = Zstd.decompressByteArray(block, 0, uncompressed, buffer, 8, payload)
         check(!Zstd.isError(got) && got == uncompressed.toLong()) {
-            "segment ${path.fileName} block at $offset is corrupt: ${if (Zstd.isError(got)) Zstd.getErrorName(got) else "$got of $uncompressed bytes"}."
+            "Segment ${path.fileName} block at $offset is corrupt: ${if (Zstd.isError(got)) Zstd.getErrorName(got) else "$got of $uncompressed bytes"}."
         }
         if (packed and SegmentFileFormat.FLAG_PLANES != 0) return BlockPlaneCodec.decode(block)
         return block

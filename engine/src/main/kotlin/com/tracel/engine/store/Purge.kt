@@ -51,11 +51,11 @@ public data class PurgeSpec(
 ) {
     init {
         require(!wholeWindowsOnly || (filter.world == null && filter.player == null)) {
-            "a window can only be left on the edge when the age is all that is asked"
+            "A window can only be left on the edge when the age is all that is asked."
         }
-        require(categories.isNotEmpty()) { "a purge of no category purges nothing" }
+        require(categories.isNotEmpty()) { "A purge of no category purges nothing." }
         require(PurgeCategory.CONTAINERS !in categories || filter.player == null) {
-            "a container layout is nobody's doing, so it cannot be purged by player"
+            "A container layout is nobody's doing, so it cannot be purged by player."
         }
     }
 }

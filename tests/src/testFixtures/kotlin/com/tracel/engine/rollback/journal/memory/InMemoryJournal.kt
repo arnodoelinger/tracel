@@ -5,14 +5,14 @@ import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.rollback.journal.Journal
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 /**
  * In-memory [Journal], the reference the stored one is checked against.
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryJournal : Journal {
+class InMemoryJournal : Journal {
     private val writer = SingleWriterGuard()
     private val completed = mutableMapOf<RollbackJobId, MutableSet<Int>>()
 

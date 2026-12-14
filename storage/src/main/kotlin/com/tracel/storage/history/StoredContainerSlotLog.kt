@@ -1,8 +1,8 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.container.ContainerSlotEntry
-import com.tracel.engine.container.ContainerSlotLog
+import com.tracel.engine.log.ContainerSlotLog
 import com.tracel.model.holder.HolderId
+import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -24,14 +24,15 @@ class StoredContainerSlotLog(
     private val counters: StoredCounters,
     chrono: Chrono = Chrono.of(storage),
 ) : AbstractChronoLog(storage, chrono), ContainerSlotLog {
-    override suspend fun record(holder: HolderId, epochMillis: Long, slots: List<ContainerSlotEntry>) {
+    override suspend fun record(holder: HolderId, epochMillis: Long, slots: Map<Int, Pair<ItemKey, Long>>) {
         val seq = counters.nextSeq().raw
         storage.write {
             val interning = storage.interning
             val holderId = interning.internHolder(this, holder)
             val sink = ByteWriter(8 + slots.size * 8)
             sink.varint(slots.size.toLong())
-            for ((slot, itemKey, quantity) in slots) {
+            for ([slot, stack] in slots) {
+                val [itemKey, quantity] = stack
                 sink.varint(slot.toLong())
                 sink.varint(interning.internItemKey(this, itemKey).toLong())
                 sink.varint(quantity)
@@ -42,7 +43,7 @@ class StoredContainerSlotLog(
         }
     }
 
-    override suspend fun layoutAt(holder: HolderId, asOfMillis: Long, limit: Int): List<ContainerSlotEntry>? {
+    override suspend fun layoutAt(holder: HolderId, asOfMillis: Long, limit: Int): Map<Int, Pair<ItemKey, Long>>? {
         if (limit <= 0) return null
         return storage.read {
             val holderId = storage.interning.findHolderId(this, holder) ?: return@read null
@@ -59,12 +60,11 @@ class StoredContainerSlotLog(
         }
     }
 
-    private fun decode(unit: StorageUnit, blob: ByteArray?): List<ContainerSlotEntry> {
-        if (blob == null) return emptyList()
+    private fun decode(unit: StorageUnit, blob: ByteArray?): Map<Int, Pair<ItemKey, Long>> {
+        if (blob == null) return emptyMap()
         val c = SegmentReader(MemorySegment.ofArray(blob))
-        val count = c.varintInt()
-        return List(count) {
-            ContainerSlotEntry(c.varintInt(), storage.interning.resolveItemKey(unit, c.varintInt()), c.varint())
+        return buildMap {
+            repeat(c.varintInt()) { put(c.varintInt(), storage.interning.resolveItemKey(unit, c.varintInt()) to c.varint()) }
         }
     }
 

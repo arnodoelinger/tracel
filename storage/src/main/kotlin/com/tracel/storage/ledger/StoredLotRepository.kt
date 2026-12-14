@@ -2,7 +2,7 @@ package com.tracel.storage.ledger
 
 import com.tracel.engine.ledger.repository.*
 import com.tracel.model.lot.LotId
-import com.tracel.platform.storage.UnitOfWork
+import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 

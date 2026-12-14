@@ -4,15 +4,16 @@ import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRun
-import com.tracel.engine.rollback.plan.resolve.ResolvedLocation
-import com.tracel.engine.rollback.plan.step.LotContribution
-import com.tracel.engine.rollback.plan.step.RollbackStep
-import com.tracel.engine.rollback.plan.step.UnmadeOutput
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.LotContribution
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
+import com.tracel.model.rollback.UnmadeOutput
 import com.tracel.model.transaction.TxnId
 
 /**
@@ -25,7 +26,6 @@ import com.tracel.model.transaction.TxnId
 @Suppress("UNUSED")
 public class RollbackPlanner(
     private val repo: LotRepository,
-    private val worldQuery: WorldQuery,
     private val maxTransformDepth: Int = 32,
     private val vanished: Set<HolderId> = emptySet(),
     private val structural: Boolean = true,
@@ -39,16 +39,30 @@ public class RollbackPlanner(
     private val lotCache = mutableMapOf<LotId, Lot>()
     private val holderCache = mutableMapOf<LotId, HolderId>()
     private val placedLots = mutableSetOf<LotId>()
-
     private var trial: Trial? = null
-
     private val sharedOut = HashMap<LotId, MutableSet<LotId>>()
 
-    public val placedAndUnreachable: Int get() = placedLots.size
-
-    companion {
-        private const val MAX_RUN = 4096
+    private class Walk {
+        val leaves = mutableListOf<RollbackStep>()
+        val rootOf = mutableMapOf<LotId, LotId>()
+        val settled = mutableSetOf<LotId>()
     }
+
+    private class Trial {
+        val slots = ArrayList<Pair<LotId, Int>>()
+        val unmakes = ArrayList<TxnId>()
+        val placed = ArrayList<LotId>()
+        val claims = ArrayList<Pair<LotId, LotId>>()
+
+        fun absorb(inner: Trial) {
+            slots += inner.slots
+            unmakes += inner.unmakes
+            placed += inner.placed
+            claims += inner.claims
+        }
+    }
+
+    public val placedAndUnreachable: Int get() = placedLots.size
 
     /**
      * Builds a rollback plan for [rootLots].
@@ -77,20 +91,28 @@ public class RollbackPlanner(
         for (run in runs) runLots += run.lots
         runLots.sort()
 
+        loadGraph(walked)
+        val walk = walkRoots(walked)
+        val unmade = rootOutputs(walk.rootOf)
+
+        val rootOf = walk.rootOf
+        val leaves = walk.leaves.filterNot { step ->
+            step is RollbackStep.Take && (step.lotId in unmade || step.holder == homeOf(rootOf[step.lotId]) ||
+                    runLots.binarySearch(step.lotId.raw) >= 0)
+        }
+        // A run lot is its own root even where the walk reached it through another one first
+        if (runLots.isNotEmpty()) rootOf.keys.removeAll { it !in unmade && runLots.binarySearch(it.raw) >= 0 }
+        RollbackPlan(stillConsumed(unmakeSteps.values.toList()) + leaves + takeRuns(runs, unmade), rootOf, walk.settled)
+    }
+
+    /**
+     * Fills the caches with every lot [walked] leads to, so resolution reads nothing twice.
+     */
+    private suspend fun loadGraph(walked: List<LotId>) {
         var frontier = walked.distinct()
         while (frontier.isNotEmpty()) {
             edgeCache.putAll(repo.edgesFromAll(frontier.filter { it !in edgeCache }))
-            val next = ArrayList<LotId>()
-            for (id in frontier) {
-                for (edge in edgeCache[id].orEmpty()) {
-                    val child = when (edge) {
-                        is LotEdge.Split, is LotEdge.Transform -> edge.child
-                        is LotEdge.Compensate -> continue
-                    }
-                    if (child !in edgeCache) next += child
-                }
-            }
-            frontier = next.distinct()
+            frontier = frontier.flatMap(::unloadedChildren).distinct()
         }
 
         val transformChildren = LinkedHashSet<LotId>()
@@ -106,31 +128,42 @@ public class RollbackPlanner(
             lotCache.putAll(repo.lotsOfAll(allLots))
             holderCache.putAll(repo.currentHoldersOf(allLots))
         }
+    }
 
-        val leafSteps = mutableListOf<RollbackStep>()
+    private fun unloadedChildren(id: LotId): List<LotId> = edgeCache[id].orEmpty().mapNotNull { edge ->
+        when (edge) {
+            is LotEdge.Split, is LotEdge.Transform -> edge.child.takeIf { it !in edgeCache }
+            is LotEdge.Compensate -> null
+        }
+    }
+
+    private suspend fun walkRoots(walked: List<LotId>): Walk {
+        val walk = Walk()
         val seenLeaf = mutableSetOf<LotId>()
-        val rootOf = mutableMapOf<LotId, LotId>()
-        val settled = mutableSetOf<LotId>()
         val stack = ArrayDeque<Pair<LotId, LotId>>()
         for (root in walked.distinct().sortedByDescending { it.raw }) stack.addLast(root to root)
 
         while (stack.isNotEmpty()) {
             val [lotId, root] = stack.removeLast()
             when (val location = resolve(lotId, depth = 0)) {
-                is ResolvedLocation.Split -> {
-                    location.children.forEach { stack.addLast(it to root) }
-                }
-
-                is ResolvedLocation.Settled -> settled += location.lotId
+                is ResolvedLocation.Split -> location.children.forEach { stack.addLast(it to root) }
+                is ResolvedLocation.Settled -> walk.settled += location.lotId
                 is ResolvedLocation.Gone -> Unit
-                // is ResolvedLocation.Destroyed -> Unit
                 is ResolvedLocation.Holder -> if (seenLeaf.add(location.lotId)) {
-                    rootOf[location.lotId] = root
-                    leafSteps += actionFor(location)
+                    walk.rootOf[location.lotId] = root
+                    walk.leaves += actionFor(location)
                 }
             }
         }
+        return walk
+    }
 
+    /**
+     * Gives every unmade output the root of what went into it.
+     *
+     * @return the unmade lots.
+     */
+    private fun rootOutputs(rootOf: MutableMap<LotId, LotId>): Set<LotId> {
         val unmade = HashSet<LotId>()
         for ((outputs, inputs) in unmakeSteps.values) {
             val root = rootOf[inputs.firstOrNull()?.lotId]
@@ -139,18 +172,11 @@ public class RollbackPlanner(
                 unmade += lotId
             }
         }
-
-        val leaves = leafSteps.filterNot { step ->
-            step is RollbackStep.Take && (step.lotId in unmade || step.holder == homeOf(rootOf[step.lotId]) ||
-                    runLots.binarySearch(step.lotId.raw) >= 0)
-        }
-        // A run lot is its own root even where the walk reached it through another one first
-        if (runLots.isNotEmpty()) rootOf.keys.removeAll { it !in unmade && runLots.binarySearch(it.raw) >= 0 }
-        RollbackPlan(stillConsumed(unmakeSteps.values.toList()) + leaves + takeRuns(runs, unmade), rootOf, settled)
+        return unmade
     }
 
-    // A run is one pack: one holder, one item key. Merging packs per holder mixed keys, and everything downstream that
-    // reads a run as one item took every lot of it for the first lot's key
+    // A run is one pack: one holder, one item key. Merging packs per holder mixed keys, and
+    // everything downstream that reads a run as one item took every lot of it for the first lot's key.
     private fun takeRuns(runs: List<PlacedRun>, unmade: Set<LotId>): List<RollbackStep> {
         if (runs.isEmpty()) return emptyList()
         val out = ArrayList<RollbackStep>()
@@ -391,20 +417,6 @@ public class RollbackPlanner(
         pieces
     }
 
-    private class Trial {
-        val slots = ArrayList<Pair<LotId, Int>>()
-        val unmakes = ArrayList<TxnId>()
-        val placed = ArrayList<LotId>()
-        val claims = ArrayList<Pair<LotId, LotId>>()
-
-        fun absorb(inner: Trial) {
-            slots += inner.slots
-            unmakes += inner.unmakes
-            placed += inner.placed
-            claims += inner.claims
-        }
-    }
-
     private suspend fun <T : Any> guess(block: suspend () -> T?): T? {
         val outer = trial
         val mine = Trial()
@@ -450,7 +462,7 @@ public class RollbackPlanner(
         if (transform.craftedBy in unmakeSteps) return
         val inputs = intoCache[transform.child].orEmpty()
             .filterIsInstance<LotEdge.Transform>()
-            .map { LotContribution(it.parent, it.quantity) }
+            .map { (val parent, val quantity) -> LotContribution(parent, quantity) }
         unmakeSteps[transform.craftedBy] =
             RollbackStep.Unmake(outputs, inputs, transform.craftedBy, outputs.first().holder)
         trial?.unmakes?.add(transform.craftedBy)
@@ -463,5 +475,9 @@ public class RollbackPlanner(
             is HolderId.Sink -> RollbackStep.Mint(lotId, quantity, holder.kind)
             else -> RollbackStep.Take(lotId, quantity, holder) // Offline is still a "TAKE"
         }
+    }
+
+    companion {
+        private const val MAX_RUN = 4096
     }
 }

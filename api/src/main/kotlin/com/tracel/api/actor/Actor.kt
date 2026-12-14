@@ -1,7 +1,6 @@
 package com.tracel.api.actor
 
 import com.tracel.api.Unstable
-import com.tracel.api.addon.Addon
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import java.util.UUID

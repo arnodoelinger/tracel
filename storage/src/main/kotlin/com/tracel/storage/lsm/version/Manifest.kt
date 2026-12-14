@@ -1,12 +1,13 @@
 package com.tracel.storage.lsm.version
 
-import com.tracel.platform.Versions
+import com.tracel.platform.common.Versions
 import com.tracel.storage.ffm.Bytes
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.table.SegmentMetadata
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Path
+import java.util.Locale
 
 /**
  * The one file that says what the database is: which segments are live, which write-ahead
@@ -157,13 +158,13 @@ data class Manifest(
          * @return the path to a segment file with the given id.
          */
         fun segmentPath(directory: Path, id: Long): Path =
-            segmentsDirectory(directory).resolve("%08d%s".format(id, SEGMENT_SUFFIX))
+            segmentsDirectory(directory).resolve("%08d%s".format(Locale.ROOT, id, SEGMENT_SUFFIX))
 
         /**
          * @return the path to a write-ahead log file with the given id.
          */
         fun walPath(directory: Path, id: Long): Path =
-            directory.resolve("%08d%s".format(id, LOG_SUFFIX))
+            directory.resolve("%08d%s".format(Locale.ROOT, id, LOG_SUFFIX))
 
         /**
          * Removes any files in the directory that are not referenced by the manifest.

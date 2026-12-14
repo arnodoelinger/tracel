@@ -1,7 +1,6 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.log.lookup.LookupRegion
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -12,6 +11,8 @@ import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
 import com.tracel.model.world.*
+import com.tracel.model.world.Box
+import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.storage.support.Stack
@@ -43,9 +44,9 @@ class SpatialIndexTest {
         world,
         minTileX = (center - radius) shr 4, maxTileX = (center + radius) shr 4,
         minTileZ = (center - radius) shr 4, maxTileZ = (center + radius) shr 4,
-        minX = center - radius, maxX = center + radius,
+        box = Box(minX = center - radius, maxX = center + radius,
         minY = 64 - radius, maxY = 64 + radius,
-        minZ = center - radius, maxZ = center + radius,
+        minZ = center - radius, maxZ = center + radius),
     )
 
     @Test

@@ -5,16 +5,14 @@ package com.tracel.engine.store
  */
 public sealed interface StoreSync {
     public data object EveryBatch : StoreSync
+
     public data class Interval(public val millis: Long) : StoreSync
+
     public data object Never : StoreSync
 }
 
 /**
  * How the store is sized and when it syncs.
- *
- * @property memtableBytes how much one in-memory table holds before it is written out
- * @property maxFrozenMemtables how many full tables may wait to be written out
- * @property ringSlots how many events the capture queue holds
  */
 public data class StoreSettings(
     public val memtableBytes: Long = 16L * 1024 * 1024,

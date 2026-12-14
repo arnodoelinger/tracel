@@ -3,6 +3,7 @@ package com.tracel.engine.rollback.structure
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.rollback.structure.space.CellEnds
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
@@ -28,8 +29,7 @@ public class StructurePlanner(private val rules: WorldRules) {
         planAll(changes).let { it.create to it.destroy }
 
     /**
-     * The steps, [cellsEmptyToEmpty] and [entitiesBornAndGone] in one pass: all three group the changes by the same key
-     * and look at the same oldest and newest end, so asking for them one at a time built that map three times over.
+     * The steps, [Outcome.emptyToEmpty] and [Outcome.bornAndGone], all in one pass over [changes].
      */
     public fun planAll(changes: List<WorldChange>): Outcome {
         val create = mutableListOf<StructureStep>()
@@ -56,8 +56,8 @@ public class StructurePlanner(private val rules: WorldRules) {
 
         val shapes = HashMap<BlockShape, BlockShape>()
 
-        cells.forEach { oldest, newest ->
-            val subject = oldest.subject as ChangeSubject.Block
+        cells.forEach { (val at, val subject1 = subject), newest ->
+            val subject = subject1 as ChangeSubject.Block
             val expected = (newest.subject as ChangeSubject.Block).after
             // The result of a productive discussion with Apehum about how "t:"
             // should behave around explosions.
@@ -95,10 +95,10 @@ public class StructurePlanner(private val rules: WorldRules) {
             // time and can make rollbacks recreate objects that never existed at the beginning of the
             // selected window.
             val target = subject.before
-            if (rules.isEmpty(target) && rules.isEmpty(expected)) emptyToEmpty += oldest.at
+            if (rules.isEmpty(target) && rules.isEmpty(expected)) emptyToEmpty += at
             if (target == expected) return@forEach
             val step = StructureStep.SetBlock(
-                oldest.at,
+                at,
                 shapes.getOrPut(target) { target },
                 shapes.getOrPut(expected) { expected },
             )
@@ -109,24 +109,23 @@ public class StructurePlanner(private val rules: WorldRules) {
         }
 
         for (slot in entities.values) {
-            val oldest = slot[OLDEST]
+            (val at, val subject) = slot[OLDEST]
             val newest = slot[NEWEST]
-            val subject = oldest.subject as ChangeSubject.Entity
+            (val entity, val before) = subject as ChangeSubject.Entity
             val now = (newest.subject as ChangeSubject.Entity).after
-            val before = subject.before
-            if (before == null && now == null) bornAndGone += subject.entity
+            if (before == null && now == null) bornAndGone += entity
             when {
                 now == null -> {
                     // Lived at window open: put it back. Came and went inside the window, however
                     // it went: leave it gone, same as a block placed and blown up. Respawning it
                     // handed the placer the item back and hung the frame too, and re-armed crystals.
                     if (before != null && !rules.isMovingBlock(before)) {
-                        create += StructureStep.SpawnEntity(oldest.at, subject.entity, before)
+                        create += StructureStep.SpawnEntity(at, entity, before)
                     }
                 }
 
                 before == null -> {
-                    val remove = StructureStep.RemoveEntity(oldest.at, subject.entity, now)
+                    val remove = StructureStep.RemoveEntity(at, entity, now)
                     // Falling sand still here when the block returns drops as an item.
                     // Remove it in create so undo spawns it after the block is gone again.
                     // Hangings: same trap, nail included.
@@ -135,7 +134,7 @@ public class StructurePlanner(private val rules: WorldRules) {
 
                 before != now ->
                     // Still standing: change-in-place; undo puts the newer shape back
-                    create += StructureStep.SpawnEntity(oldest.at, subject.entity, before, now)
+                    create += StructureStep.SpawnEntity(at, entity, before, now)
             }
         }
 
@@ -148,16 +147,6 @@ public class StructurePlanner(private val rules: WorldRules) {
 
         return Outcome(create, destroy, emptyToEmpty, bornAndGone)
     }
-
-    /**
-     * Cells that were empty at both window ends — do not dump restored items into a container that never comes back.
-     */
-    public fun cellsEmptyToEmpty(changes: List<WorldChange>): Set<BlockPos> = planAll(changes).emptyToEmpty
-
-    /**
-     * Entities born and gone inside the window: the rollback leaves them gone, so nothing may be handed to them.
-     */
-    public fun entitiesBornAndGone(changes: List<WorldChange>): Set<UUID> = planAll(changes).bornAndGone
 
     companion {
         private const val NEWEST = 0

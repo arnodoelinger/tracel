@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation(project(":model"))
     implementation(project(":engine"))
-    implementation(project(":platform"))
+    implementation(project(":platform:common"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.caffeine)
     implementation(libs.zstd)

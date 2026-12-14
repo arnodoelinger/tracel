@@ -122,6 +122,7 @@ internal class CellEnds(changes: List<WorldChange>, private val follows: (earlie
         private var size = 0
 
         init {
+            @Suppress("CAN_BE_VAL")
             var capacity = MIN_CAPACITY
             while (capacity < expected.coerceAtMost(MAX_PRESIZE) * 2) capacity = capacity shl 1
             keys = LongArray(capacity)

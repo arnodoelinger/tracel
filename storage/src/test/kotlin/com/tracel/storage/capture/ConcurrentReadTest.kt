@@ -1,8 +1,8 @@
 package com.tracel.storage.capture
 
-import com.tracel.engine.balance.InventoryDelta
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
@@ -40,8 +40,8 @@ class ConcurrentReadTest {
                         repeat(200) { i ->
                             stack.capture.record(
                                 listOf(
-                                    InventoryDelta(chest, diamond, -1),
-                                    InventoryDelta(steve, diamond, 1),
+                                    HolderDelta(chest, diamond, -1),
+                                    HolderDelta(steve, diamond, 1),
                                 ),
                                 1_000L + i,
                                 CauseKind.PLAYER_ACTION,

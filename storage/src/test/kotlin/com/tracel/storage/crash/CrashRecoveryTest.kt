@@ -1,15 +1,15 @@
 package com.tracel.storage.crash
 
 import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.rollback.journal.CrashPoint
 import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.journal.crash.CrashPoint
-import com.tracel.engine.rollback.journal.crash.SimulatedCrash
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
+import com.tracel.engine.rollback.journal.SimulatedCrash
 import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
+import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -36,7 +36,7 @@ class CrashRecoveryTest {
         val job = RollbackJobId(1)
 
         val crash = Stack(dir).use { stack ->
-            val plan = RollbackPlanner(stack.repo, { true }).plan(listOf(root))
+            val plan = RollbackPlanner(stack.repo).plan(listOf(root))
             val lease = (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease
             runCatching {
                 JournalExecutor(
@@ -50,7 +50,7 @@ class CrashRecoveryTest {
         assertTrue(crash is SimulatedCrash, "the crash injection must actually have fired, got $crash")
 
         Stack(dir).use { stack ->
-            val plan = RollbackPlanner(stack.repo, { true }).plan(listOf(root))
+            val plan = RollbackPlanner(stack.repo).plan(listOf(root))
             val lease = (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease
 
             JournalExecutor(
@@ -75,7 +75,7 @@ class CrashRecoveryTest {
             val root = stack.mint(chest, diamond, 10)
             stack.move(chest, steve, diamond, 6)
 
-            val plan = RollbackPlanner(stack.repo, { true }).plan(listOf(root.id))
+            val plan = RollbackPlanner(stack.repo).plan(listOf(root.id))
             val executor = JournalExecutor(
                 RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
                 stack.journal,

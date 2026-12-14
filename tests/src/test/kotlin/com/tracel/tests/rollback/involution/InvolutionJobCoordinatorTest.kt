@@ -1,12 +1,12 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.engine.rollback.involution.InvolutionOutcome
-import com.tracel.engine.rollback.journal.crash.CrashPoint
-import com.tracel.engine.rollback.journal.crash.SimulatedCrash
+import com.tracel.engine.rollback.journal.CrashPoint
+import com.tracel.engine.rollback.journal.SimulatedCrash
 import com.tracel.engine.rollback.journal.memory.InMemoryJournal
-import com.tracel.engine.rollback.plan.step.RollbackStep
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.InvolutionOutcome
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player

@@ -8,7 +8,8 @@ import java.util.*
  */
 public fun interface EntityKindSource {
     /**
-     * @return the type of the live (or just gone) entity [uuid], or `null` if it is not known.
+     * @return the type of the live (or just gone) entity [uuid], or `null` if
+     * it is not known.
      */
     public fun kindOf(uuid: UUID): EntityTypeKey?
 }

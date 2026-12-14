@@ -3,9 +3,9 @@ package com.tracel.storage.ledger
 import com.tracel.engine.rollback.apply.RollbackExecutor
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.item.Quantity
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.time.TimeSource
 
 class LedgerScalingTest {
@@ -27,7 +28,6 @@ class LedgerScalingTest {
 
             val coordinator = RollbackJobCoordinator(
                 stack.repo,
-                { true },
                 stack.leases,
                 JournalExecutor(
                     RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
@@ -56,7 +56,7 @@ class LedgerScalingTest {
 
         assertTrue(
             large < small * 2.5,
-            "four times the steps cost ${"%.1f".format(large / small)}x per step " +
+            "four times the steps cost ${"%.1f".format(Locale.ROOT, large / small)}x per step " +
                     "($small us -> $large us) — that is the escrow drain gone quadratic again",
         )
     }

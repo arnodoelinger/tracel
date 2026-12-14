@@ -3,18 +3,18 @@ package com.tracel.engine.rollback.job.record.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.rollback.job.record.RollbackJobRecord
-import com.tracel.engine.rollback.job.record.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.RollbackJobId
-import com.tracel.platform.concurrency.SingleWriterGuard
+import com.tracel.model.rollback.RollbackJobRecord
+import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 /**
  * In-memory [RollbackJobRepository].
  */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
-public class InMemoryRollbackJobRepository : RollbackJobRepository {
+class InMemoryRollbackJobRepository : RollbackJobRepository {
     private val writer = SingleWriterGuard()
     private val records = mutableMapOf<RollbackJobId, RollbackJobRecord>()
     private val stack = ArrayDeque<RollbackJobId>()

@@ -1,26 +1,19 @@
 package com.tracel.tests.support
 
+import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
 import com.tracel.engine.ledger.repository.memory.InMemoryLotRepository
 import com.tracel.engine.log.memory.InMemoryTransactionLog
 import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.rollback.involution.InvolutionExecutor
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.engine.rollback.involution.InvolutionOutcome
-import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.engine.rollback.job.RollbackOutcome
 import com.tracel.engine.rollback.job.record.memory.InMemoryRollbackJobRepository
 import com.tracel.engine.rollback.journal.Journal
 import com.tracel.engine.rollback.journal.JournalExecutor
 import com.tracel.engine.rollback.journal.memory.InMemoryJournal
-import com.tracel.engine.rollback.lease.Lease
-import com.tracel.engine.rollback.lease.acquisition.LeaseAcquisition
 import com.tracel.engine.rollback.lease.memory.InMemoryLeases
-import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.engine.rollback.plan.RollbackTarget
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
@@ -28,14 +21,21 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.Product
+import com.tracel.model.rollback.InvolutionOutcome
+import com.tracel.model.rollback.Lease
+import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackOutcome
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.transaction.TxnId
 
 class LedgerHarness {
     val repo: InMemoryLotRepository = InMemoryLotRepository()
     val ledger: LotLedger = LotLedger(repo)
     val leases: InMemoryLeases = InMemoryLeases()
-    val log: InMemoryTransactionLog = InMemoryTransactionLog(NamespacedNames)
+    val log: InMemoryTransactionLog = InMemoryTransactionLog()
     val jobs: InMemoryRollbackJobRepository = InMemoryRollbackJobRepository()
 
     private var nextTxnRaw = 1L
@@ -75,7 +75,6 @@ class LedgerHarness {
         maxTransformDepth: Int = 32,
     ): RollbackPlanner = RollbackPlanner(
         repo,
-        { true },
         maxTransformDepth = maxTransformDepth,
         vanished = vanished,
         structural = structural,
@@ -88,7 +87,7 @@ class LedgerHarness {
         journalExecutor: JournalExecutor = journalExecutor(),
         ledgerVersion: (suspend () -> Long)? = null,
     ): RollbackJobCoordinator =
-        RollbackJobCoordinator(repo, { true }, leases, journalExecutor, jobs, ledgerVersion = ledgerVersion)
+        RollbackJobCoordinator(repo, leases, journalExecutor, jobs, ledgerVersion = ledgerVersion)
 
     fun involutionCoordinator(journal: Journal = InMemoryJournal()): InvolutionJobCoordinator =
         InvolutionJobCoordinator(jobs, repo, leases, InvolutionExecutor(ledger, log, ::nextSeq), journal, ::nextTxn)

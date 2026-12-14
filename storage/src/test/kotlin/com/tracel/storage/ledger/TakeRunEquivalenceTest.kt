@@ -1,26 +1,26 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
+import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRuns
 import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.rollback.involution.InvolutionExecutor
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.engine.rollback.involution.InvolutionOutcome
-import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.engine.rollback.job.RollbackOutcome
 import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.plan.RollbackPlan
-import com.tracel.engine.rollback.plan.RollbackTarget
-import com.tracel.engine.rollback.plan.destinationFor
-import com.tracel.engine.rollback.plan.step.RollbackStep
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.Product
+import com.tracel.model.rollback.InvolutionOutcome
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackOutcome
+import com.tracel.model.rollback.RollbackPlan
+import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
+import com.tracel.model.rollback.destinationFor
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.player
@@ -88,7 +88,6 @@ class TakeRunEquivalenceTest {
 
     private fun coordinator(stack: Stack, repo: LotRepository) = RollbackJobCoordinator(
         repo,
-        { true },
         stack.leases,
         JournalExecutor(
             RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),

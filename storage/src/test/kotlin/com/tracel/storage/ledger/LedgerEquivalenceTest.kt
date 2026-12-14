@@ -1,17 +1,17 @@
 package com.tracel.storage.ledger
 
+import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.craft.Ingredient
-import com.tracel.engine.ledger.craft.Product
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.memory.InMemoryLotRepository
-import com.tracel.engine.rollback.plan.RollbackPlan
 import com.tracel.engine.rollback.plan.RollbackPlanner
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.LotId
+import com.tracel.model.lot.Product
+import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.transaction.TxnId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
@@ -72,15 +72,6 @@ class LedgerEquivalenceTest {
                         if (have > 0) {
                             val q = Quantity(random.nextLong(1, have + 1))
                             both { it.ledger.move(a, b, item, q, it.next()) }
-                        }
-                    }
-
-                    op < 58 -> {
-                        val have = reference.ledger.totalAt(a, item)?.raw ?: 0L
-                        if (have > 1) {
-                            val first = random.nextLong(1, have)
-                            val owed = listOf(b to first, (holders - a - b).random(random) to (have - first))
-                            both { it.ledger.drain(a, item, owed, it.next()) }
                         }
                     }
 
@@ -190,7 +181,7 @@ class LedgerEquivalenceTest {
             stack.move(chest, player(1), diamond, 6)
             stack.move(chest, player(2), diamond, 4)
             stack.move(player(1), player(2), diamond, 2)
-            RollbackPlanner(stack.repo, { true }).plan(listOf(root.id))
+            RollbackPlanner(stack.repo).plan(listOf(root.id))
         }
 
         assertEquals(plan(dir.resolve("first")), plan(dir.resolve("second")), "ids must be assigned identically")

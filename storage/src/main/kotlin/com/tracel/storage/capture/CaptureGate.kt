@@ -1,15 +1,15 @@
 package com.tracel.storage.capture
 
-import com.tracel.engine.balance.InventoryDelta
+import com.tracel.engine.capture.CaptureGate as CaptureGatePort // Lol
 import com.tracel.engine.capture.PlacedDeltas
-import com.tracel.engine.world.edit.BlockEdit
-import com.tracel.engine.world.edit.BlockEdits
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
-import com.tracel.engine.capture.CaptureGate as CaptureGatePort // Lol
+import com.tracel.model.world.block.BlockEdit
+import com.tracel.model.world.block.BlockEdits
 
 /**
  * What a listener actually calls. Wraps [CaptureRing] in the five shapes real capture code has,
@@ -95,7 +95,7 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         true
     }
 
-    override fun many(cause: CauseKind, causedBy: HolderId?, epochMillis: Long, deltas: List<InventoryDelta>): Boolean = ring.capturing {
+    override fun many(cause: CauseKind, causedBy: HolderId?, epochMillis: Long, deltas: List<HolderDelta>): Boolean = ring.capturing {
         if (deltas.isEmpty()) return true
         if (deltas.size > CaptureRing.MAX_DELTAS) return false
 
@@ -230,7 +230,7 @@ class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
         cause: CauseKind,
         causedById: Int,
         epochMillis: Long,
-        deltas: List<InventoryDelta>,
+        deltas: List<HolderDelta>,
     ): RingEvent.Items {
         val holders = IntArray(deltas.size)
         val itemKeys = IntArray(deltas.size)

@@ -68,7 +68,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
             )
             val lots = ItemRows.lotsByFlow(transaction.lots, flows.size)
             check(!writer.holds(seq) && filing.keys.none { chrono.holds(this, Tile(it), Lane.ITEMS, seq) }) {
-                "transaction ${transaction.id} already appended — the log is append-only"
+                "Transaction ${transaction.id} already appended — the log is append-only."
             }
             for ([tile, indexes] in filing) {
                 for (i in indexes) {
@@ -118,8 +118,6 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         )[seq]
     }
 
-    override suspend fun lotsAt(seq: Seq): List<FlowLot> = lotsAtAll(listOf(seq))[seq].orEmpty()
-
     override suspend fun lotsAtAll(seqs: List<Seq>): Map<Seq, List<FlowLot>> = storage.read {
         val loaded = loadLots(this, LongArray(seqs.size) { seqs[it].raw })
         val out = HashMap<Seq, List<FlowLot>>(loaded.size)
@@ -151,15 +149,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         val materialIds = itemKeyIdsFor(unit, filter)
         if (materialIds != null && materialIds.isEmpty()) return emptyList()
 
-        val causes = filter.causes
-        val sieve = Sieve(
-            since = filter.since ?: Long.MIN_VALUE,
-            until = filter.until ?: Long.MAX_VALUE,
-            kinds = { kind ->
-                val cause = ItemRows.causeOf(kind)
-                !cause.isBookkeeping && (causes.isEmpty() || cause in causes) && cause !in filter.excludedCauses
-            },
-        )
+        val sieve = sieveOf(filter)
         val reader = chrono.reader(unit)
         val found = ArrayList<Found>()
         val region = filter.region
@@ -238,15 +228,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         if (ids.matchesNothing) return null
         val materialIds = itemKeyIdsFor(unit, filter)
         if (materialIds != null && materialIds.isEmpty()) return null
-        val causes = filter.causes
-        val sieve = Sieve(
-            since = filter.since ?: Long.MIN_VALUE,
-            until = filter.until ?: Long.MAX_VALUE,
-            kinds = { kind ->
-                val cause = ItemRows.causeOf(kind)
-                !cause.isBookkeeping && (causes.isEmpty() || cause in causes) && cause !in filter.excludedCauses
-            },
-        )
+        val sieve = sieveOf(filter)
         val region = filter.region
         val regionWorld = ids.regionWorld
         if (region != null && regionWorld == null) return null
@@ -269,7 +251,11 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
                 }
             }
 
-            materialIds != null -> for (item in materialIds) actors += -item
+            materialIds != null -> {
+                val items = materialIds.iterator()
+                while (items.hasNext()) actors += -items.nextInt()
+            }
+
             else -> everywhere = true
         }
         val walk = NewestWalk(
@@ -290,6 +276,12 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         )
         return Triple(walk, ids, materialIds)
     }
+
+    private fun sieveOf(filter: LookupFilter) = Sieve(
+        since = filter.since ?: Long.MIN_VALUE,
+        until = filter.until ?: Long.MAX_VALUE,
+        kinds = { kind -> ItemRows.causeOf(kind).let { !it.isBookkeeping && filter.admitsCause(it) } },
+    )
 
     /**
      * The interned ids of the item keys [filter] asks for: its exact keys, or else its material; `null` for any.
