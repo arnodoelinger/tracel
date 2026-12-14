@@ -16,7 +16,7 @@ import java.util.*
 object Messages {
     const val PREFIX = "tracel."
 
-    internal val LOCALES: List<Locale> = listOf(Locale.ENGLISH, Locale.of("ru"))
+    internal val LOCALES: List<Locale> = listOf(Locale.ENGLISH, Locale.of("ru"), Locale.SIMPLIFIED_CHINESE)
 
     private var store: MiniMessageTranslationStore? = null
 
