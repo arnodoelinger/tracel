@@ -1,11 +1,6 @@
 package com.tracel.platform.paper.bukkit.ledger
 
-import com.tracel.platform.paper.cartridges.cargo.BookshelfCargo
-import com.tracel.platform.paper.cartridges.cargo.BrushableCargo
-import com.tracel.platform.paper.cartridges.cargo.CampfireCargo
-import com.tracel.platform.paper.cartridges.cargo.ChestHalfCargo
-import com.tracel.platform.paper.cartridges.cargo.JukeboxCargo
-import com.tracel.platform.paper.cartridges.cargo.LecternCargo
+import com.tracel.platform.paper.cartridges.cargo.*
 import org.bukkit.block.BlockState
 
 /**
