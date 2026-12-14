@@ -25,7 +25,7 @@ object TracelCommand {
                 helpBranch(actions)
                 rollbackBranch(actions)
                 lookupBranch(actions)
-                teleportBranch(actions)
+                teleportBranch()
                 presetBranch(actions)
                 nearBranch(actions)
                 playerBranch(actions)

@@ -190,7 +190,7 @@ class LedgerEquivalenceTest {
             stack.move(chest, player(1), diamond, 6)
             stack.move(chest, player(2), diamond, 4)
             stack.move(player(1), player(2), diamond, 2)
-            RollbackPlanner(stack.repo, { true }).plan(listOf(root.id))
+            RollbackPlanner(stack.repo).plan(listOf(root.id))
         }
 
         assertEquals(plan(dir.resolve("first")), plan(dir.resolve("second")), "ids must be assigned identically")

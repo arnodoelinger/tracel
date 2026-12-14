@@ -13,7 +13,7 @@ class MemTableTest {
         MemTable(8L * 1024 * 1024).use { table ->
             val widths = intArrayOf(4, 8, 8, 16, 24)
             val keys = ArrayList<ByteArray>()
-            for (k in 0 until 250) {
+            repeat(250) {
                 val family = random.nextInt(widths.size)
                 keys += ByteArray(1 + widths[family]) { i ->
                     if (i == 0) family.toByte() else random.nextInt(3).toByte()

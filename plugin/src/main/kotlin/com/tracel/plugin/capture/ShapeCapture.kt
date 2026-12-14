@@ -1,6 +1,5 @@
 package com.tracel.plugin.capture
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.capture.world.EntityChange
 import com.tracel.engine.world.edit.BlockEdit
 import com.tracel.engine.world.edit.BlockEdits

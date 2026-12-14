@@ -21,7 +21,7 @@ import java.util.*
 /**
  * `/tracel tp`: what a lookup line runs when it is clicked.
  */
-internal fun LiteralArgumentBuilder<CommandSourceStack>.teleportBranch(actions: CommandActions) {
+internal fun LiteralArgumentBuilder<CommandSourceStack>.teleportBranch() {
     literal("tp", tr("command.tp")) {
         requiresPermission(Permission.LOOKUP)
         argument("world", StringArgumentType.word()) {

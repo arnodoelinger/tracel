@@ -75,7 +75,6 @@ class LedgerHarness {
         maxTransformDepth: Int = 32,
     ): RollbackPlanner = RollbackPlanner(
         repo,
-        { true },
         maxTransformDepth = maxTransformDepth,
         vanished = vanished,
         structural = structural,
@@ -88,7 +87,7 @@ class LedgerHarness {
         journalExecutor: JournalExecutor = journalExecutor(),
         ledgerVersion: (suspend () -> Long)? = null,
     ): RollbackJobCoordinator =
-        RollbackJobCoordinator(repo, { true }, leases, journalExecutor, jobs, ledgerVersion = ledgerVersion)
+        RollbackJobCoordinator(repo, leases, journalExecutor, jobs, ledgerVersion = ledgerVersion)
 
     fun involutionCoordinator(journal: Journal = InMemoryJournal()): InvolutionJobCoordinator =
         InvolutionJobCoordinator(jobs, repo, leases, InvolutionExecutor(ledger, log, ::nextSeq), journal, ::nextTxn)

@@ -150,7 +150,7 @@ fun TracelServices.recordAt(
     capturing.pendingCaptures.launch(scope) {
         try {
             atomically {
-                if (mintShortfallAt != null) mintUnseen(mintShortfallAt, deltas, epochMillis, cause, causedBy, where)
+                if (mintShortfallAt != null) mintUnseen(mintShortfallAt, deltas, epochMillis, where)
                 capturing.capture.record(deltas, epochMillis, cause, causedBy, where)
             }
         } catch (cancelled: CancellationException) {
@@ -168,8 +168,6 @@ private suspend fun TracelServices.mintUnseen(
     holder: HolderId,
     deltas: List<InventoryDelta>,
     epochMillis: Long,
-    cause: CauseKind,
-    causedBy: HolderId?,
     where: BlockPos,
 ) {
     val leaving = LinkedHashMap<ItemKey, Long>()

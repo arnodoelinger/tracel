@@ -1,7 +1,6 @@
 package com.tracel.engine.rollback.structure
 
 import com.tracel.engine.log.lookup.LookupRegion
-import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.engine.rollback.result.outcome.PreflightResult
 import com.tracel.engine.rollback.result.report.StructureReport

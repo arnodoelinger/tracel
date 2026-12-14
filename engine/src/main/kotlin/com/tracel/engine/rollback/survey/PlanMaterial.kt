@@ -117,7 +117,6 @@ public suspend fun RollbackComposer.planMaterial(
     var vanished = checked
     var planner = RollbackPlanner(
         host.repo,
-        host.worldQuery,
         vanished = vanished,
         structural = structural,
         covered = covered,
@@ -134,7 +133,6 @@ public suspend fun RollbackComposer.planMaterial(
             vanished = vanished + late
             planner = RollbackPlanner(
                 host.repo,
-                host.worldQuery,
                 vanished = vanished,
                 structural = structural,
                 covered = covered,

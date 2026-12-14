@@ -41,7 +41,7 @@ public class InvolutionExecutor(
      *
      * [InvolutionStep.Remake] spends its ingredients where [LotLedger.recraft] takes them: at the product's holder.
      */
-    public suspend fun checkSatisfiable(lease: Lease, steps: List<InvolutionStep>): Unit = atomically {
+    public suspend fun checkSatisfiable(steps: List<InvolutionStep>): Unit = atomically {
         val books = PendingBalances(ledger)
 
         /**

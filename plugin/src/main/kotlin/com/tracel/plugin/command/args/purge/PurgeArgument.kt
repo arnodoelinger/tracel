@@ -1,7 +1,6 @@
 package com.tracel.plugin.command.args.purge
 
 import com.tracel.api.admin.PurgeCategory
-import com.tracel.plugin.command.args.time.TimeArgument
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.units.parseDuration
 import net.kyori.adventure.text.Component

@@ -69,7 +69,7 @@ public class InvolutionJobCoordinator(
             }
 
             // Only leftover steps: a resume already spent journaled withdrawals; re-checking those fails a half-done job
-            executor.checkSatisfiable(lease, steps.filterIndexed { index, _ -> !isSet(words, index) })
+            executor.checkSatisfiable(steps.filterIndexed { index, _ -> !isSet(words, index) })
 
             val stride = if (crashPoint == CrashPoint.None) batchSize else 1
 

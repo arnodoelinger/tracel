@@ -193,7 +193,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             if (inside.isEmpty()) return@committing
             val ingredients = inside.map { [key, qty] -> Ingredient(contents, key, qty) } +
                     services.storage.ledger.totalsAt(placed).map { [key, qty] -> Ingredient(placed, key, qty) }
-            services.capturing.capture.recordCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at)
+            services.capturing.capture.recordCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at, cause)
         }
     }
 

@@ -8,7 +8,7 @@ import java.lang.foreign.MemorySegment
  */
 internal class Timeline(val seq: Parts.Gaps, val millisFirst: Long, val millis: Parts.Gaps) {
     companion {
-        fun read(seg: MemorySegment, cursor: SegmentReader, rows: Int): Timeline {
+        fun read(cursor: SegmentReader, rows: Int): Timeline {
             val seq = Parts.readGaps(cursor, rows)
             val millisFirst = cursor.varint()
             val millis = Parts.readGaps(cursor, rows)

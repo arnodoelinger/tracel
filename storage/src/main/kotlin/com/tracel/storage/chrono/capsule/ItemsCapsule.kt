@@ -73,7 +73,7 @@ class ItemsCapsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.ITEMS, Ca
         init {
             val r = SegmentReader(bytes, offset(CapsuleSection.ROWS))
             cellAt = skipCellColumn(r)
-            timeline = Timeline.read(bytes, r, rowCount)
+            timeline = Timeline.read(r, rowCount)
             val holderBits = indexWidth(actors.size)
             actorAt = r.at
             kindAt = actorAt + packedBytes(rowCount, holderBits)

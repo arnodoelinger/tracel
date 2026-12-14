@@ -138,7 +138,7 @@ class RollbackAction internal constructor(
             services.scope.launch { planned.warm() }
         } else {
             val asked = services.askedAboutEntities(sender, parsed.confirmed) { planned.entityTypes }
-            if (!asked) runRollback(sender, planned, halves, replan)
+            if (!asked) runRollback(sender, planned, halves)
         }
     }
 
@@ -159,7 +159,6 @@ class RollbackAction internal constructor(
         sender: CommandSender,
         planned: RollbackReady,
         halves: Component,
-        replan: suspend () -> RollbackReady?,
     ) {
         val started = System.nanoTime()
         var attempt = planned

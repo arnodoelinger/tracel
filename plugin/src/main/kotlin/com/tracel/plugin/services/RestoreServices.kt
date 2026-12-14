@@ -1,9 +1,7 @@
 package com.tracel.plugin.services
 
-import com.tracel.engine.rollback.plan.WorldQuery
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.cartridges.fluid.warmFluidShapes
-import com.tracel.plugin.bukkit.world.playerIsOnline
 import com.tracel.engine.rollback.RollbackGenius
 import com.tracel.engine.rollback.material.DeliveryQueue
 import com.tracel.engine.rollback.material.MaterialRestoration
@@ -36,7 +34,6 @@ class RestoreServices(services: TracelServices) {
             Extensions.live,
         )
     internal val fluidFreeze: FluidFreeze = FluidFreeze()
-    val worldQuery: WorldQuery = WorldQuery(::playerIsOnline)
 
     /**
      * Tables the rollback path would otherwise build on a region thread the first time it needs them.

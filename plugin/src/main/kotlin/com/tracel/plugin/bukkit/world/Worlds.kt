@@ -20,11 +20,6 @@ fun worldOf(id: WorldId): World? = Bukkit.getWorld(id.uuid)
 fun worldOf(uuid: UUID): World? = Bukkit.getWorld(uuid)
 
 /**
- * Whether this player is on the server right now.
- */
-fun playerIsOnline(uuid: UUID): Boolean = Bukkit.getPlayer(uuid) != null
-
-/**
  * The live player, or `null` if they are offline.
  */
 fun playerOf(uuid: UUID): Player? = Bukkit.getPlayer(uuid)

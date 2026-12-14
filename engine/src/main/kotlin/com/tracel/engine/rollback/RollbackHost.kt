@@ -9,7 +9,6 @@ import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.job.record.RollbackJobRepository
 import com.tracel.engine.rollback.journal.Journal
-import com.tracel.engine.rollback.plan.WorldQuery
 import com.tracel.engine.rollback.result.report.SkippedStep
 import com.tracel.engine.rollback.structure.StructureStep
 import com.tracel.engine.rollback.structure.WorldRules
@@ -43,7 +42,6 @@ public interface RollbackHost {
     public val journal: Journal
 
     public val scope: CoroutineScope
-    public val worldQuery: WorldQuery
     public val rules: WorldRules
 
     /**

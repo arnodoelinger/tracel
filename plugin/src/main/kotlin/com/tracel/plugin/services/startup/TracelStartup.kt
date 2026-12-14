@@ -7,12 +7,10 @@ import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.involution.apply.InvolutionExecutor
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.plan.WorldQuery
 import com.tracel.platform.Versions
 import com.tracel.plugin.TracelPlugin
 import com.tracel.plugin.api.addon.Extensions
 import com.tracel.plugin.bukkit.item.PendingItemForms
-import com.tracel.plugin.bukkit.world.playerIsOnline
 import com.tracel.plugin.command.args.lookup.builtInFlags
 import com.tracel.plugin.command.permission.CommandGuard
 import com.tracel.plugin.command.suggest.order.CommandOrderListener
@@ -200,7 +198,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         scope = CoroutineScope(SupervisorJob() + schedulers.async + plugin.captureFailures()),
         rollback = RollbackJobCoordinator(
             repo,
-            WorldQuery(::playerIsOnline),
             leases,
             journalExecutor,
             jobs,

@@ -21,7 +21,6 @@ import com.tracel.model.rollback.RollbackJobId
  */
 public class RollbackJobCoordinator(
     private val repo: LotRepository,
-    private val worldQuery: WorldQuery,
     private val leases: Leases,
     private val journalExecutor: JournalExecutor,
     private val jobs: RollbackJobRepository,
@@ -62,7 +61,6 @@ public class RollbackJobCoordinator(
     ): Reservation {
         val planner = RollbackPlanner(
             repo = repo,
-            worldQuery = worldQuery,
             vanished = vanished,
             structural = structural,
             covered = covered,

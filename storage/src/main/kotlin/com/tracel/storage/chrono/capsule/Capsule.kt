@@ -218,7 +218,7 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
             val r = SegmentReader(bytes, offset(CapsuleSection.ROWS))
             cellFirst = r.varint()
             cell = Parts.readGaps(r, rowCount)
-            timeline = Timeline.read(bytes, r, rowCount)
+            timeline = Timeline.read(r, rowCount)
             actor = Parts.readIndexes(r, rowCount, actorBits)
             kind = Parts.readIndexes(r, rowCount, kindBits)
             after = Parts.readIndexes(r, rowCount, stateBits)

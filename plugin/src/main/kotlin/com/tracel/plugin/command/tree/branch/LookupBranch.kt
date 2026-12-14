@@ -20,7 +20,6 @@ import io.papermc.paper.command.brigadier.CommandSourceStack
 internal fun LiteralArgumentBuilder<CommandSourceStack>.lookupBranch(actions: CommandActions) {
     val lookup by actions::lookup
     val store by actions::store
-    val export by actions::export
     literal("lookup", tr("command.lookup")) {
         requiresPermission(Permission.LOOKUP)
         executesCommand { ctx -> LookupPresenter.usage(ctx.source.sender) }

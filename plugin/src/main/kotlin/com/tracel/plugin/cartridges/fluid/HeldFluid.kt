@@ -1,6 +1,5 @@
 package com.tracel.plugin.cartridges.fluid
 
-import com.tracel.annotations.Unstable
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.data.Waterlogged

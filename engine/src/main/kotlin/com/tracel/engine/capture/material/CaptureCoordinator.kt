@@ -56,6 +56,7 @@ public class CaptureCoordinator(
         epochMillis: Long,
         causedBy: HolderId?,
         at: BlockPos? = null,
+        cause: CauseKind = CauseKind.CRAFT,
     ): Transaction =
         ledger.atomically {
             val txn = nextTxnId()
@@ -67,7 +68,7 @@ public class CaptureCoordinator(
                 portions.map { FlowLot(i, it.lotId, it.quantity) }
             } + FlowLot(ingredients.size, crafted.output.id, product.quantity)
 
-            val transaction = Transaction(txn, nextSeq(), epochMillis, CauseKind.CRAFT, causedBy, flows, lots, at)
+            val transaction = Transaction(txn, nextSeq(), epochMillis, cause, causedBy, flows, lots, at)
             log.append(transaction)
             transaction
         }

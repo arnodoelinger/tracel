@@ -146,7 +146,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
             // Track before the 4-tick claim. Merge in that window kills the correlator UUID
             services.listeners.selfManagedSpawns.track(item.uniqueId)
             services.blockReleases.hold(groundHolder, window)
-            deferToDropClaim(item, loc.clone(), itemKey, qty, groundHolder, epochMillis, window)
+            deferToDropClaim(loc.clone(), itemKey, qty, groundHolder, epochMillis, window)
             return
         }
 
@@ -211,7 +211,6 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun deferToDropClaim(
-        item: Item,
         spawnedAt: Location,
         itemKey: ItemKey,
         qty: Long,

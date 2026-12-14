@@ -88,7 +88,6 @@ class TakeRunEquivalenceTest {
 
     private fun coordinator(stack: Stack, repo: LotRepository) = RollbackJobCoordinator(
         repo,
-        { true },
         stack.leases,
         JournalExecutor(
             RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),

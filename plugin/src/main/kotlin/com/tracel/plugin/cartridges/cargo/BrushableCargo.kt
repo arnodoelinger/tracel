@@ -1,6 +1,5 @@
 package com.tracel.plugin.cartridges.cargo
 
-import com.tracel.annotations.Unstable
 import com.tracel.plugin.bukkit.ledger.CargoSlots
 import com.tracel.plugin.bukkit.ledger.CargoSurface
 import org.bukkit.block.BlockState

@@ -33,14 +33,13 @@ class RollbackPlannerGoldenTest {
     private val planks = ItemKey("minecraft:oak_planks")
     private val table = ItemKey("minecraft:crafting_table")
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `simple take stays a take even when its player is offline`(online: Boolean) = runTest {
+    @Test
+    fun `a simple take stays a take`() = runTest {
         val world = LedgerHarness()
         val root = world.ledger.mint(chest, diamond, Quantity(10), world.nextTxn())
         world.ledger.move(chest, steve, diamond, Quantity(10), world.nextTxn())
 
-        val plan = RollbackPlanner(world.repo, { online }).plan(listOf(root.id))
+        val plan = RollbackPlanner(world.repo).plan(listOf(root.id))
 
         golden(plan, listOf(take(1, 10, steve)), mapOf(LotId(1) to LotId(1)))
         assertEquals(

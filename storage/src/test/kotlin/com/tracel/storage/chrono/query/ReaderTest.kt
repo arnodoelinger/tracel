@@ -29,7 +29,7 @@ class ReaderTest {
         val all = ArrayList<Row>()
         var injected = 0
         for ([i, tile] in tiles.withIndex()) {
-            val world = Worldlike(seed * 31 + i, tile, breakRate = 0.01, startSeq = (i + 1) * 1_000_000_000L)
+            val world = Worldlike(seed * 31 + i, breakRate = 0.01, startSeq = (i + 1) * 1_000_000_000L)
             val rows = world.open(n = 1500 + random.nextInt(1500)).rows()
             injected += world.injectedBreaks
             for (r in 0 until rows.size) {

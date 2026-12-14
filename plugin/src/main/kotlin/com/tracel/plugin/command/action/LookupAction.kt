@@ -30,7 +30,6 @@ import com.tracel.plugin.services.monitoring.Telemetry
 import com.tracel.plugin.util.concurrent.ClickGate
 import com.tracel.plugin.util.text.asReason
 import com.tracel.plugin.util.text.failed
-import com.tracel.plugin.util.text.say
 import com.tracel.plugin.util.text.send
 import com.tracel.plugin.util.text.tr
 import com.tracel.plugin.util.text.unexpected

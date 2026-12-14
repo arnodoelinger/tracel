@@ -46,7 +46,7 @@ internal object TracelMetrics {
         this.metrics = metrics
         setup(metrics, services, settings)
         state(metrics, services, settings)
-        activity(metrics, services)
+        activity(metrics)
     }
 
     /**
@@ -147,7 +147,7 @@ internal object TracelMetrics {
         }
     }
 
-    private fun activity(metrics: Metrics, services: TracelServices) {
+    private fun activity(metrics: Metrics) {
         val counted = listOf(
             Telemetry.COMMANDS, Telemetry.LOOKUP_FLAGS, Telemetry.ROLLBACK_FLAGS, Telemetry.ROLLBACK_RADIUS,
             Telemetry.ROLLBACK_WINDOW, Telemetry.ROLLBACK_OUTCOMES, Telemetry.ROLLBACK_SIZES, Telemetry.ROLLBACK_SPEED, Telemetry.UNDO_OUTCOMES, Telemetry.ERRORS, Telemetry.WARNINGS,

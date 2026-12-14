@@ -25,7 +25,6 @@ import com.tracel.model.transaction.TxnId
 @Suppress("UNUSED")
 public class RollbackPlanner(
     private val repo: LotRepository,
-    private val worldQuery: WorldQuery,
     private val maxTransformDepth: Int = 32,
     private val vanished: Set<HolderId> = emptySet(),
     private val structural: Boolean = true,

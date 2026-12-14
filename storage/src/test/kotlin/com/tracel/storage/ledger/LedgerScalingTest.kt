@@ -28,7 +28,6 @@ class LedgerScalingTest {
 
             val coordinator = RollbackJobCoordinator(
                 stack.repo,
-                { true },
                 stack.leases,
                 JournalExecutor(
                     RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),

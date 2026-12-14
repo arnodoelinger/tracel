@@ -40,7 +40,6 @@ class TracelRollback(private val services: TracelServices) : RollbackHost {
     override val journal get() = services.undoJournal
 
     override val scope get() = services.scope
-    override val worldQuery get() = services.restoring.worldQuery
     override val rules: WorldRules get() = VanillaWorldRules
 
     override fun isAirLike(shape: BlockShape): Boolean = shape.isAirLike
