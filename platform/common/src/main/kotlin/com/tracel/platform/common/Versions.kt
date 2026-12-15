@@ -18,7 +18,7 @@ public object Versions {
 
         public const val RECORD: Byte = 1
 
-        public const val SEGMENT: Int = 2
+        public const val SEGMENT: Int = 3
 
         public const val MANIFEST: Int = 1
 
