@@ -92,9 +92,9 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 
 <img src="https://raw.githubusercontent.com/arnodoelinger/tracel/main/.github/images/small-fast.png" alt="Tracel: small, fast and just crazy" align="left" width="460">
 
-- **20× smaller** than CoreProtect. Same history: 36 GB vs 1.9 GB — and Tracel even logs a bit more
-- **2.5× smaller** than CoreProtect on DuckDB — and DuckDB is one of the most efficient databases in the world
-- **2–7× faster** rollbacks, depending on what blew up and how much
+- **30× smaller** than CoreProtect. Same history: 11.9 GB vs. 0.4 GB — and Tracel even logs a bit more
+- **3.0× smaller** than CoreProtect on DuckDB — and DuckDB is one of the most efficient databases in the world
+- **2–9× faster** rollbacks, depending on what blew up and how much
 - **Follows every item across the server** — crafted, stashed in an ender chest or dropped on death
 
 Still not convinced? [Check the benchmarks →](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks)
