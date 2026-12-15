@@ -1,14 +1,26 @@
 package com.tracel.platform.paper.listener.support.guard
 
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.packCell
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.platform.paper.util.concurrent.ThreadFlag
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantLock
+
+private val EMPTY_CELLS = ShortArray(0)
+private val EMPTY_STAMPS = IntArray(0)
 
 private const val WRITTEN_TTL_TICKS = 20L
 private const val WRITTEN_KEPT = 1 shl 20
 private const val FULL_SWEEPS_PER_TTL = 10L
+private const val SECTION_CELLS = 4096
+private const val FREE: Short = -1
+private const val SPARSE_START = 4
+private const val SPARSE_MAX = 256
+private const val STAMP_OFFSET = 1L shl 20
 
 /**
  * A world guard that tracks when the plugin is restoring blocks and when blocks
@@ -17,8 +29,6 @@ private const val FULL_SWEEPS_PER_TTL = 10L
  * This class is thread-safe.
  */
 class SelfManagedWorldGuard {
-    val isRestoring: Boolean get() = active.isSet
-
     private val active = ThreadFlag()
     private val written = WrittenPositions(WRITTEN_TTL_TICKS, WRITTEN_KEPT)
 
@@ -27,6 +37,8 @@ class SelfManagedWorldGuard {
 
     @Volatile
     var onRestore: (() -> Unit)? = null
+
+    val isRestoring: Boolean get() = active.isSet
 
     /**
      * Sets the flag for the duration of [action], restoring it afterward.
@@ -68,42 +80,51 @@ private class WrittenPositions(
     private val ttl: Long,
     private val capacity: Int,
 ) {
-    private val entries = ConcurrentHashMap<BlockPos, Long>()
+    private val worlds = ConcurrentHashMap<UUID, ConcurrentHashMap<Long, WrittenSection>>()
+    private val kept = AtomicInteger()
     private val sweptAt = AtomicLong(GameClock.now())
     private val fullSweptAt = AtomicLong(0L)
 
     fun putAll(keys: Iterable<BlockPos>, timestamp: Long) {
         val now = GameClock.now()
 
-        if (entries.size >= capacity) sweepFull(now)
+        if (kept.get() >= capacity) sweepFull(now)
 
-        for (key in keys) {
-            if (entries.containsKey(key) || entries.size < capacity) {
-                entries[key] = timestamp
-            } else {
-                entries.computeIfPresent(key) { _, _ -> timestamp }
+        var world: UUID? = null
+        var key = Long.MIN_VALUE
+        var section: WrittenSection? = null
+        for (cell in keys) {
+            val uuid = cell.world.uuid
+            val at = sectionKey(cell)
+            if (at != key || uuid != world) {
+                section?.unlock(timestamp)
+                section = lockedSection(uuid, at, timestamp)
+                world = uuid
+                key = at
             }
+            if (section!!.put(cellIndex(cell), timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
         }
+        section?.unlock(timestamp)
 
         sweep(now)
     }
 
     fun wroteSince(key: BlockPos, readTick: Long): Boolean {
-        val timestamp = entries[key] ?: return false
+        val section = worlds[key.world.uuid]?.get(sectionKey(key)) ?: return false
+        val timestamp = section.at(cellIndex(key)) ?: return false
 
-        if (GameClock.now() - timestamp > ttl) {
-            removeIfExpired(key)
-            return false
-        }
+        if (GameClock.now() - timestamp > ttl) return false
 
         return timestamp >= readTick
     }
 
-    private fun removeIfExpired(key: BlockPos) {
-        val now = GameClock.now()
-
-        entries.computeIfPresent(key) { _, timestamp ->
-            if (now - timestamp > ttl) null else timestamp
+    private fun lockedSection(world: UUID, at: Long, timestamp: Long): WrittenSection {
+        val byKey = worlds.computeIfAbsent(world) { ConcurrentHashMap() }
+        while (true) {
+            val section = byKey.computeIfAbsent(at) { WrittenSection(timestamp) }
+            section.lock()
+            if (byKey[at] === section) return section
+            section.unlock(timestamp)
         }
     }
 
@@ -120,12 +141,108 @@ private class WrittenPositions(
         if (!force && now - previous < ttl) return
         if (!sweptAt.compareAndSet(previous, now)) return
 
-        for ((key, value) in entries) {
-            if (now - value <= ttl) continue
-
-            entries.computeIfPresent(key) { _, current ->
-                if (now - current > ttl) null else current
+        for (byKey in worlds.values) {
+            byKey.values.removeIf { section ->
+                val gone = section.expired(now, ttl)
+                if (gone != null) kept.addAndGet(-gone)
+                gone != null
             }
         }
     }
 }
+
+private class WrittenSection(private val base: Long) {
+    private val guard = ReentrantLock()
+    private var newest = base
+    private var size = 0
+    private var cells = ShortArray(SPARSE_START) { FREE }
+    private var stamps = IntArray(SPARSE_START)
+    private var dense: IntArray? = null
+
+    fun lock() = guard.lock()
+
+    fun unlock(timestamp: Long) {
+        if (timestamp > newest) newest = timestamp
+        guard.unlock()
+    }
+
+    fun put(cell: Int, timestamp: Long, room: Boolean): Boolean {
+        val stamp = (timestamp - base + STAMP_OFFSET).toInt()
+        dense?.let { all ->
+            val fresh = all[cell] == 0
+            if (fresh && !room) return false
+            all[cell] = stamp
+            return fresh
+        }
+        var slot = slotOf(cell)
+        while (cells[slot] != FREE) {
+            if (cells[slot].toInt() == cell) {
+                stamps[slot] = stamp
+                return false
+            }
+            slot = (slot + 1) and (cells.size - 1)
+        }
+        if (!room) return false
+        cells[slot] = cell.toShort()
+        stamps[slot] = stamp
+        if (++size * 2 > cells.size) grow()
+        return true
+    }
+
+    fun at(cell: Int): Long? {
+        guard.lock()
+        try {
+            val stamp = dense?.get(cell) ?: sparseAt(cell)
+            return if (stamp == 0) null else base + stamp - STAMP_OFFSET
+        } finally {
+            guard.unlock()
+        }
+    }
+
+    fun expired(now: Long, ttl: Long): Int? {
+        guard.lock()
+        try {
+            if (now - newest <= ttl) return null
+            return dense?.count { it != 0 } ?: size
+        } finally {
+            guard.unlock()
+        }
+    }
+
+    private fun sparseAt(cell: Int): Int {
+        var slot = slotOf(cell)
+        while (cells[slot] != FREE) {
+            if (cells[slot].toInt() == cell) return stamps[slot]
+            slot = (slot + 1) and (cells.size - 1)
+        }
+        return 0
+    }
+
+    private fun grow() {
+        if (size > SPARSE_MAX) {
+            val all = IntArray(SECTION_CELLS)
+            for (i in cells.indices) if (cells[i] != FREE) all[cells[i].toInt()] = stamps[i]
+            dense = all
+            cells = EMPTY_CELLS
+            stamps = EMPTY_STAMPS
+            return
+        }
+        val oldCells = cells
+        val oldStamps = stamps
+        cells = ShortArray(oldCells.size shl 1) { FREE }
+        stamps = IntArray(oldCells.size shl 1)
+        for (i in oldCells.indices) {
+            if (oldCells[i] == FREE) continue
+            var slot = slotOf(oldCells[i].toInt())
+            while (cells[slot] != FREE) slot = (slot + 1) and (cells.size - 1)
+            cells[slot] = oldCells[i]
+            stamps[slot] = oldStamps[i]
+        }
+    }
+
+    private fun slotOf(cell: Int): Int = (cell * 0x9E3779B1.toInt() ushr 20) and (cells.size - 1)
+}
+
+private fun sectionKey(cell: BlockPos): Long = packCell(cell.x shr 4, cell.y shr 4, cell.z shr 4)
+
+private fun cellIndex(cell: BlockPos): Int = ((cell.y and 15) shl 8) or ((cell.z and 15) shl 4) or (cell.x and 15)
