@@ -11,9 +11,7 @@ public class LongHashSet(expected: Int = 16) {
     public var size: Int = 0; private set
 
     init {
-        @Suppress("CANBEVAL")
-        var capacity = 16
-        while (capacity < expected * 2) capacity = capacity shl 1
+        val capacity = maxOf(16, Integer.highestOneBit(maxOf(expected * 2 - 1, 1)) shl 1)
         keys = LongArray(capacity)
         used = BooleanArray(capacity)
         mask = capacity - 1

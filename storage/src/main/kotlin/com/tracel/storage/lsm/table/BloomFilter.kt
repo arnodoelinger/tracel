@@ -13,8 +13,11 @@ import java.nio.ByteOrder
 class BloomFilter internal constructor(
     private val segment: MemorySegment,
     offset: Long,
+    bytes: Int,
 ) {
-    private val bitCount = segment.i32(offset)
+    private val bitCount = segment.i32(offset).also {
+        require(it >= 0 && 8L + (it.toLong() ushr 3) <= bytes) { "Bloom filter of $it bits does not fit its $bytes bytes." }
+    }
     private val bits = offset + 8
     private val blocks = (bitCount ushr 9).toLong()
 

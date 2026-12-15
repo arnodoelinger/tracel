@@ -14,6 +14,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Path
 import java.util.zip.CRC32C
+import java.util.zip.CheckedOutputStream
 
 private val LE_INT: VarHandle = MethodHandles.byteArrayViewVarHandle(IntArray::class.java, ByteOrder.LITTLE_ENDIAN)
 private val LE_LONG: VarHandle = MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.LITTLE_ENDIAN)
@@ -110,12 +111,16 @@ class SegmentFileBuilder(
 
         val indexOffset = dataBytes
         val indexBytes = indexUsed.toLong()
-        out.write(index, 0, indexUsed)
+        val tables = CheckedOutputStream(out, CRC32C())
+        tables.write(index, 0, indexUsed)
 
         val bloomOffset = indexOffset + indexBytes
-        val bloomBytes = bloom.writeTo(out)
+        val bloomBytes = bloom.writeTo(tables)
 
-        val footer = ByteBuffer.allocate(SegmentFileFormat.FOOTER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        val checked = version >= SegmentFileFormat.TABLE_CHECKSUMS_SINCE
+        val size = if (checked) SegmentFileFormat.CHECKED_FOOTER_BYTES else SegmentFileFormat.FOOTER_BYTES
+        val footer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+        if (checked) footer.putInt(0).putInt(tables.checksum.value.toInt())
         footer.putLong(indexOffset)
         footer.putInt(indexBytes.toInt())
         footer.putLong(bloomOffset)
@@ -123,6 +128,11 @@ class SegmentFileBuilder(
         footer.putLong(count.toLong())
         footer.putInt(version)
         footer.put(SegmentFileFormat.MAGIC)
+        if (checked) {
+            val crc = CRC32C()
+            crc.update(footer.array(), 4, size - 4)
+            footer.putInt(0, crc.value.toInt())
+        }
         out.write(footer.array())
         out.flush()
         file.sync()
