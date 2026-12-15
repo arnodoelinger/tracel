@@ -142,9 +142,9 @@ data class BudgetReport(
  * cannot wait ([forced]) is charged and never refused. Thread-confined.
  *
  * A unit that cannot be cut overshoots now and pays for it later: the overshoot is subtracted
- * from the next tick. How much a tick may take comes from how long the last one really was:
- * halved after one that ran over 50 ms, up by a millisecond after any other, between the floor
- * and the ceiling of [settings].
+ * from the next tick. How much a tick may take comes from how long the last one really was,
+ * collector pauses taken out: halved after one that ran over 50 ms with `Tracel` busy in it but
+ * within budget, up by 4 ms after any other, between the floor and the ceiling of [settings].
  */
 internal class TickBudget(
     private val settings: () -> GovernorSettings = { GovernorSettings() },
@@ -270,16 +270,17 @@ internal class TickBudget(
         val before = settings()
         val paid = level - allowed
         val unpaid = (debt - paid).coerceAtLeast(0L)
-        val overshoot = (used - allowed).coerceAtLeast(0L)
         val gc = gcMillis()
+        val paused = (gc - gcAtRoll) * NANOS_PER_MILLI.toLong()
+        val overshoot = (used - paused - allowed).coerceAtLeast(0L)
         if (rolledAt != 0L) {
             ledger.tick(used, forcedNanos, overshoot, before.ceiling, allowed, lastLagged, gc - gcAtRoll)
         }
         debt = (unpaid + overshoot).coerceAtMost(MAX_DEBT_NANOS)
 
-        lastLagged = previousNanos > TICK_NANOS
+        lastLagged = previousNanos - paused > TICK_NANOS
         if (previousNanos >= 0L) {
-            val ours = used >= BLAME_NANOS || overshoot > 0L // GC, light, packets...
+            val ours = overshoot == 0L && used - paused >= BLAME_NANOS
             if (!lastLagged) level += RECOVER_NANOS else if (ours) level /= 2
         }
         level = level.coerceIn(before.floor, before.ceiling)
@@ -316,6 +317,7 @@ internal class TickBudget(
  */
 internal object TickBudgets {
     private val collectors = runCatching { ManagementFactory.getGarbageCollectorMXBeans() }.getOrDefault(emptyList())
+        .filterNot { "Concurrent" in it.name || "Cycles" in it.name }
 
     private val here = ThreadLocal.withInitial<TickBudget?> {
         if (onTickThread()) TickBudget(settings = { settings }, ledger = ledger, gcMillis = ::gcMillis) else null

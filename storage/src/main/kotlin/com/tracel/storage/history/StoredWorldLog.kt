@@ -1,12 +1,14 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.TransactionLog
+import com.tracel.engine.log.Ends
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
+import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.EmptyCells
@@ -20,6 +22,8 @@ import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.lith.Burst
 import com.tracel.storage.chrono.lith.Bursts
 import com.tracel.storage.chrono.lith.Voids
+import com.tracel.storage.chrono.query.Dropped
+import com.tracel.storage.chrono.query.columnEnds
 import com.tracel.storage.chrono.query.Found
 import com.tracel.storage.codec.Extras
 
@@ -184,13 +188,25 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     override suspend fun query(filter: LookupFilter): List<WorldChange> =
         storage.read { select(this, filter, ends = false) }
 
+    override suspend fun ends(filter: LookupFilter, skip: (seq: Long, action: ActionKind) -> Boolean): Ends? = storage.read {
+        val plan = LookupPlan.of(this, interning, filter) ?: return@read Ends(emptyList(), emptyList(), LongArray(0), 0)
+        val reader = chrono.reader(this)
+        val changes = Changes(interning, this)
+        val blocks = plan.found(reader, Lane.BLOCKS, pieces = true).orEmpty()
+        val [ends, seqs, skipped] = columnEnds(blocks, changes, skip) ?: return@read null
+        val entities = changes.newestFirst(plan.run(reader, ends = true, only = Lane.ENTITIES), 0, Int.MAX_VALUE)
+        Ends(ends, entities, seqs, skipped)
+    }
+
     override suspend fun queryTogether(
         transactions: TransactionLog,
         filter: LookupFilter,
         includeWorld: Boolean,
         structureEnds: Boolean,
+        between: ((seq: Long, action: ActionKind) -> Unit)?,
     ): Pair<List<WorldChange>, List<Transaction>> {
-        val world = if (!includeWorld) emptyList() else storage.read { select(this, filter, structureEnds) }
+        val dropped: Dropped? = between?.let { { seq, kind -> it(seq, ChronoKinds.action(kind)) } }
+        val world = if (!includeWorld) emptyList() else storage.read { select(this, filter, structureEnds, dropped) }
         val log = transactions as? StoredTransactionLog ?: return world to transactions.query(filter)
         return world to storage.read { log.select(this, filter, withLots = true) }
     }
@@ -221,8 +237,8 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         ) { "World change at $seq already appended; the log is append-only." }
     }
 
-    private fun select(unit: StorageUnit, filter: LookupFilter, ends: Boolean): List<WorldChange> {
+    private fun select(unit: StorageUnit, filter: LookupFilter, ends: Boolean, dropped: Dropped? = null): List<WorldChange> {
         val plan = LookupPlan.of(unit, interning, filter) ?: return emptyList()
-        return Changes(interning, unit).newestFirst(plan.run(chrono.reader(unit), ends), filter.offset, filter.limit)
+        return Changes(interning, unit).newestFirst(plan.run(chrono.reader(unit), ends, dropped), filter.offset, filter.limit)
     }
 }

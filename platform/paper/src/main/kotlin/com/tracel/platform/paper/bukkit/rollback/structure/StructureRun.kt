@@ -128,7 +128,7 @@ internal class StructureRun(
     private fun owns(at: BlockPos): Boolean = ownsKey(chunkKey(at.x, at.z))
 
     private fun flush() {
-        services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).map { it.at })
+        services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).asSequence().map { it.at }.asIterable())
         flushed = applied.size
     }
 

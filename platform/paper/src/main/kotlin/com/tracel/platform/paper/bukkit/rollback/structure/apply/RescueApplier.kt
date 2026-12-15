@@ -2,8 +2,6 @@ package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Unstable
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FOLLOW_UPS_MILLIS
@@ -33,17 +31,15 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Unstable
 internal fun StructureRestorer.rescuePlayers(applied: List<StructureStep>) {
-    val writes = applied.filterIsInstance<StructureStep.SetBlock>().map { it.at }
-    if (writes.isEmpty()) return
-    val byWorld = writes.groupBy { it.world }
+    if (applied.none { it is StructureStep.SetBlock }) return
     val online = Bukkit.getOnlinePlayers().map { it.uniqueId }
     if (online.isEmpty()) return
 
     services.scope.launch {
-        sweep(online, byWorld)
+        sweep(online, applied)
         for (wait in FOLLOW_UPS_MILLIS) {
             delay(wait.milliseconds)
-            sweep(online, byWorld)
+            sweep(online, applied)
         }
     }
 }
@@ -68,15 +64,14 @@ internal suspend fun StructureRestorer.rescueJoined(player: Player) {
     }
 }
 
-private suspend fun StructureRestorer.sweep(online: List<UUID>, byWorld: Map<WorldId, List<BlockPos>>) {
+private suspend fun StructureRestorer.sweep(online: List<UUID>, applied: List<StructureStep>) {
     coroutineScope {
         online.map { uuid ->
             async {
                 try {
                     withContext(services.schedulers.entity(uuid)) {
                         val player = Bukkit.getPlayer(uuid) ?: return@withContext
-                        val near = byWorld[WorldId(player.world.uid)] ?: return@withContext
-                        rescue(player, near)
+                        rescue(player, applied)
                     }
                 } catch (failure: Throwable) {
                     if (failure is CancellationException) throw failure
@@ -96,7 +91,7 @@ private suspend fun StructureRestorer.move(player: Player, here: Location, up: I
     }
 }
 
-private suspend fun StructureRestorer.rescue(player: Player, writes: List<BlockPos>) {
+private suspend fun StructureRestorer.rescue(player: Player, applied: List<StructureStep>) {
     if (player.isDead || player.gameMode == GameMode.SPECTATOR) return
     val here = player.location
     val world = here.world
@@ -104,17 +99,18 @@ private suspend fun StructureRestorer.rescue(player: Player, writes: List<BlockP
     val py = here.blockY
     val pz = here.blockZ
     val fell = if (player.fallDistance > FALLING) player.fallDistance.toInt() else 0
-    val touched = writes.any {
-        it.x in px - WATCH_MARGIN..px + WATCH_MARGIN &&
-                it.z in pz - WATCH_MARGIN..pz + WATCH_MARGIN &&
-                it.y in py - UNDERFOOT_REACH..py + WATCH_MARGIN + 2 + fell
+    val uid = world.uid
+
+    fun written(near: Int, above: Int): Boolean = applied.any { step ->
+        (val world1 = world, val x, val y, val z) = (step as? StructureStep.SetBlock)?.at ?: return@any false
+        world1.uuid == uid && x in px - near..px + near && z in pz - near..pz + near &&
+                y in py - UNDERFOOT_REACH..py + above
     }
-    if (!touched) return
+
+    if (!written(WATCH_MARGIN, WATCH_MARGIN + 2 + fell)) return
 
     val flying = player.isFlying || player.isGliding
-    val underfoot = writes.any {
-        it.x in px - 1..px + 1 && it.z in pz - 1..pz + 1 && it.y in py - UNDERFOOT_REACH..py + 1 + fell
-    }
+    val underfoot = written(1, 1 + fell)
     if (!endangered(world, player.boundingBox, flying, underfoot)) return
 
     // Folia moves the player across regions on its own; the check above is stale by then, which is fine

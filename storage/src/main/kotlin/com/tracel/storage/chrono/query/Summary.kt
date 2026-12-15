@@ -71,8 +71,8 @@ internal class Summary(
      */
     fun toRewound(tile: Tile): Rewound = Rewound(
         tile, size, cells.copyOf(size),
-        entry.copyOf(size), Array(size) { entryExtras?.get(it) },
-        exit.copyOf(size), Array(size) { exitExtras?.get(it) },
+        entry.copyOf(size),
+        exit.copyOf(size),
     )
 
     companion {

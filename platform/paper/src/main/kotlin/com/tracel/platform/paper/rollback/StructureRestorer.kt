@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.rollback
 
+import java.util.UUID
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.engine.rollback.structure.StructureRestoration
@@ -37,8 +38,17 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
 
     override val fluidFreeze: FluidFreeze get() = services.restoring.fluidFreeze
 
-    override fun preflight(steps: List<StructureStep>): PreflightResult =
-        preflightWorlds(steps.asSequence().map { it.at.world })
+    override fun preflight(steps: List<StructureStep>): PreflightResult {
+        val worlds = ArrayList<WorldId>(2)
+        var last: UUID? = null
+        for (step in steps) {
+            val uuid = step.at.world.uuid
+            if (uuid == last) continue
+            last = uuid
+            if (worlds.none { it.uuid == uuid }) worlds += WorldId(uuid)
+        }
+        return preflightWorlds(worlds.asSequence())
+    }
 
     override fun isLoaded(world: WorldId): Boolean = worldOf(world) != null
 

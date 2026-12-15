@@ -12,10 +12,11 @@ import com.tracel.storage.history.idsFor
 import java.util.*
 
 /**
- * A [LookupFilter] in chrono's terms: the sieve, and where to look — the tiles of a region, the capsules of some
- * actors, or everything newest first.
+ * A [LookupFilter] in chrono's terms: the sieve, and where to look — the tiles of a region,
+ * the capsules of some actors, or everything newest first.
  *
- * Rollback bookkeeping is never lookup history. A material names blocks, so a filter with one leaves entities out.
+ * Rollback bookkeeping is never lookup history. A material names blocks, so a filter with one
+ * leaves entities out.
  */
 internal class LookupPlan private constructor(
     private val sieve: Sieve,
@@ -25,20 +26,29 @@ internal class LookupPlan private constructor(
     private val entities: Boolean,
     private val entity: UUID?,
 ) {
-    fun run(reader: ChronoReader, ends: Boolean): List<Pair<Lane, Found>> {
+    fun run(reader: ChronoReader, ends: Boolean, dropped: Dropped? = null, only: Lane? = null): List<Pair<Lane, Found>> {
         val out = ArrayList<Pair<Lane, Found>>()
         for (lane in Lane.WORLD) {
-            if (lane == Lane.ENTITIES && !entities) continue
-            if (lane == Lane.BLOCKS && entity != null) continue
-            val found = when {
-                tiles != null -> reader.select(tiles, sieve, lane)
-                actors != null -> actors.flatMap { a -> reader.selectAnywhere(a, sieve.onlyBy(a), lane) }
-                else -> reader.selectAnywhere(null, sieve, lane)
-            }.filter { world == null || it.tile.world == world }.let { byEntity(it) }
-            val kept = if (ends) reader.endsOf(mergeTiles(found), lane) else found
+            if (only != null && lane != only) continue
+            val found = found(reader, lane, merged = ends) ?: continue
+            val kept = if (ends) reader.endsOf(found, lane, dropped) else found
             for (f in kept) out += lane to f
         }
         return out
+    }
+
+    /**
+     * What [lane] holds for this plan, in ascending sequence, one [Found] per tile when [merged].
+     */
+    fun found(reader: ChronoReader, lane: Lane, merged: Boolean = true, pieces: Boolean = false): List<Found>? {
+        if (lane == Lane.ENTITIES && !entities) return null
+        if (lane == Lane.BLOCKS && entity != null) return null
+        val found = when {
+            tiles != null -> reader.select(tiles, sieve, lane, whole = !pieces)
+            actors != null -> actors.flatMap { a -> reader.selectAnywhere(a, sieve.onlyBy(a), lane) }
+            else -> reader.selectAnywhere(null, sieve, lane)
+        }.filter { world == null || it.tile.world == world }.let { byEntity(it) }
+        return if (merged && !pieces) mergeTiles(found) else found
     }
 
     /**

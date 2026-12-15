@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.structure.group
 
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.StructureStep
 import java.util.concurrent.atomic.AtomicIntegerArray
 
@@ -22,7 +23,7 @@ public fun <T : StructureStep> claimOwned(
     owns: (T) -> Boolean,
 ): List<T> {
     if (claimed.get(index) != 0) return emptyList()
-    val mine = ArrayList<T>()
+    val mine = ArrayList<List<T>>()
     var stopped = false
     for (other in groups.indices) {
         if (other != index) {
@@ -39,7 +40,7 @@ public fun <T : StructureStep> claimOwned(
                     )
         ) continue
         if (!claimed.compareAndSet(other, 0, 1)) continue
-        mine.addAll(groups[other])
+        mine += groups[other]
     }
-    return mine
+    return Joined.of(mine)
 }

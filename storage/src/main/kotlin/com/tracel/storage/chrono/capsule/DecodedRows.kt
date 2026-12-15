@@ -8,21 +8,29 @@ import com.tracel.storage.ffm.Bytes.i8
 import java.lang.foreign.MemorySegment
 
 /**
- * Rows of pressed capsules, kept once decoded: range decoding is most of what a lookup over old history costs,
- * and the same capsules get asked about again and again.
+ * Rows of pressed capsules, kept once decoded: range decoding is most of what a lookup
+ * over old history costs, and the same capsules get asked about again and again.
  *
- * Keyed by what the capsule holds, not where it lies, so a capsule rewritten in place is simply someone else.
- * Rows are never changed once built, so one copy serves every reader.
+ * Keyed by what the capsule holds, not where it lies, so a capsule rewritten in place is
+ * simply someone else. Rows are never changed once built, so one copy serves every reader.
  */
 internal object DecodedRows {
     private const val MAX_BYTES = 64L shl 20
     private const val ROW_BYTES = 40
+    private const val MAX_PART_BYTES = 16L shl 20
 
     private const val SEED_A = 0x2545F4914F6CDD1DL
     private const val SEED_B = -0x61c8864680b583ebL
     private const val MIX = -0x4b47d5b1c4ad4e31L
 
-    private data class Key(val size: Long, val firstSeq: Long, val lastSeq: Long, val hash: Long, val salt: Long)
+    data class Key(val size: Long, val firstSeq: Long, val lastSeq: Long, val hash: Long, val salt: Long)
+
+    private data class Part(val capsule: Key, val part: Int)
+
+    private val parts: Cache<Part, Any> = Caffeine.newBuilder()
+        .maximumWeight(MAX_PART_BYTES)
+        .weigher { _: Part, value: Any -> partWeight(value) }
+        .build()
 
     private val cache: Cache<Key, Rows> = Caffeine.newBuilder()
         .maximumWeight(MAX_BYTES)
@@ -32,9 +40,27 @@ internal object DecodedRows {
     /**
      * The rows of the capsule in [bytes], decoded by [decode] the first time they are asked for.
      */
-    fun of(bytes: MemorySegment, firstSeq: Long, lastSeq: Long, decode: () -> Rows): Rows {
-        val key = Key(bytes.byteSize(), firstSeq, lastSeq, hash(bytes, SEED_A), hash(bytes, SEED_B))
-        return cache.get(key) { decode() }
+    fun of(bytes: MemorySegment, firstSeq: Long, lastSeq: Long, decode: () -> Rows): Rows =
+        cache.get(keyOf(bytes, firstSeq, lastSeq)) { decode() }
+
+    /**
+     * What a capsule is known by here: its contents, not where they lie.
+     */
+    fun keyOf(bytes: MemorySegment, firstSeq: Long, lastSeq: Long): Key =
+        Key(bytes.byteSize(), firstSeq, lastSeq, hash(bytes, SEED_A), hash(bytes, SEED_B))
+
+    /**
+     * Part [part] of the capsule known as [capsule], decoded by [decode] the first time.
+     *
+     * Never changed once built.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> part(capsule: Key, part: Int, decode: () -> T): T = parts.get(Part(capsule, part)) { decode() } as T
+
+    private fun partWeight(value: Any): Int = when (value) {
+        is IntArray -> value.size * 4 + 16
+        is Pair<*, *> -> ((value.first as? IntArray)?.size ?: 0) * 4 + 32
+        else -> 64
     }
 
     private fun weight(rows: Rows): Int {

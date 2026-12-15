@@ -21,7 +21,7 @@ public data class StructureReport(
      * Full structure report.
      */
     public operator fun plus(other: StructureReport): StructureReport =
-        StructureReport(applied + other.applied, skipped + other.skipped, overwritten + other.overwritten)
+        StructureReport(Joined.of(applied, other.applied), skipped + other.skipped, overwritten + other.overwritten)
 
     companion {
         val empty: StructureReport = StructureReport(emptyList(), emptyList())
@@ -35,11 +35,6 @@ public data class SkippedStep(val at: BlockPos, val reason: String)
 
 /**
  * Restoration report after ledger and physical.
- *
- * @param failures the failures encountered during the restoration process
- * @param queued the queued items that are offline deliveries
- * @param spilled the spilled items
- * @param shortfall is what could not be taken and found no give to withhold it from
  */
 public data class RestorationReport(
     val failures: Map<HolderId, String>,

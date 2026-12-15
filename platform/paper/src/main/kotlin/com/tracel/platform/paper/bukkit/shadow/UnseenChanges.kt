@@ -65,7 +65,19 @@ internal class UnseenChanges(
      * [explain], for each of [cells].
      */
     fun explain(cells: Iterable<BlockPos>) {
-        for (cell in cells) explain(cell)
+        var world: UUID? = null
+        var lastKey = Long.MIN_VALUE
+        var shadow: ChunkShadow? = null
+        for ((val world1 = world, val x, val y, val z) in cells) {
+            val uuid = world1.uuid
+            val at = key(x shr 4, z shr 4)
+            if (at != lastKey || uuid != world) {
+                shadow = shadows[uuid]?.get(at)
+                world = uuid
+                lastKey = at
+            }
+            shadow?.explain(x and 15, y, z and 15)
+        }
     }
 
     /**
@@ -203,7 +215,7 @@ internal class UnseenChanges(
     fun start() {
         services.scope.launch {
             while (isActive) {
-                delay(SWEEP_MILLIS)
+                delay(SWEEP_MILLIS.milliseconds)
                 val now = System.nanoTime()
                 for ([uid, byChunk] in shadows) {
                     val world = Bukkit.getWorld(uid) ?: continue

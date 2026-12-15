@@ -7,6 +7,8 @@ import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
 
+private const val CELL_TABLE = -1
+
 /**
  * What every capsule shares.
  */
@@ -17,6 +19,8 @@ abstract class AbstractCapsule(
     extraCounts: Int = 0,
 ) : CapsuleView {
     private val offsets = LongArray(CapsuleSection.COUNT + 1)
+    private val known: DecodedRows.Key by lazy { DecodedRows.keyOf(bytes, firstSeq, lastSeq) }
+
     final override val rowCount: Int
     final override val cellCount: Int
     final override val firstSeq: Long
@@ -26,6 +30,8 @@ abstract class AbstractCapsule(
     final override val window: Long
 
     protected val counts = IntArray(extraCounts)
+
+    internal abstract val timeline: Timeline
 
     val flags: Int
     val yFloor: Int
@@ -59,23 +65,8 @@ abstract class AbstractCapsule(
     override val cells: IntArray get() = cellTable.first
 
     protected val cellTable: Pair<IntArray, Long> by lazy {
-        Parts.readCells(
-            bytes,
-            offset(CapsuleSection.CELLS),
-            cellCount,
-            yFloor shl 8
-        )
+        DecodedRows.part(known, CELL_TABLE) { Parts.readCells(bytes, offset(CapsuleSection.CELLS), cellCount, yFloor shl 8) }
     }
-
-    /**
-     * The sequence and clock columns, wherever the lane put them.
-     */
-    internal abstract val timeline: Timeline
-
-    /**
-     * Bytes [section] takes.
-     */
-    fun sectionBytes(section: CapsuleSection): Long = offsets[section.ordinal + 1] - offsets[section.ordinal]
 
     /**
      * Where [section] starts.
@@ -85,7 +76,8 @@ abstract class AbstractCapsule(
     /**
      * The sorted palette in [section].
      */
-    protected fun palette(section: CapsuleSection): IntArray = Parts.readPalette(bytes, offset(section))
+    protected fun palette(section: CapsuleSection): IntArray =
+        DecodedRows.part(known, section.ordinal) { Parts.readPalette(bytes, offset(section)) }
 
     /**
      * Moves [cursor] past a packed column of cell indexes, and says where it started.

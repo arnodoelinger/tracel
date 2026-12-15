@@ -9,6 +9,11 @@ import com.tracel.storage.chrono.Tile
 class Found(val tile: Tile, val rows: Rows)
 
 /**
+ * Told the sequence and kind of each row a reduction to ends leaves out.
+ */
+typealias Dropped = (seq: Long, kind: Int) -> Unit
+
+/**
  * What one tile looked like before a moment and what it looks like now, cell by cell;
  * only the cells that changed since, everything else stood still.
  */
@@ -17,9 +22,7 @@ class Rewound(
     val size: Int,
     val cells: IntArray,
     val then: IntArray,
-    val thenExtras: Array<ByteArray?>,
     val now: IntArray,
-    val nowExtras: Array<ByteArray?>,
 )
 
 /**

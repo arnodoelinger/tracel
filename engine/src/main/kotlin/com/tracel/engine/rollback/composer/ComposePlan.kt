@@ -7,19 +7,29 @@ import com.tracel.engine.rollback.survey.awayFromAirToAir
 import com.tracel.engine.rollback.survey.awayFromEntitiesGone
 import com.tracel.engine.rollback.survey.censusCandidates
 import com.tracel.engine.rollback.survey.planMaterial
+import com.tracel.engine.rollback.survey.partnerRows
 import com.tracel.engine.rollback.survey.withStructuralPartners
 import com.tracel.engine.rollback.survey.withTrails
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.CompositeRollbackPlan
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.world.ActionKind
+import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldChange
+import com.tracel.model.world.WorldId
+import com.tracel.model.world.packCell
+import com.tracel.model.world.unpackCellX
+import com.tracel.model.world.unpackCellY
+import com.tracel.model.world.unpackCellZ
+import com.tracel.platform.common.collection.LongHashSet
 import com.tracel.platform.common.geometry.chunkKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 
 public const val FULL_FLUSH_SECONDS: Int = 60
@@ -47,19 +57,26 @@ public suspend fun RollbackComposer.planRollback(
 
     val flushed = flushedFully()
 
-    val [matchedChanges, matchedTxns] = if (!structure && !material) {
-        emptyList<WorldChange>() to emptyList()
-    } else {
-        host.worldLog.queryTogether(
+    // Imported history is read-only
+    val importedBelow = host.foreign.importedBelow()
+
+    val importedRows = AtomicInteger()
+    val ends = if (!structure) null else host.worldLog.ends(wide) { seq, action ->
+        val old = seq < importedBelow
+        if (old) importedRows.incrementAndGet()
+        old || action == ActionKind.BLOCK_CLICK
+    }
+    val between = LongHashSet()
+    val [matchedChanges, matchedTxns] = when {
+        !structure && !material -> emptyList<WorldChange>() to emptyList()
+        ends != null -> ends.entities to host.worldLog.queryTogether(host.log, wide, includeWorld = false).second
+        else -> host.worldLog.queryTogether(
             transactions = host.log,
             filter = wide,
             includeWorld = structure,
             structureEnds = structure,
-        )
+        ) { seq, action -> if (action != ActionKind.BLOCK_CLICK) between += seq }
     }
-
-    // Imported history is read-only
-    val importedBelow = host.foreign.importedBelow()
 
     // Nothing imported is the usual case, and then there is nothing to cut out of a few million rows
     val [changes, txns, imported] = if (importedBelow <= 0L) Triple(matchedChanges, matchedTxns, 0) else {
@@ -67,7 +84,7 @@ public suspend fun RollbackComposer.planRollback(
         val keptTxns = matchedTxns.filter { it.seq.raw >= importedBelow }
         Triple(
             keptChanges, keptTxns,
-            (matchedChanges.size - keptChanges.size) + (matchedTxns.size - keptTxns.size),
+            (matchedChanges.size - keptChanges.size) + (matchedTxns.size - keptTxns.size) + importedRows.get(),
         )
     }
 
@@ -79,8 +96,11 @@ public suspend fun RollbackComposer.planRollback(
 
     // Partner cells: double containers, beds, doors and the like, other shit are two coords; "scope:" can land between
     // them and plan left-half only. Same filter, one extra cell.
-    val partnered = if (!structure || changes.isEmpty()) changes else {
-        withStructuralPartners(changes, wide)
+    val partnered = when {
+        !structure -> changes
+        ends != null -> changes + partnerRows(ends.blocks, wide)
+        changes.isEmpty() -> changes
+        else -> withStructuralPartners(changes, wide)
     }
 
     // Entity trails (snow golem layers outside the "scope:").
@@ -88,26 +108,27 @@ public suspend fun RollbackComposer.planRollback(
     val paired = (if (!structure || partnered.isEmpty()) partnered else withTrails(partnered, wide))
         .filterNot { (val seq, val action) -> action == ActionKind.BLOCK_CLICK || seq.raw < importedBelow }
 
-    val everyChangeRead = if (!structure || changes.isEmpty()) null else async {
-        host.worldLog.query(wide)
-    }
-
     // Structure first, then material
-    val outcome = if (!structure) null else StructurePlanner(host.rules).planAll(paired)
+    val outcome = when {
+        !structure -> null
+        ends != null -> StructurePlanner(host.rules).planEnds(ends.blocks, paired)
+        else -> StructurePlanner(host.rules).planAll(paired)
+    }
     val create = outcome?.create?.inPlaceOrder() ?: emptyList()
     val destroy = outcome?.destroy?.inPlaceOrder() ?: emptyList()
     val keepCargoOn = create.mapNotNullTo(HashSet()) { (it as? StructureStep.SpawnEntity)?.entity }
-    val covered = if (!structure) null else (create + destroy).mapTo(HashSet()) { it.placedHolder() } + host.liveHolders()
+    val covered = if (!structure) null else Covered(create, destroy, host.liveHolders())
     (val plan, val target1 = target, val roots, val vanished, val witness, val placedAndUnreachable) = if (!material) NO_MATERIAL else planMaterial(txns, keepCargoOn, structure, covered, census)
     val vanishedCells = outcome?.emptyToEmpty ?: emptySet()
     val bornAndGone = outcome?.bornAndGone ?: emptySet()
     val target = target1.awayFromAirToAir(vanishedCells).awayFromEntitiesGone(bornAndGone)
-    val everyChange = everyChangeRead?.await().orEmpty()
-    val taken = HashSet<Long>(paired.size + txns.size).also { seqs ->
-        for ((seq) in paired) seqs += seq.raw
-        for (txn in txns) seqs += txn.seq.raw
-        for ((val seq, val action) in everyChange) if (seq.raw >= importedBelow && action != ActionKind.BLOCK_CLICK) seqs += seq.raw
-    }.toLongArray()
+    val columns = ends?.seqs ?: LongArray(0)
+    val taken = LongArray(columns.size + paired.size + txns.size + between.size)
+    columns.copyInto(taken)
+    var n = columns.size
+    for ((seq) in paired) taken[n++] = seq.raw
+    for (txn in txns) taken[n++] = txn.seq.raw
+    between.forEach { if (it >= importedBelow) taken[n++] = it }
     Planned(
         composite = CompositeRollbackPlan(create, plan, destroy),
         target = target,
@@ -120,37 +141,112 @@ public suspend fun RollbackComposer.planRollback(
         structural = structure,
         covered = covered,
         imported = imported,
-        taken = taken,
+        taken = if (n == taken.size) taken else taken.copyOf(n),
         asItStood = filter.region?.takeIf { structure && imported == 0 && filter.leavesNothingOut() },
     )
 }
 
 /**
- * Block steps in the order they sit in the world.
+ * Block steps in the order they sit in the world: world by world, chunk by chunk, bottom up;
+ * the rest after them.
+ *
+ * The planner hands blocks over in that order already, so the usual call only looks.
  */
 public fun List<StructureStep>.inPlaceOrder(): List<StructureStep> {
     if (size < 2) return this
-    val byWorld = LinkedHashMap<Any, HashMap<Long, ArrayList<StructureStep.SetBlock>>>()
+    if (blocksInPlace()) {
+        val firstOther = indexOfFirst { it !is StructureStep.SetBlock }
+        if (firstOther < 0 || subList(firstOther, size).none { it is StructureStep.SetBlock }) return this
+        return partition { it is StructureStep.SetBlock }.let { (val first, val second) -> first + second }
+    }
+    val byWorld = LinkedHashMap<WorldId, HashMap<Long, ArrayList<StructureStep.SetBlock>>>()
     val others = ArrayList<StructureStep>()
     for (step in this) {
         if (step !is StructureStep.SetBlock) {
             others += step
             continue
         }
-        byWorld.getOrPut(step.at.world) { HashMap() }.getOrPut(chunkKey(step.at.x, step.at.z)) { ArrayList() } += step
+        byWorld.getOrPut(step.at.world) { HashMap() }.getOrPut(chunkOrder(step.at.x, step.at.z)) { ArrayList() } += step
     }
     val out = ArrayList<StructureStep>(size)
     for (chunks in byWorld.values) {
         val keys = chunks.keys.toLongArray().also { it.sort() }
         for (key in keys) {
             val inChunk = chunks.getValue(key)
-            inChunk.sortBy { (it.at.y shl 8) or ((it.at.z and 15) shl 4) or (it.at.x and 15) }
+            inChunk.sortBy { inChunkOrder(it.at.x, it.at.y, it.at.z) }
             out += inChunk
         }
     }
     out += others
     return out
 }
+
+private class Covered(
+    private val create: List<StructureStep>,
+    private val destroy: List<StructureStep>,
+    private val live: Set<HolderId>,
+) : AbstractSet<HolderId>() {
+    private val cells by lazy {
+        val byWorld = HashMap<WorldId, LongHashSet>()
+        for (steps in arrayOf(create, destroy)) for (step in steps) {
+            val at = (step as? StructureStep.SetBlock)?.at ?: continue
+            val key = packCell(at.x, at.y, at.z)
+            if (exact(key, at)) byWorld.getOrPut(at.world) { LongHashSet() } += key
+        }
+        byWorld
+    }
+
+    private val rest by lazy {
+        val holders = HashSet<HolderId>()
+        for (steps in arrayOf(create, destroy)) for (step in steps) {
+            val at = (step as? StructureStep.SetBlock)?.at
+            if (at == null || !exact(packCell(at.x, at.y, at.z), at)) holders += step.placedHolder()
+        }
+        holders
+    }
+
+    private val all by lazy { (create.asSequence() + destroy.asSequence()).mapTo(HashSet()) { it.placedHolder() } + live }
+
+    override val size: Int get() = all.size
+
+    override fun iterator(): Iterator<HolderId> = all.iterator()
+
+    override fun contains(element: HolderId): Boolean {
+        if (element in live || element in rest) return true
+        val at = (element as? HolderId.PlacedBlock)?.pos ?: return false
+        val key = packCell(at.x, at.y, at.z)
+        return exact(key, at) && cells[at.world]?.contains(key) == true
+    }
+
+    private fun exact(key: Long, at: BlockPos): Boolean =
+        unpackCellX(key) == at.x && unpackCellY(key) == at.y && unpackCellZ(key) == at.z
+}
+
+private fun List<StructureStep>.blocksInPlace(): Boolean {
+    val seen = ArrayList<WorldId>(2)
+    var chunk = Long.MIN_VALUE
+    var cell = Int.MIN_VALUE
+    for (step in this) {
+        if (step !is StructureStep.SetBlock) continue
+        (val world, val x, val y, val z) = step.at
+        if (seen.lastOrNull() != world) {
+            if (world in seen) return false
+            seen += world
+            chunk = Long.MIN_VALUE
+            cell = Int.MIN_VALUE
+        }
+        val nextChunk = chunkOrder(x, z)
+        val nextCell = inChunkOrder(x, y, z)
+        if (nextChunk < chunk || nextChunk == chunk && nextCell < cell) return false
+        chunk = nextChunk
+        cell = nextCell
+    }
+    return true
+}
+
+private fun chunkOrder(x: Int, z: Int): Long = chunkKey(x, z) xor 0x80000000L
+
+private fun inChunkOrder(x: Int, y: Int, z: Int): Int = (y shl 8) or ((z and 15) shl 4) or (x and 15)
 
 private fun LookupFilter.leavesNothingOut(): Boolean =
     holders.isEmpty() && excludedHolders.isEmpty() && material == null && blockMaterials.isEmpty() &&

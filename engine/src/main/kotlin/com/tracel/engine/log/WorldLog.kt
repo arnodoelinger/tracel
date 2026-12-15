@@ -5,6 +5,7 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.model.log.Seq
 import com.tracel.model.transaction.Transaction
+import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.EmptyCells
@@ -96,17 +97,14 @@ public interface WorldLog {
         return HistoryWalk { max -> changes.next(max).let { if (it.isEmpty()) emptyList() else listOf(WorldRows.of(it)) } }
     }
 
-    /**
-     * What [filter] finds in this log and in [transactions] together, so that one lookup asks both.
-     * The world side is skipped when [includeWorld] is `false`. With [structureEnds] a stored log
-     * hands back only the oldest and newest change at each cell, which is all a rollback planner reads;
-     * this default answer ignores it.
-     */
+    public suspend fun ends(filter: LookupFilter, skip: (seq: Long, action: ActionKind) -> Boolean): Ends? = null
+
     public suspend fun queryTogether(
         transactions: TransactionLog,
         filter: LookupFilter,
         includeWorld: Boolean = true,
         structureEnds: Boolean = false,
+        between: ((seq: Long, action: ActionKind) -> Unit)? = null,
     ): Pair<List<WorldChange>, List<Transaction>> {
         val world = if (!includeWorld) emptyList() else query(filter)
         return world to transactions.query(filter)

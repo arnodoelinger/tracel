@@ -88,7 +88,9 @@ internal class Changes(private val interning: Interning, private val unit: Stora
         )
     }
 
-    private fun pos(tile: Tile, cell: Int): BlockPos {
+    fun world(tile: Tile): WorldId = worlds.getOrPut(tile.world) { interning.resolveWorld(unit, tile.world) }
+
+    fun pos(tile: Tile, cell: Int): BlockPos {
         val c = Cell(cell)
         return BlockPos(
             worlds.getOrPut(tile.world) { interning.resolveWorld(unit, tile.world) },
@@ -98,7 +100,7 @@ internal class Changes(private val interning: Interning, private val unit: Stora
         )
     }
 
-    private fun shape(id: Int, extras: ByteArray?): BlockShape {
+    fun shape(id: Int, extras: ByteArray?): BlockShape {
         if (extras == null || extras.isEmpty()) return plain.getOrPut(id) { BlockShape(data(id)) }
         return BlockShape(data(id), Extras.decodeBlock(extras))
     }

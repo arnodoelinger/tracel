@@ -42,10 +42,10 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
     /**
      * Every change on [lane] in [tiles] that [sieve] lets through, by tile, each tile's in ascending sequence.
      */
-    fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
+    fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS, whole: Boolean = true): List<Found> {
         val pieces = ArrayList<Pair<Tile, Piece>>()
         for (tile in tiles) for (piece in gather.tile(tile, lane, sieve.since)) pieces += tile to piece
-        return found(pieces, sieve)
+        return found(pieces, sieve, whole)
     }
 
     /**
@@ -76,9 +76,9 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
      * Entities move between tiles, so their ends are taken over everything found,
      * not tile by tile.
      */
-    fun endsOf(found: List<Found>, lane: Lane): List<Found> {
-        if (lane == Lane.BLOCKS) return found.map { blockEnds(it) }
-        return entityEnds(found)
+    fun endsOf(found: List<Found>, lane: Lane, dropped: Dropped? = null): List<Found> {
+        if (lane == Lane.BLOCKS) return found.map { blockEnds(it, dropped) }
+        return entityEnds(found, dropped)
     }
 
     /**
@@ -103,7 +103,9 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
     fun gaps(tiles: Collection<Tile>, since: Long, box: Box = Box.box): List<Gaps> =
         tiles.mapNotNull { gapsOf(it, since, box) }
 
-    private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve): List<Found> {
+    // Not [whole]: a Found per piece as the capsule had it, a tile maybe more than once, for a reader that
+    // takes no order from them and pays for no copy
+    private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve, whole: Boolean = true): List<Found> {
         if (pieces.isEmpty()) return emptyList()
         val kept = arrayOfNulls<Rows>(pieces.size)
         val sieveOne = { i: Int -> kept[i] = CapsuleScan.select(pieces[i].second, pieces[i].first, sieve) }
@@ -117,6 +119,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
             }
         }
         if (!hasAny) return emptyList()
+        if (!whole) return pieces.indices.mapNotNull { i -> kept[i]?.let { Found(pieces[i].first, it) } }
 
         val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
         for (i in pieces.indices) {
@@ -135,7 +138,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
         return (out as Array<Found>).asList()
     }
 
-    private fun blockEnds(found: Found): Found {
+    private fun blockEnds(found: Found, dropped: Dropped?): Found {
         val rows = found.rows
         val cells = IntIndex(rows.size)
         var oldest = IntArray(16)
@@ -155,10 +158,11 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
             keep[oldest[c]] = true
             keep[newest[c]] = true
         }
+        dropped?.let { for (r in 0 until rows.size) if (!keep[r]) it(rows.seq[r], rows.kind[r]) }
         return Found(found.tile, rows.pick(keepers(keep), keep.count { it }))
     }
 
-    private fun entityEnds(found: List<Found>): List<Found> {
+    private fun entityEnds(found: List<Found>, dropped: Dropped?): List<Found> {
         class End(
             var oldSeq: Long,
             var oldTile: Int,
@@ -189,6 +193,7 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
             keep[e.oldTile][e.oldRow] = true
             keep[e.newTile][e.newRow] = true
         }
+        dropped?.let { for ([t, f] in found.withIndex()) for (r in 0 until f.rows.size) if (!keep[t][r]) it(f.rows.seq[r], f.rows.kind[r]) }
         return found.indices.mapNotNull { t ->
             val n = keep[t].count { it }
             if (n == 0) null else Found(found[t].tile, found[t].rows.pick(keepers(keep[t]), n))
@@ -346,8 +351,8 @@ private class CellLedger {
         for (i in 0 until n) byRank[order.rank[i]] = i
         return Rewound(
             tile, n, order.sorted,
-            IntArray(n) { then[byRank[it]] }, Array(n) { thenExtras[byRank[it]] },
-            IntArray(n) { now[byRank[it]] }, Array(n) { nowExtras[byRank[it]] },
+            IntArray(n) { then[byRank[it]] },
+            IntArray(n) { now[byRank[it]] },
         )
     }
 

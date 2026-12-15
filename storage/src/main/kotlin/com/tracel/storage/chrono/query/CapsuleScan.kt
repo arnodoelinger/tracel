@@ -40,7 +40,7 @@ internal object CapsuleScan {
         val box = sieve.box
         val wholeBox = box.coversColumns(tile)
         val states = sieve.states
-        val selection = IntArray(rows.size)
+        var selection: IntArray? = null
         var kept = 0
         for (i in 0 until rows.size) {
             val ok = sieve.admitsTime(rows.millis[i]) &&
@@ -48,12 +48,17 @@ internal object CapsuleScan {
                     sieve.kinds.admits(rows.kind[i]) &&
                     (wholeBox || box.contains(tile, Cell(rows.cell[i]))) &&
                     (states == null || states.admits(rows.before[i]) || states.admits(rows.after[i]))
-            selection[kept] = i
-            kept += if (ok) 1 else 0
+            if (ok) {
+                selection?.set(kept, i)
+                kept++
+            } else if (selection == null) {
+                selection = IntArray(rows.size)
+                for (k in 0 until kept) selection[k] = k
+            }
         }
-        return when (kept) {
-            0 -> null
-            rows.size -> rows
+        return when {
+            kept == 0 -> null
+            selection == null -> rows
             else -> rows.pick(selection, kept)
         }
     }
