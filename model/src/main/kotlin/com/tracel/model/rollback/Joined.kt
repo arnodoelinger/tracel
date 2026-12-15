@@ -1,14 +1,11 @@
 package com.tracel.model.rollback
 
-/**
- * [parts] one after another, read through and never copied: a million steps handed from one stage to the next
- * were copied at every hand. The parts must not change while this is read.
- */
 public class Joined<T> private constructor(private val parts: List<List<T>>) : AbstractList<T>(), RandomAccess {
     private val starts = IntArray(parts.size + 1).also { for (i in parts.indices) it[i + 1] = it[i] + parts[i].size }
 
     override val size: Int get() = starts[parts.size]
 
+    @Suppress("ReplaceManualRangeWithIndicesCalls")
     override fun get(index: Int): T {
         if (index !in 0..<size) throw IndexOutOfBoundsException("$index of $size")
         var low = 0
@@ -36,9 +33,6 @@ public class Joined<T> private constructor(private val parts: List<List<T>>) : A
     }
 
     companion {
-        /**
-         * [parts] as one list: the one part itself when only one has anything in it.
-         */
         public fun <T> of(parts: List<List<T>>): List<T> {
             val some = parts.filter { it.isNotEmpty() }
             return when (some.size) {
@@ -48,9 +42,6 @@ public class Joined<T> private constructor(private val parts: List<List<T>>) : A
             }
         }
 
-        /**
-         * [first] then [second], see [of].
-         */
         public fun <T> of(first: List<T>, second: List<T>): List<T> = of(listOf(first, second))
     }
 }

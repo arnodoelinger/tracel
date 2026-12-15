@@ -102,7 +102,7 @@ internal class CellEnds(changes: List<WorldChange>, private val follows: (earlie
     private fun cellsOf(world: WorldId): Cells {
         val last = lastCells
         if (last != null && world == lastWorld) return last
-        val cells = worlds.getOrPut(world) { Cells(changes.size) }
+        val cells = worlds.getOrPut(world) { Cells(if (worlds.isEmpty()) changes.size else changes.size.coerceAtMost(MAX_PRESIZE)) }
         lastWorld = world
         lastCells = cells
         return cells
@@ -124,7 +124,7 @@ internal class CellEnds(changes: List<WorldChange>, private val follows: (earlie
         init {
             @Suppress("CAN_BE_VAL")
             var capacity = MIN_CAPACITY
-            while (capacity < expected.coerceAtMost(MAX_PRESIZE) * 2) capacity = capacity shl 1
+            while (capacity < expected * 2) capacity = capacity shl 1
             keys = LongArray(capacity)
             oldest = IntArray(capacity) { FREE }
             newest = IntArray(capacity)

@@ -3,6 +3,7 @@ package com.tracel.engine.rollback.composer
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Blocked
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.PreparedPlan
@@ -28,7 +29,7 @@ private class Written(val first: FirstWait, val inverted: StructureReport?, val 
  */
 public suspend fun RollbackComposer.applyTracked(planned: Planned, strict: Boolean): RollbackResult {
     (val create, val destroy) = planned.composite
-    val allStructure = create + destroy
+    val allStructure = Joined.of(create, destroy)
 
     (structureHalf.preflight(allStructure) as? Refused)?.let { return it }
 
@@ -107,7 +108,7 @@ private suspend fun RollbackComposer.applyReserved(
     }
 
     // Fluids held still from the first write to the last, the inverse of a failed ledger included
-    val held = structureHalf.holdingFluids(create + destroy) {
+    val held = structureHalf.holdingFluids(Joined.of(create, destroy)) {
         val first = try {
             ledgerAndStructure(planned, strict, deltas, layout, reservation)
         } catch (failure: Throwable) {
@@ -116,7 +117,7 @@ private suspend fun RollbackComposer.applyReserved(
         }
         if (first.ledgerFailure != null) {
             // Ledger failed: inverse structure outside the canceled scope
-            val applied = first.created.applied + first.destroyedPrompt.applied
+            val applied = Joined.of(first.created.applied, first.destroyedPrompt.applied)
             val inverted = if (applied.isEmpty()) null else {
                 structureHalf.restore(applied.map { it.inverse() }, StructurePass(force = true))
             }
@@ -140,7 +141,7 @@ private suspend fun RollbackComposer.applyReserved(
     val later = checkNotNull(held.later) { "The ledger went through, so the material half ran." }
     val destroyed = first.destroyedPrompt + later.extra
     structureHalf.letGoOfArea()
-    val settling = first.created.applied + destroyed.applied
+    val settling = Joined.of(first.created.applied, destroyed.applied)
     host.scope.launch { structureHalf.settleFluids(settling, planned.asItStood) }
 
     wakeLater(settling)

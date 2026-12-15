@@ -11,7 +11,7 @@ public class LongHashSet(expected: Int = 16) {
     public var size: Int = 0; private set
 
     init {
-        @Suppress("CAN_BE_VAL")
+        @Suppress("CANBEVAL")
         var capacity = 16
         while (capacity < expected * 2) capacity = capacity shl 1
         keys = LongArray(capacity)
@@ -68,6 +68,16 @@ public class LongHashSet(expected: Int = 16) {
         val keys = keys()
         val used = used()
         for (i in keys.indices) if (used[i]) visit(keys[i])
+    }
+
+    /**
+     * Every value, in no order you should rely on.
+     */
+    public fun toLongArray(): LongArray {
+        val out = LongArray(size)
+        var n = 0
+        forEach { out[n++] = it }
+        return out
     }
 
     @PublishedApi

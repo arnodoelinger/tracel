@@ -25,7 +25,9 @@ public suspend fun settleWritten(
         footprint: Map<WorldId, LongHashSet>,
     ) -> Unit,
 ) {
-    val blocks = written.filterIsInstance<StructureStep.SetBlock>()
+    @Suppress("UNCHECKED_CAST")
+    val blocks = if (written.all { it is StructureStep.SetBlock }) written as List<StructureStep.SetBlock>
+    else written.filterIsInstance<StructureStep.SetBlock>()
     if (blocks.isEmpty()) return
     val footprint = HashMap<WorldId, LongHashSet>()
     for (step in blocks) {

@@ -2,12 +2,17 @@ package com.tracel.engine.rollback.structure
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.log.BlockEnds
 import com.tracel.engine.rollback.structure.space.CellEnds
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.block.BlockShape
+import com.tracel.model.world.unpackCellX
+import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.model.world.unpackCellY
+import com.tracel.model.world.unpackCellZ
 import java.util.*
 
 @RunsOn(ThreadContext.ASYNC)
@@ -147,6 +152,56 @@ public class StructurePlanner(private val rules: WorldRules) {
 
         return Outcome(create, destroy, emptyToEmpty, bornAndGone)
     }
+
+    /**
+     * [planAll] over cell [ends] read as columns, and [rest] read as changes: partners, trails
+     * and entities.
+     *
+     * Basically the same steps, but without a change object or a hash entry per cell;
+     * the column steps keep the order [ends] came in.
+     */
+    public fun planEnds(ends: List<BlockEnds>, rest: List<WorldChange>): Outcome {
+        val others = planAll(rest)
+        val hangingIn = HashSet<BlockPos>()
+        for (step in others.create) if (step is StructureStep.SpawnEntity && rules.isHanging(step.shape)) hangingIn += step.at
+
+        val total = ends.sumOf { it.size }
+        val create = ArrayList<StructureStep>(total + others.create.size)
+        val destroy = ArrayList<StructureStep>(others.destroy.size + 16)
+        val emptyToEmpty = HashSet(others.emptyToEmpty)
+        for (world in ends) {
+            val shapes = world.shapes
+            val empty = BooleanArray(shapes.size) { rules.isEmpty(shapes[it]) }
+            // follows(earlier, later)
+            val same = LongHashSet()
+            val apart = LongHashSet()
+            fun sameBlock(later: Int, earlier: Int): Boolean {
+                val pair = (later.toLong() shl 32) or earlier.toLong()
+                if (pair in same) return true
+                if (pair in apart) return false
+                return rules.sameBlock(shapes[later], shapes[earlier]).also { if (it) same += pair else apart += pair }
+            }
+            for (i in 0 until world.size) {
+                val ob = world.oldestBefore[i]
+                val oa = world.oldestAfter[i]
+                val nb = world.newestBefore[i]
+                val expected = world.newestAfter[i]
+                val target = if (nb == oa || empty[nb] || sameBlock(nb, oa)) ob else nb
+                val key = world.cells[i]
+                if (empty[target] && empty[expected]) emptyToEmpty += at(world, key)
+                if (target == expected) continue
+                val at = at(world, key)
+                if (!empty[target] && at in hangingIn) continue
+                val step = StructureStep.SetBlock(at, shapes[target], shapes[expected])
+                if (empty[target]) destroy += step else create += step
+            }
+        }
+        create += others.create
+        destroy += others.destroy
+        return Outcome(create, destroy, emptyToEmpty, others.bornAndGone)
+    }
+
+    private fun at(world: BlockEnds, key: Long) = BlockPos(world.world, unpackCellX(key), unpackCellY(key), unpackCellZ(key))
 
     companion {
         private const val NEWEST = 0

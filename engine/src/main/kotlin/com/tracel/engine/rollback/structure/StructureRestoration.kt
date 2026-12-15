@@ -2,6 +2,7 @@ package com.tracel.engine.rollback.structure
 
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.PreflightResult
 import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructurePass
@@ -23,9 +24,6 @@ import java.util.logging.Logger
 
 private const val MAX_REDISPATCH = 3
 
-/**
- * Why a step that found no support was skipped. Exactly these are tried once more.
- */
 public const val NOTHING_TO_HANG_ON: String = "nothing is left for it to hang on"
 
 /**
@@ -57,7 +55,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
                     dispatch(retry, pass)
         }
 
-        val applied = reports.flatMap { it.applied }
+        val applied = Joined.of(reports.map { it.applied })
         world.rescue(applied)
 
         return StructureReport(applied, reports.flatMap { it.skipped }, reports.sumOf { it.overwritten })
