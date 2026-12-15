@@ -1,3 +1,31 @@
+# 1.0.0 Preview 3
+
+## Highlights
+
+- Large rollbacks are several times faster
+- Simplified Chinese translation
+- Bug fixes and improvements
+
+## Server
+
+### Features
+
+- Simplified Chinese translation ([#22](https://github.com/arnodoelinger/tracel/pull/22))
+
+### Improvements
+
+- Large rollbacks and undos are several times faster and use far less memory ([#23](https://github.com/arnodoelinger/tracel/pull/23))
+- Lookups over old history are faster when the same area is asked about again ([#23](https://github.com/arnodoelinger/tracel/pull/23))
+- Lag spikes caused by the GC no longer count against `Tracel`'s tick budget ([#23](https://github.com/arnodoelinger/tracel/pull/23))
+- Codebase improvements ([#20](https://github.com/arnodoelinger/tracel/pull/20))
+
+### Fixes
+
+- Fixed `Windows` storage crash while sync directory operation
+- Fixed numbers and dates in messages and files being formatted differently depending on the server's language
+- Fixed rollbacks and container restores that kept running after being stopped
+- A damaged history file no longer hangs the server on start: it is refused with a clear error
+
 # 1.0.0 Preview 2
 
 ## Highlights
