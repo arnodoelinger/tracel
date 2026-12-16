@@ -1,3 +1,37 @@
+# 1.0.0 Preview 3
+
+## Highlights
+
+- Large rollbacks are several times faster
+- Simplified Chinese translation
+- Added benchmarks to wiki
+- Bug fixes and improvements
+
+## Server
+
+### Features
+
+- Simplified Chinese translation ([#22](https://github.com/arnodoelinger/tracel/pull/22))
+- Benchmarks ([click to see](https://github.com/arnodoelinger/tracel/wiki/%C2%A74.-Benchmarks))
+
+### Improvements
+
+- Large rollbacks and undos are several times faster and use far less memory ([#23](https://github.com/arnodoelinger/tracel/pull/23))
+- Lookups over old history are faster when the same area is asked about again
+- Lag spikes caused by the GC no longer count against `Tracel`'s tick budget
+- Vanilla commands are now logged from command blocks, functions and any execute chain, and attributed to whoever ran them ([#26](https://github.com/arnodoelinger/tracel/pull/26))
+- Items given or cleared by command and structures made with place are credited to whoever typed the command
+- Item, loot and data commands on containers and mobs are logged
+- A damaged history file no longer hangs the server on start: it is refused with a clear error ([#24](https://github.com/arnodoelinger/tracel/pull/24))
+- Codebase improvements ([#20](https://github.com/arnodoelinger/tracel/pull/20))
+
+### Fixes
+
+- Fixed `Windows` storage crash while sync directory operation
+- Fixed lookups never replying on Minecraft 26.4 and crash because of it
+- Fixed numbers and dates in messages and files being formatted differently depending on the server's language
+- Fixed rollbacks and container restores that kept running after being stopped
+
 # 1.0.0 Preview 2
 
 ## Highlights
