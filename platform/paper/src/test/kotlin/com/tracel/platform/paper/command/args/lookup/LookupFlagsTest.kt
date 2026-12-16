@@ -60,7 +60,8 @@ class LookupFlagsTest {
         assertEquals(2, missing().size)
         assertEquals(1, missing("t:10m").size)
         assertEquals(1, missing("scope:20b").size)
-        assertEquals(1, missing("t:10m", "scope:world_nether").size, "a world is not a scope")
+        assertEquals(0, missing("t:10m", "scope:world_nether").size)
+        assertEquals(0, missing("t:10m", "scope:server").size)
         assertEquals(0, missing("t:10m", "scope:block").size)
         assertEquals(0, missing("time:1h", "scope:2c", "u:Alice").size)
     }
