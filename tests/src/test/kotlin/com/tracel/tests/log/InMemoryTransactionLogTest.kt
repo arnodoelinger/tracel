@@ -86,7 +86,7 @@ class InMemoryTransactionLogTest {
             listOf(txn1),
             log.query(LookupFilter(holders = setOf(steve, griefer), excludedHolders = setOf(griefer)))
         )
-        assertEquals(listOf(txn3, txn1), log.query(LookupFilter(material = "minecraft:diamond")))
+        assertEquals(listOf(txn3, txn1), log.query(LookupFilter(materials = setOf("minecraft:diamond"))))
         assertEquals(listOf(txn2), log.query(LookupFilter(causes = setOf(CauseKind.EXPLOSION))))
         assertEquals(listOf(txn3, txn2), log.query(LookupFilter(since = 2_000L)))
         assertEquals(listOf(txn2), log.query(LookupFilter(limit = 1, since = 1_500L, until = 2_500L)))
@@ -198,7 +198,7 @@ class InMemoryTransactionLogTest {
             )
         }
 
-        val found = log.query(LookupFilter(material = "itemsadder:ruby", itemKeys = setOf(ruby)))
+        val found = log.query(LookupFilter(materials = setOf("itemsadder:ruby"), itemKeys = setOf(ruby)))
 
         assertEquals(listOf(ruby), found.flatMap { txn -> txn.flows.map { it.itemKey } })
         assertEquals(setOf(ruby, paper), log.itemKeys().toSet())

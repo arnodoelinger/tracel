@@ -109,7 +109,7 @@ class ItemsLaneTest {
         )
         for ([i, f] in filters.withIndex()) {
             val want = written.filter { admits(f, it) }.sortedByDescending { it.seq.raw }.drop(f.offset).take(f.limit)
-                .map { it.copy(lots = emptyList()) }
+                .map { t -> t.copy(flows = t.flows.filter { f.itemKeys.isEmpty() || it.itemKey in f.itemKeys }, lots = emptyList()) }
             val got = stack.log.query(f).map { it.copy(lots = emptyList()) }
             assertEquals(want, got, "$label: query $i, $f")
         }

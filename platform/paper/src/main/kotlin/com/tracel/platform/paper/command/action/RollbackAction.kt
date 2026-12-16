@@ -138,7 +138,7 @@ class RollbackAction internal constructor(
 
     private fun halvesOf(parsed: ParsedLookupArgs, actions: ActionFilter): Component {
         val structure = !parsed.materialOnly && actions.structural
-        val material = !parsed.structureOnly && actions.material
+        val material = !parsed.structureOnly && actions.material && parsed.entities.isEmpty() && parsed.text == null
         return tr(
             when {
                 structure && material -> "rollback.halves.both"

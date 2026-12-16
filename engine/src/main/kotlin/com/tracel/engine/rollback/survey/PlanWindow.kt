@@ -43,7 +43,7 @@ public suspend fun RollbackComposer.withTrails(
                 holders = setOf(HolderId.Entity(layer)),
                 region = null,
                 actions = emptySet(),
-                material = null,
+                materials = emptySet(),
             ),
         )
         for (change in trail) if (seen.add(change.seq)) extra += change

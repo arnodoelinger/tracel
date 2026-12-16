@@ -50,7 +50,7 @@ internal sealed interface Row {
  * and the items and events as rows. [item] is what the item flows are cut down to,
  * as the records are.
  */
-internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val item: String?, val rolledBack: RolledBack)
+internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val items: Set<String>, val rolledBack: RolledBack)
 
 /**
  * Where a count gets its [Lean] walks.
@@ -131,7 +131,7 @@ internal class HistoryRows(
             null
         }
         val rest = RowWalk(others(query, filter, millis, seq))
-        return Res.Ok(Lean(world, rest, query.item?.let { filter.material }, services.storage.rolledBack))
+        return Res.Ok(Lean(world, rest, filter.materials, services.storage.rolledBack))
     }
 
     private suspend fun filterOf(query: HistoryQuery): Res<LookupFilter, HistoryReadError> =

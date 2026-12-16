@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.engine.log.lookup.ChangeMatch
 import com.tracel.engine.log.EventLog
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.event.ActorEvent
@@ -40,7 +41,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     }
 
     override suspend fun query(filter: LookupFilter, kinds: Set<EventKind>): List<ActorEvent> = storage.read {
-        if (kinds.isEmpty() || filter.material != null || filter.blockMaterials.isNotEmpty()) return@read emptyList()
+        if (kinds.isEmpty() || filter.materials.isNotEmpty() || filter.blockMaterials.isNotEmpty() || filter.entityTypes.isNotEmpty()) return@read emptyList()
         val holderIds = filter.holders.mapNotNull { interning.findHolderId(this, it) }
         if (filter.holders.isNotEmpty() && holderIds.isEmpty()) return@read emptyList()
         val excluded = filter.excludedHolders.mapNotNull { interning.findHolderId(this, it) }
@@ -86,12 +87,14 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
                 entity == null || it !is EntityCapsule || it.mentions(entity)
             }
         }
+        val match = filter.match
         val keep = ArrayList<Pair<Found, Int>>()
         for (f in found) {
             if (worldId != null && f.tile.world != worldId) continue
             val rows = f.rows
             for (i in 0 until rows.size) {
                 if (entity != null && !(rows.uuidHigh!![i] == entity.mostSignificantBits && rows.uuidLow!![i] == entity.leastSignificantBits)) continue
+                if (match != null && !says(match, rows, i)) continue
                 keep += f to i
             }
         }
@@ -116,7 +119,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         belowMillis: Long,
         belowSeq: Long,
     ): NewestWalk? {
-        if (kinds.isEmpty() || filter.material != null || filter.blockMaterials.isNotEmpty()) return null
+        if (kinds.isEmpty() || filter.materials.isNotEmpty() || filter.blockMaterials.isNotEmpty() || filter.entityTypes.isNotEmpty()) return null
         val holderIds = filter.holders.mapNotNull { interning.findHolderId(unit, it) }
         if (filter.holders.isNotEmpty() && holderIds.isEmpty()) return null
         val excluded = filter.excludedHolders.mapNotNull { interning.findHolderId(unit, it) }
@@ -150,13 +153,17 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
             },
             sieve = sieve,
             worth = { entity == null || it !is EntityCapsule || it.mentions(entity) },
-            keep = if (entity == null) null else { _, rows, r ->
-                rows.uuidHigh?.get(r) == entity.mostSignificantBits && rows.uuidLow?.get(r) == entity.leastSignificantBits
+            keep = if (entity == null && filter.match == null) null else { _, rows, r ->
+                (entity == null || rows.uuidHigh?.get(r) == entity.mostSignificantBits && rows.uuidLow?.get(r) == entity.leastSignificantBits) &&
+                        (filter.match == null || says(filter.match!!, rows, r))
             },
             belowMillis = belowMillis,
             belowSeq = belowSeq,
         )
     }
+
+    private fun says(match: ChangeMatch, rows: Rows, i: Int): Boolean =
+        rows.beforeExtrasAt(i)?.let { match.event(String(it, Charsets.UTF_8)) } == true
 
     private fun decode(unit: StorageUnit, tile: Tile, rows: Rows, i: Int): ActorEvent {
         val actor = rows.actor[i]

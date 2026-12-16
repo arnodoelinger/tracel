@@ -6,6 +6,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import com.tracel.api.addon.FlagInput
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.bukkit.names.VANILLA_BLOCK_NAMES
+import com.tracel.platform.paper.bukkit.names.VANILLA_ENTITY_NAMES
 import com.tracel.platform.paper.bukkit.names.VANILLA_ITEM_NAMES
 import com.tracel.platform.paper.command.args.action.ActionArgument
 import com.tracel.platform.paper.command.preset.Presets
@@ -40,6 +41,7 @@ internal data class SuggestLists(
     val actionNames: List<String> = emptyList(),
     val itemNames: List<String> = emptyList(),
     val blockNames: List<String> = emptyList(),
+    val entityNames: List<String> = emptyList(),
     val regions: (typed: String) -> List<String> = { emptyList() },
     val presets: List<Pair<String, String>> = emptyList(),
     val addonFlags: List<AddonFlag> = emptyList(),
@@ -67,6 +69,7 @@ internal fun liveLists(sender: CommandSender? = null): SuggestLists = SuggestLis
     actionNames = ActionArgument.NAMES,
     itemNames = VANILLA_ITEM_NAMES,
     blockNames = VANILLA_BLOCK_NAMES,
+    entityNames = VANILLA_ENTITY_NAMES,
     regions = { typed -> (sender as? Player)?.let { Regions.nearby(it, typed, if (typed.isEmpty()) NEAR_REGIONS else MATCHING_REGIONS) }.orEmpty() },
     presets = Presets.store?.visibleTo((sender as? Player)?.uniqueId).orEmpty().map { it.name to it.text },
     addonFlags = addonFlags(sender),

@@ -54,6 +54,27 @@ internal object EntityEssence {
         return gzip(Nbt.write(NbtCompound(root.rootName, root.fields + missing)))
     }
 
+    /** The name a name tag gave, as plain text. */
+    fun customName(gzipped: ByteArray): String? {
+        val root = Nbt.read(gunzip(gzipped) ?: return null) ?: return null
+        val field = root["CustomName"] ?: return null
+        return plain(field.type, field.payload)
+    }
+
+    /** A text component: a bare string, or a compound of `text` and `extra` pieces. */
+    private fun plain(type: Int, payload: ByteArray): String? = when (type) {
+        NbtType.STRING -> Nbt.stringOf(payload)
+        NbtType.COMPOUND -> Nbt.fieldsOf(payload)?.let(::joined)
+        else -> null
+    }
+
+    private fun joined(fields: List<NbtField>): String {
+        val own = fields.firstOrNull { it.name == "text" || it.name.isEmpty() }
+            ?.let { plain(it.type, it.payload) }.orEmpty()
+        val extra = fields.firstOrNull { it.name == "extra" }?.let { Nbt.compoundElements(it.payload) }.orEmpty()
+        return own + extra.joinToString("") { element -> Nbt.fieldsOf(element)?.let(::joined).orEmpty() }
+    }
+
     private fun trimAttributes(payload: ByteArray, defaultOf: (String) -> Double?): ByteArray? {
         val entries = Nbt.compoundElements(payload) ?: return payload
         val kept = ArrayList<ByteArray>(entries.size)

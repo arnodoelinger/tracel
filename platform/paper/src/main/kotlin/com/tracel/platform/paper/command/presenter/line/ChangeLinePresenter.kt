@@ -214,10 +214,10 @@ internal object ChangeLinePresenter {
      */
     fun logged(
         flows: List<ItemFlow>,
-        item: String?,
+        items: Set<String>,
         everything: Boolean,
         facts: ActorFacts,
-    ): List<LoggedLine> = parts(flows, item, everything, facts).map { part ->
+    ): List<LoggedLine> = parts(flows, items, everything, facts).map { part ->
         val flow = part.flow
         val act = part.act
         val id = part.id
@@ -248,8 +248,8 @@ internal object ChangeLinePresenter {
     /**
      * What stacking sees of the item lines [logged] would make of [flows]: the same ones, the same keys.
      */
-    fun keys(flows: List<ItemFlow>, item: String?, everything: Boolean, facts: ActorFacts): List<LineKey> =
-        parts(flows, item, everything, facts).map { it.stack }
+    fun keys(flows: List<ItemFlow>, items: Set<String>, everything: Boolean, facts: ActorFacts): List<LineKey> =
+        parts(flows, items, everything, facts).map { it.stack }
 
     /**
      * [lines] as a text file: what the pages show, with the whole time instead of how long ago.
@@ -491,7 +491,7 @@ internal object ChangeLinePresenter {
         else event.text.orEmpty()
     }
 
-    private fun parts(flows: List<ItemFlow>, item: String?, everything: Boolean, facts: ActorFacts): List<FlowPart> {
+    private fun parts(flows: List<ItemFlow>, items: Set<String>, everything: Boolean, facts: ActorFacts): List<FlowPart> {
         val first = flows.firstOrNull() ?: return emptyList()
         val cause = first.cause
         val rolledAt = first.rolledBack?.toEpochMilli()
@@ -502,7 +502,7 @@ internal object ChangeLinePresenter {
             }
         }
         return flows.mapNotNull { flow ->
-            if (item != null && !namesItem(keyOf(flow), item)) return@mapNotNull null
+            if (items.isNotEmpty() && items.none { namesItem(keyOf(flow), it) }) return@mapNotNull null
             if (unseen.any { it === flow }) return@mapNotNull null
             val act = (if (cause == CauseKind.WEAR) ItemPresenter.Act(
                 "damaged",

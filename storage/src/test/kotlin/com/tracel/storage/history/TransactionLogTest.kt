@@ -239,7 +239,7 @@ class TransactionLogTest {
                 ),
             )
 
-            val swords = stack.log.query(LookupFilter(material = "minecraft:diamond_sword"))
+            val swords = stack.log.query(LookupFilter(materials = setOf("minecraft:diamond_sword")))
             assertEquals(listOf(2L, 1L), swords.map { it.seq.raw })
         }
     }
@@ -344,7 +344,7 @@ class TransactionLogTest {
         Stack(dir).use { stack ->
             stack.log.append(move(1, block(0, 64, 0), player(1), 100))
             assertTrue(stack.log.query(LookupFilter(holders = setOf(player(99)))).isEmpty())
-            assertTrue(stack.log.query(LookupFilter(material = "minecraft:netherite_hoe")).isEmpty())
+            assertTrue(stack.log.query(LookupFilter(materials = setOf("minecraft:netherite_hoe"))).isEmpty())
             assertNull(stack.log.find(TxnId(404)))
         }
     }

@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.command.suggest.flag
 
+import com.tracel.platform.paper.command.args.lookup.NOT
 import com.tracel.platform.paper.command.suggest.SuggestLists
 import com.tracel.platform.paper.command.suggest.Suggestion
 import com.tracel.platform.paper.command.suggest.quantity.presetsOf
@@ -77,6 +78,9 @@ internal object FlagSuggest {
             FlagGroup.USERS ->
                 suggestCsv(alias, raw, lists.onlinePlayers) { tr("suggest.player", "name" to it) }
 
+            FlagGroup.ENTITY ->
+                suggestCsv(alias, raw, lists.entityNames) { tr("suggest.entity", "name" to it) }
+
             FlagGroup.ACTION ->
                 suggestCsv(alias, raw, lists.actionNames, ::actionTip)
 
@@ -117,7 +121,8 @@ internal object FlagSuggest {
                 val blocks = alias == "b:" || alias == "block:"
                 val names = if (blocks) lists.blockNames else lists.itemNames
                 val kind = if (blocks) "suggest.block" else "suggest.item"
-                rank(names, raw, limit = 30).map { Suggestion("$alias$it", tr(kind, "name" to it)) }
+                if (raw.startsWith(NOT)) suggestCsv(alias, raw, names) { tr(kind, "name" to it) }.take(30)
+                else rank(names, raw, limit = 30).map { Suggestion("$alias$it", tr(kind, "name" to it)) }
             }
 
             else -> emptyList()
@@ -133,9 +138,10 @@ internal object FlagSuggest {
         val lastComma = rawValue.lastIndexOf(',')
         val before = if (lastComma >= 0) rawValue.substring(0, lastComma) else ""
         val typing = if (lastComma >= 0) rawValue.substring(lastComma + 1) else rawValue
-        val selected = if (before.isEmpty()) emptySet() else before.split(',').toSet()
-        val rebuilt = if (lastComma >= 0) "$prefix$before," else prefix
-        return rank(universe.filter { it !in selected }, typing)
+        val selected = if (before.isEmpty()) emptySet() else before.split(',').map { it.removePrefix(NOT) }.toSet()
+        val not = if (typing.startsWith(NOT)) NOT else ""
+        val rebuilt = (if (lastComma >= 0) "$prefix$before," else prefix) + not
+        return rank(universe.filter { it !in selected }, typing.removePrefix(NOT))
             .map { Suggestion("$rebuilt$it", tooltip(it)) }
     }
 }

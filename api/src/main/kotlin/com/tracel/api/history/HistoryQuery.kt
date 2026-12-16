@@ -39,6 +39,13 @@ public data class HistoryQuery(
     public val exactItem: Boolean = false,
     public val natural: Boolean = false,
     public val entity: UUID? = null,
+    public val entityTypes: Set<String> = emptySet(),
+    public val notActions: Set<ActionKind> = emptySet(),
+    public val notMaterials: Set<String> = emptySet(),
+    public val notEntityTypes: Set<String> = emptySet(),
+    public val materials: Set<String> = emptySet(),
+    public val text: String? = null,
+    public val name: String? = null,
 ) {
     /**
      * The receiver of a history block. It only builds a [HistoryQuery];
@@ -120,6 +127,48 @@ public data class HistoryQuery(
         }
 
         /**
+         * Blocks and items of any of [materials].
+         */
+        public fun materials(vararg materials: String) {
+            query = query.copy(materials = query.materials + materials)
+        }
+
+        /**
+         * Only signs and events that say [text], any case.
+         */
+        public fun text(text: String) {
+            query = query.copy(text = text)
+        }
+
+        /**
+         * Only entities and items whose custom name contains [name], any case.
+         */
+        public fun named(name: String) {
+            query = query.copy(name = name)
+        }
+
+        /**
+         * No block or entity record that did one of [actions].
+         */
+        public fun exceptActions(vararg actions: ActionKind) {
+            query = query.copy(notActions = query.notActions + actions)
+        }
+
+        /**
+         * No blocks or items of [materials].
+         */
+        public fun exceptMaterials(vararg materials: String) {
+            query = query.copy(notMaterials = query.notMaterials + materials)
+        }
+
+        /**
+         * No entity records of [types].
+         */
+        public fun exceptEntityTypes(vararg types: String) {
+            query = query.copy(notEntityTypes = query.notEntityTypes + types)
+        }
+
+        /**
          * Only block and entity records that did one of [actions].
          */
         public fun actions(vararg actions: ActionKind) {
@@ -159,6 +208,15 @@ public data class HistoryQuery(
          */
         public fun entity(uuid: UUID) {
             query = query.copy(entity = uuid)
+        }
+
+        /**
+         * Only entity records of [types]: `zombie`, `minecraft:item_frame`.
+         *
+         * Nothing else has a type to match.
+         */
+        public fun entityTypes(vararg types: String) {
+            query = query.copy(entityTypes = types.toSet())
         }
 
         /**

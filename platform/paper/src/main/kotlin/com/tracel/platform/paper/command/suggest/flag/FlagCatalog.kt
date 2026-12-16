@@ -113,10 +113,31 @@ internal val FLAGS: List<FlagToken> = listOf(
         profiles = BOTH
     ),
     FlagToken(
+        aliases = listOf("e:", "entity:"),
+        tooltip = "entity",
+        kind = FlagKind.SET,
+        group = FlagGroup.ENTITY,
+        profiles = BOTH
+    ),
+    FlagToken(
         aliases = listOf("a:", "action:"),
         tooltip = "action",
         kind = FlagKind.SET,
         group = FlagGroup.ACTION,
         profiles = BOTH
-    )
+    ),
+    FlagToken(
+        aliases = listOf("text:"),
+        tooltip = "text",
+        kind = FlagKind.VALUE,
+        group = FlagGroup.TEXT,
+        profiles = BOTH
+    ),
+    FlagToken(
+        aliases = listOf("name:"),
+        tooltip = "name",
+        kind = FlagKind.VALUE,
+        group = FlagGroup.NAME,
+        profiles = BOTH
+    ),
 )

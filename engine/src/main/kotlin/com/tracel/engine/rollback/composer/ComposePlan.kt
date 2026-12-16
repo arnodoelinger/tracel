@@ -249,8 +249,10 @@ private fun chunkOrder(x: Int, z: Int): Long = chunkKey(x, z) xor 0x80000000L
 private fun inChunkOrder(x: Int, y: Int, z: Int): Int = (y shl 8) or ((z and 15) shl 4) or (x and 15)
 
 private fun LookupFilter.leavesNothingOut(): Boolean =
-    holders.isEmpty() && excludedHolders.isEmpty() && material == null && blockMaterials.isEmpty() &&
+    holders.isEmpty() && excludedHolders.isEmpty() && materials.isEmpty() && blockMaterials.isEmpty() && match == null &&
             causes.isEmpty() && worldCauses.isNullOrEmpty() && excludedCauses.isEmpty() && actions.isEmpty() &&
+            entityTypes.isEmpty() && excludedEntityTypes.isEmpty() && excludedActions.isEmpty() &&
+            excludedMaterials.isEmpty() && excludedBlockMaterials.isEmpty() && excludedItemKeys.isEmpty() &&
             until == null && (world == null || world == region?.world)
 
 private suspend fun RollbackComposer.flushedFully(): Boolean {

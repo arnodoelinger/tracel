@@ -72,5 +72,5 @@ public class ForeignRestoration(
     }
 
     private fun LookupFilter.reachesEvents(): Boolean =
-        actions.isEmpty() && material == null && itemKeys.isEmpty() && blockMaterials.isEmpty() && entity == null
+        actions.isEmpty() && materials.isEmpty() && match == null && itemKeys.isEmpty() && blockMaterials.isEmpty() && entity == null && entityTypes.isEmpty()
 }

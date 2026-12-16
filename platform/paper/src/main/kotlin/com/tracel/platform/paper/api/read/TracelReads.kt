@@ -162,11 +162,11 @@ internal class TracelReads(
         private suspend fun made(from: HistoryCursor?, size: Int): Res<HistoryPage, HistoryReadError> {
             val page = rows.page(query, from, size, walking).getOrElse { return Res.Err(it) }
             learnItemNames(page.rows)
-            val item = query.item?.let { page.filter.material }
+            val items = page.filter.materials
             val records = page.rows.flatMap { row ->
                 when (row) {
                     is Row.World -> listOfNotNull(ApiConversions.record(row.change, query, page.rolled))
-                    is Row.Txn -> ApiConversions.records(row.transaction, query, item, page.rolled)
+                    is Row.Txn -> ApiConversions.records(row.transaction, query, items, page.rolled)
                     is Row.Event -> listOf(ApiConversions.record(row.event))
                 }
             }

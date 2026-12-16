@@ -139,15 +139,16 @@ class LookupAction(private val services: TracelServices) {
         }
         Telemetry.flags(Telemetry.LOOKUP_FLAGS, parsed)
 
-        val unresolved = parsed.users.filter { resolvePlayerUuid(it) == null }
+        val unresolved = (parsed.users + parsed.notUsers).filter { resolvePlayerUuid(it) == null }
         if (unresolved.isNotEmpty()) {
             refuse(sender, unresolved.map { tr("common.reason.unknown_player", "name" to it) })
             return
         }
         val users = parsed.users.mapNotNull { resolvePlayerUuid(it) }
+        val notUsers = parsed.notUsers.mapNotNull { resolvePlayerUuid(it) }
 
-        val actions = ActionArgument.parse(parsed.actions)
-        val actionProblems = actionProblems(actions, parsed.actions)
+        val actions = ActionArgument.parse(parsed.actions, parsed.notActions)
+        val actionProblems = actionProblems(actions, parsed.actions + parsed.notActions)
         if (actionProblems.isNotEmpty()) {
             refuse(sender, actionProblems)
             return
@@ -172,8 +173,8 @@ class LookupAction(private val services: TracelServices) {
         }
 
         val area = region?.area ?: areaOf(center, scope, parsed.horizontalOnly, named)
-        val events = if (parsed.all && parsed.actions.isEmpty()) EventKind.entries.toSet() else actions.events
-        val query = parsed.lookupQuery(users, actions, area, events)
+        val events = if ((parsed.all || parsed.text != null) && parsed.actions.isEmpty()) EventKind.entries.toSet() - actions.excludedEvents else actions.events
+        val query = parsed.lookupQuery(users, actions, area, events, notUsers)
 
         runLookup(sender, listOf(query), parsed.copy(anchor = center))
     }
