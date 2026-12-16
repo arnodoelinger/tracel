@@ -13,4 +13,7 @@ data class ActionFilter(
     val structural: Boolean = true,
     val material: Boolean = true,
     val events: Set<EventKind> = emptySet(),
+    val excludedActions: Set<ActionKind> = emptySet(),
+    val excludedCauses: Set<CauseKind> = emptySet(),
+    val excludedEvents: Set<EventKind> = emptySet(),
 )

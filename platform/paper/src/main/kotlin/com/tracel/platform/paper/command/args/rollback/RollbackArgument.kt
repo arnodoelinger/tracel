@@ -27,9 +27,10 @@ object RollbackArgument {
         val reasons = mutableListOf<Component>()
 
         val users = resolvePlayers(parsed.users, reasons)
+        val notUsers = resolvePlayers(parsed.notUsers, reasons)
 
-        val actions = ActionArgument.parse(parsed.actions)
-        reasons += actionProblems(actions, parsed.actions)
+        val actions = ActionArgument.parse(parsed.actions, parsed.notActions)
+        reasons += actionProblems(actions, parsed.actions + parsed.notActions)
 
         val region = parsed.region(sender)
         val namedWorld = region?.world ?: parsed.world?.let(Bukkit::getWorld)
@@ -54,7 +55,7 @@ object RollbackArgument {
         }
 
         return FilterResult.Ok(
-            query = parsed.rollbackQuery(users, actions, region?.area ?: areaOf(center, scope, parsed.horizontalOnly, namedWorld)),
+            query = parsed.rollbackQuery(users, actions, region?.area ?: areaOf(center, scope, parsed.horizontalOnly, namedWorld), notUsers),
             center = center,
             actions = actions,
         )

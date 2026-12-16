@@ -110,16 +110,9 @@ class InMemoryTransactionLog : TransactionLog {
             if (flows.none { it.itemKey in keys }) return false
             return positionsMatch(filter.world, filter.region)
         }
-        val material = filter.material
-        if (material != null) {
-            var hit = false
-            for ((itemKey) in flows) {
-                if (NamespacedNames.matches(itemKey.material, material)) {
-                    hit = true
-                    break
-                }
-            }
-            if (!hit) return false
+        val materials = filter.materials
+        if (materials.isNotEmpty() && flows.none { (itemKey) -> materials.any { NamespacedNames.matches(itemKey.material, it) } }) {
+            return false
         }
         return positionsMatch(filter.world, filter.region)
     }

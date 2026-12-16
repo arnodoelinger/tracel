@@ -130,7 +130,7 @@ class SectionDeltaLogTest {
             blastDirect(stack, section(SECTION_FULL) { if (it % 4 == 0) dirt else stone })
 
             val read = stack.worldLog.query(
-                LookupFilter(material = "minecraft:dirt", limit = Int.MAX_VALUE)
+                LookupFilter(materials = setOf("minecraft:dirt"), limit = Int.MAX_VALUE)
             )
             assertEquals(SECTION_FULL / 4, read.size, "every fourth block was dirt")
             for ([_, _, _, _, _, _, subject] in read) {

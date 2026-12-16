@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.model.flow.FlowKind
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.flow.Flow
@@ -190,7 +191,9 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         }
         val byTile = found.map { it.tile to it.rows }
         val all = transactionsOf(unit, byTile, withLots)
-        val out = all.values.filter { accepts(unit, it, filter, ids, materialIds) }.sortedByDescending { it.seq.raw }
+        val out = all.values.filter { accepts(unit, it, filter, ids, materialIds) }
+            .mapNotNull { it.narrowedTo(filter) }
+            .sortedByDescending { it.seq.raw }
         val from = filter.offset.coerceAtMost(out.size)
         val to = (from.toLong() + filter.limit).coerceAtMost(out.size.toLong()).toInt()
         return out.subList(from, to)
@@ -212,7 +215,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
                 if (hit.seq == last) continue
                 last = hit.seq
                 val txn = made[hit.seq] ?: continue
-                if (accepts(this, txn, filter, ids, materialIds)) out += txn
+                if (accepts(this, txn, filter, ids, materialIds)) txn.narrowedTo(filter)?.let { out += it }
             }
             out
         }
@@ -287,14 +290,17 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
      * The interned ids of the item keys [filter] asks for: its exact keys, or else its material; `null` for any.
      */
     internal fun itemKeyIdsFor(unit: StorageUnit, filter: LookupFilter): IntSet? {
+        if (filter.entityTypes.isNotEmpty()) return IntOpenHashSet()
         val keys = filter.itemKeys
-        val material = filter.material
-        if (keys.isEmpty() && material == null) return null
+        val materials = filter.materials
+        // What matches by reading is the plugin's to turn into keys: none means no items at all
+        val named = filter.match != null
+        if (named && keys.isEmpty()) return IntOpenHashSet()
+        if (keys.isEmpty() && materials.isEmpty()) return null
         val out = IntOpenHashSet()
         unit.eachRow(byteArrayOf(Tag.INTERN_FORWARD.byte, Keys.NS_ITEM_KEY)) { cursor ->
             val key = Packed.decodeItemKey(cursor.value())
-            val wanted =
-                if (keys.isNotEmpty()) key in keys else material != null && key.material.namesMaterial(material)
+            val wanted = key in keys || !named && materials.any { key.material.namesMaterial(it) }
             if (wanted) out.add(KeyReader.u32(cursor.key(), 2))
         }
         return out
@@ -311,7 +317,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
         out
     }
 
-    // region rows to transactions
+    // region Rows to transactions
 
     @Suppress("SameParameterValue")
     private fun transactionsOfViews(
@@ -406,14 +412,39 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
 
     // endregion
 
-    // region filter
+    // region Filter
 
     private class HolderBlock(val worldId: Int, val x: Int, val y: Int, val z: Int)
 
     /**
-     * Whether [txn] is one [filter] asks for. A transaction counts as in a region or a world when it happened there or
-     * any holder it touches is a block there.
+     * This transaction cut down to the items [filter] is about, `null` when none are left.
+     * A lot names its flow by index, so those move up with the flows.
+     *
+     * A craft is never cut: half of it rolled back hands out the ingredients and leaves the result.
+     * It stays whole, or goes entirely when it holds something excluded.
      */
+    private fun Transaction.narrowedTo(filter: LookupFilter): Transaction? {
+        val named = filter.match != null
+        val all = !named && filter.materials.isEmpty() && filter.itemKeys.isEmpty()
+        if (all && filter.excludedMaterials.isEmpty() && filter.excludedItemKeys.isEmpty()) return this
+        fun excluded(key: ItemKey) =
+            key in filter.excludedItemKeys || filter.excludedMaterials.any { key.material.namesMaterial(it) }
+        if (flows.any { it.kind == FlowKind.TRANSFORM_IN || it.kind == FlowKind.TRANSFORM_OUT }) {
+            return takeIf { flows.none { flow -> excluded(flow.itemKey) } }
+        }
+        val kept = flows.indices.filter { i ->
+            val key = flows[i].itemKey
+            !excluded(key) && (all || key in filter.itemKeys || !named && filter.materials.any { key.material.namesMaterial(it) })
+        }
+        if (kept.size == flows.size) return this
+        if (kept.isEmpty()) return null
+        val moved = kept.withIndex().associate { [new, old] -> old to new }
+        return copy(
+            flows = kept.map { flows[it] },
+            lots = lots.mapNotNull { lot -> moved[lot.flowIndex]?.let { lot.copy(flowIndex = it) } },
+        )
+    }
+
     private fun accepts(
         unit: StorageUnit,
         txn: Transaction,

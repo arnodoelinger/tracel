@@ -235,7 +235,7 @@ internal class LookupKeys(
             val all = ArrayList<HistoryRecord>()
             for (row in got) {
                 val records = when (row) {
-                    is Row.Txn -> ApiConversions.records(row.transaction, query, lean.item, marks)
+                    is Row.Txn -> ApiConversions.records(row.transaction, query, lean.items, marks)
                     is Row.Event -> listOf(ApiConversions.record(row.event))
                     is Row.World -> listOfNotNull(ApiConversions.record(row.change, query, marks))
                 }

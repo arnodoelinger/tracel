@@ -23,7 +23,7 @@ internal class LookupLines(private val parsed: ParsedLookupArgs, private val fac
         is BlockRecord -> if (hidden(record)) emptyList() else listOf(ChangeLinePresenter.logged(record, facts))
         is EntityRecord -> if (ChangeLinePresenter.isKeptOnly(record)) emptyList() else listOf(ChangeLinePresenter.logged(record, facts))
         is EventRecord -> listOf(ChangeLinePresenter.logged(record, facts))
-        is ItemFlow -> ChangeLinePresenter.logged(flows(unit), parsed.item, parsed.natural, facts)
+        is ItemFlow -> ChangeLinePresenter.logged(flows(unit), parsed.items, parsed.natural, facts)
     }
 
     /**
@@ -33,7 +33,7 @@ internal class LookupLines(private val parsed: ParsedLookupArgs, private val fac
         is BlockRecord -> if (hidden(record)) emptyList() else listOf(ChangeLinePresenter.key(record))
         is EntityRecord -> if (ChangeLinePresenter.isKeptOnly(record)) emptyList() else listOf(ChangeLinePresenter.key(record))
         is EventRecord -> listOf(ChangeLinePresenter.key(record))
-        is ItemFlow -> ChangeLinePresenter.keys(flows(unit), parsed.item, parsed.natural, facts)
+        is ItemFlow -> ChangeLinePresenter.keys(flows(unit), parsed.items, parsed.natural, facts)
     }
 
     private fun flows(unit: List<HistoryRecord>): List<ItemFlow> = unit.map { it as ItemFlow }

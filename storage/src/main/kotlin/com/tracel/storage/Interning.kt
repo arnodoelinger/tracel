@@ -283,6 +283,8 @@ class Interning(
 
     fun findHolderId(unit: StorageUnit, holder: HolderId): Int? = holders.find(unit, holder)
 
+    fun findEntityTypeId(unit: StorageUnit, entityType: EntityTypeKey): Int? = entityTypes.find(unit, entityType)
+
     fun findItemKeyId(unit: StorageUnit, itemKey: ItemKey): Int? = itemKeys.find(unit, itemKey)
 
     fun findWorldId(unit: StorageUnit, world: WorldId): Int? = worlds.find(unit, world)

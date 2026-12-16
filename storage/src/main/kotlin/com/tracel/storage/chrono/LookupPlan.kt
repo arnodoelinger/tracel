@@ -1,5 +1,10 @@
 package com.tracel.storage.chrono
 
+import com.tracel.model.world.ChangeSubject
+import com.tracel.engine.log.lookup.ChangeMatch
+import it.unimi.dsi.fastutil.ints.IntSet
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet
+import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.Box
@@ -25,7 +30,15 @@ internal class LookupPlan private constructor(
     private val world: Int?,
     private val entities: Boolean,
     private val entity: UUID?,
+    private val types: IntSet?,
+    private val banned: IdTest?,
+    private val bannedTypes: IntSet?,
+    private val match: ChangeMatch?,
+    private val changes: Changes,
 ) {
+    private val oneEntity: Boolean get() = entity != null || types != null
+    private val picky: Boolean get() = oneEntity || banned != null || bannedTypes != null || match != null
+
     fun run(reader: ChronoReader, ends: Boolean, dropped: Dropped? = null, only: Lane? = null): List<Pair<Lane, Found>> {
         val out = ArrayList<Pair<Lane, Found>>()
         for (lane in Lane.WORLD) {
@@ -42,12 +55,12 @@ internal class LookupPlan private constructor(
      */
     fun found(reader: ChronoReader, lane: Lane, merged: Boolean = true, pieces: Boolean = false): List<Found>? {
         if (lane == Lane.ENTITIES && !entities) return null
-        if (lane == Lane.BLOCKS && entity != null) return null
+        if (lane == Lane.BLOCKS && oneEntity) return null
         val found = when {
             tiles != null -> reader.select(tiles, sieve, lane, whole = !pieces)
             actors != null -> actors.flatMap { a -> reader.selectAnywhere(a, sieve.onlyBy(a), lane) }
             else -> reader.selectAnywhere(null, sieve, lane)
-        }.filter { world == null || it.tile.world == world }.let { byEntity(it) }
+        }.filter { world == null || it.tile.world == world }.let { narrowed(it) }
         return if (merged && !pieces) mergeTiles(found) else found
     }
 
@@ -56,9 +69,8 @@ internal class LookupPlan private constructor(
      */
     fun walk(chrono: Chrono, belowMillis: Long, belowSeq: Long): NewestWalk {
         val lanes = Lane.WORLD.filter { lane ->
-            !(lane == Lane.ENTITIES && !entities) && !(lane == Lane.BLOCKS && entity != null)
+            !(lane == Lane.ENTITIES && !entities) && !(lane == Lane.BLOCKS && oneEntity)
         }
-        val wanted = entity
         return NewestWalk(
             spots = { unit, fresh, below ->
                 chrono.listings.list(SpotsKey(lanes, tiles, actors, world), unit, below, fresh) {
@@ -73,24 +85,39 @@ internal class LookupPlan private constructor(
                 }
             },
             sieve = sieve,
-            keep = if (wanted == null) null else { _, rows, r ->
-                rows.uuidHigh?.get(r) == wanted.mostSignificantBits && rows.uuidLow?.get(r) == wanted.leastSignificantBits
-            },
+            keep = if (!picky) null else { tile, rows, r -> admits(tile, rows, r) },
             belowMillis = belowMillis,
             belowSeq = belowSeq,
         )
     }
 
-    private fun byEntity(found: List<Found>): List<Found> {
-        val wanted = entity ?: return found
+    private fun admits(tile: Tile, rows: Rows, r: Int): Boolean {
+        val high = rows.uuidHigh ?: return !oneEntity &&
+                (banned == null || !banned.admits(rows.before[r]) && !banned.admits(rows.after[r])) &&
+                (match == null || matches(Lane.BLOCKS, tile, rows, r))
+        val type = rows.after[r]
+        return (entity == null || high[r] == entity.mostSignificantBits && rows.uuidLow?.get(r) == entity.leastSignificantBits) &&
+                (types == null || types.contains(type)) && (bannedTypes == null || !bannedTypes.contains(type)) &&
+                (match == null || matches(Lane.ENTITIES, tile, rows, r))
+    }
+
+    private fun matches(lane: Lane, tile: Tile, rows: Rows, r: Int): Boolean {
+        if (rows.beforeExtrasAt(r) == null && rows.afterExtrasAt(r) == null) return false
+        val wanted = match ?: return true
+        return when (val subject = synchronized(changes) { changes.change(lane, tile, rows, r) }.subject) {
+            is ChangeSubject.Block -> wanted.block(subject.before) || wanted.block(subject.after)
+            is ChangeSubject.Entity -> subject.before?.let(wanted::entity) == true || subject.after?.let(wanted::entity) == true
+        }
+    }
+
+    private fun narrowed(found: List<Found>): List<Found> {
+        if (!picky) return found
         return found.mapNotNull { f ->
-            val high = f.rows.uuidHigh ?: return@mapNotNull null
-            val low = f.rows.uuidLow ?: return@mapNotNull null
             val keep = IntArray(f.rows.size)
             var n = 0
             for (r in 0 until f.rows.size) {
                 keep[n] = r
-                n += if (high[r] == wanted.mostSignificantBits && low[r] == wanted.leastSignificantBits) 1 else 0
+                n += if (admits(f.tile, f.rows, r)) 1 else 0
             }
             if (n == 0) null else Found(f.tile, f.rows.pick(keep, n))
         }
@@ -112,24 +139,41 @@ internal class LookupPlan private constructor(
                 val cause = ChronoKinds.cause(kind)
                 !cause.isBookkeeping &&
                         filter.admitsCause(cause, causes) &&
-                        (filter.actions.isEmpty() || ChronoKinds.action(kind) in filter.actions)
+                        (filter.actions.isEmpty() || ChronoKinds.action(kind) in filter.actions) &&
+                        ChronoKinds.action(kind) !in filter.excludedActions
             }
             var actors = if (holders.isNotEmpty()) IdTest.of(holders) else IdTest.ANY
             if (excluded.isNotEmpty()) actors = actors and IdTest.none(excluded)
-            val material = filter.material
-            val states = if (material == null) null else {
+            val materials = filter.materials
+            val states = if (materials.isEmpty()) null else {
                 val memo = HashMap<Int, Boolean>()
                 IdTest { id ->
                     synchronized(memo) {
                         memo.getOrPut(id) {
-                            WorldFilter.matches(
-                                interning.resolveBlockData(unit, id).value,
-                                material,
-                                filter.blockMaterials
-                            )
+                            val data = interning.resolveBlockData(unit, id).value
+                            materials.any { WorldFilter.matches(data, it, filter.blockMaterials) }
                         }
                     }
                 }
+            }
+            val types = if (filter.entityTypes.isEmpty()) null else IntOpenHashSet().apply {
+                for (type in filter.entityTypes) interning.findEntityTypeId(unit, EntityTypeKey(type))?.let { add(it) }
+                if (isEmpty()) return null
+            }
+            val excludedNames = filter.excludedMaterials
+            val banned = if (excludedNames.isEmpty()) null else {
+                val memo = HashMap<Int, Boolean>()
+                IdTest { id ->
+                    synchronized(memo) {
+                        memo.getOrPut(id) {
+                            val data = interning.resolveBlockData(unit, id).value
+                            excludedNames.any { WorldFilter.matches(data, it, filter.excludedBlockMaterials) }
+                        }
+                    }
+                }
+            }
+            val bannedTypes = if (filter.excludedEntityTypes.isEmpty()) null else IntOpenHashSet().apply {
+                for (type in filter.excludedEntityTypes) interning.findEntityTypeId(unit, EntityTypeKey(type))?.let { add(it) }
             }
             val region = filter.region
             val place = region?.let { placeOf(unit, interning, it) ?: return null }
@@ -146,8 +190,13 @@ internal class LookupPlan private constructor(
                 tiles = place?.first,
                 actors = if (place == null && holders.isNotEmpty() && filter.holders.all { it is HolderId.Player }) holders.toList() else null,
                 world = world,
-                entities = material == null,
+                entities = materials.isEmpty(),
                 entity = filter.entity,
+                types = types,
+                banned = banned,
+                bannedTypes = bannedTypes,
+                match = filter.match,
+                changes = Changes(interning, unit),
             )
         }
 

@@ -19,7 +19,7 @@ import java.util.UUID
 public data class LookupFilter(
     public val holders: Set<HolderId> = emptySet(),
     public val excludedHolders: Set<HolderId> = emptySet(),
-    public val material: String? = null,
+    public val materials: Set<String> = emptySet(),
     public val itemKeys: Set<ItemKey> = emptySet(),
     public val blockMaterials: Set<String> = emptySet(),
     public val causes: Set<CauseKind> = emptySet(),
@@ -31,6 +31,13 @@ public data class LookupFilter(
     public val region: LookupRegion? = null,
     public val world: WorldId? = null,
     public val entity: UUID? = null,
+    public val entityTypes: Set<String> = emptySet(),
+    public val excludedActions: Set<ActionKind> = emptySet(),
+    public val excludedMaterials: Set<String> = emptySet(),
+    public val excludedBlockMaterials: Set<String> = emptySet(),
+    public val excludedItemKeys: Set<ItemKey> = emptySet(),
+    public val excludedEntityTypes: Set<String> = emptySet(),
+    public val match: ChangeMatch? = null,
     public val limit: Int = 100,
     public val offset: Int = 0,
 ) {

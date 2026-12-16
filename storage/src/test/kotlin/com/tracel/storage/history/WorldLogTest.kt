@@ -299,11 +299,11 @@ class WorldLogTest {
             stack.worldLog.append(broke(1, at(1, 70, 1)))
             assertEquals(
                 listOf(1L),
-                stack.worldLog.query(LookupFilter(material = "minecraft:stone")).map { it.seq.raw },
+                stack.worldLog.query(LookupFilter(materials = setOf("minecraft:stone"))).map { it.seq.raw },
             )
             assertEquals(
                 listOf(1L),
-                stack.worldLog.query(LookupFilter(material = "stone")).map { it.seq.raw },
+                stack.worldLog.query(LookupFilter(materials = setOf("stone"))).map { it.seq.raw },
             )
         }
     }
@@ -676,7 +676,7 @@ class WorldLogTest {
                     stack.worldLog.append(broke(seq, at(0, 70, 0), before = before, epochMillis = seq))
                 }
 
-                val found = stack.worldLog.query(LookupFilter(material = "minecraft:stone", limit = Int.MAX_VALUE))
+                val found = stack.worldLog.query(LookupFilter(materials = setOf("minecraft:stone"), limit = Int.MAX_VALUE))
 
                 assertEquals((99L downTo 1L step 2).toList(), found.map { it.seq.raw })
             }

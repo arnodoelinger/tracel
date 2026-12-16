@@ -95,11 +95,11 @@ class InMemoryWorldLog : WorldLog {
         val region = filter.region
         if (region != null && !region.contains(at)) return false
 
-        val material = filter.material
-        if (material != null) {
+        val materials = filter.materials
+        if (materials.isNotEmpty()) {
             val subject = subject
             if (subject !is ChangeSubject.Block) return false
-            if (!subject.matchesMaterial(material) && filter.blockMaterials.none { subject.matchesMaterial(it) }) return false
+            if ((materials + filter.blockMaterials).none { subject.matchesMaterial(it) }) return false
         }
 
         return true

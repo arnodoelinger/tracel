@@ -121,10 +121,10 @@ class LookupFlagsTest {
 
     @Test
     fun `block and item flags land in the same material field`() {
-        assertEquals("stone", parseLookupArgs(listOf("b:stone"), NOW).item)
-        assertEquals("stone", parseLookupArgs(listOf("block:stone"), NOW).item)
-        assertEquals("cookie", parseLookupArgs(listOf("i:cookie"), NOW).item)
-        assertEquals("cookie", parseLookupArgs(listOf("item:cookie"), NOW).item)
+        assertEquals(setOf("stone"), parseLookupArgs(listOf("b:stone"), NOW).items)
+        assertEquals(setOf("stone"), parseLookupArgs(listOf("block:stone"), NOW).items)
+        assertEquals(setOf("cookie"), parseLookupArgs(listOf("i:cookie"), NOW).items)
+        assertEquals(setOf("cookie"), parseLookupArgs(listOf("item:cookie"), NOW).items)
     }
 
     @Test

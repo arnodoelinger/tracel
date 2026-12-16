@@ -13,7 +13,14 @@ internal const val LAST_PAGE: Int = Int.MAX_VALUE
  */
 data class ParsedLookupArgs(
     val users: Set<String> = emptySet(),
-    val item: String? = null,
+    val items: Set<String> = emptySet(),
+    val text: String? = null,
+    val name: String? = null,
+    val entities: Set<String> = emptySet(),
+    val notUsers: Set<String> = emptySet(),
+    val notItems: Set<String> = emptySet(),
+    val notEntities: Set<String> = emptySet(),
+    val notActions: Set<String> = emptySet(),
     val actions: Set<String> = emptySet(),
     val since: Long? = null,
     val until: Long? = null,

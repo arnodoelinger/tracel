@@ -2,6 +2,8 @@ package com.tracel.platform.paper.command.args.lookup
 
 import com.tracel.platform.paper.util.text.tr
 
+internal const val NOT: String = "!"
+
 internal sealed interface LookupArgument {
     val prefix: String
     infix fun matches(token: String): Boolean
@@ -16,29 +18,21 @@ internal sealed interface LookupArgument {
         override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) = set(args)
     }
 
-    class Value(
-        override val prefix: String,
-        private val set: (ParsedLookupArgs, String) -> ParsedLookupArgs,
-        private val values: (LookupSuggestContext) -> List<String> = { emptyList() },
-    ) : LookupArgument {
-        override infix fun matches(token: String) = token.startsWith(prefix)
-        override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) =
-            set(args, token.removePrefix(prefix))
-
-        override fun suggest(ctx: LookupSuggestContext) = values(ctx).map { "$prefix$it" }
-    }
-
     class Multi(
         override val prefix: String,
         private val get: (ParsedLookupArgs) -> Set<String>,
         private val set: (ParsedLookupArgs, Set<String>) -> ParsedLookupArgs,
-        private val names: (LookupSuggestContext) -> List<String> = { emptyList() },
+        private val choices: (LookupSuggestContext) -> List<String> = { emptyList() },
+        private val exclude: (ParsedLookupArgs, List<String>) -> ParsedLookupArgs,
     ) : LookupArgument {
         override infix fun matches(token: String) = token.startsWith(prefix)
-        override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long) =
-            set(args, get(args) + token.removePrefix(prefix).split(",").filter(String::isNotBlank))
+        override fun apply(args: ParsedLookupArgs, token: String, nowMillis: Long): ParsedLookupArgs {
+            val [not, wanted] = names(token.removePrefix(prefix)).partition { it.startsWith(NOT) }
+            val excluded = not.map { it.removePrefix(NOT) }.filter(String::isNotBlank)
+            return exclude(set(args, get(args) + wanted), excluded)
+        }
 
-        override fun suggest(ctx: LookupSuggestContext) = names(ctx).map { "$prefix$it" }
+        override fun suggest(ctx: LookupSuggestContext) = choices(ctx).map { "$prefix$it" }
     }
 
     class Parsed<T>(
@@ -60,3 +54,5 @@ internal sealed interface LookupArgument {
         override fun suggest(ctx: LookupSuggestContext) = values(ctx).map { "$prefix$it" }
     }
 }
+
+private fun names(value: String): List<String> = value.split(",").filter(String::isNotBlank)

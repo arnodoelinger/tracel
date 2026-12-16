@@ -115,14 +115,16 @@ internal object ApiConversions {
             if (natural) named + (ModelCause.naturalCauses - query.notCauses.map(::cause).toSet()) else named
         }
         val hidden = if (query.natural || natural) emptySet() else ModelCause.naturalCauses - causes
-        val resolved = query.item?.let { materials(it.material) }
+        val wanted = (listOfNotNull(query.item?.material) + query.materials).map(materials)
+        val without = query.notMaterials.map(materials)
         val area = query.area
         return Res.Ok(
             LookupFilter(
                 holders = holders,
                 excludedHolders = excluded,
-                material = resolved?.first,
-                blockMaterials = resolved?.second.orEmpty(),
+                materials = wanted.mapTo(HashSet()) { it.first },
+                blockMaterials = wanted.flatMapTo(HashSet()) { it.second },
+                match = ChangeSearch.of(query.text, query.name),
                 causes = causes,
                 worldCauses = query.blockCauses?.mapTo(HashSet(), ::cause),
                 excludedCauses = query.notCauses.mapTo(HashSet(), ::cause) + hidden,
@@ -132,10 +134,18 @@ internal object ApiConversions {
                 region = area?.let(::region),
                 world = area?.let { WorldId(it.world) },
                 entity = query.entity,
+                entityTypes = query.entityTypes.mapTo(HashSet(), ::entityType),
+                excludedActions = query.notActions.mapTo(HashSet(), ::action),
+                excludedMaterials = without.mapTo(HashSet()) { it.first },
+                excludedBlockMaterials = without.flatMapTo(HashSet()) { it.second },
+                excludedEntityTypes = query.notEntityTypes.mapTo(HashSet(), ::entityType),
                 limit = Int.MAX_VALUE,
             ),
         )
     }
+
+    private fun entityType(name: String): String =
+        if (':' in name) name.lowercase() else "minecraft:${name.lowercase()}"
 
     fun rollbackFilter(query: HistoryQuery, materials: MaterialResolver): Res<LookupFilter, HistoryReadError> =
         filter(query.copy(natural = true), materials)
@@ -172,7 +182,7 @@ internal object ApiConversions {
         }
     }
 
-    fun records(transaction: Transaction, query: HistoryQuery, item: String?, rolled: Map<Long, Long>): List<ItemFlow> {
+    fun records(transaction: Transaction, query: HistoryQuery, items: Set<String>, rolled: Map<Long, Long>): List<ItemFlow> {
         val at = Instant.ofEpochMilli(transaction.epochMillis)
         val actor = ActorHolders.actor(transaction.causedBy, transaction.cause)
         val cursor = cursor(transaction.epochMillis, transaction.seq.raw)
@@ -181,7 +191,7 @@ internal object ApiConversions {
         val wanted = query.item
         return transaction.flows.mapNotNull { (val itemKey, val quantity, val source, val destination, val kind1 = kind) ->
             val kind = item(itemKey)
-            if (item != null && !kind.material.equals(item, ignoreCase = true)) return@mapNotNull null
+            if (items.isNotEmpty() && items.none { kind.material.equals(it, ignoreCase = true) }) return@mapNotNull null
             if (wanted != null && query.exactItem && kind.variant != wanted.variant) return@mapNotNull null
             ItemFlow(
                 at, actor, cause(transaction.cause), rolledBack, place, cursor,

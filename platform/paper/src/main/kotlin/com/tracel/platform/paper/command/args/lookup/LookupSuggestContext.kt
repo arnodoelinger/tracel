@@ -9,4 +9,5 @@ internal data class LookupSuggestContext(
     val causeNames: List<String>,
     val itemNames: List<String> = emptyList(),
     val blockNames: List<String> = emptyList(),
+    val entityNames: List<String> = emptyList(),
 )
