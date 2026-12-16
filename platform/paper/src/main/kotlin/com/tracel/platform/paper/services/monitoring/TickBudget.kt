@@ -5,7 +5,6 @@ import java.lang.management.ManagementFactory
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
 
-internal const val CEILING_NANOS = 35_000_000L
 internal const val RECOVER_NANOS = 4_000_000L
 internal const val BLAME_NANOS = 10_000_000L
 internal const val MAX_DEBT_NANOS = 200_000_000L
@@ -19,15 +18,14 @@ internal const val MIN_SLICE_NANOS = 200_000L
 
 /**
  * What a rollback may spend on a tick thread: never less than [minNanos], so it
- * always makes progress, never more than [maxNanos] and never more than
- * [CEILING_NANOS] whatever the config says.
+ * always makes progress, never more than [maxNanos]. Both stay between 1 ms and a whole tick.
  */
 data class GovernorSettings(
-    val minNanos: Long = 5_000_000L,
-    val maxNanos: Long = CEILING_NANOS,
+    val minNanos: Long = 10_000_000L,
+    val maxNanos: Long = 40_000_000L,
 ) {
-    internal val ceiling: Long get() = maxNanos.coerceIn(1L, CEILING_NANOS)
-    internal val floor: Long get() = minNanos.coerceIn(1L, ceiling)
+    internal val ceiling: Long get() = maxNanos.coerceIn(1_000_000L, TICK_NANOS)
+    internal val floor: Long get() = minNanos.coerceIn(1_000_000L, ceiling)
 }
 
 /**

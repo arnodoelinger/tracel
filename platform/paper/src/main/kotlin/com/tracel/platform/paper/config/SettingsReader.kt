@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.config
 
 import com.tracel.api.access.Grant
+import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
-import com.tracel.platform.paper.integration.privatebin.PrivateBin
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
 import com.tracel.platform.paper.util.units.parseBytes
 import com.tracel.platform.paper.util.units.parseDuration
@@ -33,6 +33,7 @@ internal fun readSettings(
     logging: TomlTable? = null,
     updates: TomlTable? = null,
     api: TomlTable? = null,
+    lookup: TomlTable? = null,
 ): Settings {
     val defaults = StoreSettings()
 
@@ -55,6 +56,25 @@ internal fun readSettings(
     ) {
         if (it.toString().trim().lowercase() in UNLIMITED) Int.MAX_VALUE
         else (it as? Number)?.toInt()?.takeIf { limit -> limit >= 0 }
+    }
+
+    val blockConfirmLimit = rollback.setting(
+        "rollback", "block-confirm-limit", DEFAULT_BLOCK_CONFIRM_LIMIT, complain,
+    ) {
+        if (it.toString().trim().lowercase() in UNLIMITED) Int.MAX_VALUE
+        else (it as? Number)?.toInt()?.takeIf { limit -> limit >= 0 }
+    }
+
+    val undoDepth = rollback.setting("rollback", "undo-depth", RollbackJobRepository.UNDO_DEPTH, complain) {
+        (it as? Number)?.toInt()?.takeIf { depth -> depth in 1..MAX_UNDO_DEPTH }
+    }
+
+    val nearRadius = lookup.setting("lookup", "near-radius", DEFAULT_NEAR_RADIUS, complain) {
+        (it as? Number)?.toInt()?.takeIf { radius -> radius in 1..ScopeLimits.MAX_BLOCK_RADIUS }
+    }
+
+    val playerWindow = lookup.setting("lookup", "player-window", DEFAULT_PLAYER_WINDOW_MILLIS, complain) {
+        parseDuration(it.toString().trim().lowercase())?.takeIf { millis -> millis > 0 }
     }
 
     val maxRadius = rollback.setting(
@@ -97,7 +117,7 @@ internal fun readSettings(
         it.toString().trim().takeIf { url -> runCatching { URI(url) }.getOrNull()?.scheme in setOf("http", "https") }
     }
     val pasteExpire = paste.setting("paste", "paste-expire", DEFAULT_PASTE_EXPIRE, complain) {
-        it.toString().trim().takeIf { value -> PrivateBin.EXPIRE_NAME matches value }
+        it.toString().trim().takeIf { value -> pasteExpireName(value) != null }
     }
     val pasteBurn = paste.setting("paste", "paste-burn", false, complain) { it as? Boolean }
 
@@ -131,11 +151,15 @@ internal fun readSettings(
             ringSlots = slots,
         ),
         entityRestoreLimit = entityRestoreLimit,
+        blockConfirmLimit = blockConfirmLimit,
+        undoDepth = undoDepth,
+        nearRadius = nearRadius,
+        playerWindowMillis = playerWindow,
         logEntityDamage = logEntityDamage,
         rollbackMaxRadius = maxRadius,
         logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored, logPredates),
         governor = GovernorSettings(minNanos = minTickTime * NANOS_PER_MILLI, maxNanos = maxTickTime * NANOS_PER_MILLI),
-        paste = PasteSettings(pasteUrl, pasteExpire, pasteBurn),
+        paste = PasteSettings(pasteUrl, checkNotNull(pasteExpireName(pasteExpire)), pasteBurn),
         updates = UpdateSettings(checkUpdates),
         autoPurge = AutoPurgeSettings(autoPurge, purgeInterval, keep),
         api = ApiSettings(

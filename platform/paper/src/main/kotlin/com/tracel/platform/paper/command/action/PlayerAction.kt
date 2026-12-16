@@ -16,7 +16,6 @@ import com.tracel.platform.paper.command.presenter.ItemPresenter
 import com.tracel.platform.paper.command.presenter.PlayerReport
 import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.*
-import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
 import com.tracel.platform.paper.util.units.shortSpan
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
@@ -32,7 +31,6 @@ import java.time.Instant
  */
 internal class PlayerAction(private val services: TracelServices) {
     companion {
-        private const val DEFAULT_WINDOW = MILLIS_PER_DAY
         private const val PAGE = 2_000
     }
 
@@ -47,7 +45,7 @@ internal class PlayerAction(private val services: TracelServices) {
             return
         }
         val now = System.currentTimeMillis()
-        val since = parsed.since ?: (now - DEFAULT_WINDOW)
+        val since = parsed.since ?: (now - services.playerWindowMillis)
         val scope = parsed.scope
         val region = parsed.region(sender)
         val center = if (scope != null) (sender as? Player)?.location else null

@@ -8,7 +8,7 @@ import com.tracel.api.rollback.RollbackReady
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.engine.rollback.composer.FULL_FLUSH_SECONDS
 import com.tracel.platform.paper.command.action.support.actor
-import com.tracel.platform.paper.command.action.support.askedAboutEntities
+import com.tracel.platform.paper.command.action.support.askedToConfirm
 import com.tracel.platform.paper.command.args.action.ActionFilter
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.rollback.FilterResult
@@ -131,7 +131,7 @@ class RollbackAction internal constructor(
             RollbackPresenter.preview(sender, planned, halves, ghosts, GHOST_SECONDS)
             services.scope.launch { planned.warm() }
         } else {
-            val asked = services.askedAboutEntities(sender, parsed.confirmed) { planned.entityTypes }
+            val asked = services.askedToConfirm(sender, parsed.confirmed, planned.blocks) { planned.entityTypes }
             if (!asked) runRollback(sender, planned, halves)
         }
     }

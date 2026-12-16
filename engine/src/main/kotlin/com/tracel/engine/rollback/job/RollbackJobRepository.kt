@@ -16,9 +16,7 @@ import com.tracel.model.rollback.StructureStep
  * them to say "undo that" is! [undoable] is what makes the second one possible.
  */
 public interface RollbackJobRepository {
-    companion {
-        public const val UNDO_DEPTH: Int = 20
-    }
+    public val depth: Int get() = UNDO_DEPTH
 
     /**
      * Persists a finished job and pushes it on the undo stack, unless it is there already.
@@ -39,7 +37,7 @@ public interface RollbackJobRepository {
     }
 
     /**
-     * Job by [id], while its record is kept: [markUndone] and eviction past [UNDO_DEPTH] forget it.
+     * Job by [id], while its record is kept: [markUndone] and eviction past [depth] forget it.
      */
     public suspend fun find(id: RollbackJobId): RollbackJobRecord?
 
@@ -62,4 +60,8 @@ public interface RollbackJobRepository {
      * Takes [id] off the undo stack and forgets its record. An undone job has nothing left to undo.
      */
     public suspend fun markUndone(id: RollbackJobId)
+
+    companion {
+        public const val UNDO_DEPTH: Int = 16
+    }
 }

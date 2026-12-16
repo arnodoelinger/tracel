@@ -418,6 +418,7 @@
       "neither": "两者都不是"
     },
     "nothing": "没有匹配内容（检查范围：<halves>）",
+    "blocks": "这次会更改 <count> 个方块，超过本服免确认上限 <limit>",
     "entities": "这次会恢复 <count> 个实体（<mostly>），超过本服上限 <limit>",
     "failed": "<red>✘ 回滚失败！</red>",
     "reason": {

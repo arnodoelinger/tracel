@@ -6,7 +6,7 @@ import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackJobId
 import com.tracel.platform.paper.command.action.support.NothingWeCanDo
 import com.tracel.platform.paper.command.action.support.actor
-import com.tracel.platform.paper.command.action.support.askedAboutEntities
+import com.tracel.platform.paper.command.action.support.askedToConfirm
 import com.tracel.platform.paper.command.presenter.RollbackPresenter
 import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Telemetry
@@ -37,11 +37,11 @@ class UndoAction internal constructor(private val services: TracelServices, priv
             return
         }
         if (!confirmed) {
-            val spawns = when (val preview = rollbacks.undoPreview(job)) {
-                is Res.Ok -> preview.value.entityTypes
-                is Res.Err -> return refuse(sender, preview.error)
+            val preview = when (val read = rollbacks.undoPreview(job)) {
+                is Res.Ok -> read.value
+                is Res.Err -> return refuse(sender, read.error)
             }
-            if (services.askedAboutEntities(sender, false) { spawns }) return
+            if (services.askedToConfirm(sender, false, preview.blocks) { preview.entityTypes }) return
         }
 
         val started = System.nanoTime()

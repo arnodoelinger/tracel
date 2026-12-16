@@ -418,6 +418,7 @@
       "neither": "neither half"
     },
     "nothing": "Nothing matches (looked at <halves>)",
+    "blocks": "this would change <count> blocks; that is past the <limit> this server allows without asking",
     "entities": "this would bring <count> entities back (<mostly>); that is past the <limit> this server allows in one go",
     "failed": "<red>✘ Rollback failed!</red>",
     "reason": {

@@ -16,27 +16,24 @@ import org.bukkit.entity.Player
 internal fun CommandSender.actor(): Actor.Player? = (this as? Player)?.let { Actor.Player(it.uniqueId) }
 
 /**
- * Asks [sender] to confirm when [spawns] brings back more entities than the limit; returns whether it asked.
- *
- * [spawns] is only read when [confirmed] is not set, because for an undo it costs a read.
+ * Asks [sender] to confirm when [blocks] or what [spawns] brings back is over its limit;
+ * returns whether it asked.
  */
-internal suspend fun TracelServices.askedAboutEntities(
+internal suspend fun TracelServices.askedToConfirm(
     sender: CommandSender,
     confirmed: Boolean,
+    blocks: Int,
     spawns: suspend () -> Map<NamespacedName, Int>,
 ): Boolean {
     if (confirmed) return false
-    val found = spawns()
-    val count = found.values.sum()
-    if (count <= entityRestoreLimit) return false
-    sender.needed(
-        info = tr(
-            "rollback.entities",
-            "count" to count,
-            "mostly" to mostly(found),
-            "limit" to entityRestoreLimit,
-        ),
-        hint = confirmHint(),
-    )
+    val info = if (blocks > blockConfirmLimit) {
+        tr("rollback.blocks", "count" to blocks, "limit" to blockConfirmLimit)
+    } else {
+        val found = spawns()
+        val count = found.values.sum()
+        if (count <= entityRestoreLimit) return false
+        tr("rollback.entities", "count" to count, "mostly" to mostly(found), "limit" to entityRestoreLimit)
+    }
+    sender.needed(info = info, hint = confirmHint())
     return true
 }

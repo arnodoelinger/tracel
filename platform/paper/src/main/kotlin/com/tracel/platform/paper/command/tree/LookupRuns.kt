@@ -7,13 +7,13 @@ import com.tracel.platform.paper.command.args.lookup.pageOf
 import com.tracel.platform.paper.command.args.scope.LookupScope
 import com.tracel.platform.paper.command.preset.PresetStore
 import com.tracel.platform.paper.command.preset.parseWithPresets
+import com.tracel.platform.paper.config.ScopeLimits
 import com.tracel.platform.paper.util.text.send
 import com.tracel.platform.paper.util.units.MILLIS_PER_MINUTE
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
 private const val NEAR_WINDOW = 15 * MILLIS_PER_MINUTE
-private const val NEAR_RADIUS = 16
 
 /**
  * Runs the sender's last search again, on the page [flags] asks for.
@@ -41,7 +41,7 @@ private fun nearby(sender: CommandSender, tokens: List<String>, store: PresetSto
     val now = System.currentTimeMillis()
     return parsed.copy(
         since = parsed.since ?: if (parsed.until == null) now - NEAR_WINDOW else null,
-        scope = parsed.scope ?: if (parsed.world == null) LookupScope.Blocks(NEAR_RADIUS) else null,
+        scope = parsed.scope ?: if (parsed.world == null) LookupScope.Blocks(ScopeLimits.nearRadius) else null,
     )
 }
 

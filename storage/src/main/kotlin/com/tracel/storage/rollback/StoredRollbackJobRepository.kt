@@ -25,7 +25,10 @@ import java.lang.foreign.MemorySegment
 /**
  * A rollback plan, stored one step per record under `rbStep | job | index`.
  */
-class StoredRollbackJobRepository(private val storage: TracelStorage) : RollbackJobRepository {
+class StoredRollbackJobRepository(
+    private val storage: TracelStorage,
+    override val depth: Int = RollbackJobRepository.UNDO_DEPTH,
+) : RollbackJobRepository {
     companion {
         private const val CONSOLE = 0
         private const val UNOWNED = -1
@@ -294,7 +297,7 @@ class StoredRollbackJobRepository(private val storage: TracelStorage) : Rollback
         eachRow(Tag.RB_RECENT.prefix) { cursor ->
             if (ownerOf(cursor.value()) != mine) return@eachRow
             seen++
-            if (seen > RollbackJobRepository.UNDO_DEPTH) {
+            if (seen > depth) {
                 doomed += RollbackJobId(Keys.invert(cursor.keyU64(1)))
             }
         }
