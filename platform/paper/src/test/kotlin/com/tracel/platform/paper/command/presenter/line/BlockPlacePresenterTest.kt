@@ -15,7 +15,6 @@ import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.paper.api.read.Actors
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.command.presenter.ItemPresenter
-import com.tracel.platform.paper.command.presenter.PlayerReport
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -82,24 +81,5 @@ class BlockPlacePresenterTest {
 
         val line = ChangeLinePresenter.logged(record(change), Actors.none)
         assertEquals("tilled", line.title)
-    }
-
-    @Test
-    fun `block replacement in player report counts as placed`() {
-        val changes = listOf(
-            WorldChange(
-                seq = Seq(1L),
-                action = ActionKind.BLOCK_CHANGE,
-                cause = CauseKind.PLAYER_ACTION,
-                causedBy = steve,
-                epochMillis = 1000L,
-                at = pos,
-                subject = ChangeSubject.Block(before = snow, after = craftingTable),
-            )
-        )
-
-        val report = PlayerReport.of(steveUuid, changes.mapNotNull { ApiConversions.record(it, HistoryQuery(kinds = RecordKind.entries.toSet()), emptyMap()) })
-        assertEquals(1, report.placed)
-        assertEquals(0, report.changed)
     }
 }

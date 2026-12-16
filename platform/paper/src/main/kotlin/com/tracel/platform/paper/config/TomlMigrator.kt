@@ -274,10 +274,6 @@ internal object FileVersions {
                     listOf("# How far /tracel near looks, in blocks, unless a radius is given"),
                     before = "purge",
                 ),
-                Change.AddKey(
-                    "lookup", "player-window", "\"1d\"",
-                    listOf("# How far back /tracel player looks unless a time is given, e.g., 6h, 1d, 7d"),
-                ),
                 Change.NewDefault("rollback", "min-tick-time", "\"5ms\"", "\"10ms\""),
                 Change.NewDefault("rollback", "max-tick-time", "\"35ms\"", "\"40ms\""),
                 Change.Reword(

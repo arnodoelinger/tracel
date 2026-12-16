@@ -170,7 +170,6 @@
     "rollback": "<gray>/tracel rollback</gray>: откатить историю мира или отменить откат",
     "scrub": "<gray>/tracel scrub</gray>: перемещение во времени колёсиком мыши",
     "near": "<gray>/tracel near</gray>: что происходило вокруг вас в последние минуты",
-    "player": "<gray>/tracel player</gray>: что делал игрок, одним списком",
     "preset": "<gray>/tracel preset</gray>: сохранить параметры поиска и отката как пресет",
     "data": "<gray>/tracel data</gray>: экспорт, импорт, миграция и очистка базы данных",
     "status": "<gray>/tracel status</gray>: состояние плагина",
@@ -458,28 +457,6 @@
       "nothing": "сначала выполнить откат"
     }
   },
-  "player": {
-    "title": "<red>♦ <name></red>",
-    "window": "<gray>Период</gray>: последние <span>",
-    "scope": "<gray>Область</gray>: <scope>",
-    "records": "<gray>Записей</gray>: <records>",
-    "active": "<gray>Активен</gray>: с <first> назад до <last> назад",
-    "busiest": "<gray>Чаще всего активен</gray>: в районе <x>, <y>, <z>",
-    "blocks": "<gray>Блоки</gray>: <plus><green><placed></green> <minus><red><broken></red> <both><gold><changed></gold>",
-    "empty": "ничего не записано",
-    "button": {
-      "tp": "<aqua>[→ Телепорт]</aqua>",
-      "tp_hover": "<white>Вставить \"/tp <x> <y> <z>\" в чат</white>",
-      "rollback": "<red>[⏪ Откатить]</red>",
-      "rollback_hover": "<white>Начать откат <name></white>",
-      "lookup": "<aqua>[☰ Журнал]</aqua>",
-      "lookup_hover": "<white>Все записи <name> за этот период</white>"
-    },
-    "failed": "<red>✘ Операция не удалась!</red>",
-    "hint": {
-      "again": "меньший промежуток времени или область, либо заглянуть в лог сервера"
-    }
-  },
   "preset": {
     "list": {
       "title": "<yellow>⚡ Пресеты</yellow>",
@@ -756,7 +733,6 @@
     "undo": "Отменить последний откат",
     "undo_confirm": "Отменить всё равно, сверх лимитов блоков и сущностей",
     "near": "Посмотреть, что происходило рядом с вами недавно",
-    "player": "Посмотреть, что делал игрок",
     "preset": "Сохранить параметры поиска и отката как пресет; использовать их как @имя",
     "preset_list": "Показать ваши пресеты и пресеты сервера",
     "preset_add": "Сохранить текущие параметры как пресет",

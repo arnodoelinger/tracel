@@ -170,7 +170,6 @@
     "rollback": "<gray>/tracel rollback</gray>：回滚 / 撤销世界历史",
     "scrub": "<gray>/tracel scrub</gray>：用鼠标滚轮回看时间",
     "near": "<gray>/tracel near</gray>：最近几分钟你周围发生了什么",
-    "player": "<gray>/tracel player</gray>：某个玩家做过什么",
     "preset": "<gray>/tracel preset</gray>：保存查询 / 回滚预设",
     "data": "<gray>/tracel data</gray>：导出、导入、迁移或清理数据库",
     "status": "<gray>/tracel status</gray>：插件运行状况",
@@ -457,28 +456,6 @@
       "nothing": "先执行一次回滚"
     }
   },
-  "player": {
-    "title": "<red>♦ <name></red>",
-    "window": "<gray>时间范围</gray>：最近 <span>",
-    "scope": "<gray>范围</gray>：<scope>",
-    "records": "<gray>记录</gray>：<records>",
-    "active": "<gray>活跃</gray>：从 <first> 前到 <last> 前",
-    "busiest": "<gray>最活跃</gray>：<x>, <y>, <z> 附近",
-    "blocks": "<gray>方块</gray>：<plus><green><placed></green> <minus><red><broken></red> <both><gold><changed></gold>",
-    "empty": "没有记录",
-    "button": {
-      "tp": "<aqua>[→ 传送]</aqua>",
-      "tp_hover": "<white>把 /tp <x> <y> <z> 放进聊天框</white>",
-      "rollback": "<red>[⏪ 回滚]</red>",
-      "rollback_hover": "<white>回滚 <name> 的改动</white>",
-      "lookup": "<aqua>[☰ 查询]</aqua>",
-      "lookup_hover": "<white>查看 <name> 在此范围的全部记录</white>"
-    },
-    "failed": "<red>✘ 操作失败！</red>",
-    "hint": {
-      "again": "换更短时段或更小范围，或查看服务器日志"
-    }
-  },
   "preset": {
     "list": {
       "title": "<yellow>⚡ 预设</yellow>",
@@ -755,7 +732,6 @@
     "undo": "撤销上一次回滚",
     "undo_confirm": "超过方块和实体上限也照样撤销",
     "near": "查看你周围最近发生的事",
-    "player": "查看某个玩家做过什么",
     "preset": "把查询/回滚参数保存为预设，用 @名称 调用",
     "preset_list": "列出你的预设和全服预设",
     "preset_add": "把当前参数保存为预设",

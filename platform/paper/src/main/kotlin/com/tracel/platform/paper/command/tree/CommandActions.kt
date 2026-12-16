@@ -32,7 +32,6 @@ internal class CommandActions(val plugin: TracelPlugin) {
     val import: ImportAction get() = now().import
     val coreProtect: CoreProtectImportAction get() = now().coreProtect
     val presets: PresetAction get() = now().presets
-    val player: PlayerAction get() = now().player
     val developer: DeveloperAction get() = now().developer
 
     private fun now(): ActionSet {
@@ -57,6 +56,5 @@ private class ActionSet(val services: TracelServices, store: PresetStore) {
     val import = ImportAction(services)
     val coreProtect = CoreProtectImportAction(services)
     val presets = PresetAction(store, nothing)
-    val player = PlayerAction(services)
     val developer = DeveloperAction(services)
 }

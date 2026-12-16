@@ -18,9 +18,6 @@ permissions:
   tracel.near:
     description: Use near.
     default: op
-  tracel.player:
-    description: Use player.
-    default: op
   tracel.preset:
     description: Create and use your own presets.
     default: true

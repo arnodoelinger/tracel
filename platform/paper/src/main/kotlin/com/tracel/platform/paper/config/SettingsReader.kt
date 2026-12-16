@@ -73,10 +73,6 @@ internal fun readSettings(
         (it as? Number)?.toInt()?.takeIf { radius -> radius in 1..ScopeLimits.MAX_BLOCK_RADIUS }
     }
 
-    val playerWindow = lookup.setting("lookup", "player-window", DEFAULT_PLAYER_WINDOW_MILLIS, complain) {
-        parseDuration(it.toString().trim().lowercase())?.takeIf { millis -> millis > 0 }
-    }
-
     val maxRadius = rollback.setting(
         "rollback", "max-radius", DEFAULT_ROLLBACK_MAX_RADIUS, complain,
     ) {
@@ -154,7 +150,6 @@ internal fun readSettings(
         blockConfirmLimit = blockConfirmLimit,
         undoDepth = undoDepth,
         nearRadius = nearRadius,
-        playerWindowMillis = playerWindow,
         logEntityDamage = logEntityDamage,
         rollbackMaxRadius = maxRadius,
         logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored, logPredates),

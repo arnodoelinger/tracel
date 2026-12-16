@@ -28,7 +28,6 @@ object TracelCommand {
                 teleportBranch()
                 presetBranch(actions)
                 nearBranch(actions)
-                playerBranch(actions)
                 scrubBranch(actions)
                 statusBranch(actions)
                 inspectBranch(actions)

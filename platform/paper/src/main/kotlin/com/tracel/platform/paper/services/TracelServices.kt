@@ -56,8 +56,6 @@ class TracelServices(
 
     val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
 
-    val playerWindowMillis: Long = DEFAULT_PLAYER_WINDOW_MILLIS,
-
     @Volatile
     var autoPurge: Job? = null,
 

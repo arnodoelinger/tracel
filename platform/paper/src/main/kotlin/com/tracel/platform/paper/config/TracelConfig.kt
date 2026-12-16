@@ -19,7 +19,6 @@ const val DEFAULT_ENTITY_RESTORE_LIMIT = 256
 const val DEFAULT_ROLLBACK_MAX_RADIUS = 256
 const val DEFAULT_BLOCK_CONFIRM_LIMIT = 128_000
 const val DEFAULT_NEAR_RADIUS = 16
-const val DEFAULT_PLAYER_WINDOW_MILLIS = MILLIS_PER_DAY
 const val MAX_UNDO_DEPTH = 1000
 const val DEFAULT_LOG_ENTITY_DAMAGE = true
 const val DEFAULT_PASTE_URL = "https://privatebin.net"
@@ -36,7 +35,6 @@ internal data class Settings(
     val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
     val undoDepth: Int = RollbackJobRepository.UNDO_DEPTH,
     val nearRadius: Int = DEFAULT_NEAR_RADIUS,
-    val playerWindowMillis: Long = DEFAULT_PLAYER_WINDOW_MILLIS,
     val logEntityDamage: Boolean = DEFAULT_LOG_ENTITY_DAMAGE,
     val rollbackMaxRadius: Int? = DEFAULT_ROLLBACK_MAX_RADIUS,
     val logging: LoggingSettings = LoggingSettings(),

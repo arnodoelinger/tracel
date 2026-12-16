@@ -170,7 +170,6 @@
     "rollback": "<gray>/tracel rollback</gray>: roll back / undo world history",
     "scrub": "<gray>/tracel scrub</gray>: scroll through time using the mouse wheel",
     "near": "<gray>/tracel near</gray>: what happened around you in the last minutes",
-    "player": "<gray>/tracel player</gray>: what a player did, on one screen",
     "preset": "<gray>/tracel preset</gray>: save lookup / rollback options as a preset",
     "data": "<gray>/tracel data</gray>: export, import, migrate or purge the database",
     "status": "<gray>/tracel status</gray>: how the plugin is doing",
@@ -458,28 +457,6 @@
       "nothing": "running a rollback first"
     }
   },
-  "player": {
-    "title": "<red>♦ <name></red>",
-    "window": "<gray>Window</gray>: last <span>",
-    "scope": "<gray>Scope</gray>: <scope>",
-    "records": "<gray>Records</gray>: <records>",
-    "active": "<gray>Active</gray>: from <first> ago to <last> ago",
-    "busiest": "<gray>Busiest</gray>: around <x>, <y>, <z>",
-    "blocks": "<gray>Blocks</gray>: <plus><green><placed></green> <minus><red><broken></red> <both><gold><changed></gold>",
-    "empty": "nothing recorded",
-    "button": {
-      "tp": "<aqua>[→ Teleport]</aqua>",
-      "tp_hover": "<white>Put \"/tp <x> <y> <z>\" in the chat box</white>",
-      "rollback": "<red>[⏪ Roll back]</red>",
-      "rollback_hover": "<white>Start a rollback of <name></white>",
-      "lookup": "<aqua>[☰ Lookup]</aqua>",
-      "lookup_hover": "<white>Every record of <name> in this window</white>"
-    },
-    "failed": "<red>✘ Operation failed!</red>",
-    "hint": {
-      "again": "a shorter time range or a smaller scope, or check the server log for details"
-    }
-  },
   "preset": {
     "list": {
       "title": "<yellow>⚡ Presets</yellow>",
@@ -756,7 +733,6 @@
     "undo": "Undo the last rollback",
     "undo_confirm": "Undo it anyway, past the block and entity limits",
     "near": "See what happened around you recently",
-    "player": "See what a player did",
     "preset": "Save lookup and rollback options as a preset; use them as @name",
     "preset_list": "List your presets and server presets",
     "preset_add": "Save the current options as a preset",

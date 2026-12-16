@@ -9,7 +9,6 @@ enum class Permission(val node: String) {
     LOOKUP("tracel.lookup"),
     INSPECT("tracel.inspect"),
     NEAR("tracel.near"),
-    PLAYER("tracel.player"),
     PRESET("tracel.preset"),
     PRESET_GLOBAL("tracel.preset.global"),
     ROLLBACK("tracel.rollback"),

@@ -202,7 +202,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         exportDirectory = plugin.dataFolder.resolve("database").resolve("exports").toPath(),
         entityRestoreLimit = settings.entityRestoreLimit,
         blockConfirmLimit = settings.blockConfirmLimit,
-        playerWindowMillis = settings.playerWindowMillis,
         governorSettings = settings.governor,
         logEntityDamage = settings.logEntityDamage,
         paste = settings.paste,

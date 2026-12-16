@@ -12,7 +12,6 @@ internal object CommandOrder {
             "inspect",
             "rollback",
             "near",
-            "player",
             "scrub",
             "preset",
             "status",

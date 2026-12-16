@@ -47,9 +47,6 @@ max-tick-time = "40ms"
 # How far /tracel near looks, in blocks, unless a radius is given
 near-radius = 16
 
-# How far back /tracel player looks unless a time is given, e.g., 6h, 1d, 7d
-player-window = "1d"
-
 [purge]
 # Automatically delete old history
 auto-purge = false
