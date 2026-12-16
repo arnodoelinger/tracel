@@ -89,7 +89,7 @@ internal open class TracelRollbacks(
         if (!services.restoring.composite.isUndoable(by, ModelJob(job.raw))) return Res.Err(RollbackError.NotUndoable)
         (val create, val destroy) = services.atomically { services.storage.jobs.find(ModelJob(job.raw)) }
             ?: return Res.Err(RollbackError.NotUndoable)
-        return Res.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() })))
+        return Res.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() }), create.size + destroy.size))
     }
 
     override suspend fun latest(): RollbackJobId? =

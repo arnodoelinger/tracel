@@ -95,13 +95,16 @@ public interface BorrowedArea : Rollbacks {
 }
 
 /**
- * What an undo would do beyond blocks: [entityTypes] are the entities it would
- * bring back, by type.
+ * What an undo would do: [blocks] is how many changes it would make.
  *
  * @since 1.0.x
  */
 @Unstable
-public data class UndoPreview(public val job: RollbackJobId, public val entityTypes: Map<NamespacedName, Int>) {
+public data class UndoPreview(
+    public val job: RollbackJobId,
+    public val entityTypes: Map<NamespacedName, Int>,
+    public val blocks: Int,
+) {
     /**
      * How many entities it brings back.
      */

@@ -24,7 +24,7 @@ public object Versions {
 
         public const val EXPORT: Int = 1
 
-        public const val CONFIG: Int = 2
+        public const val CONFIG: Int = 3
 
         public const val PRESETS: Int = 1
     }

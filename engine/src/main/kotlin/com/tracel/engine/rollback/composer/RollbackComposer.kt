@@ -16,8 +16,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-private const val UNDO_LOOKBACK = 64
-
 /**
  * Entry point: [plan] reads, [apply] writes, [undo] takes a job back. Nothing else starts a rollback.
  *
@@ -74,7 +72,7 @@ public class RollbackComposer(
         host.jobs.undoableBy(by, limit = 1).firstOrNull()
 
     override suspend fun isUndoable(by: HolderId?, job: RollbackJobId): Boolean =
-        job in host.jobs.undoableBy(by, limit = UNDO_LOOKBACK)
+        job in host.jobs.undoableBy(by, limit = host.jobs.depth)
 
     internal inline fun <T> tracked(block: () -> T): T {
         inFlight.incrementAndGet()

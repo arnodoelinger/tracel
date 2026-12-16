@@ -13,17 +13,20 @@ class TickGovernorTest {
         override fun invoke() = now
     }
 
-    private fun budget(clock: Clock, settings: GovernorSettings = GovernorSettings(minNanos = 4 * 1_000_000L)) =
+    private fun budget(
+        clock: Clock,
+        settings: GovernorSettings = GovernorSettings(minNanos = 4 * 1_000_000L, maxNanos = 35 * 1_000_000L),
+    ) =
         TickBudget(settings = { settings }, ledger = TickLedger(), clock = clock)
 
     @Test
-    fun `the ceiling is 35 ms whatever the settings say`() {
+    fun `the settings name the ceiling, up to a whole tick`() {
         val clock = Clock()
-        val b = budget(clock, GovernorSettings(minNanos = 1 * ms, maxNanos = 50 * ms))
+        val b = budget(clock, GovernorSettings(minNanos = 1 * ms, maxNanos = 80 * ms))
         b.roll(1, previousNanos = 10 * ms)
-        assertEquals(35 * ms, b.allowedNanos)
+        assertEquals(50 * ms, b.allowedNanos)
         repeat(100) { b.roll(it + 2, previousNanos = 10 * ms) }
-        assertEquals(35 * ms, b.allowedNanos)
+        assertEquals(50 * ms, b.allowedNanos)
     }
 
     @Test

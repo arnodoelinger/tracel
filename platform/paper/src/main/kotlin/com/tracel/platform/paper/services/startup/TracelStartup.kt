@@ -121,8 +121,10 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         logging = config.getTable("logging"),
         updates = config.getTable("updates"),
         api = config.getTable("api"),
+        lookup = config.getTable("lookup"),
     )
     ScopeLimits.rollbackMaxBlocks = settings.rollbackMaxRadius
+    ScopeLimits.nearRadius = settings.nearRadius
     val storage = TracelStorage.open(plugin.dataFolder.resolve("database").toPath(), settings.store)
     resumeImport(plugin, storage)
     migrateStore(plugin, storage)
@@ -141,7 +143,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     val events = StoredEventLog(storage)
     val admin = StoredStoreAdmin(storage, chrono)
     val leases = StoredLeases(storage)
-    val jobs = StoredRollbackJobRepository(storage)
+    val jobs = StoredRollbackJobRepository(storage, settings.undoDepth)
     val pendingDeliveries = StoredPendingDeliveryRepository(storage, counters)
     val journalExecutor = JournalExecutor(
         RollbackExecutor(ledger, log, counters::nextSeq),
@@ -199,6 +201,8 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         foreign = StoredForeignSteps(storage),
         exportDirectory = plugin.dataFolder.resolve("database").resolve("exports").toPath(),
         entityRestoreLimit = settings.entityRestoreLimit,
+        blockConfirmLimit = settings.blockConfirmLimit,
+        playerWindowMillis = settings.playerWindowMillis,
         governorSettings = settings.governor,
         logEntityDamage = settings.logEntityDamage,
         paste = settings.paste,

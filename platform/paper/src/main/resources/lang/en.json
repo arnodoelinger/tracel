@@ -418,6 +418,7 @@
       "neither": "neither half"
     },
     "nothing": "Nothing matches (looked at <halves>)",
+    "blocks": "this would change <count> blocks; that is past the <limit> this server allows without asking",
     "entities": "this would bring <count> entities back (<mostly>); that is past the <limit> this server allows in one go",
     "failed": "<red>✘ Rollback failed!</red>",
     "reason": {
@@ -753,7 +754,7 @@
     "scrub": "Scroll through time using the mouse wheel",
     "scrub_stop": "Leave the scrub",
     "undo": "Undo the last rollback",
-    "undo_confirm": "Undo it anyway, past the entity warning",
+    "undo_confirm": "Undo it anyway, past the block and entity limits",
     "near": "See what happened around you recently",
     "player": "See what a player did",
     "preset": "Save lookup and rollback options as a preset; use them as @name",
@@ -843,7 +844,7 @@
       "items": "Material and inventory movements only",
       "explosion": "Restore the crater and destroyed container contents",
       "strict": "Prioritize later changes over rollback accuracy",
-      "confirm": "Allow entity restores beyond the safety limit",
+      "confirm": "Go past the block and entity limits",
       "each": "Every record on its own line, nothing folded together",
       "natural": "Include everything that has happened naturally",
       "all": "Everything: all actions, natural changes, etc.",

@@ -38,6 +38,8 @@ internal object TomlMigrator {
             for (change in step.changes) when (change) {
                 is Change.AddKey -> addKey(lines, change)
                 is Change.RenameKey -> renameKey(lines, change)
+                is Change.NewDefault -> newDefault(lines, change)
+                is Change.Reword -> reword(lines, change)
             }
         }
         stamp(lines, current)
@@ -88,9 +90,30 @@ internal object TomlMigrator {
         }
         val end = sectionEnd(lines, header)
         if ((header + 1 until end).any { keyOf(lines[it]) == change.key }) return
+        val block = change.comment + "${change.key} = ${change.literal}"
+        var next = change.beforeKey?.let { key -> (header + 1 until end).firstOrNull { keyOf(lines[it]) == key } } ?: -1
+        if (next >= 0) {
+            while (next > header + 1 && lines[next - 1].trim().startsWith("#")) next--
+            lines.addAll(next, block + "")
+            return
+        }
         var at = end
         while (at > header + 1 && lines[at - 1].isBlank()) at--
-        lines.addAll(at, listOf("") + change.comment + "${change.key} = ${change.literal}")
+        lines.addAll(at, listOf("") + block)
+    }
+
+    private fun newDefault(lines: MutableList<String>, change: Change.NewDefault) {
+        val header = sectionAt(lines, change.section)
+        if (header < 0) return
+        val at = (header + 1 until sectionEnd(lines, header)).firstOrNull { keyOf(lines[it]) == change.key } ?: return
+        if (lines[at].substringAfter('=').trim() != change.from) return
+        lines[at] = "${lines[at].substringBefore('=')}= ${change.to}"
+    }
+
+    private fun reword(lines: MutableList<String>, change: Change.Reword) {
+        val header = sectionAt(lines, change.section)
+        if (header < 0) return
+        for (i in header + 1 until sectionEnd(lines, header)) if (lines[i] == change.from) lines[i] = change.to
     }
 
     private fun renameKey(lines: MutableList<String>, change: Change.RenameKey) {
@@ -143,24 +166,20 @@ internal object TomlMigrator {
  * What a version of a TOML file changed in the one before it.
  */
 internal sealed interface Change {
-    /**
-     * Adds `key = literal` to [section], with [comment] above it, unless the section already has the key.
-     *
-     * A missing section goes right above [before] when the file has it, so it lands where the shipped file keeps
-     * it; otherwise above the version.
-     */
     class AddKey(
         val section: String,
         val key: String,
         val literal: String,
         val comment: List<String> = emptyList(),
         val before: String? = null,
+        val beforeKey: String? = null,
     ) : Change
 
-    /**
-     * Renames a key where it stands, keeping its value, unless the new name is already taken.
-     */
     class RenameKey(val section: String, val from: String, val to: String) : Change
+
+    class NewDefault(val section: String, val key: String, val from: String, val to: String) : Change
+
+    class Reword(val section: String, val from: String, val to: String) : Change
 }
 
 /**
@@ -231,6 +250,46 @@ internal object FileVersions {
                     listOf(
                         "# Lets plugins purge or replace your history through the API. There is no undoing it",
                     ),
+                ),
+            ),
+        ),
+        FileStep(
+            to = 3,
+            changes = listOf(
+                Change.AddKey(
+                    "rollback", "block-confirm-limit", "128000",
+                    listOf(
+                        "# A rollback or undo that changes more blocks than this asks for confirmation",
+                        "# 0 = always ask, \"unlimited\" = never ask",
+                    ),
+                    beforeKey = "entity-restore-limit",
+                ),
+                Change.AddKey(
+                    "rollback", "undo-depth", "16",
+                    listOf("# How many rollbacks each admin can still undo"),
+                    beforeKey = "min-tick-time",
+                ),
+                Change.AddKey(
+                    "lookup", "near-radius", "16",
+                    listOf("# How far /tracel near looks, in blocks, unless a radius is given"),
+                    before = "purge",
+                ),
+                Change.AddKey(
+                    "lookup", "player-window", "\"1d\"",
+                    listOf("# How far back /tracel player looks unless a time is given, e.g., 6h, 1d, 7d"),
+                ),
+                Change.NewDefault("rollback", "min-tick-time", "\"5ms\"", "\"10ms\""),
+                Change.NewDefault("rollback", "max-tick-time", "\"35ms\"", "\"40ms\""),
+                Change.Reword(
+                    "rollback",
+                    "# How long a rollback or undo may run in one tick, e.g., 4ms, 10ms, 20ms",
+                    "# How long a rollback or undo may run in one tick, e.g., 30ms, 40ms",
+                ),
+                Change.NewDefault("paste", "paste-expire", "\"3day\"", "\"3d\""),
+                Change.Reword(
+                    "paste",
+                    "# How long an uploaded paste stays online, e.g., 1day, 3day, 1week",
+                    "# How long an uploaded paste stays online, e.g., 1d, 3d, 1w",
                 ),
             ),
         ),

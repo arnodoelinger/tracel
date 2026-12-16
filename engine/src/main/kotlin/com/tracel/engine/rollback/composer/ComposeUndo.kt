@@ -1,7 +1,6 @@
 package com.tracel.engine.rollback.composer
 
 import com.tracel.engine.rollback.involution.InvolutionPlanner
-import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.Blocked
@@ -28,7 +27,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.util.*
 
-public const val MAX_STACKED_JOBS: Int = RollbackJobRepository.UNDO_DEPTH
 private const val MATERIAL_RETURNED = Int.MAX_VALUE
 
 public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult {
@@ -37,7 +35,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
 
     val mine = record.touches()
 
-    val newer = host.jobs.undoable(limit = MAX_STACKED_JOBS * MAX_STACKED_JOBS)
+    val newer = host.jobs.undoable(limit = host.jobs.depth * host.jobs.depth)
         .filter { it.raw > job.raw }
         .filter { other -> host.jobs.find(other)?.touches()?.any { it in mine } ?: false }
 

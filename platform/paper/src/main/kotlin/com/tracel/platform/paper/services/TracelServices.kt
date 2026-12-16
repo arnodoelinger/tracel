@@ -27,26 +27,10 @@ import org.bukkit.plugin.Plugin
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 
+// TODO: rewrite
+
 /**
  * Shared services used by `Tracel` listeners and commands.
- *
- * @param plugin plugin instance
- * @param storage everything the engine keeps on disk
- * @param schedulers provides plugin's schedulers
- * @param scope scope for plugin's background work
- * @param rollback coordinates rollback jobs
- * @param undo coordinates involution jobs
- * @param undoJournal which undo steps already ran, plus whether their items went back
- * @param outside what addons were told about their records a rollback took back
- * @param gate fast path for capture events
- * @param exportDirectory directory for history exports and imports
- * @param entityRestoreLimit how many entities one rollback may bring back before it asks
- * @param governorSettings how long a rollback may hold one region tick, at least and at most
- * @param logEntityDamage whether a blow dealt to a mob is written down: as a hit, and as a change a rollback can undo
- * @param paste where a lookup export goes
- * @param forwardCompatible server Minecraft is newer than the newest tested release
- * @param logging which kinds of history are written
- * @param api what other plugins may do through the API
  */
 class TracelServices(
     val plugin: Plugin,
@@ -69,6 +53,10 @@ class TracelServices(
 
     @Volatile
     var entityRestoreLimit: Int = DEFAULT_ENTITY_RESTORE_LIMIT,
+
+    val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
+
+    val playerWindowMillis: Long = DEFAULT_PLAYER_WINDOW_MILLIS,
 
     @Volatile
     var autoPurge: Job? = null,
