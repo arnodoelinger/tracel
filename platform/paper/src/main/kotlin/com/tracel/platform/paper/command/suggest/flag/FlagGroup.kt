@@ -4,7 +4,6 @@ internal enum class FlagGroup {
     USERS,
     TIME,
     SCOPE,
-    WORLD,
     MATERIAL,
     ACTION,
     PREVIEW,

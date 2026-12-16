@@ -113,9 +113,6 @@ internal object FlagSuggest {
                 },
             )
 
-            FlagGroup.WORLD ->
-                rank(lists.worldNames, raw).map { Suggestion("$alias$it", tr("suggest.world", "name" to it)) }
-
             FlagGroup.MATERIAL -> {
                 val blocks = alias == "b:" || alias == "block:"
                 val names = if (blocks) lists.blockNames else lists.itemNames

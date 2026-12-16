@@ -160,7 +160,7 @@ class LookupAction(private val services: TracelServices) {
             refuse(sender, listOf(unknownPlace(parsed.world)))
             return
         }
-        val unbounded = RollbackArgument.missingBounds(parsed, inRegion = region != null)
+        val unbounded = RollbackArgument.missingBounds(parsed, wholeWorld = true, inRegion = region != null)
         if (unbounded.isNotEmpty()) {
             refuse(sender, unbounded)
             return

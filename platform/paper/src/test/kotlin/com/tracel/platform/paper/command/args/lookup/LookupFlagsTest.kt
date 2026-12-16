@@ -86,18 +86,13 @@ class LookupFlagsTest {
 
     @Test
     fun `a world and a radius are different fields, in either order`() {
-        val worldFirst = parseLookupArgs(listOf("w:nether", "scope:20b"), NOW)
-        val radiusFirst = parseLookupArgs(listOf("scope:20b", "w:nether"), NOW)
+        val worldFirst = parseLookupArgs(listOf("scope:nether", "scope:20b"), NOW)
+        val radiusFirst = parseLookupArgs(listOf("scope:20b", "scope:nether"), NOW)
 
         assertEquals(LookupScope.Blocks(20), worldFirst.scope)
         assertEquals("nether", worldFirst.world)
         assertEquals(worldFirst.scope, radiusFirst.scope)
         assertEquals(worldFirst.world, radiusFirst.world)
-    }
-
-    @Test
-    fun `world is the long name of w`() {
-        assertEquals("nether", parseLookupArgs(listOf("world:nether"), NOW).world)
     }
 
     @Test
