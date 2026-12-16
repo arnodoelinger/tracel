@@ -13,6 +13,7 @@ import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.damageBlame
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
+import com.tracel.platform.paper.bukkit.command.CommandRun
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
@@ -96,6 +97,13 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
             ground = HolderId.ItemEntity(item.uniqueId),
             epochMillis = System.currentTimeMillis(),
         )
+        val run = CommandRun.current
+        if (run != null && item.thrower == null) {
+            // Never real
+            if (item.pickupDelay == FAKE_ITEM_DELAY) return
+            // What did not fit, addressed by the game to whom it was meant for
+            if (item.owner != null) return material.spilled(run, spawn.ground, item.itemStack.totalsOf(spawn.qty), item.toBlockPos())
+        }
         if (creditedDrop(spawn) || framePop(spawn) || hullDrop(spawn) || blockDrop(spawn)) return
         val thrower = item.thrower
         if (thrower == null) naturalSpawn(spawn) else thrownSpawn(spawn, thrower)
@@ -518,6 +526,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     companion {
         private const val DROP_CLAIM_DELAY_TICKS = 4L
+        private const val FAKE_ITEM_DELAY = 32767
         private const val SHEAR_DROP_TICKS = 20L
         private const val PENDING_DROP_TICKS = 100L
         private const val FRAME_POP_RADIUS = 1.5

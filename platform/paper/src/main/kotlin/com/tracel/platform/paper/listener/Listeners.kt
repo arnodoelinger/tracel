@@ -23,17 +23,19 @@ import com.tracel.platform.paper.services.TracelServices
 
 /**
  * Listener registration list.
+ *
+ * Vanilla commands are not here, see [com.tracel.platform.paper.listener.command.listenToCommands].
  */
 internal fun listenersOf(services: TracelServices): List<TracelListener> {
-    val logging = services.logging
+    (val blocks, val items, val entities, val events) = services.logging
     return buildList {
-        if (logging.blocks) addAll(blockListeners(services))
-        if (logging.blocks) add(ChronicleListener(services, services.storage.chronicle))
+        if (blocks) addAll(blockListeners(services))
+        if (blocks) add(ChronicleListener(services, services.storage.chronicle))
         services.capturing.unseen?.let { add(UnseenListener(services, it)) }
         services.capturing.genesis?.let { add(GenesisListener(services, it)) }
-        if (logging.entities) addAll(entityListeners(services))
-        if (logging.items) addAll(itemListeners(services))
-        if (logging.events) add(ActorEventListener(services))
+        if (entities) addAll(entityListeners(services))
+        if (items) addAll(itemListeners(services))
+        if (events) add(ActorEventListener(services))
         addAll(sessionListeners(services))
     }
 }
@@ -46,7 +48,6 @@ private fun blockListeners(services: TracelServices): List<TracelListener> = lis
     NaturalChangeListener(services),
     BlockInteractListener(services),
     PistonListener(services),
-    StructureCommandListener(services),
     ExplosionListener(services),
     RedstoneListener(services),
     BlockListener(services),
@@ -105,5 +106,4 @@ private fun sessionListeners(services: TracelServices): List<TracelListener> = l
     TickBoundaryListener(services),
     FreezeGuardListener(services),
     FluidFreezeListener(services),
-    GapCommandListener(services),
 )

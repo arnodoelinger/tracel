@@ -8,8 +8,6 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.command.EntityCommand
-import com.tracel.platform.paper.bukkit.command.isCommand
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
@@ -23,7 +21,6 @@ import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.tickSet
-import org.bukkit.Bukkit
 import org.bukkit.entity.*
 import org.bukkit.event.entity.EntityDeathEvent
 import org.bukkit.event.entity.EntityPlaceEvent
@@ -31,7 +28,6 @@ import org.bukkit.event.hanging.HangingBreakByEntityEvent
 import org.bukkit.event.hanging.HangingBreakEvent
 import org.bukkit.event.hanging.HangingPlaceEvent
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
-import org.bukkit.event.player.PlayerCommandPreprocessEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.vehicle.VehicleCreateEvent
 import org.bukkit.event.vehicle.VehicleDestroyEvent
@@ -201,23 +197,6 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
             epochMillis = epochMillis,
             removed = removed
         )
-    }
-
-    @Observes
-    fun onKillCommand(event: PlayerCommandPreprocessEvent) {
-        val body = event.message.removePrefix("/")
-        if (!body.isCommand(EntityCommand.KILL.literal)) return
-        if (!event.player.hasPermission("minecraft.command.kill")) return
-        val selector = body.substringAfter(' ', "").trim().ifEmpty { return }
-        val targets = runCatching { Bukkit.selectEntities(event.player, selector) }.getOrNull() ?: return
-        val by = HolderId.Player(event.player.uniqueId)
-        val epochMillis = System.currentTimeMillis()
-        for (target in targets) {
-            if (target is LivingEntity || target !is InventoryHolder) continue
-            if (!Bukkit.isOwnedByCurrentRegion(target)) continue
-            if (restoring) return
-            dropCargo(target, by, epochMillis, CauseKind.ENTITY_ACTION)
-        }
     }
 
     // No seed: SnapshotDiffer already marks unseen holders as gaps.

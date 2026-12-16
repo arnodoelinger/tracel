@@ -1,13 +1,10 @@
 package com.tracel.platform.paper.bukkit.command
 
-import com.tracel.platform.paper.util.command.CommandOrigin
-import com.tracel.platform.paper.util.command.ParsedBlockPos
 import com.tracel.platform.paper.util.text.say
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
-import org.bukkit.util.Vector
 import java.util.*
 
 /**
@@ -29,17 +26,4 @@ fun resolvePlayerUuid(name: String): UUID? {
     Bukkit.getPlayerExact(name)?.let { return it.uniqueId }
     val offline = Bukkit.getOfflinePlayerIfCached(name) ?: return null
     return if (offline.hasPlayedBefore()) offline.uniqueId else null
-}
-
-/**
- * This block coordinate as a `Bukkit` vector.
- */
-internal fun ParsedBlockPos.vector(): Vector = Vector(x.toDouble(), y.toDouble(), z.toDouble())
-
-/**
- * Converts the player's current location into a [CommandOrigin].
- */
-internal fun Player.toCommandOrigin(): CommandOrigin {
-    val loc = location
-    return CommandOrigin(loc.x, loc.y, loc.z)
 }

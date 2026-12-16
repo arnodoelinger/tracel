@@ -22,8 +22,7 @@ import com.tracel.platform.paper.bukkit.bridge.entity.kind
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.toShape
-import com.tracel.platform.paper.bukkit.command.EntityCommand
-import com.tracel.platform.paper.bukkit.command.isCommand
+import com.tracel.platform.paper.bukkit.command.CommandRun
 import com.tracel.platform.paper.cartridges.entity.isBlastSource
 import com.tracel.platform.paper.cartridges.entity.isScenery
 import com.tracel.platform.paper.cartridges.entity.logsWorldShape
@@ -61,7 +60,6 @@ import kotlin.math.floor
 
 private const val RECENT_TICKS = 100L
 
-private const val SUMMON_WINDOW_TICKS = 20L
 
 private const val USE_TICKS = 30L
 
@@ -92,8 +90,6 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     private val recordedRemove = tickSet<UUID>(RECENT_TICKS)
     private val travelling = tickSet<UUID>(RECENT_TICKS)
     private val dying = tickMap<UUID, EntityShape>(RECENT_TICKS, capacity = DYING_KEPT)
-    private val summoner = tickMap<UUID, HolderId>(SUMMON_WINDOW_TICKS)
-    private val killer = tickMap<UUID, HolderId>(SUMMON_WINDOW_TICKS)
     private val touchedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val transformedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val madeByKey = NamespacedKey(services.plugin, "made_by")
@@ -153,21 +149,6 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     }.getOrNull()
 
     @Observes
-    fun onSummonCommand(event: PlayerCommandPreprocessEvent) {
-        if (event.isCancelled) return
-        val text = event.message
-        val body = if (text.startsWith("/")) text.substring(1) else text
-        val by = HolderId.Player(event.player.uniqueId)
-        when {
-            body.isCommand(EntityCommand.SUMMON.literal) && event.player.can(EntityCommand.SUMMON) ->
-                summoner.put(event.player.world.uid, by)
-
-            body.isCommand(EntityCommand.KILL.literal) && event.player.can(EntityCommand.KILL) ->
-                killer.put(event.player.world.uid, by)
-        }
-    }
-
-    @Observes
     fun onPlace(event: EntityPlaceEvent) {
         val by = event.player?.let { HolderId.Player(it.uniqueId) }
         if (by != null) placedBy.put(event.entity.uniqueId, Blame(by))
@@ -178,7 +159,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     fun onVehicleCreate(event: VehicleCreateEvent) {
         val vehicle = event.vehicle
         if (vehicle.ticksLived > 0) return
-        val by = placedBy[vehicle.uniqueId]?.who ?: summoner[vehicle.world.uid]
+        val by = placedBy[vehicle.uniqueId]?.who ?: CommandRun.current?.who
         record(ActionKind.ENTITY_SPAWN, vehicle, by, after = true)
     }
 
@@ -197,7 +178,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (runCatching { entity.entitySpawnReason }.getOrNull() == CreatureSpawnEvent.SpawnReason.COMMAND ||
             (event as? CreatureSpawnEvent)?.spawnReason == CreatureSpawnEvent.SpawnReason.COMMAND
         ) {
-            summoner[entity.world.uid]?.let { markMadeBy(entity, it) }
+            CommandRun.current?.who?.let { markMadeBy(entity, it) }
         }
         if (!entity.logsWorldShape()) return
         if (restoring) return
@@ -227,7 +208,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (transformed != null || reason.kind() == SpawnKind.IMMEDIATE) {
             val by = transformed?.who
                 ?: placedBy.remove(uuid)?.who
-                ?: summoner[entity.world.uid]?.takeIf { reason == CreatureSpawnEvent.SpawnReason.COMMAND }
+                ?: CommandRun.current?.who
                 ?: TouchCell.sameTick(loc.block)?.let(HolderId::Player)
                 ?: usedNear(loc)
             markMadeBy(entity, by)
@@ -235,11 +216,12 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
             return
         }
         val touched = TouchCell.sameTick(loc.block)?.let(HolderId::Player)
+        val commander = CommandRun.current?.who
         later(loc, ticks = 2L) {
             val placed = placedBy.remove(uuid)
             if (uuid in recordedSpawn) return@later
             val by = placed?.who
-                ?: summoner[loc.world.uid]
+                ?: commander
                 ?: touched
                 ?: usedNear(loc)
             record(ActionKind.ENTITY_SPAWN, uuid, spawned, at, by, after = true)
@@ -471,7 +453,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
             services.listeners.whereabouts.forget(entity.uniqueId)
         }
         val blame = removedBy.remove(entity.uniqueId)
-            ?: killer[entity.world.uid]?.takeIf { event.cause in KILLED_BY_COMMAND }?.let { Blame(it) }
+            ?: CommandRun.current?.who?.takeIf { event.cause in KILLED_BY_COMMAND }?.let { Blame(it) }
             ?: HitActor.of(entity)?.takeIf { entity.isScenery() }
                 ?.let { Blame(it, CauseKind.PROJECTILE.takeIf { HitActor.wasShot(entity.uniqueId) }) }
         if (!event.cause.kind().records(entity.isScenery(), blame?.who != null)) return
@@ -563,8 +545,6 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         reshaped(entity, HolderId.Player(event.player.uniqueId))
     }
 
-    private fun Player.can(command: EntityCommand): Boolean = hasPermission("minecraft.command.${command.literal}")
-
     private fun bornUnlogged(entity: Entity) {
         if (restoring || entity.isScenery() || entity.uniqueId in recordedSpawn) return
         if (!entity.logsWorldShape()) return
@@ -653,6 +633,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         }
         val now = System.currentTimeMillis()
         val resolvedCause = cause
+            ?: CommandRun.current?.takeIf { it.who == causedBy }?.cause
             ?: causeOr(causedBy, CauseKind.NATURAL)
         shape.entity(
             EntityChange(

@@ -41,4 +41,6 @@ internal enum class ServerMethod(val id: String) {
     GET_REDSTONE_GAME_TIME("getRedstoneGameTime"),
     GET_TICK_DELAY("getTickDelay"),
     STARLIGHT_SERVER_RELIGHT_CHUNKS($$"starlight$serverRelightChunks"),
+    GET_DISPATCHER("getDispatcher"),
+    DOWNSTREAM_NODE("downstreamNode"),
 }

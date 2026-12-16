@@ -1,6 +1,7 @@
 name: Tracel
 version: '${version}'
 main: com.tracel.platform.paper.TracelPlugin
+bootstrapper: com.tracel.platform.paper.TracelBootstrap
 description: A fast, modern block logging and rollback system.
 authors: [ arnodoelinger ]
 website: https://github.com/arnodoelinger/Tracel
