@@ -99,13 +99,6 @@ internal val FLAGS: List<FlagToken> = listOf(
         profiles = BOTH
     ),
     FlagToken(
-        aliases = listOf("w:", "world:"),
-        tooltip = "world",
-        kind = FlagKind.VALUE,
-        group = FlagGroup.WORLD,
-        profiles = BOTH
-    ),
-    FlagToken(
         aliases = listOf("i:", "item:"),
         tooltip = "item",
         kind = FlagKind.VALUE,

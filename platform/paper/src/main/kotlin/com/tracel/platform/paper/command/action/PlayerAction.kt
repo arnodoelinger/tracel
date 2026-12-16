@@ -142,7 +142,7 @@ internal class PlayerAction(private val services: TracelServices) {
             }
             add(
                 tr("player.button.lookup")
-                    .clickEvent(ClickEvent.runCommand("/tracel lookup u:$name t:$span"))
+                    .clickEvent(ClickEvent.suggestCommand("/tracel lookup u:$name t:$span scope:"))
                     .hoverEvent(HoverEvent.showText(tr("player.button.lookup_hover", "name" to name))),
             )
             add(

@@ -17,6 +17,7 @@ import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.action.ActionArgument
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.lookup.lookupQuery
+import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.args.scope.*
 import com.tracel.platform.paper.command.presenter.LookupPresenter
 import com.tracel.platform.paper.command.presenter.line.ChangeLinePresenter
@@ -157,6 +158,11 @@ class LookupAction(private val services: TracelServices) {
         val named = region?.world ?: parsed.world?.let { Bukkit.getWorld(it) }
         if (parsed.world != null && named == null) {
             refuse(sender, listOf(unknownPlace(parsed.world)))
+            return
+        }
+        val unbounded = RollbackArgument.missingBounds(parsed, wholeWorld = true, inRegion = region != null)
+        if (unbounded.isNotEmpty()) {
+            refuse(sender, unbounded)
             return
         }
         val center = if (scope != null) parsed.anchor ?: (sender as? Player)?.location else null

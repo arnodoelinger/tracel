@@ -61,7 +61,7 @@ object RollbackArgument {
     }
 
     /**
-     * A rollback with no time or no place undoes the history of the server, so it is refused.
+     * No time or no place means the whole history of the server: rollbacks and lookups both refuse it.
      */
     internal fun missingBounds(
         parsed: ParsedLookupArgs,
