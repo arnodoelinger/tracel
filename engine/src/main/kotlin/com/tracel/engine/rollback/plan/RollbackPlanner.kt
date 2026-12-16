@@ -41,6 +41,9 @@ public class RollbackPlanner(
     private val placedLots = mutableSetOf<LotId>()
     private var trial: Trial? = null
     private val sharedOut = HashMap<LotId, MutableSet<LotId>>()
+    private val notWhole = HashSet<Pair<LotId, Int>>()
+    private var sharesAsked = 0
+    private val leansOnShares = HashSet<Pair<LotId, Int>>()
 
     private class Walk {
         val leaves = mutableListOf<RollbackStep>()
@@ -74,6 +77,8 @@ public class RollbackPlanner(
         trial = null
         unmakeSteps.clear()
         sharedOut.clear()
+        notWhole.clear()
+        leansOnShares.clear()
         placedLots.clear()
         resolved.clear()
         edgeCache.clear()
@@ -225,8 +230,13 @@ public class RollbackPlanner(
 
     private suspend fun resolve(lotId: LotId, depth: Int): ResolvedLocation {
         val known = resolved.getOrPut(lotId) { arrayOfNulls(maxTransformDepth + 1) }
-        known[depth]?.let { return it }
+        known[depth]?.let {
+            if (lotId to depth in leansOnShares) sharesAsked++
+            return it
+        }
+        val asked = sharesAsked
         val at = locate(lotId, depth)
+        if (asked != sharesAsked) leansOnShares += lotId to depth
         known[depth] = at
         trial?.slots?.add(lotId to depth)
         return at
@@ -385,7 +395,7 @@ public class RollbackPlanner(
         output: LotId,
         split: ResolvedLocation.Split,
         depth: Int,
-    ): List<UnmadeOutput>? = guess {
+    ): List<UnmadeOutput>? = guess(output to depth) {
         val pieces = ArrayList<UnmadeOutput>()
         val frontier = ArrayDeque(split.children)
         val seen = HashSet<LotId>()
@@ -417,7 +427,10 @@ public class RollbackPlanner(
         pieces
     }
 
-    private suspend fun <T : Any> guess(block: suspend () -> T?): T? {
+    private suspend fun <T : Any> guess(of: Pair<LotId, Int>, block: suspend () -> T?): T? {
+        val fixed = of !in leansOnShares
+        if (fixed && of in notWhole) return null
+        val asked = sharesAsked
         val outer = trial
         val mine = Trial()
         trial = mine
@@ -434,6 +447,7 @@ public class RollbackPlanner(
         for (txn in mine.unmakes) unmakeSteps.remove(txn)
         placedLots.removeAll(mine.placed.toSet())
         for ([out, piece] in mine.claims) sharedOut[out]?.remove(piece)
+        if (fixed && asked == sharesAsked) notWhole += of
         return null
     }
 
@@ -442,6 +456,7 @@ public class RollbackPlanner(
         val total = inputs.sumOf { it.quantity.raw }
         if (inputs.size <= 1 || total <= 0L) return split
         val made = lotCache[transform.child]?.quantity?.raw ?: return split
+        sharesAsked++
         var owed = made * transform.quantity.raw / total
         val taken = sharedOut.getOrPut(transform.child) { HashSet() }
         val mine = ArrayList<LotId>()
