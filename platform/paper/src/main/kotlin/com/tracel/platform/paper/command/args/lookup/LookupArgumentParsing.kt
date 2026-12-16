@@ -16,7 +16,7 @@ import com.tracel.platform.paper.util.text.tr
 import com.tracel.platform.paper.util.units.parseDuration
 import java.util.UUID
 
-private val QUOTED = listOf("text:\"", "name:\"")
+private val QUOTED = listOf("contains:\"", "c:\"", "name:\"", "n:\"")
 
 private val LOOKUP_ARGUMENTS: List<LookupArgument> = listOf(
     LookupArgument.Flag("#preview") { it.copy(preview = true) },
@@ -56,8 +56,10 @@ private val LOOKUP_ARGUMENTS: List<LookupArgument> = listOf(
         { r, v -> r.within(v) },
         { TimeArgument.timeSuggestions() }),
 
-    LookupArgument.Parsed("text:", { v, _ -> v.ifBlank { null } }, { r, v -> r.copy(text = v) }),
+    LookupArgument.Parsed("contains:", { v, _ -> v.ifBlank { null } }, { r, v -> r.copy(text = v) }),
+    LookupArgument.Parsed("c:", { v, _ -> v.ifBlank { null } }, { r, v -> r.copy(text = v) }),
     LookupArgument.Parsed("name:", { v, _ -> v.ifBlank { null } }, { r, v -> r.copy(name = v) }),
+    LookupArgument.Parsed("n:", { v, _ -> v.ifBlank { null } }, { r, v -> r.copy(name = v) }),
 
     LookupArgument.Parsed("page:", { v, _ -> pageOf(v) }, { r, v -> r.copy(page = v) }, { listOf("last") }),
 

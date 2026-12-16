@@ -127,14 +127,14 @@ internal val FLAGS: List<FlagToken> = listOf(
         profiles = BOTH
     ),
     FlagToken(
-        aliases = listOf("text:"),
+        aliases = listOf("c:", "contains:"),
         tooltip = "text",
         kind = FlagKind.VALUE,
         group = FlagGroup.TEXT,
         profiles = BOTH
     ),
     FlagToken(
-        aliases = listOf("name:"),
+        aliases = listOf("n:", "name:"),
         tooltip = "name",
         kind = FlagKind.VALUE,
         group = FlagGroup.NAME,

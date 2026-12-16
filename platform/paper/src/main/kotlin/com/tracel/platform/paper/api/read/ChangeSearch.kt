@@ -8,7 +8,7 @@ import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.cartridges.cargo.SignText
 
 /**
- * `text:` reads signs and events, `name:` reads entities (items are found by their keys).
+ * `contains:` reads signs and events, `name:` reads entities (items are found by their keys).
  *
  * Asked both at once, nothing has both.
  */
