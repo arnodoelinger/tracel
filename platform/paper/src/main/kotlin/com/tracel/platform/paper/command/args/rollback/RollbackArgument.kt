@@ -70,7 +70,7 @@ object RollbackArgument {
         inRegion: Boolean = false,
     ): List<Component> = buildList {
         if (parsed.since == null) add(tr("common.reason.need_time"))
-        val placed = inRegion || parsed.scope != null || parsed.partsLimitArea || (wholeWorld && parsed.world != null)
+        val placed = inRegion || parsed.scope != null || parsed.partsLimitArea || (wholeWorld && (parsed.world != null || parsed.everywhere))
         if (!placed) add(tr("common.reason.need_scope"))
     }
 

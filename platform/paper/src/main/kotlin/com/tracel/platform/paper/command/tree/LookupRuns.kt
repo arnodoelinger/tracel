@@ -41,7 +41,7 @@ private fun nearby(sender: CommandSender, tokens: List<String>, store: PresetSto
     val now = System.currentTimeMillis()
     return parsed.copy(
         since = parsed.since ?: if (parsed.until == null) now - NEAR_WINDOW else null,
-        scope = parsed.scope ?: if (parsed.world == null) LookupScope.Blocks(ScopeLimits.nearRadius) else null,
+        scope = parsed.scope ?: if (parsed.world == null && !parsed.everywhere) LookupScope.Blocks(ScopeLimits.nearRadius) else null,
     )
 }
 

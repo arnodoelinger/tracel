@@ -13,6 +13,7 @@ object ScopeArgument {
 
     internal fun parse(value: String): ScopeValue? = when {
         value.isBlank() -> null
+        value == "server" -> ScopeValue.Server
         value == "chunk" -> ScopeValue.Radius(LookupScope.CurrentChunk)
         value == "block" -> ScopeValue.Radius(LookupScope.CurrentBlock)
         value.toIntOrNull() != null -> ScopeValue.Radius(LookupScope.Blocks(value.toInt()))
@@ -24,5 +25,5 @@ object ScopeArgument {
     }
 
     internal fun suggestions(worldNames: List<String>): List<String> =
-        listOf("4b", "8b", "16b", "32b", "64b", "128b", "block", "chunk") + worldNames
+        listOf("4b", "8b", "16b", "32b", "64b", "128b", "block", "chunk", "server") + worldNames
 }

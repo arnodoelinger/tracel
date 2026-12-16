@@ -142,7 +142,7 @@ class SmartLookupSuggestTest {
             listOf(
                 "scope:4b", "scope:8b", "scope:16b", "scope:32b", "scope:64b", "scope:128b",
                 "scope:1c", "scope:2c", "scope:4c", "scope:8c",
-                "scope:block", "scope:chunk", "scope:world", "scope:world_nether", "scope:world_the_end",
+                "scope:block", "scope:chunk", "scope:server", "scope:world", "scope:world_nether", "scope:world_the_end",
             ),
             texts,
         )

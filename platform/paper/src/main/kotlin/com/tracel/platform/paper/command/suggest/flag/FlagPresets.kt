@@ -93,4 +93,5 @@ internal fun actionTip(name: String): Component =
 internal val WHERE_WORDS = listOf(
     "block" to tr("suggest.scope_block"),
     "chunk" to tr("suggest.scope_chunk"),
+    "server" to tr("suggest.scope_server"),
 )

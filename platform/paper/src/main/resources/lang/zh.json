@@ -766,6 +766,7 @@
     "item": "物品 <name>",
     "scope_block": "你站立的方块",
     "scope_chunk": "你所在的区块",
+    "scope_server": "所有世界",
     "scope_world": "范围：世界 <name>",
     "scope_region": "范围：区域 <name>",
     "today": "今天 0 点起",

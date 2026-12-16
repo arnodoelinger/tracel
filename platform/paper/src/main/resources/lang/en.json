@@ -767,6 +767,7 @@
     "item": "Item <name>",
     "scope_block": "The block you are standing on",
     "scope_chunk": "The chunk you are standing in",
+    "scope_server": "Every world",
     "scope_world": "Scope to world <name>",
     "scope_region": "Scope to region <name>",
     "today": "Since midnight today",

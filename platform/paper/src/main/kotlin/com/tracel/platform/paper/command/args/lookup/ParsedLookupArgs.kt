@@ -26,6 +26,7 @@ data class ParsedLookupArgs(
     val until: Long? = null,
     val scope: LookupScope? = null,
     val world: String? = null,
+    val everywhere: Boolean = false,
     val horizontalOnly: Boolean = false,
     val preview: Boolean = false,
     val structureOnly: Boolean = false,

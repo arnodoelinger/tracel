@@ -12,6 +12,7 @@ import org.bukkit.World
 internal fun ParsedLookupArgs.withScope(value: ScopeValue): ParsedLookupArgs = when (value) {
     is ScopeValue.Radius -> copy(scope = value.scope)
     is ScopeValue.World -> copy(world = value.name)
+    ScopeValue.Server -> copy(everywhere = true)
 }
 
 /**
