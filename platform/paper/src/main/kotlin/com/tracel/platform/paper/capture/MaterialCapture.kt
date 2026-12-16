@@ -4,10 +4,13 @@ import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.model.cause.CauseKind
+import com.tracel.platform.paper.bukkit.command.CommandRun
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
+import com.tracel.model.holder.SinkKind
+import com.tracel.model.holder.SourceKind
 import com.tracel.model.holder.carriesCoordinates
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
@@ -37,6 +40,9 @@ import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import java.util.*
+
+private val COMMAND_SOURCE = HolderId.Source(SourceKind.COMMAND)
+private val COMMAND_SINK = HolderId.Sink(SinkKind.COMMAND)
 
 const val DEATH_READ_QUIET_MILLIS = 1_000L
 
@@ -306,6 +312,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         cause: CauseKind = CauseKind.PLAYER_ACTION,
         extra: Map<HolderId, Map<ItemKey, Long>> = emptyMap(),
         anonymous: Boolean = false,
+        command: CommandRun? = null,
     ) {
         val causedBy = HolderId.Player(player.uniqueId)
         val blamed = if (anonymous) null else causedBy
@@ -342,6 +349,10 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 services.capturing.differ.diffIfSeeded(holder, totals).orEmpty()
             }
             if (deltas.isEmpty()) return
+            if (command != null) {
+                committing("command at $causedBy") { commanded(deltas, epochMillis, command, at) }
+                return
+            }
             if (anonymous) {
                 gapped(deltas, epochMillis, cause, at)
                 return
@@ -357,7 +368,29 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             val raw = totalsByHolder.flatMap { [holder, totals] -> services.capturing.differ.diff(holder, totals) }
             val deltas = if (anonymous) raw.map { it.copy(fromGap = true) } else raw
             if (deltas.isEmpty()) return@committing
-            services.capturing.capture.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
+            if (command != null) commanded(deltas, epochMillis, command, at)
+            else services.capturing.capture.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
+        }
+    }
+
+    /**
+     * What a command handed out and no pocket took, lying in the world as [holder].
+     */
+    fun spilled(run: CommandRun, holder: HolderId, totals: Map<ItemKey, Long>, at: BlockPos) {
+        val epochMillis = System.currentTimeMillis()
+        val deltas = totals.map { [key, amount] -> HolderDelta(holder, key, amount) }
+        committing("${run.cause} spill at $holder") { commanded(deltas, epochMillis, run, at) }
+    }
+
+    private suspend fun commanded(deltas: List<HolderDelta>, epochMillis: Long, run: CommandRun, at: BlockPos) {
+        for ([holder, changes] in deltas.groupBy { it.holder }) {
+            val believed = services.storage.ledger.totalsAt(holder)
+            val flows = changes.mapNotNull { [_, key, delta] ->
+                if (delta > 0) return@mapNotNull Flow(key, Quantity(delta), COMMAND_SOURCE, holder, FlowKind.MINT)
+                val lost = minOf(-delta, believed[key]?.raw ?: 0L)
+                if (lost > 0) Flow(key, Quantity(lost), holder, COMMAND_SINK, FlowKind.BURN) else null
+            }
+            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(flows, epochMillis, run.cause, run.who, at)
         }
     }
 

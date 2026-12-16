@@ -5,10 +5,8 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
-import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.services.TracelServices
@@ -272,14 +270,7 @@ internal class UnseenChanges(
                 isAir(s.now) -> ActionKind.BLOCK_BREAK
                 else -> ActionKind.BLOCK_CHANGE
             }
-            val at = BlockPos(
-                world,
-                (shadow.x shl 4) or (s.index and 15),
-                (s.sectionY shl 4) or (s.index ushr 8),
-                (shadow.z shl 4) or ((s.index ushr 4) and 15),
-            )
-            byAction.getOrPut(action to s.millis) { ArrayList() } +=
-                BlockEdit(at, BlockShape(BlockDataKey(s.was)), BlockShape(BlockDataKey(s.now)))
+            byAction.getOrPut(action to s.millis) { ArrayList() } += s.edit(world, shadow.x, shadow.z)
         }
         services.capturing.pendingCaptures.launch(services.scope) {
             for ([what, edits] in byAction) {

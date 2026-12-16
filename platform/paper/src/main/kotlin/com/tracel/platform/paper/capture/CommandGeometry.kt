@@ -1,9 +1,8 @@
-package com.tracel.platform.paper.listener.world.cell
+package com.tracel.platform.paper.capture
 
-import com.tracel.platform.paper.bukkit.command.vector
-import com.tracel.platform.paper.util.command.ParsedBlockPos
 import org.bukkit.GameRules
 import org.bukkit.World
+import org.bukkit.util.BlockVector
 import org.bukkit.util.BoundingBox
 
 /**
@@ -16,8 +15,8 @@ internal fun World.blockModificationLimit(): Int =
 /**
  * Inclusive block AABB; max is exclusive, same as [BoundingBox.of] for two blocks.
  */
-internal fun blockBox(from: ParsedBlockPos, to: ParsedBlockPos): BoundingBox =
-    BoundingBox.of(from.vector(), to.vector()).expandDirectional(1.0, 1.0, 1.0)
+internal fun blockBox(from: BlockVector, to: BlockVector): BoundingBox =
+    BoundingBox.of(from, to).expandDirectional(1.0, 1.0, 1.0)
 
 /**
  * `x` blocks.
@@ -37,7 +36,7 @@ internal fun BoundingBox.zBlocks(): IntRange = minZ.toInt() until maxZ.toInt()
 /**
  * `null` if vanilla would refuse the `/fill` for [maxBlocks].
  */
-internal fun fillBox(from: ParsedBlockPos, to: ParsedBlockPos, maxBlocks: Int): BoundingBox? {
+internal fun fillBox(from: BlockVector, to: BlockVector, maxBlocks: Int): BoundingBox? {
     val box = blockBox(from, to)
     return if (box.volume > maxBlocks) null else box
 }
@@ -48,9 +47,9 @@ internal fun fillBox(from: ParsedBlockPos, to: ParsedBlockPos, maxBlocks: Int): 
  * Source is read-only and must not be captured.
  */
 internal fun cloneDestBox(
-    srcFrom: ParsedBlockPos,
-    srcTo: ParsedBlockPos,
-    dstOrigin: ParsedBlockPos,
+    srcFrom: BlockVector,
+    srcTo: BlockVector,
+    dstOrigin: BlockVector,
     maxBlocks: Int,
 ): BoundingBox? {
     val src = blockBox(srcFrom, srcTo)

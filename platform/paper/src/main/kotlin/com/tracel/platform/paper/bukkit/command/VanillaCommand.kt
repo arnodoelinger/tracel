@@ -3,15 +3,19 @@ package com.tracel.platform.paper.bukkit.command
 internal const val VANILLA_NAMESPACE: String = "minecraft:"
 
 /**
- * Whether this command line runs the vanilla command [name], with or without the namespace.
+ * Vanilla commands that change things without saying who did it.
  */
-internal fun String.isCommand(name: String): Boolean {
-    val bare = removePrefix(VANILLA_NAMESPACE)
-    return bare.regionMatches(
-        0,
-        name,
-        0,
-        name.length,
-        ignoreCase = true
-    ) && (bare.length == name.length || bare[name.length] == ' ')
+internal enum class VanillaCommand(val literal: String) {
+    SETBLOCK("setblock"),
+    FILL("fill"),
+    CLONE("clone"),
+    DATA("data"),
+    ITEM("item"),
+    LOOT("loot"),
+    GIVE("give"),
+    CLEAR("clear"),
+    SUMMON("summon"),
+    KILL("kill"),
+    DAMAGE("damage"),
+    PLACE("place"),
 }
