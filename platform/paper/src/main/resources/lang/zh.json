@@ -771,6 +771,7 @@
     "scope_region": "范围：区域 <name>",
     "today": "今天 0 点起",
     "yesterday": "昨天 0 点起",
+    "forever": "全部时间",
     "past": "过去 <span>",
     "ago": "<span> 前",
     "span": {

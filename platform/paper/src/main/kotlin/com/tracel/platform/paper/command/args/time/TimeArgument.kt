@@ -12,13 +12,14 @@ object TimeArgument {
 
     internal fun durationSuggestions(): List<String> = listOf("15m", "1h", "6h", "1d", "7d")
 
-    internal fun timeSuggestions(): List<String> = durationSuggestions() + listOf("today", "yesterday")
+    internal fun timeSuggestions(): List<String> = durationSuggestions() + listOf("today", "yesterday", "forever")
 
     internal fun parseExpr(value: String, nowMillis: Long): TimeExpr? {
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
 
         return when {
+            value == "forever" -> TimeExpr(0, null)
             value == "today" -> TimeExpr(startOfDay(today, zone), null)
             value == "yesterday" -> TimeExpr(startOfDay(today.minusDays(1), zone), startOfDay(today, zone) - 1)
             ".." in value -> {

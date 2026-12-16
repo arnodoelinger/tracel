@@ -772,6 +772,7 @@
     "scope_region": "Scope to region <name>",
     "today": "Since midnight today",
     "yesterday": "Since midnight yesterday",
+    "forever": "Everything ever recorded",
     "past": "Past <span>",
     "ago": "<span> ago",
     "span": {

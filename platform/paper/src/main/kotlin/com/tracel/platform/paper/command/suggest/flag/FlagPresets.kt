@@ -16,6 +16,7 @@ internal val TIME_PRESETS = listOf("10s", "30s", "1m", "5m", "10m", "30m", "1h",
 internal val NAMED_DAYS = listOf(
     "today" to tr("suggest.today"),
     "yesterday" to tr("suggest.yesterday"),
+    "forever" to tr("suggest.forever"),
 )
 
 internal val SCOPE_PRESETS = listOf("4b", "8b", "16b", "32b", "64b", "128b", "1c", "2c", "4c", "8c")
