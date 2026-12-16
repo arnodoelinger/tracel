@@ -10,17 +10,19 @@ import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
+import com.tracel.model.world.WorldId
+import com.tracel.platform.common.collection.LongHashSet
 import com.tracel.platform.common.failure.Chore
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.common.failure.rescueAll
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 private const val MAX_REDISPATCH = 3
 
@@ -61,7 +63,10 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         return StructureReport(applied, reports.flatMap { it.skipped }, reports.sumOf { it.overwritten })
     }
 
-    override suspend fun <T> holdingFluids(steps: List<StructureStep>, work: suspend () -> T): T =
+    override suspend fun <T> holdingFluids(
+        steps: List<StructureStep>,
+        work: suspend (Map<WorldId, LongHashSet>) -> T,
+    ): T =
         world.fluidFreeze.holding(steps, world::wake, work)
 
     override suspend fun <T> holdingArea(region: LookupRegion?, work: suspend () -> T): T =
@@ -71,8 +76,12 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         world.fluidFreeze.letGoOfArea()
     }
 
-    override suspend fun settleFluids(written: List<StructureStep>, asItStood: LookupRegion?) {
-        world.settle(written, asItStood)
+    override suspend fun settleFluids(
+        written: List<StructureStep>,
+        asItStood: LookupRegion?,
+        cells: Map<WorldId, LongHashSet>?,
+    ) {
+        world.settle(written, asItStood, cells)
     }
 
     override suspend fun wakeRedstone(positions: Sequence<BlockPos>) {

@@ -7,6 +7,8 @@ import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
+import com.tracel.model.world.WorldId
+import com.tracel.platform.common.collection.LongHashSet
 
 /**
  * World-log half as composition sees it.
@@ -31,7 +33,10 @@ public interface StructureHalf {
     /**
      * Holds still every cell [steps] write, see [FluidFreeze], until [work] returns.
      */
-    public suspend fun <T> holdingFluids(steps: List<StructureStep>, work: suspend () -> T): T
+    public suspend fun <T> holdingFluids(
+        steps: List<StructureStep>,
+        work: suspend (Map<WorldId, LongHashSet>) -> T,
+    ): T
 
     /**
      * Holds still every fluid in [region] until [work] returns: plan and write there
@@ -55,7 +60,11 @@ public interface StructureHalf {
      *
      * What moves from here on is the world's doing, logged as such.
      */
-    public suspend fun settleFluids(written: List<StructureStep>, asItStood: LookupRegion? = null)
+    public suspend fun settleFluids(
+        written: List<StructureStep>,
+        asItStood: LookupRegion? = null,
+        cells: Map<WorldId, LongHashSet>? = null,
+    )
 
     /**
      * Physics was off. Run after structure (!) and cargo.

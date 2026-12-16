@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  */
 public suspend fun settleWritten(
     written: List<StructureStep>,
+    cells: Map<WorldId, LongHashSet>? = null,
     settle: suspend (
         at: BlockPos,
         index: Int,
@@ -29,17 +30,26 @@ public suspend fun settleWritten(
     val blocks = if (written.all { it is StructureStep.SetBlock }) written as List<StructureStep.SetBlock>
     else written.filterIsInstance<StructureStep.SetBlock>()
     if (blocks.isEmpty()) return
-    val footprint = HashMap<WorldId, LongHashSet>()
-    for (step in blocks) {
-        (val world, val x, val y, val z) = step.at
-        footprint.getOrPut(world) { LongHashSet(blocks.size) } += packCell(x, y, z)
-    }
+    val footprint = cells ?: writtenCells(blocks)
     val groups = groupByTile(blocks) { it.at }
     val claimed = AtomicIntegerArray(groups.size)
     coroutineScope {
         groups.indices.map { index -> async { settle(groups[index].first().at, index, groups, claimed, footprint) } }
             .awaitAll()
     }
+}
+
+/**
+ * The cells [steps] write blocks in, by world.
+ */
+public fun writtenCells(steps: List<StructureStep>): Map<WorldId, LongHashSet> {
+    val byWorld = HashMap<WorldId, LongHashSet>()
+    for (step in steps) {
+        if (step !is StructureStep.SetBlock) continue
+        (val world, val x, val y, val z) = step.at
+        byWorld.getOrPut(world) { LongHashSet(steps.size) } += packCell(x, y, z)
+    }
+    return byWorld
 }
 
 /**

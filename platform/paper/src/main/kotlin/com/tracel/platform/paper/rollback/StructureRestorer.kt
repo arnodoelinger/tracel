@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.rollback
 
+import com.tracel.platform.common.collection.LongHashSet
 import java.util.UUID
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
@@ -88,8 +89,11 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
 
     override suspend fun wake(cells: List<BlockPos>) = wakeCells(cells)
 
-    override suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?) =
-        settleWritten(written, asItStood)
+    override suspend fun settle(
+        written: List<StructureStep>,
+        asItStood: LookupRegion?,
+        cells: Map<WorldId, LongHashSet>?,
+    ) = settleWritten(written, asItStood, cells)
 
     override suspend fun wakeRedstone(positions: Sequence<BlockPos>) = wakeRedstoneAt(positions)
 }

@@ -23,8 +23,12 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  * Wakes the fluids in and around everything a job wrote, once per region,
  * after the freeze is off.
  */
-internal suspend fun StructureRestorer.settleWritten(written: List<StructureStep>, asItStood: LookupRegion?) =
-    settleWritten(written) { at, index, groups, claimed, footprint ->
+internal suspend fun StructureRestorer.settleWritten(
+    written: List<StructureStep>,
+    asItStood: LookupRegion?,
+    cells: Map<WorldId, LongHashSet>?,
+) =
+    settleWritten(written, cells) { at, index, groups, claimed, footprint ->
         settleGroup(
             at = at,
             index = index,

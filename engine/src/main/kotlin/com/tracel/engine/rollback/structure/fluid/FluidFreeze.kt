@@ -75,12 +75,13 @@ public class FluidFreeze {
     public suspend fun <T> holding(
         steps: List<StructureStep>,
         wake: suspend (List<BlockPos>) -> Unit,
-        work: suspend () -> T,
+        work: suspend (Map<WorldId, LongHashSet>) -> T,
     ): T {
-        val cells = cellsOf(steps)
-        if (cells.isEmpty()) return work()
+        val written = writtenCells(steps)
+        if (written.isEmpty()) return work(written)
+        val cells = written.map { [world, at] -> Cells(world, at) }
         currentCoroutineContext()[Key]?.let { area -> synchronized(lock) { area.written += cells } }
-        return hold(Hold(cells, wake), work)
+        return hold(Hold(cells, wake)) { work(written) }
     }
 
     /**
@@ -138,16 +139,6 @@ public class FluidFreeze {
             if (written.any { it.has(pos.world, x, y, z) }) return false
         }
         return true
-    }
-
-    private fun cellsOf(steps: List<StructureStep>): List<Cells> {
-        val byWorld = HashMap<WorldId, LongHashSet>()
-        for (step in steps) {
-            if (step !is StructureStep.SetBlock) continue
-            (val world, val x, val y, val z) = step.at
-            byWorld.getOrPut(world) { LongHashSet(steps.size) } += packCell(x, y, z)
-        }
-        return byWorld.map { [world, cells] -> Cells(world, cells) }
     }
 
     companion {
