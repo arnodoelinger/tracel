@@ -9,9 +9,13 @@ import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
 import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.common.failure.Then
+import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.common.failure.rescueAll
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.services.monitoring.TickBudgets
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
@@ -52,6 +56,7 @@ internal class GenesisAudit(
      *
      * Asking twice for the same tile waits on the one look.
      */
+    @Suppress("DeferredResultUnused")
     fun request(world: World, chunks: Collection<Long>): Deferred<Unit>? {
         val uid = world.uid
         val tiles = chunks.filter { uid to it !in audited }.map(::tileOf).toSet()
@@ -60,7 +65,12 @@ internal class GenesisAudit(
             running.computeIfAbsent(uid to tile) {
                 services.scope.async(start = CoroutineStart.LAZY) {
                     try {
-                        lanes.withPermit { look(world, tile) }
+                        rescueAll({ failure ->
+                            Telemetry.error(failure)
+                            services.plugin.logger.failed("Could not look for changes made before Tracel.", failure, Then.SKIPPED)
+                        }) {
+                            lanes.withPermit { look(world, tile) }
+                        }
                     } finally {
                         running.remove(uid to tile)
                     }

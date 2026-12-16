@@ -108,7 +108,7 @@ internal class Genesis private constructor(
             val pyramidClass = Class.forName("net.minecraft.world.level.chunk.status.ChunkPyramid")
             val contextClass = Class.forName("net.minecraft.world.level.chunk.status.WorldGenContext")
             val cacheClass = Class.forName("net.minecraft.util.StaticCache2D")
-            val initializer = Class.forName("net.minecraft.util.StaticCache2D\$Initializer")
+            val initializer = Class.forName($$"net.minecraft.util.StaticCache2D$Initializer")
             val dependencies = Class.forName("net.minecraft.world.level.chunk.status.ChunkDependencies")
             val posClass = Class.forName("net.minecraft.world.level.ChunkPos")
             val accessClass = ServerClass.CHUNK_ACCESS.load()
@@ -164,6 +164,10 @@ internal class Genesis private constructor(
                     cb.withMethodBody(name, MethodTypeDesc.of(chunkDesc, statusDesc), ClassFile.ACC_PUBLIC) { c ->
                         c.aload(0).getfield(self, "chunk", chunkDesc).areturn()
                     }
+                }
+                // Moonrise answers this from a holder of its own, which this one has none of
+                cb.withMethodBody("getLatestChunk", MethodTypeDesc.of(chunkDesc), ClassFile.ACC_PUBLIC) { c ->
+                    c.aload(0).getfield(self, "chunk", chunkDesc).areturn()
                 }
                 for (name in listOf("getTicketLevel", "getQueueLevel")) {
                     cb.withMethodBody(name, MethodTypeDesc.of(CD_int), ClassFile.ACC_PUBLIC) { c -> c.iconst_0().ireturn() }
