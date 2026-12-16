@@ -41,6 +41,7 @@ internal class Highlights(private val plugin: Plugin) {
             val target = BlockDataCache.of(change.becomes) ?: continue
             val was = BlockDataCache.of(change.was) ?: continue
             val place = change.place
+            if (place.world != world.uid) continue
             val at = Location(world, place.x.toDouble(), place.y.toDouble(), place.z.toDouble())
             drawn[at] = Entry(at, target, was)
         }

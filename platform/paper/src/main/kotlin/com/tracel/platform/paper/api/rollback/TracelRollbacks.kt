@@ -59,6 +59,7 @@ internal open class TracelRollbacks(
     private val materials: MaterialResolver = MaterialAliases::resolve,
     private val by: HolderId? = HolderId.Plugin(signer),
     private val confirmed: Boolean = false,
+    private val anywhere: Boolean = false,
 ) : Rollbacks {
     override fun Player.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft =
         rollback(HistoryQuery(by = setOf(Actor.Player(uniqueId))).with(build))
@@ -129,17 +130,22 @@ internal open class TracelRollbacks(
     private fun admit(query: HistoryQuery): Res<LookupFilter, RollbackError> {
         refusal()?.let { return Res.Err(it) }
         if (query.since == null) return Res.Err(RollbackError.Unbounded("time"))
-        val area = query.area ?: return Res.Err(RollbackError.Unbounded("area"))
+        val area = query.area
+        if (!anywhere && (area == null || area is LookupArea.World)) {
+            return Res.Err(RollbackError.Unbounded("an area smaller than a world."))
+        }
         val radius = when (area) {
             is LookupArea.Around -> area.radius
             is LookupArea.Cube -> maxOf(area.maxX - area.minX, area.maxZ - area.minZ) / 2
             is LookupArea.Chunks -> area.radius shl TILE_SHIFT
-            is LookupArea.World -> return Res.Err(RollbackError.Unbounded("an area smaller than a world."))
+            is LookupArea.World, null -> 0
         }
         ScopeLimits.rollbackMaxBlocks?.let { max ->
             if (radius > max) return Res.Err(RollbackError.OverBudget("radius", max.toLong(), radius.toLong()))
         }
-        lease?.let { held -> if (!Borrows.within(area, held.area)) return Res.Err(RollbackError.OutsideBorrow) }
+        lease?.let { held ->
+            if (area == null || !Borrows.within(area, held.area)) return Res.Err(RollbackError.OutsideBorrow)
+        }
         borrows.heldAgainst(signer, area)?.let { return Res.Err(RollbackError.Borrowed(it)) }
         return ApiConversions.rollbackFilter(query, materials)
             .let { got -> got.getOrElse { return Res.Err(RollbackError.Unsupported(it.toString())) } }

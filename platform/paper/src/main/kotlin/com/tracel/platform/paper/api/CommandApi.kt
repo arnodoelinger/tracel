@@ -30,6 +30,6 @@ internal class CommandApi(private val services: TracelServices) {
      * With [confirmed] the sender has agreed to bring back more entities than the limit.
      */
     fun rollbacks(by: Actor.Player?, confirmed: Boolean = false): Rollbacks = TracelRollbacks(
-        services, SIGNER, { true }, services.borrows, by = by?.let { HolderId.Player(it.uuid) }, confirmed = confirmed,
+        services, SIGNER, { true }, services.borrows, by = by?.let { HolderId.Player(it.uuid) }, confirmed = confirmed, anywhere = true,
     )
 }

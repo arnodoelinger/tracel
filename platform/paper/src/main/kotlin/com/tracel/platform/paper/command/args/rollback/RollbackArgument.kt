@@ -45,7 +45,7 @@ object RollbackArgument {
         val center = if (scope != null) (sender as? Player)?.location else null
         scopeProblem(scope, center, namedWorld, if (wholeWorld) null else ScopeLimits.rollbackMaxBlocks)?.let { reasons += it }
 
-        reasons += missingBounds(parsed, wholeWorld, region != null)
+        reasons += missingBounds(parsed, region != null)
         if (parsed.since != null && parsed.until != null && parsed.since > parsed.until) {
             reasons += tr("common.reason.no_window")
         }
@@ -66,11 +66,10 @@ object RollbackArgument {
      */
     internal fun missingBounds(
         parsed: ParsedLookupArgs,
-        wholeWorld: Boolean = false,
         inRegion: Boolean = false,
     ): List<Component> = buildList {
         if (parsed.since == null) add(tr("common.reason.need_time"))
-        val placed = inRegion || parsed.scope != null || parsed.partsLimitArea || (wholeWorld && (parsed.world != null || parsed.everywhere))
+        val placed = inRegion || parsed.scope != null || parsed.partsLimitArea || parsed.world != null || parsed.everywhere
         if (!placed) add(tr("common.reason.need_scope"))
     }
 

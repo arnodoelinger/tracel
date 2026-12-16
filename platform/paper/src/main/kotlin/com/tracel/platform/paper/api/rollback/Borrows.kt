@@ -47,11 +47,11 @@ internal class Borrows {
     }
 
     /**
-     * Who other than [plugin] holds part of [area], or `null`.
+     * Who other than [plugin] holds part of [area], or `null`. No area is every area.
      */
     @Synchronized
-    fun heldAgainst(plugin: String, area: LookupArea): String? =
-        held.firstOrNull { it.plugin != plugin && overlap(it.area, area) }?.plugin
+    fun heldAgainst(plugin: String, area: LookupArea?): String? =
+        held.firstOrNull { it.plugin != plugin && (area == null || overlap(it.area, area)) }?.plugin
 
     companion {
         fun within(inner: LookupArea, outer: LookupArea): Boolean =
