@@ -139,6 +139,7 @@ jobs:
             26.2
             26.3
             26.4
+            26.4.1
           game-version-filter: none
           dependencies: |
             luckperms(optional){modrinth:Vebnzrzj}
@@ -179,6 +180,7 @@ jobs:
             26.2
             26.3
             26.4
+            26.4.1
           dependencies: |
             luckperms(optional){curseforge:431733}
             worldedit(optional){curseforge:31043}
