@@ -1,5 +1,9 @@
 package com.tracel.engine.rollback.composer
 
+import com.tracel.model.world.TILE_SHIFT
+import com.tracel.model.world.LookupRegion
+import com.tracel.model.world.Box
+import com.tracel.engine.rollback.structure.followWorld
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.rollback.structure.StructurePlanner
 import com.tracel.engine.rollback.survey.NO_MATERIAL
@@ -114,8 +118,22 @@ public suspend fun RollbackComposer.planRollback(
         ends != null -> StructurePlanner(host.rules).planEnds(ends.blocks, paired)
         else -> StructurePlanner(host.rules).planAll(paired)
     }
-    val create = outcome?.create?.inPlaceOrder() ?: emptyList()
-    val destroy = outcome?.destroy?.inPlaceOrder() ?: emptyList()
+
+    // A filter that leaves something out leaves out what the world did next, too
+    val followed = if (outcome == null || filter.leavesNothingOut()) null else {
+        val picked = LongHashSet()
+        ends?.seqs?.forEach { picked += it }
+        for ((seq) in paired) picked += seq.raw
+        between.forEach { picked += it }
+        val steps = (outcome.create + outcome.destroy).filterIsInstance<StructureStep.SetBlock>()
+        host.rules.followWorld(steps, historyUnder(steps, filter.since, importedBelow)) { it in picked }
+    }
+    val [gone, back] = followed?.steps.orEmpty()
+        .partition { host.rules.isEmpty((it as StructureStep.SetBlock).target) }
+    val create = (if (followed == null) outcome?.create else back + outcome?.create.orEmpty().filterNot { it is StructureStep.SetBlock })
+        ?.inPlaceOrder() ?: emptyList()
+    val destroy = (if (followed == null) outcome?.destroy else gone + outcome?.destroy.orEmpty().filterNot { it is StructureStep.SetBlock })
+        ?.inPlaceOrder() ?: emptyList()
     val keepCargoOn = create.mapNotNullTo(HashSet()) { (it as? StructureStep.SpawnEntity)?.entity }
     val covered = if (!structure) null else Covered(create, destroy, host.liveHolders())
     (val plan, val target1 = target, val roots, val vanished, val witness, val placedAndUnreachable) = if (!material) NO_MATERIAL else planMaterial(txns, keepCargoOn, structure, covered, census)
@@ -123,12 +141,14 @@ public suspend fun RollbackComposer.planRollback(
     val bornAndGone = outcome?.bornAndGone ?: emptySet()
     val target = target1.awayFromAirToAir(vanishedCells).awayFromEntitiesGone(bornAndGone)
     val columns = ends?.seqs ?: LongArray(0)
-    val taken = LongArray(columns.size + paired.size + txns.size + between.size)
+    val absorbed = followed?.taken.orEmpty()
+    val taken = LongArray(columns.size + paired.size + txns.size + between.size + absorbed.size)
     columns.copyInto(taken)
     var n = columns.size
     for ((seq) in paired) taken[n++] = seq.raw
     for (txn in txns) taken[n++] = txn.seq.raw
     between.forEach { if (it >= importedBelow) taken[n++] = it }
+    for (seq in absorbed) taken[n++] = seq
     Planned(
         composite = CompositeRollbackPlan(create, plan, destroy),
         target = target,
@@ -220,6 +240,31 @@ private class Covered(
 
     private fun exact(key: Long, at: BlockPos): Boolean =
         unpackCellX(key) == at.x && unpackCellY(key) == at.y && unpackCellZ(key) == at.z
+}
+
+private suspend fun RollbackComposer.historyUnder(
+    steps: List<StructureStep.SetBlock>,
+    since: Long?,
+    importedBelow: Long,
+): List<WorldChange> = steps.groupBy { it.at.world }.flatMap { [world, inWorld] ->
+    val box = Box(
+        minX = inWorld.minOf { it.at.x },
+        maxX = inWorld.maxOf { it.at.x },
+        minY = inWorld.minOf { it.at.y } - 1,
+        maxY = inWorld.maxOf { it.at.y },
+        minZ = inWorld.minOf { it.at.z },
+        maxZ = inWorld.maxOf { it.at.z },
+    )
+    val region = LookupRegion(
+        world = world,
+        minTileX = box.minX shr TILE_SHIFT,
+        maxTileX = box.maxX shr TILE_SHIFT,
+        minTileZ = box.minZ shr TILE_SHIFT,
+        maxTileZ = box.maxZ shr TILE_SHIFT,
+        box = box,
+    )
+    host.worldLog.query(LookupFilter(since = since, region = region, limit = Int.MAX_VALUE))
+        .filter { it.seq.raw >= importedBelow }
 }
 
 private fun List<StructureStep>.blocksInPlace(): Boolean {

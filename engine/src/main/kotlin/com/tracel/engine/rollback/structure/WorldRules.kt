@@ -20,6 +20,17 @@ public interface WorldRules {
     public fun sameBlock(a: BlockShape, b: BlockShape): Boolean = a.data == b.data
 
     /**
+     * [a] and [b] are one state of one block, apart from what the game works
+     * out from the neighbors.
+     */
+    public fun sameState(a: BlockShape, b: BlockShape): Boolean = a == b
+
+    /**
+     * A block put on top turns [before] into [after].
+     */
+    public fun smothers(before: BlockShape, after: BlockShape): Boolean = false
+
+    /**
      * [entity] is a block in motion: it exists only until it lands, and is never worth putting back.
      */
     public fun isMovingBlock(entity: EntityShape): Boolean
