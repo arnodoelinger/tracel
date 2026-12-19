@@ -295,7 +295,7 @@ class ArchitectureTest {
         // engine, model or platform. These were found when the rule was written; the list only shrinks.
         val grandfathered = setOf(
         "ActionAliases.kt", "AddonGuard.kt", "AddonsInstalled.kt", "HandlerBinder.kt", "TomlMigrator.kt", "ActionArgument.kt", "ActionFilter.kt", "ActorHolders.kt", "ActorWrites.kt",
-        "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "BlockFamilies.kt", "Borrows.kt", "Bytes.kt",
+        "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "Borrows.kt", "Bytes.kt",
         "Causes.kt", "Checkpoint.kt", "ChunkKeys.kt", "ClickGate.kt", "CommandOrigin.kt", "ConfigEdit.kt",
         "ContainerAction.kt", "CoreProtectDatabase.kt", "CoreProtectLocation.kt", "CoreProtectStream.kt",
         "CoreProtectTables.kt", "DetachedConnection.kt", "DiskMirror.kt", "Durations.kt", "EditGroup.kt",

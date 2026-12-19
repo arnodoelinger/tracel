@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.cartridges.common.BlockLikeness
+import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.common.isAirLike
@@ -16,7 +16,7 @@ internal fun matchesExpected(block: Block, expected: BlockShape): Boolean {
     val data = BlockDataCache.of(expected.data) ?: return expected == AIR && block.isEmpty
     if (data.material.isAir) return block.isEmpty
     val current = block.blockData
-    return current.sameState(data) || BlockLikeness.sameEnough(current.asString, expected.data.value)
+    return current.sameState(data) || sameButDerived(current.asString, expected.data.value)
 }
 
 /**
@@ -39,7 +39,7 @@ internal fun BlockData.onTarget(target: BlockData): Boolean = sameState(target)
  */
 internal fun StructureRestorer.acceptable(block: Block, standing: BlockShape, expected: BlockShape): Boolean {
     if (standing == expected) return true
-    if (BlockLikeness.sameEnough(standing.data.value, expected.data.value)) return true
+    if (sameButDerived(standing.data.value, expected.data.value)) return true
     if (!expected.isAirLike) return false
     return runCatching { block.isReplaceable }.getOrDefault(false)
 }

@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.rollback
 
+import com.tracel.platform.paper.cartridges.common.atRest
+import com.tracel.model.world.block.BlockDataKey
 import com.tracel.platform.common.collection.LongHashSet
 import java.util.UUID
 import com.tracel.engine.rollback.SharedSink
@@ -81,7 +83,7 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
         pass: StructurePass,
         deferred: SharedSink<StructureStep>,
     ): StructureReport? = applyGroup(
-        anchor, steps, pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
+        anchor, steps.map(::rested), pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
         pass.dumpHeldCargo, pass.driftOnly, deferred,
     )
 
@@ -96,4 +98,11 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
     ) = settleWritten(written, asItStood, cells)
 
     override suspend fun wakeRedstone(positions: Sequence<BlockPos>) = wakeRedstoneAt(positions)
+}
+
+private fun rested(step: StructureStep): StructureStep {
+    if (step !is StructureStep.SetBlock) return step
+    val data = step.target.data.value
+    val rest = atRest(data)
+    return if (rest == data) step else step.copy(target = step.target.copy(data = BlockDataKey(rest)))
 }

@@ -15,7 +15,7 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.drifted
 import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.platform.paper.cartridges.common.BlockLikeness
+import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
 import com.tracel.platform.paper.cartridges.nature.isTreePart
@@ -128,7 +128,7 @@ private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, drif
     val matchesExpected = when {
         expectedData == null -> step.expected == AIR && liveAir
         expectedData.material.isAir -> liveAir
-        else -> live === expectedState || BlockLikeness.sameEnough(asString(live), step.expected.data.value)
+        else -> live === expectedState || sameButDerived(asString(live), step.expected.data.value)
     }
     if (!matchesExpected) {
         val forced = force && (!driftOnly || drifted(live, step.expected))
