@@ -4,6 +4,7 @@ import com.tracel.model.world.TILE_SHIFT
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.Box
 import com.tracel.engine.rollback.structure.followWorld
+import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.rollback.structure.StructurePlanner
 import com.tracel.engine.rollback.survey.NO_MATERIAL
@@ -38,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 public const val FULL_FLUSH_SECONDS: Int = 60
 private const val FLUSH_ROUND_PAUSE_MILLIS = 50L
+private const val PATCH_SHIFT = 7 // 8 / 8 chunks
 
 /**
  * Compose a plan.
@@ -238,17 +240,17 @@ private suspend fun RollbackComposer.historyUnder(
     steps: List<StructureStep.SetBlock>,
     since: Long?,
     importedBelow: Long,
-): List<WorldChange> = steps.groupBy { it.at.world }.flatMap { [world, inWorld] ->
+): List<WorldChange> = groupByTile(steps, PATCH_SHIFT) { it.at }.flatMap { here ->
     val box = Box(
-        minX = inWorld.minOf { it.at.x },
-        maxX = inWorld.maxOf { it.at.x },
-        minY = inWorld.minOf { it.at.y } - 1,
-        maxY = inWorld.maxOf { it.at.y },
-        minZ = inWorld.minOf { it.at.z },
-        maxZ = inWorld.maxOf { it.at.z },
+        minX = here.minOf { it.at.x },
+        maxX = here.maxOf { it.at.x },
+        minY = here.minOf { it.at.y } - 1,
+        maxY = here.maxOf { it.at.y },
+        minZ = here.minOf { it.at.z },
+        maxZ = here.maxOf { it.at.z },
     )
     val region = LookupRegion(
-        world = world,
+        world = here.first().at.world,
         minTileX = box.minX shr TILE_SHIFT,
         maxTileX = box.maxX shr TILE_SHIFT,
         minTileZ = box.minZ shr TILE_SHIFT,

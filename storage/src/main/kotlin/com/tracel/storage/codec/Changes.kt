@@ -20,6 +20,7 @@ import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityExtras
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.storage.chrono.hash.IntIndex
 import com.tracel.storage.ffm.Bytes.i16
 import com.tracel.storage.ffm.Bytes.i32
 import com.tracel.storage.ffm.Bytes.i64
@@ -29,8 +30,6 @@ import com.tracel.storage.ffm.Bytes.putI32
 import com.tracel.storage.ffm.Bytes.putI64
 import com.tracel.storage.ffm.Bytes.putI8
 import com.tracel.storage.ffm.Bytes.readBytes
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet
 import java.lang.foreign.MemorySegment
 import java.util.*
 
@@ -383,11 +382,10 @@ object Section {
         head: Writer.() -> Unit,
     ): ByteArray {
         require(count > 0) { "A packed section with no positions says nothing." }
-        val palette = IntLinkedOpenHashSet().apply {
-            for (i in 0 until count) {
-                add(before[i]); add(after[i])
-            }
-        }.toIntArray()
+        val palette = IntIndex()
+        for (i in 0 until count) {
+            palette.add(before[i]); palette.add(after[i])
+        }
         val wide = palette.size > 256
         val bitmap = count >= BITMAP_FROM
         val positionsAt = tail + Tail.size
@@ -412,20 +410,11 @@ object Section {
                 (out[(positionsAt + (p shr 3)).toInt()].toInt() or (1 shl (p and 7))).toByte()
             else v.putI16(positionsAt + i * 2L, p.toShort())
         }
-        for (i in palette.indices) v.putI32(paletteAt + i * 4L, palette[i])
+        for (i in 0 until palette.size) v.putI32(paletteAt + i * 4L, palette[i])
 
-        val slot = Int2IntOpenHashMap(palette.size).apply {
-            defaultReturnValue(-1); palette.forEachIndexed { i, s ->
-            put(
-                s,
-                i
-            )
-        }
-        }
         for (i in 0 until count) {
-            val b = slot.get(before[i])
-            val a = slot.get(after[i])
-            check(b >= 0 && a >= 0) { "A state is missing from its own palette." }
+            val b = palette.indexOf(before[i])
+            val a = palette.indexOf(after[i])
             if (wide) {
                 v.putI16(indicesAt + i * 2L, b.toShort()); v.putI16(indicesAt + (count + i) * 2L, a.toShort())
             } else {

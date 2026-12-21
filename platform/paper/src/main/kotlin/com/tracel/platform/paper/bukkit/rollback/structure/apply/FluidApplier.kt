@@ -7,7 +7,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.ChunkOwnershipCache
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fluidTickSafely
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.wakeFluids
@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray
 internal suspend fun StructureRestorer.settleWritten(
     written: List<StructureStep>,
     asItStood: LookupRegion?,
-    cells: Map<WorldId, LongHashSet>?,
+    cells: Map<WorldId, CellSet>?,
 ) =
     settleWritten(written, cells) { at, index, groups, claimed, footprint ->
         settleGroup(
@@ -49,7 +49,7 @@ internal suspend fun StructureRestorer.settleGroup(
     index: Int,
     groups: List<List<StructureStep.SetBlock>>,
     claimed: AtomicIntegerArray,
-    footprint: Map<WorldId, LongHashSet>,
+    footprint: Map<WorldId, CellSet>,
     asItStood: LookupRegion?,
 ) {
     val mine = claimGroups(index, groups, claimed)

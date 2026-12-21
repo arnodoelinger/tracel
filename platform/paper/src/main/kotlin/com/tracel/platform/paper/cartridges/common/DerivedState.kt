@@ -3,7 +3,9 @@ package com.tracel.platform.paper.cartridges.common
 import com.tracel.platform.paper.bukkit.command.VANILLA_NAMESPACE
 
 import com.tracel.annotations.Unstable
+import java.util.concurrent.ConcurrentHashMap
 
+private val resting = ConcurrentHashMap<String, String>()
 private val PULSING = setOf("tripwire", "tripwire_hook", "detector_rail", "observer", "lectern", "lightning_rod")
 private val SIDES = setOf("north", "south", "east", "west")
 
@@ -17,7 +19,9 @@ internal fun sameButDerived(a: String, b: String): Boolean =
 /**
  * [data] as it is once nobody presses, steps on or hits it.
  */
-internal fun atRest(data: String): String {
+internal fun atRest(data: String): String = resting.getOrPut(data) { rest(data) }
+
+private fun rest(data: String): String {
     var rested = data
     for ([property, rest] in momentary(data.substringBefore('[').removePrefix(VANILLA_NAMESPACE))) {
         rested = rested.replace(Regex("""(?<=[\[,])$property=\w+"""), "$property=$rest")

@@ -18,7 +18,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.inverse
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import kotlinx.coroutines.launch
 
 @Unstable
@@ -111,7 +111,7 @@ private suspend fun RollbackComposer.applyReserved(
 
     // Fluids held still from the first write to the last, the inverse of a failed ledger included
     val writing = Joined.of(create, destroy)
-    var planning: Map<WorldId, LongHashSet>? = null
+    var planning: Map<WorldId, CellSet>? = null
     val held = structureHalf.holdingFluids(writing) { cells ->
         planning = cells
         val first = try {

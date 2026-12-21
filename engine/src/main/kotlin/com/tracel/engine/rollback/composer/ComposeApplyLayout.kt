@@ -53,8 +53,8 @@ public suspend fun RollbackComposer.layoutOf(
     )
 
     // Entity cargo is HolderId.Entity. Parallel destroy vs ledger -> "entity no longer exists".
-    val [entityDestroy, rest] = destroy.partition { it is StructureStep.RemoveEntity }
-    val [deferredBlocks, prompt] = rest.partition { it.at in contested }
+    val [entityDestroy, rest] = destroy.split { it is StructureStep.RemoveEntity }
+    val [deferredBlocks, prompt] = rest.split { it.at in contested }
 
     // SetBlock into a hanging's cell pops it (the world drops it = dupe). Wait until hangings are gone
     val hangingCells = HashSet<BlockPos>(entityDestroy.size)
@@ -66,14 +66,14 @@ public suspend fun RollbackComposer.layoutOf(
     val emptying = deltas.entries.mapNotNullTo(HashSet<BlockPos>()) { [holder, keys] ->
         holder.blockPos()?.takeIf { keys.values.any { it < 0L } }
     }
-    val [createFirst, createLater] = create.partition {
-        it !is StructureStep.SetBlock || (it.at !in hangingCells && it.at !in emptying)
+    val [createLater, createFirst] = create.split {
+        it is StructureStep.SetBlock && (it.at in hangingCells || it.at in emptying)
     }
 
     // Whatever hangs on a cell that waits has to wait with it, or it finds nothing to hang on
     val laterCells = createLater.mapTo(HashSet()) { it.at }
-    val [hangsOnLater, createNow] = createFirst.partition { step ->
-        step is StructureStep.SetBlock && !host.standsAlone(step.target) && step.at.neighbours().any { it in laterCells }
+    val [hangsOnLater, createNow] = createFirst.split { step ->
+        laterCells.isNotEmpty() && step is StructureStep.SetBlock && !host.standsAlone(step.target) && step.at.neighbours().any { it in laterCells }
     }
     val deferred = buildList {
         addAll(entityDestroy)
@@ -93,6 +93,9 @@ public suspend fun RollbackComposer.layoutOf(
         deferred
     )
 }
+
+private inline fun <T> List<T>.split(waits: (T) -> Boolean): Pair<List<T>, List<T>> =
+    if (none(waits)) emptyList<T>() to this else partition(waits)
 
 private fun BlockPos.neighbours(): List<BlockPos> = listOf(
     copy(x = x + 1), copy(x = x - 1), copy(y = y + 1), copy(y = y - 1), copy(z = z + 1), copy(z = z - 1),

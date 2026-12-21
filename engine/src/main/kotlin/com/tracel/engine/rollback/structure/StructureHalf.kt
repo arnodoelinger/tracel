@@ -8,7 +8,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 
 /**
  * World-log half as composition sees it.
@@ -35,7 +35,7 @@ public interface StructureHalf {
      */
     public suspend fun <T> holdingFluids(
         steps: List<StructureStep>,
-        work: suspend (Map<WorldId, LongHashSet>) -> T,
+        work: suspend (Map<WorldId, CellSet>) -> T,
     ): T
 
     /**
@@ -63,7 +63,7 @@ public interface StructureHalf {
     public suspend fun settleFluids(
         written: List<StructureStep>,
         asItStood: LookupRegion? = null,
-        cells: Map<WorldId, LongHashSet>? = null,
+        cells: Map<WorldId, CellSet>? = null,
     )
 
     /**

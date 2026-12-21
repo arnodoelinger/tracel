@@ -5,7 +5,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -17,13 +17,13 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  */
 public suspend fun settleWritten(
     written: List<StructureStep>,
-    cells: Map<WorldId, LongHashSet>? = null,
+    cells: Map<WorldId, CellSet>? = null,
     settle: suspend (
         at: BlockPos,
         index: Int,
         groups: List<List<StructureStep.SetBlock>>,
         claimed: AtomicIntegerArray,
-        footprint: Map<WorldId, LongHashSet>,
+        footprint: Map<WorldId, CellSet>,
     ) -> Unit,
 ) {
     @Suppress("UNCHECKED_CAST")
@@ -42,12 +42,16 @@ public suspend fun settleWritten(
 /**
  * The cells [steps] write blocks in, by world.
  */
-public fun writtenCells(steps: List<StructureStep>): Map<WorldId, LongHashSet> {
-    val byWorld = HashMap<WorldId, LongHashSet>()
+public fun writtenCells(steps: List<StructureStep>): Map<WorldId, CellSet> {
+    val byWorld = HashMap<WorldId, CellSet>()
+    var last: WorldId? = null
+    var cells = CellSet()
     for (step in steps) {
         if (step !is StructureStep.SetBlock) continue
         (val world, val x, val y, val z) = step.at
-        byWorld.getOrPut(world) { LongHashSet(steps.size) } += packCell(x, y, z)
+        if (world != last) cells = byWorld.getOrPut(world) { CellSet() }
+        last = world
+        cells += packCell(x, y, z)
     }
     return byWorld
 }

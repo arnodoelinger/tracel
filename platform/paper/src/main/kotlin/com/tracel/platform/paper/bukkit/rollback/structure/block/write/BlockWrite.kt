@@ -2,6 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
 import com.tracel.model.rollback.BlockOutcome
 import com.tracel.model.rollback.BlockOutcome.Applied
+import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
 import com.tracel.model.rollback.StructureStep
@@ -83,7 +84,7 @@ internal fun StructureRestorer.applyPlain(block: Block, step: StructureStep.SetB
     block.wakeBubbles()
     runCatching { block.settleLeaves() }.orLog(Tried.BLOCK)
 
-    if (standing == null) return Applied(step)
+    if (standing == null) return AsPlanned
     return Applied(step.copy(expected = BlockShape(BlockDataKey(standing))), differed = !matchesExpected)
 }
 

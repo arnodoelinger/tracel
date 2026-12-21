@@ -9,7 +9,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 /**
@@ -78,7 +78,7 @@ public interface StructureWorld {
      */
     public suspend fun wake(cells: List<BlockPos>)
 
-    public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?, cells: Map<WorldId, LongHashSet>?)
+    public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?, cells: Map<WorldId, CellSet>?)
 
     public suspend fun wakeRedstone(positions: Sequence<BlockPos>)
 }

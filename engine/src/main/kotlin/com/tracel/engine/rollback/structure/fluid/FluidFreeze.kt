@@ -5,7 +5,7 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
@@ -23,7 +23,7 @@ public class FluidFreeze {
         fun holds(world: WorldId, x: Int, y: Int, z: Int, key: Long): Boolean
     }
 
-    private class Cells(val world: WorldId, val cells: LongHashSet) : Held {
+    private class Cells(val world: WorldId, val cells: CellSet) : Held {
         override fun holds(world: WorldId, x: Int, y: Int, z: Int, key: Long) = this.world == world && key in cells
 
         fun has(world: WorldId, x: Int, y: Int, z: Int) = this.world == world && packCell(x, y, z) in cells
@@ -75,7 +75,7 @@ public class FluidFreeze {
     public suspend fun <T> holding(
         steps: List<StructureStep>,
         wake: suspend (List<BlockPos>) -> Unit,
-        work: suspend (Map<WorldId, LongHashSet>) -> T,
+        work: suspend (Map<WorldId, CellSet>) -> T,
     ): T {
         val written = writtenCells(steps)
         if (written.isEmpty()) return work(written)

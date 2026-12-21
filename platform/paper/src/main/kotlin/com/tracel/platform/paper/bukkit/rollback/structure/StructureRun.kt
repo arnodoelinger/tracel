@@ -7,6 +7,7 @@ import com.tracel.engine.rollback.structure.group.GroupLayout
 import com.tracel.engine.rollback.structure.group.layoutOf
 import com.tracel.engine.rollback.structure.group.spawnOrder
 import com.tracel.model.rollback.BlockOutcome.Applied
+import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
 import com.tracel.model.rollback.Despawn
@@ -76,7 +77,7 @@ internal class StructureRun(
 ) {
     private val services get() = restorer.services
     private val skipped = mutableListOf<SkippedStep>()
-    private val applied = mutableListOf<StructureStep>()
+    private val applied = ArrayList<StructureStep>(steps.size)
     private val chunks = HashSet<Long>()
     private val owned = HashMap<Long, Boolean>()
     private val gone = HashSet<UUID>()
@@ -235,6 +236,8 @@ internal class StructureRun(
             return
         }
         when (outcome) {
+            AsPlanned -> applied += step
+
             is Applied -> {
                 applied += outcome.step
                 if (outcome.differed) overwritten++

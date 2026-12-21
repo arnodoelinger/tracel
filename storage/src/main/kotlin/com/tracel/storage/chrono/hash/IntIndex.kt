@@ -17,6 +17,11 @@ class IntIndex(expected: Int = 16) {
     class Ranked(val sorted: IntArray, val rank: IntArray)
 
     /**
+     * The key numbered [index].
+     */
+    operator fun get(index: Int): Int = order[index]
+
+    /**
      * The index of [key], or -1.
      */
     fun indexOf(key: Int): Int {

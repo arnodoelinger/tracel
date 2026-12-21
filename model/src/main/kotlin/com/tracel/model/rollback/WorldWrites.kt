@@ -7,7 +7,12 @@ import java.util.*
  */
 public sealed interface BlockOutcome {
     /**
-     * The write went through.
+     * The write went through exactly as the step has it.
+     */
+    public data object AsPlanned : BlockOutcome
+
+    /**
+     * The write went through; [step] says what stood there really.
      */
     public data class Applied(val step: StructureStep.SetBlock, val differed: Boolean = false) : BlockOutcome
 
