@@ -12,6 +12,7 @@ import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.hash.IntIndex
 import com.tracel.storage.util.eachTask
+import it.unimi.dsi.fastutil.longs.LongArrayList
 
 private val scratch = ThreadLocal.withInitial { Scratch() }
 
@@ -22,12 +23,19 @@ private const val Y_LIMIT = 1 shl 11
 internal fun columnEnds(
     found: List<Found>,
     changes: Changes,
+    follows: (after: BlockShape, before: BlockShape) -> Boolean,
     skip: (Long, ActionKind) -> Boolean,
 ): Triple<List<BlockEnds>, LongArray, Int>? {
     val byTile = found.groupBy { it.tile.packed }.values.toList()
     val tiles = arrayOfNulls<TileEnds>(byTile.size)
     val one = { t: Int -> tiles[t] = tileEnds(byTile[t][0].tile, byTile[t].map { it.rows }, skip) }
     if (byTile.size >= PARALLEL_TILES) eachTask(byTile.size, one) else for (t in byTile.indices) one(t)
+    val known = HashMap<Long, Boolean>()
+    for (t in tiles) t!!.breakRuns { after, before ->
+        known.getOrPut((after.toLong() shl 32) or before.toLong()) {
+            follows(changes.shape(after, null), changes.shape(before, null))
+        }
+    }
 
     var kept = 0
     var skipped = 0
@@ -76,8 +84,9 @@ internal fun columnEnds(
         var i = 0
         for (t in list) {
             val tile = t.tile
-            for (c in t.cells.indices) {
-                val cell = Cell(t.cells[c])
+            for (key in t.cells) {
+                val cell = Cell((key shr 32).toInt())
+                val c = key.toInt()
                 val x = tile.originX + cell.x
                 val y = cell.y
                 val z = tile.originZ + cell.z
@@ -106,16 +115,17 @@ internal fun columnEnds(
     return Triple(out, seqs, skipped)
 }
 
-private fun tileEnds(tile: Tile, parts: List<Rows>, skip: (Long, ActionKind) -> Boolean): TileEnds {
+private fun tileEnds(tile: Tile, found: List<Rows>, skip: (Long, ActionKind) -> Boolean): TileEnds {
+    val parts = inOrder(found)
     val total = parts.sumOf { it.size }
     val s = scratch.get()
     s.fit(total, total)
     val index = s.index
     val oldest = s.oldest
     val newest = s.newest
-    val oldSeq = s.oldSeq
-    val newSeq = s.newSeq
+    val left = s.left
     val cellOf = s.cellOf
+    val seams = LongArrayList()
     var kept = 0
     var skipped = 0
     for (p in parts.indices) {
@@ -132,49 +142,50 @@ private fun tileEnds(tile: Tile, parts: List<Rows>, skip: (Long, ActionKind) -> 
             val c = index.add(rows.cell[r])
             if (c == known) {
                 oldest[c] = ref
-                newest[c] = ref
-                oldSeq[c] = seq
-                newSeq[c] = seq
                 cellOf[c] = rows.cell[r]
-                continue
+            } else if (left[c] != rows.before[r]) {
+                seams.add((c.toLong() shl 32) or left[c].toLong())
+                seams.add(ref)
             }
-            if (seq < oldSeq[c]) {
-                oldest[c] = ref
-                oldSeq[c] = seq
-            }
-            if (seq > newSeq[c]) {
-                newest[c] = ref
-                newSeq[c] = seq
-            }
+            newest[c] = ref
+            left[c] = rows.after[r]
         }
     }
     val n = index.size
     val keys = s.keys
     for (c in 0 until n) keys[c] = (cellOf[c].toLong() shl 32) or c.toLong()
     keys.sort(0, n)
-    val cells = IntArray(n)
-    val o = LongArray(n)
-    val w = LongArray(n)
-    for (k in 0 until n) {
-        val c = (keys[k] and 0xFFFFFFFFL).toInt()
-        cells[k] = (keys[k] shr 32).toInt()
-        o[k] = oldest[c]
-        w[k] = newest[c]
-    }
-    return TileEnds(tile, parts, cells, o, w, s.seqs.copyOf(kept), kept, skipped)
+    return TileEnds(
+        tile, parts, keys.copyOf(n), oldest.copyOf(n), newest.copyOf(n), seams.toLongArray(),
+        s.seqs.copyOf(kept), kept, skipped,
+    )
+}
+
+private fun inOrder(found: List<Rows>): List<Rows> {
+    if (found.size < 2) return found
+    val parts = found.sortedBy { it.seq[0] }
+    val apart = (1 until parts.size).all { parts[it - 1].seq[parts[it - 1].size - 1] < parts[it].seq[0] }
+    return if (apart) parts else listOf(Rows.concat(parts).sorted())
 }
 
 private class TileEnds(
-    val tile: Tile, val parts: List<Rows>, val cells: IntArray, val oldest: LongArray, val newest: LongArray,
-    val seqs: LongArray, val kept: Int, val skipped: Int,
-)
+    val tile: Tile, val parts: List<Rows>, val cells: LongArray, val oldest: LongArray, val newest: LongArray,
+    val seams: LongArray, val seqs: LongArray, val kept: Int, val skipped: Int,
+) {
+    inline fun breakRuns(follows: (after: Int, before: Int) -> Boolean) {
+        for (i in seams.indices step 2) {
+            val ref = seams[i + 1]
+            val before = parts[(ref ushr 32).toInt()].before[ref.toInt()]
+            if (!follows(seams[i].toInt(), before)) oldest[(seams[i] ushr 32).toInt()] = ref
+        }
+    }
+}
 
 private class Scratch {
     val index = IntIndex(4096)
     var oldest = LongArray(4096)
     var newest = LongArray(4096)
-    var oldSeq = LongArray(4096)
-    var newSeq = LongArray(4096)
+    var left = IntArray(4096)
     var cellOf = IntArray(4096)
     var keys = LongArray(4096)
     var seqs = LongArray(4096)
@@ -183,8 +194,7 @@ private class Scratch {
         if (cells > oldest.size) {
             oldest = LongArray(cells)
             newest = LongArray(cells)
-            oldSeq = LongArray(cells)
-            newSeq = LongArray(cells)
+            left = IntArray(cells)
             cellOf = IntArray(cells)
             keys = LongArray(cells)
         }

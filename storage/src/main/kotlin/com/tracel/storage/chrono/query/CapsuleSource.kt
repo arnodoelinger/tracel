@@ -15,14 +15,15 @@ interface CapsuleSource {
     fun tile(tile: Tile, lane: Lane, visit: (CapsuleView) -> Boolean)
 
     /**
-     * Capsules on [lane] that [actor] has a change in, newest first, each once.
+     * Capsules on [lane] that [actor] has a change in, with a change at or after [since],
+     * newest first, each once.
      */
-    fun actor(actor: Int, lane: Lane, visit: (Tile, CapsuleView) -> Boolean)
+    fun actor(actor: Int, lane: Lane, since: Long = Long.MIN_VALUE, visit: (Tile, CapsuleView) -> Boolean)
 
     /**
-     * Every capsule on [lane], newest first.
+     * Every capsule on [lane] with a change at or after [since], newest first.
      */
-    fun recent(lane: Lane, visit: (Tile, CapsuleView) -> Boolean)
+    fun recent(lane: Lane, since: Long = Long.MIN_VALUE, visit: (Tile, CapsuleView) -> Boolean)
 
     companion {
         val EMPTY: CapsuleSource = MemoryCapsules()
@@ -50,14 +51,12 @@ class MemoryCapsules : CapsuleSource {
         for (capsule in all.descendingMap().values) if (!visit(capsule)) return
     }
 
-    override fun actor(actor: Int, lane: Lane, visit: (Tile, CapsuleView) -> Boolean) {
-        for (e in byLast[lane]?.descendingMap()?.values ?: return) {
-            if (actor !in e.capsule.trackIds) continue
-            if (!visit(e.tile, e.capsule)) return
-        }
-    }
+    override fun actor(actor: Int, lane: Lane, since: Long, visit: (Tile, CapsuleView) -> Boolean) =
+        recent(lane, since) { tile, capsule -> actor !in capsule.trackIds || visit(tile, capsule) }
 
-    override fun recent(lane: Lane, visit: (Tile, CapsuleView) -> Boolean) {
-        for (e in byLast[lane]?.descendingMap()?.values ?: return) if (!visit(e.tile, e.capsule)) return
+    override fun recent(lane: Lane, since: Long, visit: (Tile, CapsuleView) -> Boolean) {
+        for (e in byLast[lane]?.descendingMap()?.values ?: return) {
+            if (e.capsule.maxMillis >= since && !visit(e.tile, e.capsule)) return
+        }
     }
 }

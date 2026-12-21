@@ -39,15 +39,14 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
     /**
      * @return a new sequence number.
      */
-    override suspend fun nextSeq(): Seq = Seq(next(SEQ)).also { issued.incrementAndGet() }
+    override suspend fun nextSeq(): Seq = nextSeqRange(1)
 
     /**
      * @return the first of [count] consecutive new sequence numbers.
      */
     override suspend fun nextSeqRange(count: Int): Seq {
         require(count > 0) { "A range of $count sequences is not a range." }
-        if (count == 1) return nextSeq()
-        return Seq(nextRange(SEQ, count)).also { issued.addAndGet(count.toLong()) }
+        return Seq(next(SEQ, count)).also { issued.addAndGet(count.toLong()) }
     }
 
     /**
@@ -100,34 +99,21 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         lock.withLock { reserved.clear() }
     }
 
-    private suspend fun next(name: Int): Long {
-        lock.lock()
-        try {
-            val reservation = reserved[name]
-            if (reservation != null && reservation.next < reservation.exhaustedAt) return reservation.next++
-        } finally {
-            lock.unlock()
+    private suspend fun next(name: Int, count: Int = 1): Long {
+        val size = blockSize + count - 1
+        while (true) {
+            lock.withLock {
+                val held = reserved[name]
+                if (held != null && held.next + count <= held.exhaustedAt) {
+                    return held.next.also { held.next += count }
+                }
+            }
+            val start = reserve(name, size)
+            lock.withLock {
+                val held = reserved[name]
+                if (held == null || held.next < start) reserved[name] = Reservation(start, start + size)
+            }
         }
-
-        val start = reserve(name)
-
-        lock.lock()
-        try {
-            val reservation = reserved[name]
-            if (reservation != null && reservation.next < reservation.exhaustedAt) return reservation.next++
-            reserved[name] = Reservation(start + 1, start + blockSize)
-        } finally {
-            lock.unlock()
-        }
-        return start
-    }
-
-    private suspend fun nextRange(name: Int, count: Int): Long = storage.write {
-        val key = Tag.COUNTER[name]
-        val value = get(key)?.let(Scalar::asLong) ?: first(name)
-        putPinned(key, Scalar.long(value + count))
-        keepSpent(this, key, value + count)
-        value
     }
 
     private fun nextOn(unit: StorageUnit, name: Int): Long = lock.withLock {
@@ -141,11 +127,11 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         start
     }
 
-    private suspend fun reserve(name: Int): Long = storage.write {
+    private suspend fun reserve(name: Int, size: Long): Long = storage.write {
         val key = Tag.COUNTER[name]
         val value = get(key)?.let(Scalar::asLong) ?: first(name)
-        putPinned(key, Scalar.long(value + blockSize))
-        keepSpent(this, key, value + blockSize)
+        putPinned(key, Scalar.long(value + size))
+        keepSpent(this, key, value + size)
         value
     }
 

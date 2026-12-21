@@ -33,6 +33,7 @@ enum class DiskLevel {
     CRITICAL;
 
     companion {
+        // TODO: enhance this logic
         fun fatal(free: Long, total: Long): Boolean = total > 0L && free * 100 < total * FATAL_DISK_PERCENT
 
         fun of(free: Long, total: Long): DiskLevel = when {
@@ -47,7 +48,7 @@ enum class DiskLevel {
 /**
  * The one word `/tracel status` has for how the plugin is doing.
  *
- * Several may be true; the worst is shown.
+ * Several may be `true`; the worst is shown.
  */
 enum class Health(val key: String) {
     OK("ok"),

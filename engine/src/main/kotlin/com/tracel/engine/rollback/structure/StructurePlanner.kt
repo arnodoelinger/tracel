@@ -10,7 +10,6 @@ import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.unpackCellX
-import com.tracel.platform.common.collection.LongHashSet
 import com.tracel.model.world.unpackCellY
 import com.tracel.model.world.unpackCellZ
 import java.util.*
@@ -43,9 +42,7 @@ public class StructurePlanner(private val rules: WorldRules) {
         val bornAndGone = HashSet<UUID>()
 
         val cells = CellEnds(changes) { earlier, later ->
-            val before = (later.subject as ChangeSubject.Block).before
-            val after = (earlier.subject as ChangeSubject.Block).after
-            before == after || rules.isEmpty(before) || rules.sameBlock(before, after)
+            rules.follows((earlier.subject as ChangeSubject.Block).after, (later.subject as ChangeSubject.Block).before)
         }
         val entities = HashMap<UUID, Array<WorldChange>>()
         for ([index, change] in changes.withIndex()) {
@@ -172,21 +169,9 @@ public class StructurePlanner(private val rules: WorldRules) {
         for (world in ends) {
             val shapes = world.shapes
             val empty = BooleanArray(shapes.size) { rules.isEmpty(shapes[it]) }
-            // follows(earlier, later)
-            val same = LongHashSet()
-            val apart = LongHashSet()
-            fun sameBlock(later: Int, earlier: Int): Boolean {
-                val pair = (later.toLong() shl 32) or earlier.toLong()
-                if (pair in same) return true
-                if (pair in apart) return false
-                return rules.sameBlock(shapes[later], shapes[earlier]).also { if (it) same += pair else apart += pair }
-            }
             for (i in 0 until world.size) {
-                val ob = world.oldestBefore[i]
-                val oa = world.oldestAfter[i]
-                val nb = world.newestBefore[i]
+                val target = world.oldestBefore[i]
                 val expected = world.newestAfter[i]
-                val target = if (nb == oa || empty[nb] || sameBlock(nb, oa)) ob else nb
                 val key = world.cells[i]
                 if (empty[target] && empty[expected]) emptyToEmpty += at(world, key)
                 if (target == expected) continue

@@ -5,7 +5,9 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 
 /**
- * The oldest and newest change at every cell of one world, as columns.
+ * The oldest and newest change of the last run at every cell of one world, as columns.
+ *
+ * A run is changes that each go on from the one before; what came before it is not looked at.
  */
 public class BlockEnds(
     public val world: WorldId,

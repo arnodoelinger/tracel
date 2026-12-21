@@ -15,6 +15,7 @@ import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdits
+import com.tracel.model.world.block.BlockShape
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.capture.RawBlockEdits
@@ -188,12 +189,16 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     override suspend fun query(filter: LookupFilter): List<WorldChange> =
         storage.read { select(this, filter, ends = false) }
 
-    override suspend fun ends(filter: LookupFilter, skip: (seq: Long, action: ActionKind) -> Boolean): Ends? = storage.read {
+    override suspend fun ends(
+        filter: LookupFilter,
+        follows: (after: BlockShape, before: BlockShape) -> Boolean,
+        skip: (seq: Long, action: ActionKind) -> Boolean,
+    ): Ends? = storage.read {
         val plan = LookupPlan.of(this, interning, filter) ?: return@read Ends(emptyList(), emptyList(), LongArray(0), 0)
         val reader = chrono.reader(this)
         val changes = Changes(interning, this)
         val blocks = plan.found(reader, Lane.BLOCKS, pieces = true).orEmpty()
-        val [ends, seqs, skipped] = columnEnds(blocks, changes, skip) ?: return@read null
+        val [ends, seqs, skipped] = columnEnds(blocks, changes, follows, skip) ?: return@read null
         val entities = changes.newestFirst(plan.run(reader, ends = true, only = Lane.ENTITIES), 0, Int.MAX_VALUE)
         Ends(ends, entities, seqs, skipped)
     }
