@@ -32,7 +32,6 @@ data class ChronoSettings(
     val passMillis: Long = 5_000L,
     val diagenesis: DiagenesisSettings = DiagenesisSettings(),
     val capsuleRows: Int = Chrono.CAPSULE_ROWS,
-    val slackMillis: Long = ChronoReader.SLACK_MILLIS,
     val clock: () -> Long = System::currentTimeMillis,
 )
 
@@ -69,7 +68,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     /**
      * A reader over what [unit]'s snapshot holds.
      */
-    fun reader(unit: StorageUnit): ChronoReader = ChronoReader(capsules(unit), settings.slackMillis)
+    fun reader(unit: StorageUnit): ChronoReader = ChronoReader(capsules(unit))
 
     /**
      * Merges [tile]'s fragments on the next pass, however young:

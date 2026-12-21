@@ -12,6 +12,7 @@ import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdits
+import com.tracel.model.world.block.BlockShape
 
 /**
  * The append-only record of the world's shape changing: every block and entity change ever made,
@@ -97,7 +98,11 @@ public interface WorldLog {
         return HistoryWalk { max -> changes.next(max).let { if (it.isEmpty()) emptyList() else listOf(WorldRows.of(it)) } }
     }
 
-    public suspend fun ends(filter: LookupFilter, skip: (seq: Long, action: ActionKind) -> Boolean): Ends? = null
+    public suspend fun ends(
+        filter: LookupFilter,
+        follows: (after: BlockShape, before: BlockShape) -> Boolean,
+        skip: (seq: Long, action: ActionKind) -> Boolean,
+    ): Ends? = null
 
     public suspend fun queryTogether(
         transactions: TransactionLog,

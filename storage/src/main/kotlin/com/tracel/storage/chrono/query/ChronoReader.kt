@@ -9,8 +9,8 @@ import com.tracel.storage.util.eachTask
 /**
  * Every question chrono answers, asked of the capsules a [source] holds.
  */
-class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
-    private val gather = Gatherer(source, slackMillis)
+class ChronoReader(source: CapsuleSource) {
+    private val gather = Gatherer(source)
 
     /**
      * What happened at [cell] of [tile] on [lane], the newest [limit] changes, in ascending sequence.
@@ -305,7 +305,6 @@ class ChronoReader(source: CapsuleSource, slackMillis: Long = SLACK_MILLIS) {
 
     companion {
         private const val PARALLEL_PIECES = 8
-        const val SLACK_MILLIS: Long = 5 * 60_000L
     }
 }
 

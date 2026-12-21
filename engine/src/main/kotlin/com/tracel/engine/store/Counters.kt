@@ -5,7 +5,7 @@ import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.transaction.TxnId
 
 /**
- * Durable ID allocation: no number is ever handed out twice, across restarts too.
+ * Durable ID allocation.
  */
 public interface Counters {
     public val seqIssued: Long

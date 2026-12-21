@@ -65,21 +65,15 @@ public suspend fun RollbackComposer.planRollback(
     val importedBelow = host.foreign.importedBelow()
 
     val importedRows = AtomicInteger()
-    val ends = if (!structure) null else host.worldLog.ends(wide) { seq, action ->
+    val ends = if (!structure) null else host.worldLog.ends(wide, host.rules::follows) { seq, action ->
         val old = seq < importedBelow
         if (old) importedRows.incrementAndGet()
         old || action == ActionKind.BLOCK_CLICK
     }
-    val between = LongHashSet()
     val [matchedChanges, matchedTxns] = when {
         !structure && !material -> emptyList<WorldChange>() to emptyList()
         ends != null -> ends.entities to host.worldLog.queryTogether(host.log, wide, includeWorld = false).second
-        else -> host.worldLog.queryTogether(
-            transactions = host.log,
-            filter = wide,
-            includeWorld = structure,
-            structureEnds = structure,
-        ) { seq, action -> if (action != ActionKind.BLOCK_CLICK) between += seq }
+        else -> host.worldLog.queryTogether(host.log, wide, includeWorld = structure)
     }
 
     // Nothing imported is the usual case, and then there is nothing to cut out of a few million rows
@@ -124,7 +118,6 @@ public suspend fun RollbackComposer.planRollback(
         val picked = LongHashSet()
         ends?.seqs?.forEach { picked += it }
         for ((seq) in paired) picked += seq.raw
-        between.forEach { picked += it }
         val steps = (outcome.create + outcome.destroy).filterIsInstance<StructureStep.SetBlock>()
         host.rules.followWorld(steps, historyUnder(steps, filter.since, importedBelow)) { it in picked }
     }
@@ -142,12 +135,11 @@ public suspend fun RollbackComposer.planRollback(
     val target = target1.awayFromAirToAir(vanishedCells).awayFromEntitiesGone(bornAndGone)
     val columns = ends?.seqs ?: LongArray(0)
     val absorbed = followed?.taken.orEmpty()
-    val taken = LongArray(columns.size + paired.size + txns.size + between.size + absorbed.size)
+    val taken = LongArray(columns.size + paired.size + txns.size + absorbed.size)
     columns.copyInto(taken)
     var n = columns.size
     for ((seq) in paired) taken[n++] = seq.raw
     for (txn in txns) taken[n++] = txn.seq.raw
-    between.forEach { if (it >= importedBelow) taken[n++] = it }
     for (seq in absorbed) taken[n++] = seq
     Planned(
         composite = CompositeRollbackPlan(create, plan, destroy),

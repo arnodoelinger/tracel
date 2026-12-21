@@ -46,9 +46,9 @@ internal class StoredCapsules(
         }
     }
 
-    override fun actor(actor: Int, lane: Lane, visit: (Tile, CapsuleView) -> Boolean) {
+    override fun actor(actor: Int, lane: Lane, since: Long, visit: (Tile, CapsuleView) -> Boolean) {
         val fragments = allFragments(lane).filter { actor in it.second.trackIds }
-        walk(fragments, visit) { emit ->
+        walk(fragments, since, visit) { emit ->
             unit.scan(Tag.CHRONO_TRACK[actor]).use { cursor ->
                 while (cursor.next()) {
                     if (Tag.CHRONO_TRACK.u8(cursor, 5) != lane.id) continue
@@ -58,6 +58,7 @@ internal class StoredCapsules(
                         Tag.CHRONO_TRACK.int(cursor, 3),
                         Tag.CHRONO_TRACK.int(cursor, 4)
                     )
+                    if (since != Long.MIN_VALUE && endedBefore(since, unit.get(ChronoKeys.time(last, tile, lane)))) continue
                     val value = unit.get(ChronoKeys.capsule(tile, lane, last)) ?: continue
                     if (!emit(tile, lane.open(value))) return@walk
                 }
@@ -65,11 +66,11 @@ internal class StoredCapsules(
         }
     }
 
-    override fun recent(lane: Lane, visit: (Tile, CapsuleView) -> Boolean) {
-        walk(allFragments(lane), visit) { emit ->
+    override fun recent(lane: Lane, since: Long, visit: (Tile, CapsuleView) -> Boolean) {
+        walk(allFragments(lane), since, visit) { emit ->
             unit.scan(Tag.CHRONO_TIME.prefix).use { cursor ->
                 while (cursor.next()) {
-                    if (Tag.CHRONO_TIME.u8(cursor, 4) != lane.id) continue
+                    if (Tag.CHRONO_TIME.u8(cursor, 4) != lane.id || endedBefore(since, cursor.value())) continue
                     val last = Tag.CHRONO_TIME.long(cursor, 0)
                     val tile = Tile.of(
                         Tag.CHRONO_TIME.int(cursor, 1),
@@ -169,6 +170,9 @@ internal class StoredCapsules(
         }
     }
 
+    private fun endedBefore(since: Long, time: MemorySegment?): Boolean =
+        time != null && time.byteSize() >= ChronoKeys.TIME_SPANNED && time.get(LONG_LE, ChronoKeys.TIME_MAX_AT) < since
+
     private fun spotOf(lane: Lane, tile: Tile, last: Long, time: MemorySegment?): Spot? {
         if (time != null && time.byteSize() >= ChronoKeys.TIME_SPANNED) {
             return Spot(lane, tile, last, false, time.get(LONG_LE, ChronoKeys.TIME_MIN_AT), time.get(LONG_LE, ChronoKeys.TIME_MAX_AT))
@@ -177,13 +181,16 @@ internal class StoredCapsules(
     }
 
     private inline fun walk(
-        fragments: List<Pair<Tile, CapsuleView>>,
+        all: List<Pair<Tile, CapsuleView>>,
+        since: Long,
         crossinline visit: (Tile, CapsuleView) -> Boolean,
         capsules: (emit: (Tile, CapsuleView) -> Boolean) -> Unit,
     ) {
+        val fragments = all.filter { it.second.maxMillis >= since }
         var f = 0
         var stopped = false
         capsules { tile, capsule ->
+            if (capsule.maxMillis < since) return@capsules true
             while (f < fragments.size && fragments[f].second.lastSeq > capsule.lastSeq) {
                 val [ft, fc] = fragments[f++]
                 if (!visit(ft, fc)) {

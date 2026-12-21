@@ -20,6 +20,14 @@ public interface WorldRules {
     public fun sameBlock(a: BlockShape, b: BlockShape): Boolean = a.data == b.data
 
     /**
+     * A change that found [before] goes on from the one that left [after].
+     *
+     * Another block there means somebody put it in unseen, and it is not ours to take away.
+     */
+    public fun follows(after: BlockShape, before: BlockShape): Boolean =
+        before == after || isEmpty(before) || sameBlock(before, after)
+
+    /**
      * [a] and [b] are one state of one block, apart from what the game works
      * out from the neighbors.
      */
