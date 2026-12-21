@@ -4,6 +4,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
+import com.tracel.platform.common.collection.CellSet
 import com.tracel.platform.common.collection.LongHashSet
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
@@ -35,7 +36,7 @@ internal class ChunkOwnershipCache(private val world: World) : ChunkOwnership {
 internal suspend fun wakeFluids(
     world: World,
     steps: List<StructureStep.SetBlock>,
-    footprint: LongHashSet,
+    footprint: CellSet,
     asItStood: LookupRegion?,
     owns: ChunkOwnership,
     throttle: Throttle,

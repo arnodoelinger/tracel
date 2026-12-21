@@ -111,7 +111,7 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
             val start = reserve(name, size)
             lock.withLock {
                 val held = reserved[name]
-                if (held == null || held.next < start) reserved[name] = Reservation(start, start + size)
+                if (held == null || held.next <= start) reserved[name] = Reservation(start, start + size)
             }
         }
     }

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.rollback
 
 import com.tracel.platform.paper.cartridges.common.atRest
 import com.tracel.model.world.block.BlockDataKey
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import java.util.UUID
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
@@ -83,7 +83,7 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
         pass: StructurePass,
         deferred: SharedSink<StructureStep>,
     ): StructureReport? = applyGroup(
-        anchor, steps.map(::rested), pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
+        anchor, rested(steps), pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
         pass.dumpHeldCargo, pass.driftOnly, deferred,
     )
 
@@ -94,11 +94,14 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
     override suspend fun settle(
         written: List<StructureStep>,
         asItStood: LookupRegion?,
-        cells: Map<WorldId, LongHashSet>?,
+        cells: Map<WorldId, CellSet>?,
     ) = settleWritten(written, asItStood, cells)
 
     override suspend fun wakeRedstone(positions: Sequence<BlockPos>) = wakeRedstoneAt(positions)
 }
+
+private fun rested(steps: List<StructureStep>): List<StructureStep> =
+    if (steps.all { rested(it) === it }) steps else steps.map(::rested)
 
 private fun rested(step: StructureStep): StructureStep {
     if (step !is StructureStep.SetBlock) return step

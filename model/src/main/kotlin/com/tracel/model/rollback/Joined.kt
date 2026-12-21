@@ -5,16 +5,16 @@ public class Joined<T> private constructor(private val parts: List<List<T>>) : A
 
     override val size: Int get() = starts[parts.size]
 
-    @Suppress("ReplaceManualRangeWithIndicesCalls")
     override fun get(index: Int): T {
-        if (index !in 0..<size) throw IndexOutOfBoundsException("$index of $size")
-        var low = 0
-        var high = parts.size - 1
-        while (low < high) {
-            val mid = (low + high + 1) ushr 1
-            if (starts[mid] <= index) low = mid else high = mid - 1
-        }
-        return parts[low][index - starts[low]]
+        val part = partOf(index)
+        return parts[part][index - starts[part]]
+    }
+
+    override fun subList(fromIndex: Int, toIndex: Int): List<T> {
+        if (fromIndex == size) return super.subList(fromIndex, toIndex)
+        val part = partOf(fromIndex)
+        if (toIndex > starts[part + 1]) return super.subList(fromIndex, toIndex)
+        return parts[part].subList(fromIndex - starts[part], toIndex - starts[part])
     }
 
     override fun iterator(): Iterator<T> = object : Iterator<T> {
@@ -30,6 +30,18 @@ public class Joined<T> private constructor(private val parts: List<List<T>>) : A
         }
 
         override fun next(): T = if (hasNext()) inner.next() else throw NoSuchElementException()
+    }
+
+    @Suppress("ReplaceManualRangeWithIndicesCalls")
+    private fun partOf(index: Int): Int {
+        if (index !in 0..<size) throw IndexOutOfBoundsException("$index of $size")
+        var low = 0
+        var high = parts.size - 1
+        while (low < high) {
+            val mid = (low + high + 1) ushr 1
+            if (starts[mid] <= index) low = mid else high = mid - 1
+        }
+        return low
     }
 
     companion {

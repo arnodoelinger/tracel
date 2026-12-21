@@ -20,7 +20,7 @@ import com.tracel.model.rollback.noiseMints
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.rollback.touches
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import com.tracel.platform.common.failure.attempt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -87,7 +87,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
         // Fluids held still while the job is taken back, woken once it is
         val written = ArrayList<StructureStep>()
         val writing = putBack + takeAway
-        var planning: Map<WorldId, LongHashSet>? = null
+        var planning: Map<WorldId, CellSet>? = null
         val result = structureHalf.holdingFluids(writing) { cells ->
             planning = cells
             undoFrozen(

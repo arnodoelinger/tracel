@@ -11,7 +11,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.collection.CellSet
 import com.tracel.platform.common.failure.Chore
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.orLog
@@ -65,7 +65,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
 
     override suspend fun <T> holdingFluids(
         steps: List<StructureStep>,
-        work: suspend (Map<WorldId, LongHashSet>) -> T,
+        work: suspend (Map<WorldId, CellSet>) -> T,
     ): T =
         world.fluidFreeze.holding(steps, world::wake, work)
 
@@ -79,7 +79,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
     override suspend fun settleFluids(
         written: List<StructureStep>,
         asItStood: LookupRegion?,
-        cells: Map<WorldId, LongHashSet>?,
+        cells: Map<WorldId, CellSet>?,
     ) {
         world.settle(written, asItStood, cells)
     }

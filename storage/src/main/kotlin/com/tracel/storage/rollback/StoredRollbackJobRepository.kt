@@ -19,7 +19,7 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.*
 import com.tracel.storage.util.eachRow
-import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import java.lang.foreign.MemorySegment
 
 /**
@@ -36,6 +36,10 @@ class StoredRollbackJobRepository(
         private const val BYTES_PER_RECORD = 1 shl 16
 
         private const val SECTION_FROM = 2
+
+        private const val SECTION_AT = 40
+        private const val PLACE_AT = 28
+        private const val STEP = (1L shl PLACE_AT) - 1
 
         /**
          * Writes [parts] in runs of at most [STEPS_PER_RECORD] and [BYTES_PER_RECORD], calling [write] for each run.
@@ -210,55 +214,53 @@ class StoredRollbackJobRepository(
 
     private fun structureRuns(unit: StorageUnit, steps: List<StructureStep>): List<ByteArray> {
         val worldOf = { world: WorldId -> storage.interning.internWorld(unit, world) }
-        val dataOf = { data: BlockDataKey -> storage.interning.internBlockData(unit, data) }
         val typeOf = { type: EntityTypeKey -> storage.interning.internEntityType(unit, type) }
+        val ids = HashMap<String, Int>()
+        val dataOf = { data: BlockDataKey -> ids.getOrPut(data.value) { storage.interning.internBlockData(unit, data) } }
 
-        val bySection = Long2ObjectLinkedOpenHashMap<MutableList<StructureStep.SetBlock>>()
+        val order = LongArray(steps.size)
+        val sections = Long2IntOpenHashMap().apply { defaultReturnValue(-1) }
         val loose = ArrayList<StructureStep>()
-        for (step in steps) {
+        var blocks = 0
+        steps.forEachIndexed { i, step ->
             if (step is StructureStep.SetBlock) {
-                val section = sectionOf(step.at)
-                var group = bySection.get(section)
-                if (group == null) {
-                    group = ArrayList()
-                    bySection.put(section, group)
-                }
-                group += step
+                var section = sections.putIfAbsent(sectionOf(step.at), sections.size)
+                if (section < 0) section = sections.size - 1
+                order[blocks++] = (section.toLong() shl SECTION_AT) or
+                        (Section.position(step.at.x, step.at.y, step.at.z).toLong() shl PLACE_AT) or i.toLong()
             } else {
                 loose += step
             }
         }
+        order.sort(0, blocks)
+        fun stepAt(at: Int) = steps[(order[at] and STEP).toInt()] as StructureStep.SetBlock
 
-        val out = ArrayList<ByteArray>(steps.size)
-        for (group in bySection.values) {
-            if (group.size < SECTION_FROM) {
-                for (step in group) out += Rollback.structureStep(step, worldOf, dataOf, typeOf)
-                continue
-            }
-            val ordered = group.sortedBy { Section.position(it.at.x, it.at.y, it.at.z) }
-            val count = ordered.size
-            val positions = IntArray(count)
-            val target = IntArray(count)
-            val expected = IntArray(count)
-            val extras = ArrayList<SectionExtras>()
-            for (i in 0 until count) {
-                val step = ordered[i]
-                positions[i] = Section.position(step.at.x, step.at.y, step.at.z)
-                target[i] = dataOf(step.target.data)
-                expected[i] = dataOf(step.expected.data)
-                if (step.target.extras != null || step.expected.extras != null) {
-                    extras += SectionExtras(
-                        i,
-                        Extras.block(step.target.extras),
-                        Extras.block(step.expected.extras),
-                    )
+        val out = ArrayList<ByteArray>(sections.size + loose.size)
+        val positions = IntArray(minOf(blocks, Section.POSITIONS))
+        val target = IntArray(positions.size)
+        val expected = IntArray(positions.size)
+        var from = 0
+        while (from < blocks) {
+            val first = stepAt(from)
+            val extras = ArrayList<SectionExtras>(0)
+            var count = 0
+            while (from + count < blocks && order[from + count] ushr SECTION_AT == order[from] ushr SECTION_AT) {
+                val place = (order[from + count] ushr PLACE_AT).toInt() and (Section.POSITIONS - 1)
+                if (count > 0 && positions[count - 1] == place) break
+                (val target1 = target, val expected1 = expected) = stepAt(from + count)
+                positions[count] = place
+                target[count] = dataOf(target1.data)
+                expected[count] = dataOf(expected1.data)
+                if (target1.extras != null || expected1.extras != null) {
+                    extras += SectionExtras(count, Extras.block(target1.extras), Extras.block(expected1.extras))
                 }
+                count++
             }
-            val first = ordered.first().at
-            out += Section.structure(
-                worldOf(first.world), first.x shr 4, first.y shr 4, first.z shr 4,
+            out += if (count < SECTION_FROM) Rollback.structureStep(first, worldOf, dataOf, typeOf) else Section.structure(
+                worldOf(first.at.world), first.at.x shr 4, first.at.y shr 4, first.at.z shr 4,
                 positions, count, target, expected, extras,
             )
+            from += count
         }
         for (step in loose) out += Rollback.structureStep(step, worldOf, dataOf, typeOf)
         return out

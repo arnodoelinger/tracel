@@ -3,6 +3,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 import com.tracel.annotations.Unstable
 import com.tracel.model.rollback.BlockOutcome
 import com.tracel.model.rollback.BlockOutcome.Applied
+import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
 import com.tracel.model.rollback.StructureStep
@@ -72,7 +73,7 @@ internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, dr
         PalettePaste.Fast.UNCHANGED -> return Unchanged
         PalettePaste.Fast.WRITTEN -> {
             wakeIfNeeded(step.at.x, step.at.y, step.at.z, target)
-            return Applied(step)
+            return AsPlanned
         }
 
         PalettePaste.Fast.BUKKIT -> return null
@@ -143,7 +144,7 @@ private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, drif
         else -> live === expectedState
     }
     val outcome = if (exact) {
-        Applied(step)
+        AsPlanned
     } else {
         Applied(step.copy(expected = BlockShape(BlockDataKey(asString(live)))), differed = !matchesExpected)
     }
