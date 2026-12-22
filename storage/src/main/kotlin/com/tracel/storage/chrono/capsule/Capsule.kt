@@ -1,6 +1,7 @@
 package com.tracel.storage.chrono.capsule
 
 import com.tracel.storage.chrono.Lane
+import com.tracel.storage.chrono.RowVisitor
 import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.bits.BitUnpack
 import com.tracel.storage.chrono.bits.SegmentReader
@@ -23,8 +24,8 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
     /**
      * The state every cell held before this capsule's first change to it, by cell index.
      */
-    fun entries(): IntArray =
-        IntArray(cellCount).also { BitUnpack.mapped(bytes, layout.entryAt, layout.stateBits, cellCount, states, it) }
+    fun entries(out: IntArray = IntArray(cellCount)): IntArray =
+        out.also { BitUnpack.mapped(bytes, layout.entryAt, layout.stateBits, cellCount, states, it) }
 
     /**
      * The state every cell held after this capsule's last change to it, by cell index.
@@ -69,6 +70,34 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
     fun breaks(): Breaks = ChainTail.readBreaks(bytes, offset(CapsuleSection.TAIL), states)
 
     override fun rows(): Rows = materialize(null, 0, null, null, null, null, null)!!
+
+    override fun eachRow(visit: RowVisitor) {
+        val room = rooms.get()
+        room.fit(rowCount, cellCount)
+        val cellAt = layout.cell.cumulativeInts(bytes, rowCount, layout.cellFirst, signed = true, room.cells)
+        val afterAt = layout.after.decode(bytes, rowCount, room.afters)
+        val actorAt = layout.actor.decode(bytes, rowCount, room.actors)
+        val kindAt = layout.kind.decode(bytes, rowCount, room.kinds)
+        val seq = timeline.seq.cumulative(bytes, rowCount, firstSeq, signed = false, room.seqs)
+        val clock = timeline.millis.cumulative(bytes, rowCount, minMillis + timeline.millisFirst, signed = true, room.millis)
+        val keys = cells
+        val actorOf = actors
+        val kindOf = kinds
+        walk(cellAt, afterAt, null, 0, null, extras = hasExtras, entries(room.states)) { k, before, after, beforeExtra, afterExtra ->
+            visit.row(
+                seq = seq[k],
+                millis = clock[k],
+                cell = keys[cellAt[k]],
+                actor = actorOf[actorAt[k]],
+                kind = kindOf[kindAt[k]],
+                before = before,
+                after = after,
+                beforeExtras = beforeExtra,
+                afterExtras = afterExtra,
+            )
+        }
+        if (rowCount > KEPT_ROWS) rooms.remove()
+    }
 
     /**
      * [selection] strictly increasing, or null for every row.
@@ -152,9 +181,9 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
         kept: Int,
         stateBits: LongArray?,
         extras: Boolean,
+        cur: IntArray = entries(),
         emit: (k: Int, before: Int, after: Int, beforeExtra: ByteArray?, afterExtra: ByteArray?) -> Unit,
     ) {
-        val cur = entries()
         val brk = breaks()
         val stateOf = states
         val ex = if (extras && hasExtras) this.extras else null
@@ -201,7 +230,6 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
         internal val timeline: Timeline
 
         val stateBits: Int = indexWidth(states.size)
-        val cellBits: Int = indexWidth(cellCount)
         val actorBits: Int = indexWidth(actors.size)
         val kindBits: Int = indexWidth(kinds.size)
 
@@ -227,8 +255,33 @@ class Capsule(bytes: MemorySegment) : AbstractCapsule(bytes, Lane.BLOCKS, Capsul
     }
 
     companion {
+        private val rooms = ThreadLocal.withInitial { Room() }
+        private const val KEPT_ROWS = 1 shl 18
+
         const val FLAG_EXTRAS: Int = 1
 
         fun of(bytes: ByteArray): Capsule = Capsule(MemorySegment.ofArray(bytes))
+    }
+
+    private class Room {
+        var cells = IntArray(0)
+        var afters = IntArray(0)
+        var actors = IntArray(0)
+        var kinds = IntArray(0)
+        var seqs = LongArray(0)
+        var millis = LongArray(0)
+        var states = IntArray(0)
+
+        fun fit(rows: Int, cellCount: Int) {
+            if (cellCount > states.size) states = IntArray(maxOf(cellCount, states.size * 2))
+            if (rows <= cells.size) return
+            val size = maxOf(rows, cells.size * 2)
+            cells = IntArray(size)
+            afters = IntArray(size)
+            actors = IntArray(size)
+            kinds = IntArray(size)
+            seqs = LongArray(size)
+            millis = LongArray(size)
+        }
     }
 }

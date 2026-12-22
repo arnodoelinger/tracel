@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.listener.support.guard
 
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachPlace
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.packCell
 import com.tracel.platform.paper.util.concurrent.GameClock
@@ -33,7 +35,7 @@ class SelfManagedWorldGuard {
     private val written = WrittenPositions(WRITTEN_TTL_TICKS, WRITTEN_KEPT)
 
     @Volatile
-    var onWrote: ((Iterable<BlockPos>) -> Unit)? = null
+    var onWrote: ((List<StructureStep>) -> Unit)? = null
 
     @Volatile
     var onRestore: (() -> Unit)? = null
@@ -63,13 +65,13 @@ class SelfManagedWorldGuard {
     }
 
     /**
-     * Marks [cells] as written, so that listeners can ignore them. The mark expires after a second of game time.
+     * Marks where [steps] are as written, so that listeners can ignore them. The mark expires after a second of game time.
      *
      * This is used for the same reason as [isRestoring].
      */
-    fun wrote(cells: Iterable<BlockPos>, tick: Long = GameClock.now()) {
-        written.putAll(cells, tick)
-        onWrote?.invoke(cells)
+    fun wrote(steps: List<StructureStep>, tick: Long = GameClock.now()) {
+        written.putAll(steps, tick)
+        onWrote?.invoke(steps)
     }
 
     fun wroteSince(cell: BlockPos, readTick: Long): Boolean =
@@ -85,7 +87,7 @@ private class WrittenPositions(
     private val sweptAt = AtomicLong(GameClock.now())
     private val fullSweptAt = AtomicLong(0L)
 
-    fun putAll(keys: Iterable<BlockPos>, timestamp: Long) {
+    fun putAll(steps: List<StructureStep>, timestamp: Long) {
         val now = GameClock.now()
 
         if (kept.get() >= capacity) sweepFull(now)
@@ -93,16 +95,16 @@ private class WrittenPositions(
         var world: UUID? = null
         var key = Long.MIN_VALUE
         var section: WrittenSection? = null
-        for (cell in keys) {
-            val uuid = cell.world.uuid
-            val at = sectionKey(cell)
+        steps.eachPlace { id, x, y, z ->
+            val uuid = id.uuid
+            val at = sectionKey(x, y, z)
             if (at != key || uuid != world) {
                 section?.unlock(timestamp)
                 section = lockedSection(uuid, at, timestamp)
                 world = uuid
                 key = at
             }
-            if (section!!.put(cellIndex(cell), timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
+            if (section!!.put(cellIndex(x, y, z), timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
         }
         section?.unlock(timestamp)
 
@@ -110,8 +112,8 @@ private class WrittenPositions(
     }
 
     fun wroteSince(key: BlockPos, readTick: Long): Boolean {
-        val section = worlds[key.world.uuid]?.get(sectionKey(key)) ?: return false
-        val timestamp = section.at(cellIndex(key)) ?: return false
+        val section = worlds[key.world.uuid]?.get(sectionKey(key.x, key.y, key.z)) ?: return false
+        val timestamp = section.at(cellIndex(key.x, key.y, key.z)) ?: return false
 
         if (GameClock.now() - timestamp > ttl) return false
 
@@ -243,6 +245,6 @@ private class WrittenSection(private val base: Long) {
     private fun slotOf(cell: Int): Int = (cell * 0x9E3779B1.toInt() ushr 20) and (cells.size - 1)
 }
 
-private fun sectionKey(cell: BlockPos): Long = packCell(cell.x shr 4, cell.y shr 4, cell.z shr 4)
+private fun sectionKey(x: Int, y: Int, z: Int): Long = packCell(x shr 4, y shr 4, z shr 4)
 
-private fun cellIndex(cell: BlockPos): Int = ((cell.y and 15) shl 8) or ((cell.z and 15) shl 4) or (cell.x and 15)
+private fun cellIndex(x: Int, y: Int, z: Int): Int = ((y and 15) shl 8) or ((z and 15) shl 4) or (x and 15)

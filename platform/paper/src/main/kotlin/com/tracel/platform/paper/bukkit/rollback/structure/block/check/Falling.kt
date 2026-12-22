@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
 import com.tracel.model.world.packPair
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
@@ -20,18 +21,17 @@ internal suspend fun overlappingFalling(
     pause: suspend () -> Unit = {},
 ): List<FallingBlock> {
     if (blocks.isEmpty()) return emptyList()
-    val spans = HashMap<Long, Span>(blocks.size)
-    val chunks = LinkedHashSet<Long>(blocks.size)
+    val spans = HashMap<Long, Span>()
+    val chunks = LinkedHashSet<Long>()
     var seen = 0
-    for ((at, target, expected) in blocks) {
+    blocks.eachBlock { _, x, y, z, target, expected ->
         if (++seen % PAUSE_EVERY == 0) pause()
-        if (!target.hasGravity() && !expected.hasGravity()) continue
-        val column = packPair(at.x, at.z)
-        val span = spans.getOrPut(column) { Span(at.y, at.y) }
-        if (at.y < span.low) span.low = at.y
-        if (at.y > span.high) span.high = at.y
-        if (target.hasGravity() && !expected.hasGravity() && at.y > span.returned) span.returned = at.y
-        chunks += chunkKey(at.x, at.z)
+        if (!target.hasGravity() && !expected.hasGravity()) return@eachBlock
+        val span = spans.getOrPut(packPair(x, z)) { Span(y, y) }
+        if (y < span.low) span.low = y
+        if (y > span.high) span.high = y
+        if (target.hasGravity() && !expected.hasGravity() && y > span.returned) span.returned = y
+        chunks += chunkKey(x, z)
     }
     val out = ArrayList<FallingBlock>()
     for (key in chunks) {

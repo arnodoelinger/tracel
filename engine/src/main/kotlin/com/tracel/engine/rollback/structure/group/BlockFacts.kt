@@ -7,6 +7,11 @@ import com.tracel.model.world.block.BlockShape
  */
 public interface BlockFacts {
     /**
+     * Nothing in its cell.
+     */
+    public fun isEmpty(shape: BlockShape): Boolean
+
+    /**
      * Needs nothing around it to stay where it is.
      */
     public fun standsAlone(shape: BlockShape): Boolean

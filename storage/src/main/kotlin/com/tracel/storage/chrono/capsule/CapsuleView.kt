@@ -2,6 +2,7 @@ package com.tracel.storage.chrono.capsule
 
 import com.tracel.storage.chrono.Cell
 import com.tracel.storage.chrono.Lane
+import com.tracel.storage.chrono.RowVisitor
 import com.tracel.storage.chrono.Rows
 import java.lang.foreign.MemorySegment
 
@@ -42,4 +43,11 @@ interface CapsuleView {
      * Every row, whole, in ascending sequence.
      */
     fun rows(): Rows
+
+    /**
+     * Hands [visit] the same rows without collecting them.
+     */
+    fun eachRow(visit: RowVisitor) {
+        rows().each(visit)
+    }
 }

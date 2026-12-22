@@ -3,8 +3,11 @@ package com.tracel.platform.paper.bukkit.rollback.structure.apply
 import com.tracel.annotations.Throttled
 import com.tracel.api.Unstable
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packCell
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
@@ -64,15 +67,17 @@ internal suspend fun StructureRestorer.wakeRedstoneGroup(throttle: Throttle, wor
 /**
  * Redstone cells.
  */
-internal fun Iterable<StructureStep>.redstoneCells(): Sequence<BlockPos> = asSequence()
+internal fun List<StructureStep>.redstoneCells(): Sequence<BlockPos> = parts().asSequence()
+    .filter { it !is PackedBlocks || it.targetShapes().any(::isRedstone) }
+    .flatten()
     .filterIsInstance<StructureStep.SetBlock>()
-    .filter { step ->
-        when (BlockDataCache.of(step.target.data)) {
-            is Powerable, is AnaloguePowerable, is Lightable -> true
-            else -> false
-        }
-    }
+    .filter { isRedstone(it.target) }
     .map { it.at }
+
+private fun isRedstone(shape: BlockShape): Boolean = when (BlockDataCache.of(shape.data)) {
+    is Powerable, is AnaloguePowerable, is Lightable -> true
+    else -> false
+}
 
 private fun wake(world: World, pos: BlockPos, done: MutableSet<Long>) {
     if (!done.add(packCell(pos.x, pos.y, pos.z))) return

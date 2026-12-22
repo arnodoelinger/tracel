@@ -1,6 +1,6 @@
 package com.tracel.model.rollback
 
-public class Joined<T> private constructor(private val parts: List<List<T>>) : AbstractList<T>(), RandomAccess {
+public class Joined<T> private constructor(internal val parts: List<List<T>>) : AbstractList<T>(), RandomAccess {
     private val starts = IntArray(parts.size + 1).also { for (i in parts.indices) it[i + 1] = it[i] + parts[i].size }
 
     override val size: Int get() = starts[parts.size]
@@ -57,3 +57,8 @@ public class Joined<T> private constructor(private val parts: List<List<T>>) : A
         public fun <T> of(first: List<T>, second: List<T>): List<T> = of(listOf(first, second))
     }
 }
+
+/**
+ * The lists this one was joined from, or just itself.
+ */
+public fun <T> List<T>.parts(): List<List<T>> = (this as? Joined<T>)?.parts ?: listOf(this)

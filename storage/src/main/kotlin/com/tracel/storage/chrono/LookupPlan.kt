@@ -11,6 +11,8 @@ import com.tracel.model.world.Box
 import com.tracel.model.world.LookupRegion
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
+import com.tracel.storage.chrono.capsule.Capsule
+import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.query.*
 import com.tracel.storage.history.WorldFilter
 import com.tracel.storage.history.idsFor
@@ -39,6 +41,8 @@ internal class LookupPlan private constructor(
     private val oneEntity: Boolean get() = entity != null || types != null
     private val picky: Boolean get() = oneEntity || banned != null || bannedTypes != null || match != null
 
+    val since: Long get() = sieve.since
+
     fun run(reader: ChronoReader, ends: Boolean, dropped: Dropped? = null, only: Lane? = null): List<Pair<Lane, Found>> {
         val out = ArrayList<Pair<Lane, Found>>()
         for (lane in Lane.WORLD) {
@@ -53,16 +57,49 @@ internal class LookupPlan private constructor(
     /**
      * What [lane] holds for this plan, in ascending sequence, one [Found] per tile when [merged].
      */
-    fun found(reader: ChronoReader, lane: Lane, merged: Boolean = true, pieces: Boolean = false): List<Found>? {
+    fun found(reader: ChronoReader, lane: Lane, merged: Boolean = true): List<Found>? {
         if (lane == Lane.ENTITIES && !entities) return null
         if (lane == Lane.BLOCKS && oneEntity) return null
         val found = when {
-            tiles != null -> reader.select(tiles, sieve, lane, whole = !pieces)
+            tiles != null -> reader.select(tiles, sieve, lane)
             actors != null -> actors.flatMap { a -> reader.selectAnywhere(a, sieve.onlyBy(a), lane) }
             else -> reader.selectAnywhere(null, sieve, lane)
         }.filter { world == null || it.tile.world == world }.let { narrowed(it) }
-        return if (merged && !pieces) mergeTiles(found) else found
+        return if (merged) mergeTiles(found) else found
     }
+
+    /**
+     * Every tile that may hold a block change this plan picks.
+     */
+    fun tiles(reader: ChronoReader): Collection<Tile> {
+        val all = when {
+            oneEntity -> emptyList()
+            tiles != null -> tiles
+            actors != null -> actors.flatMapTo(HashSet()) { a -> reader.gather.walk(a, Lane.BLOCKS, since).map { it.first } }
+            else -> reader.gather.walk(null, Lane.BLOCKS, since).mapTo(HashSet()) { it.first }
+        }
+        return if (world == null) all else all.filter { it.world == world }
+    }
+
+    /**
+     * Whether [capsule] may hold a block change this plan picks, by its header alone.
+     */
+    fun reaches(capsule: CapsuleView): Boolean =
+        capsule.maxMillis >= since && capsule.minMillis <= sieve.until &&
+                capsule.actors.any(sieve.actors::admits) && capsule.kinds.any(sieve.kinds::admits) &&
+                (sieve.states == null || capsule !is Capsule || capsule.states.any(sieve.states::admits))
+
+    /**
+     * Whether this plan picks the block change of [tile] in these columns.
+     */
+    fun picks(
+        tile: Tile, millis: Long, cell: Int, actor: Int, kind: Int,
+        before: Int, after: Int, beforeExtras: ByteArray?, afterExtras: ByteArray?,
+    ): Boolean =
+        sieve.admitsTime(millis) && sieve.actors.admits(actor) && sieve.kinds.admits(kind) &&
+                sieve.box.contains(tile, Cell(cell)) &&
+                (sieve.states == null || sieve.states.admits(before) || sieve.states.admits(after)) &&
+                admitsBlock(before, after, beforeExtras, afterExtras)
 
     /**
      * The same question as a walk, newest first, from below ([belowMillis], [belowSeq]).
@@ -92,22 +129,26 @@ internal class LookupPlan private constructor(
     }
 
     private fun admits(tile: Tile, rows: Rows, r: Int): Boolean {
-        val high = rows.uuidHigh ?: return !oneEntity &&
-                (banned == null || !banned.admits(rows.before[r]) && !banned.admits(rows.after[r])) &&
-                (match == null || matches(Lane.BLOCKS, tile, rows, r))
+        val high = rows.uuidHigh
+            ?: return !oneEntity && admitsBlock(rows.before[r], rows.after[r], rows.beforeExtrasAt(r), rows.afterExtrasAt(r))
         val type = rows.after[r]
         return (entity == null || high[r] == entity.mostSignificantBits && rows.uuidLow?.get(r) == entity.leastSignificantBits) &&
                 (types == null || types.contains(type)) && (bannedTypes == null || !bannedTypes.contains(type)) &&
-                (match == null || matches(Lane.ENTITIES, tile, rows, r))
+                (match == null || matches(match, tile, rows, r))
     }
 
-    private fun matches(lane: Lane, tile: Tile, rows: Rows, r: Int): Boolean {
+    private fun admitsBlock(before: Int, after: Int, beforeExtras: ByteArray?, afterExtras: ByteArray?): Boolean {
+        if (banned != null && (banned.admits(before) || banned.admits(after))) return false
+        if (match == null) return true
+        if (beforeExtras == null && afterExtras == null) return false
+        val [was, became] = synchronized(changes) { changes.shape(before, beforeExtras) to changes.shape(after, afterExtras) }
+        return match.block(was) || match.block(became)
+    }
+
+    private fun matches(wanted: ChangeMatch, tile: Tile, rows: Rows, r: Int): Boolean {
         if (rows.beforeExtrasAt(r) == null && rows.afterExtrasAt(r) == null) return false
-        val wanted = match ?: return true
-        return when (val subject = synchronized(changes) { changes.change(lane, tile, rows, r) }.subject) {
-            is ChangeSubject.Block -> wanted.block(subject.before) || wanted.block(subject.after)
-            is ChangeSubject.Entity -> subject.before?.let(wanted::entity) == true || subject.after?.let(wanted::entity) == true
-        }
+        val subject = synchronized(changes) { changes.change(Lane.ENTITIES, tile, rows, r) }.subject as ChangeSubject.Entity
+        return subject.before?.let(wanted::entity) == true || subject.after?.let(wanted::entity) == true
     }
 
     private fun narrowed(found: List<Found>): List<Found> {

@@ -3,7 +3,9 @@ package com.tracel.engine.rollback.composer
 import com.tracel.engine.rollback.RollbackHost
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.parts
 import java.util.*
 
 /**
@@ -63,7 +65,10 @@ public suspend fun RollbackHost.leftHolding(
     deltas: Map<HolderId, Map<ItemKey, Long>>,
 ): Set<HolderId> {
     val cargo = LinkedHashMap<HolderId, HolderId>()
-    for (step in steps) cargoHolders(step)?.let { [holder, placed] -> cargo[holder] = placed }
+    for (part in steps.parts()) {
+        if (part is PackedBlocks && part.expectedShapes().none { holdsItems(it.data.value) }) continue
+        for (step in part) cargoHolders(step)?.let { [holder, placed] -> cargo[holder] = placed }
+    }
     if (cargo.isEmpty()) return emptySet()
     val left = HashSet<HolderId>()
     unit.atomically {

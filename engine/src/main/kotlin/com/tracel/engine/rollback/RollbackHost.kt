@@ -71,7 +71,7 @@ public interface RollbackHost {
     /**
      * Cells among [steps] whose neighbors must hear that they changed.
      */
-    public fun redstoneCells(steps: Iterable<StructureStep>): Sequence<BlockPos>
+    public fun redstoneCells(steps: List<StructureStep>): Sequence<BlockPos>
 
     /**
      * Holders for things in flight that the world will still move on its own.

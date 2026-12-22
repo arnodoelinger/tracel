@@ -3,6 +3,8 @@ package com.tracel.platform.paper.bukkit.shadow
 import com.tracel.api.world.LookupArea
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
+import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachPlace
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
@@ -37,7 +39,7 @@ internal class UnseenChanges(
 
     init {
         // A rollback writes without events; what it put back is not someone else's doing
-        services.listeners.selfManagedWorld.onWrote = { cells -> explain(cells) }
+        services.listeners.selfManagedWorld.onWrote = { steps -> explain(steps) }
         // Snow under a flower, the top of a door, a chest's other half: a rollback turn takes whatever it moved
         services.listeners.selfManagedWorld.onRestore = ::quiet
         // A developer stop leaves the world running: start compares it with what the shadows saw before
@@ -60,14 +62,14 @@ internal class UnseenChanges(
     }
 
     /**
-     * [explain], for each of [cells].
+     * [explain], for each of [steps].
      */
-    fun explain(cells: Iterable<BlockPos>) {
+    fun explain(steps: List<StructureStep>) {
         var world: UUID? = null
         var lastKey = Long.MIN_VALUE
         var shadow: ChunkShadow? = null
-        for ((val world1 = world, val x, val y, val z) in cells) {
-            val uuid = world1.uuid
+        steps.eachPlace { id, x, y, z ->
+            val uuid = id.uuid
             val at = key(x shr 4, z shr 4)
             if (at != lastKey || uuid != world) {
                 shadow = shadows[uuid]?.get(at)

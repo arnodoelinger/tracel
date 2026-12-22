@@ -8,6 +8,9 @@ import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructurePass
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
@@ -45,7 +48,11 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
     override suspend fun restore(steps: List<StructureStep>, pass: StructurePass): StructureReport {
         if (steps.isEmpty()) return StructureReport.empty
 
-        for (step in steps) if (step is StructureStep.SetBlock) world.warm(step)
+        for (tile in steps.packed()) tile.shapes.forEach(world::warm)
+        steps.loose().eachBlock { _, _, _, _, target, expected ->
+            world.warm(target)
+            world.warm(expected)
+        }
 
         val first = dispatch(steps, pass)
 

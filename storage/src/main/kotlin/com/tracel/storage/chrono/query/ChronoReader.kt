@@ -10,7 +10,7 @@ import com.tracel.storage.util.eachTask
  * Every question chrono answers, asked of the capsules a [source] holds.
  */
 class ChronoReader(source: CapsuleSource) {
-    private val gather = Gatherer(source)
+    internal val gather = Gatherer(source)
 
     /**
      * What happened at [cell] of [tile] on [lane], the newest [limit] changes, in ascending sequence.
@@ -42,10 +42,10 @@ class ChronoReader(source: CapsuleSource) {
     /**
      * Every change on [lane] in [tiles] that [sieve] lets through, by tile, each tile's in ascending sequence.
      */
-    fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS, whole: Boolean = true): List<Found> {
+    fun select(tiles: Collection<Tile>, sieve: Sieve, lane: Lane = Lane.BLOCKS): List<Found> {
         val pieces = ArrayList<Pair<Tile, Piece>>()
         for (tile in tiles) for (piece in gather.tile(tile, lane, sieve.since)) pieces += tile to piece
-        return found(pieces, sieve, whole)
+        return found(pieces, sieve)
     }
 
     /**
@@ -103,9 +103,7 @@ class ChronoReader(source: CapsuleSource) {
     fun gaps(tiles: Collection<Tile>, since: Long, box: Box = Box.box): List<Gaps> =
         tiles.mapNotNull { gapsOf(it, since, box) }
 
-    // Not [whole]: a Found per piece as the capsule had it, a tile maybe more than once, for a reader that
-    // takes no order from them and pays for no copy
-    private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve, whole: Boolean = true): List<Found> {
+    private fun found(pieces: List<Pair<Tile, Piece>>, sieve: Sieve): List<Found> {
         if (pieces.isEmpty()) return emptyList()
         val kept = arrayOfNulls<Rows>(pieces.size)
         val sieveOne = { i: Int -> kept[i] = CapsuleScan.select(pieces[i].second, pieces[i].first, sieve) }
@@ -119,7 +117,6 @@ class ChronoReader(source: CapsuleSource) {
             }
         }
         if (!hasAny) return emptyList()
-        if (!whole) return pieces.indices.mapNotNull { i -> kept[i]?.let { Found(pieces[i].first, it) } }
 
         val byTile = LinkedHashMap<Long, ArrayList<Rows>>()
         for (i in pieces.indices) {

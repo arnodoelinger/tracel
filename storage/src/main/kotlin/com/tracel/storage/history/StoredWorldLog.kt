@@ -1,7 +1,7 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.TransactionLog
-import com.tracel.engine.log.Ends
+import com.tracel.engine.log.TileRows
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
@@ -15,7 +15,6 @@ import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdits
-import com.tracel.model.world.block.BlockShape
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.capture.RawBlockEdits
@@ -24,8 +23,8 @@ import com.tracel.storage.chrono.lith.Burst
 import com.tracel.storage.chrono.lith.Bursts
 import com.tracel.storage.chrono.lith.Voids
 import com.tracel.storage.chrono.query.Dropped
-import com.tracel.storage.chrono.query.columnEnds
 import com.tracel.storage.chrono.query.Found
+import com.tracel.storage.chrono.query.tiles
 import com.tracel.storage.codec.Extras
 
 /**
@@ -189,19 +188,17 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
     override suspend fun query(filter: LookupFilter): List<WorldChange> =
         storage.read { select(this, filter, ends = false) }
 
-    override suspend fun ends(
-        filter: LookupFilter,
-        follows: (after: BlockShape, before: BlockShape) -> Boolean,
-        skip: (seq: Long, action: ActionKind) -> Boolean,
-    ): Ends? = storage.read {
-        val plan = LookupPlan.of(this, interning, filter) ?: return@read Ends(emptyList(), emptyList(), LongArray(0), 0)
-        val reader = chrono.reader(this)
-        val changes = Changes(interning, this)
-        val blocks = plan.found(reader, Lane.BLOCKS, pieces = true).orEmpty()
-        val [ends, seqs, skipped] = columnEnds(blocks, changes, follows, skip) ?: return@read null
-        val entities = changes.newestFirst(plan.run(reader, ends = true, only = Lane.ENTITIES), 0, Int.MAX_VALUE)
-        Ends(ends, entities, seqs, skipped)
+    override suspend fun entityEnds(filter: LookupFilter): List<WorldChange> = storage.read {
+        val plan = LookupPlan.of(this, interning, filter) ?: return@read emptyList()
+        val ends = plan.run(chrono.reader(this), ends = true, only = Lane.ENTITIES)
+        Changes(interning, this).newestFirst(ends, 0, Int.MAX_VALUE)
     }
+
+    override suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, read: (TileRows) -> T): List<T> =
+        storage.read {
+            val plans = filters.mapNotNull { LookupPlan.of(this, interning, it) }
+            chrono.reader(this).tiles(plans, whole, Changes(interning, this), read)
+        }
 
     override suspend fun queryTogether(
         transactions: TransactionLog,

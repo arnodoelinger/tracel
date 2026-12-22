@@ -16,6 +16,8 @@ import com.tracel.model.rollback.StructurePass
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.inverse
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.parts
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.collection.CellSet
@@ -87,7 +89,7 @@ private suspend fun RollbackComposer.applyReserved(
     val startedAtMillis = System.currentTimeMillis()
 
     val layout = layoutOf(planned, deltas)
-    for (step in create) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
+    for (step in create.loose()) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
 
     // Reserve before any block moves.
     // Mid-apply refusal left a half-restored world.
@@ -169,7 +171,9 @@ private fun Planned.without(placed: Set<HolderId>): Planned {
     }
     return copy(
         composite = composite.copy(
-            destroy = composite.destroy.filterNot { it.placedHolder() in placed },
+            destroy = Joined.of(composite.destroy.parts().map { part ->
+                if (part.none { it.placedHolder() in placed }) part else part.filterNot { it.placedHolder() in placed }
+            }),
             material = composite.material.copy(steps = steps),
         ),
         covered = covered?.minus(placed),

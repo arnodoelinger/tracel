@@ -9,6 +9,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.collection.CellSet
 import java.util.concurrent.atomic.AtomicIntegerArray
 
@@ -25,9 +26,9 @@ public interface StructureWorld {
     public fun isLoaded(world: WorldId): Boolean
 
     /**
-     * Builds what [step] will need, off the thread that writes.
+     * Builds what a block of [shape] will need, off the thread that writes.
      */
-    public fun warm(step: StructureStep)
+    public fun warm(shape: BlockShape)
 
     /**
      * The cell whose place [step] is done in: where the thing is now, when it has moved.

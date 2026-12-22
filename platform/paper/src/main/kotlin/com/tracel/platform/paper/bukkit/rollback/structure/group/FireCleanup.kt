@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
+import com.tracel.engine.rollback.structure.group.WrittenSteps
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
@@ -26,7 +27,7 @@ internal fun extinguish(
     target: BlockShape,
     planned: Lazy<Map<BlockPos, StructureStep.SetBlock>>,
     unwritten: Set<BlockPos>,
-    applied: MutableList<StructureStep>,
+    applied: WrittenSteps,
 ) {
     if (!target.isFire() && paste.fireAt(world, at.x, at.y, at.z)) {
         val block = world.blockAt(at)

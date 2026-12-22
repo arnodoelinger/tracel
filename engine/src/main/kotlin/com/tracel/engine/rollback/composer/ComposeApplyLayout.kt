@@ -3,8 +3,13 @@ package com.tracel.engine.rollback.composer
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.blockPos
 import com.tracel.model.item.ItemKey
+import com.tracel.model.rollback.Joined
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
+import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
 import java.util.*
 
@@ -33,9 +38,7 @@ public suspend fun RollbackComposer.layoutOf(
 
     // Contested cells wait on cargo. Other destroys must not serialize on a thread hop
     val contested = deltas.keys.mapNotNullTo(HashSet<BlockPos>()) { it.blockPos() }
-    val respawning = create.asSequence()
-        .filterIsInstance<StructureStep.SpawnEntity>()
-        .mapTo(HashSet()) { it.entity }
+    val respawning = create.loose().filterIsInstance<StructureStep.SpawnEntity>().mapTo(HashSet()) { it.entity }
 
     // Ledger-filled hulls: strip snapshot or the sword dupes. Unbooked (creative / pre-plugin): keep cargo
     val fedByLedger = filledByLedger(deltas)
@@ -44,17 +47,13 @@ public suspend fun RollbackComposer.layoutOf(
     // Removals: refuse if this job's take failed
     val ledgerCargoFor = emptiedByLedger(deltas)
 
-    // Booked cargo the plan missed
-    val ledgerHeldBy = host.heldByLedger(
-        destroy.asSequence()
-            .filterIsInstance<StructureStep.RemoveEntity>()
-            .map { it.entity }
-            .toList(),
-    )
+    // Warning: parallel destroy vs ledger leads to "entity no longer exists" error
+    val [entityDestroy, looseRest] = destroy.loose().partition { it is StructureStep.RemoveEntity }
+    val rest = Joined.of(destroy.packed() + listOf(looseRest))
+    val [deferredBlocks, prompt] = rest.split(contested) { true }
 
-    // Entity cargo is HolderId.Entity. Parallel destroy vs ledger -> "entity no longer exists".
-    val [entityDestroy, rest] = destroy.split { it is StructureStep.RemoveEntity }
-    val [deferredBlocks, prompt] = rest.split { it.at in contested }
+    // Booked cargo the plan missed
+    val ledgerHeldBy = host.heldByLedger(entityDestroy.map { (it as StructureStep.RemoveEntity).entity })
 
     // SetBlock into a hanging's cell pops it (the world drops it = dupe). Wait until hangings are gone
     val hangingCells = HashSet<BlockPos>(entityDestroy.size)
@@ -66,14 +65,12 @@ public suspend fun RollbackComposer.layoutOf(
     val emptying = deltas.entries.mapNotNullTo(HashSet<BlockPos>()) { [holder, keys] ->
         holder.blockPos()?.takeIf { keys.values.any { it < 0L } }
     }
-    val [createLater, createFirst] = create.split {
-        it is StructureStep.SetBlock && (it.at in hangingCells || it.at in emptying)
-    }
+    val [createLater, createFirst] = create.split(hangingCells + emptying) { it is StructureStep.SetBlock }
 
     // Whatever hangs on a cell that waits has to wait with it, or it finds nothing to hang on
-    val laterCells = createLater.mapTo(HashSet()) { it.at }
-    val [hangsOnLater, createNow] = createFirst.split { step ->
-        laterCells.isNotEmpty() && step is StructureStep.SetBlock && !host.standsAlone(step.target) && step.at.neighbours().any { it in laterCells }
+    val besideLater = createLater.flatMapTo(HashSet()) { it.at.neighbours() }
+    val [hangsOnLater, createNow] = createFirst.split(besideLater) {
+        it is StructureStep.SetBlock && !host.standsAlone(it.target)
     }
     val deferred = buildList {
         addAll(entityDestroy)
@@ -94,8 +91,24 @@ public suspend fun RollbackComposer.layoutOf(
     )
 }
 
-private inline fun <T> List<T>.split(waits: (T) -> Boolean): Pair<List<T>, List<T>> =
-    if (none(waits)) emptyList<T>() to this else partition(waits)
+private inline fun List<StructureStep>.split(
+    cells: Set<BlockPos>,
+    waits: (StructureStep) -> Boolean,
+): Pair<List<StructureStep>, List<StructureStep>> {
+    if (cells.isEmpty()) return emptyList<StructureStep>() to this
+    val later = ArrayList<StructureStep>()
+    val now = ArrayList<List<StructureStep>>()
+    for (part in parts()) {
+        if (part is PackedBlocks && !part.holdsAny(cells)) {
+            now += part
+            continue
+        }
+        val [waiting, going] = part.partition { it.at in cells && waits(it) }
+        later += waiting
+        now += going
+    }
+    return later to Joined.of(now)
+}
 
 private fun BlockPos.neighbours(): List<BlockPos> = listOf(
     copy(x = x + 1), copy(x = x - 1), copy(y = y + 1), copy(y = y - 1), copy(z = z + 1), copy(z = z - 1),

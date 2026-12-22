@@ -1,6 +1,8 @@
 package com.tracel.platform.paper.listener.support.guard
 
+import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
+import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,7 +33,7 @@ class SelfManagedWorldGuardTest {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
         val now = GameClock.now()
-        guard.wrote(listOf(cell), tick = now)
+        guard.wrote(listOf(StructureStep.SetBlock(cell, AIR, AIR)), tick = now)
         assertTrue(guard.wroteSince(cell, readTick = now - 1L))
     }
 
@@ -40,7 +42,7 @@ class SelfManagedWorldGuardTest {
         val guard = SelfManagedWorldGuard()
         val cell = BlockPos(Fixtures.world, 0, 64, 0)
         val now = GameClock.now()
-        guard.wrote(listOf(cell), tick = now)
+        guard.wrote(listOf(StructureStep.SetBlock(cell, AIR, AIR)), tick = now)
         assertFalse(guard.wroteSince(cell, readTick = now + 1L), "or the flow back into a restored room is never logged")
         assertFalse(guard.wroteSince(cell.copy(x = 1), readTick = now - 1L), "and a cell it never wrote is nobody's")
     }
