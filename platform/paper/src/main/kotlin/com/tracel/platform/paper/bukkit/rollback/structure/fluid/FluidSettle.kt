@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.fluid
 
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
@@ -22,12 +23,21 @@ import org.bukkit.block.Block
  */
 internal class ChunkOwnershipCache(private val world: World) : ChunkOwnership {
     private val owned = HashMap<Long, Boolean>()
+    private var lastKey = Long.MIN_VALUE
+    private var lastOwned = false
 
-    override fun owns(x: Int, z: Int): Boolean = owned.getOrPut(chunkKey(x, z)) {
-        world.isChunkLoaded(x shr 4, z shr 4) && ownsChunkAt(world, x, z)
+    override fun owns(x: Int, z: Int): Boolean {
+        val key = chunkKey(x, z)
+        if (key == lastKey) return lastOwned
+        lastOwned = owned.getOrPut(key) { world.isChunkLoaded(x shr 4, z shr 4) && ownsChunkAt(world, x, z) }
+        lastKey = key
+        return lastOwned
     }
 
-    fun clear() = owned.clear()
+    fun clear() {
+        owned.clear()
+        lastKey = Long.MIN_VALUE
+    }
 }
 
 /**
@@ -44,15 +54,9 @@ internal suspend fun wakeFluids(
 ) {
     var woken: LongHashSet? = null
     val stood = asItStood?.takeIf { it.world == WorldId(world.uid) }
-    var index = 0
-    while (index < steps.size) {
+    steps.eachBlock { _, x, y, z, target, _ ->
         throttle.yieldIfSpent(afterHop)
-        val (at, target) = steps[index]
-        index++
-        val x = at.x
-        val y = at.y
-        val z = at.z
-        if (!owns.owns(x, z)) continue
+        if (!owns.owns(x, z)) return@eachBlock
         val traits = ShapeTraits.of(target)
         if (Trait.FEEDS_BUBBLES in traits) world.getBlockAt(x, y, z).tickSafely()
         if (Trait.TOUCHES_FLUID in traits && (stood == null || Trait.FLOWING in traits)) {

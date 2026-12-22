@@ -12,7 +12,6 @@ import com.tracel.model.world.EmptyCells
 import com.tracel.model.world.WorldChange
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdits
-import com.tracel.model.world.block.BlockShape
 
 /**
  * The append-only record of the world's shape changing: every block and entity change ever made,
@@ -98,11 +97,19 @@ public interface WorldLog {
         return HistoryWalk { max -> changes.next(max).let { if (it.isEmpty()) emptyList() else listOf(WorldRows.of(it)) } }
     }
 
-    public suspend fun ends(
-        filter: LookupFilter,
-        follows: (after: BlockShape, before: BlockShape) -> Boolean,
-        skip: (seq: Long, action: ActionKind) -> Boolean,
-    ): Ends? = null
+    /**
+     * The first and the last change of every entity [filter] finds, newest first.
+     */
+    public suspend fun entityEnds(filter: LookupFilter): List<WorldChange>
+
+    /**
+     * Has [read] go over the block changes any of [filters] picks, a tile at a time, many tiles at once.
+     *
+     * A [whole] tile comes with everything else that happened in it since the window opened.
+     *
+     * @return what [read] made of each tile, in the order they lie in the world.
+     */
+    public suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, read: (TileRows) -> T): List<T>
 
     public suspend fun queryTogether(
         transactions: TransactionLog,

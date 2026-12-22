@@ -48,36 +48,31 @@ object Parts {
             return out
         }
 
-        fun cumulative(seg: MemorySegment, rows: Int, start: Long, signed: Boolean): LongArray {
-            val out = LongArray(rows)
-            if (rows == 0) return out
-            out[0] = start
-            var acc = start
-            val lastRead = if (rows > 1) at + ((rows - 2).toLong() * bits ushr 3) + 8 else at
-            val fast = patchAt.isEmpty() && bits in 1..WORD_BITS && lastRead <= seg.byteSize()
-            if (fast) {
-                val mask = lowMask(bits)
-                var bit = 0L
-                for (i in 1 until rows) {
-                    val gap = ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and mask) + floor
-                    acc += if (signed) unzigzag(gap) else gap
-                    out[i] = acc
-                    bit += bits
-                }
-                return out
-            }
-            val gaps = values(seg, rows - 1)
-            for (i in 1 until rows) {
-                acc += if (signed) unzigzag(gaps[i - 1]) else gaps[i - 1]
-                out[i] = acc
-            }
+        fun cumulative(
+            seg: MemorySegment,
+            rows: Int,
+            start: Long,
+            signed: Boolean,
+            out: LongArray = LongArray(rows),
+        ): LongArray {
+            sums(seg, rows, start, signed) { i, sum -> out[i] = sum }
             return out
         }
 
-        fun cumulativeInts(seg: MemorySegment, rows: Int, start: Long, signed: Boolean): IntArray {
-            val out = IntArray(rows)
-            if (rows == 0) return out
-            out[0] = start.toInt()
+        fun cumulativeInts(
+            seg: MemorySegment,
+            rows: Int,
+            start: Long,
+            signed: Boolean,
+            out: IntArray = IntArray(rows),
+        ): IntArray {
+            sums(seg, rows, start, signed) { i, sum -> out[i] = sum.toInt() }
+            return out
+        }
+
+        private inline fun sums(seg: MemorySegment, rows: Int, start: Long, signed: Boolean, put: (Int, Long) -> Unit) {
+            if (rows == 0) return
+            put(0, start)
             var acc = start
             val lastRead = if (rows > 1) at + ((rows - 2).toLong() * bits ushr 3) + 8 else at
             val fast = patchAt.isEmpty() && bits in 1..WORD_BITS && lastRead <= seg.byteSize()
@@ -87,17 +82,18 @@ object Parts {
                 for (i in 1 until rows) {
                     val gap = ((seg.get(LittleEndian.SEG_LONG, at + (bit ushr 3)) ushr (bit and 7).toInt()) and mask) + floor
                     acc += if (signed) unzigzag(gap) else gap
-                    out[i] = acc.toInt()
+                    put(i, acc)
                     bit += bits
                 }
-                return out
+                return
             }
-            val gaps = values(seg, rows - 1)
+            var p = 0
             for (i in 1 until rows) {
-                acc += if (signed) unzigzag(gaps[i - 1]) else gaps[i - 1]
-                out[i] = acc.toInt()
+                var gap = BitUnpack.get(seg, at, bits, i - 1) + floor
+                if (p < patchAt.size && patchAt[p] == i - 1) gap += patchHigh[p++] shl bits
+                acc += if (signed) unzigzag(gap) else gap
+                put(i, acc)
             }
-            return out
         }
     }
 
@@ -112,8 +108,7 @@ object Parts {
         private val runLength: IntArray,
         val end: Long
     ) {
-        fun decode(seg: MemorySegment, n: Int): IntArray {
-            val out = IntArray(n)
+        fun decode(seg: MemorySegment, n: Int, out: IntArray = IntArray(n)): IntArray {
             if (mode == PACKED) {
                 BitUnpack.ints(seg, at, bits, n, out)
                 return out

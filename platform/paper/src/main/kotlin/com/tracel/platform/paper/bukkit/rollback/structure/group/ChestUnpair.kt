@@ -1,6 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.parts
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import org.bukkit.World
@@ -11,17 +14,20 @@ import org.bukkit.block.data.type.Chest
  * Unpair orphaned chests.
  */
 internal suspend fun unpairOrphanedChests(world: World, applied: List<StructureStep>, pause: suspend () -> Unit = {}) {
-    for (step in applied) {
+    for (part in applied.parts()) {
         pause()
-        if (step !is StructureStep.SetBlock) continue
-        val was = BlockDataCache.of(step.expected.data) as? Chest ?: continue
-        if (was.type == Chest.Type.SINGLE || BlockDataCache.of(step.target.data) is Chest) continue
-        val towards = if (was.type == Chest.Type.LEFT) was.facing.clockwise() else was.facing.counterClockwise()
-        val partner = world.getBlockAt(step.at.x + towards.modX, step.at.y, step.at.z + towards.modZ)
-        val data = partner.blockData as? Chest ?: continue
-        if (data.type == Chest.Type.SINGLE || data.facing != was.facing) continue
-        data.type = Chest.Type.SINGLE
-        partner.paint(data)
+        if (part is PackedBlocks && part.expectedShapes().none { BlockDataCache.of(it.data) is Chest }) continue
+        part.eachBlock { _, x, y, z, target, expected ->
+            pause()
+            val was = BlockDataCache.of(expected.data) as? Chest ?: return@eachBlock
+            if (was.type == Chest.Type.SINGLE || BlockDataCache.of(target.data) is Chest) return@eachBlock
+            val towards = if (was.type == Chest.Type.LEFT) was.facing.clockwise() else was.facing.counterClockwise()
+            val partner = world.getBlockAt(x + towards.modX, y, z + towards.modZ)
+            val data = partner.blockData as? Chest ?: return@eachBlock
+            if (data.type == Chest.Type.SINGLE || data.facing != was.facing) return@eachBlock
+            data.type = Chest.Type.SINGLE
+            partner.paint(data)
+        }
     }
 }
 

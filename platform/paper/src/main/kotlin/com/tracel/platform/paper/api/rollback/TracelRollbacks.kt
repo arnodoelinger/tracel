@@ -201,7 +201,7 @@ internal open class TracelRollbacks(
     }
 
     private fun entityTypes(steps: List<StructureStep>): Map<NamespacedName, Int> =
-        steps.filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
+        steps.loose().filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
             .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()
 
     private object Held : AbstractCoroutineContextElement(Key), CoroutineContext.Element {
@@ -238,7 +238,7 @@ internal open class TracelRollbacks(
         override val restores: Int get() = composite.create.size
         override val removals: Int get() = composite.destroy.size
         override val entities: Int
-            get() = composite.create.count { it is StructureStep.SpawnEntity && it.expected == null }
+            get() = composite.create.loose().count { it is StructureStep.SpawnEntity && it.expected == null }
         override val entityTypes: Map<NamespacedName, Int> get() = entityTypes(composite.create)
         override val blockChanges: List<PlannedBlock>
             get() = (composite.create.asSequence() + composite.destroy.asSequence())
@@ -297,8 +297,10 @@ internal open class TracelRollbacks(
 
         override val job: RollbackJobId = RollbackJobId(done.job.raw)
         override val changed: Int = done.structure.count
-        override val removed: Int = done.structure.applied.count {
-            it is StructureStep.RemoveEntity || (it is StructureStep.SetBlock && it.target.isAirLike)
+        override val removed: Int = done.structure.applied.let { applied ->
+            applied.packed().sumOf { tile -> tile.where { it.isAirLike }.size } + applied.loose().count {
+                it is StructureStep.RemoveEntity || (it is StructureStep.SetBlock && it.target.isAirLike)
+            }
         }
         override val restored: Int = changed - removed
         override val balance: ItemBalance = done.plan.composite.material.let {

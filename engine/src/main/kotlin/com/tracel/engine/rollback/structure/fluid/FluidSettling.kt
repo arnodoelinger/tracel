@@ -2,6 +2,8 @@ package com.tracel.engine.rollback.structure.fluid
 
 import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.loose
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
@@ -27,7 +29,7 @@ public suspend fun settleWritten(
     ) -> Unit,
 ) {
     @Suppress("UNCHECKED_CAST")
-    val blocks = if (written.all { it is StructureStep.SetBlock }) written as List<StructureStep.SetBlock>
+    val blocks = if (written.loose().all { it is StructureStep.SetBlock }) written as List<StructureStep.SetBlock>
     else written.filterIsInstance<StructureStep.SetBlock>()
     if (blocks.isEmpty()) return
     val footprint = cells ?: writtenCells(blocks)
@@ -46,9 +48,7 @@ public fun writtenCells(steps: List<StructureStep>): Map<WorldId, CellSet> {
     val byWorld = HashMap<WorldId, CellSet>()
     var last: WorldId? = null
     var cells = CellSet()
-    for (step in steps) {
-        if (step !is StructureStep.SetBlock) continue
-        (val world, val x, val y, val z) = step.at
+    steps.eachBlock { world, x, y, z, _, _ ->
         if (world != last) cells = byWorld.getOrPut(world) { CellSet() }
         last = world
         cells += packCell(x, y, z)

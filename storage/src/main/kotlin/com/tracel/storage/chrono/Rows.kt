@@ -26,6 +26,20 @@ class Rows(
 
     fun cellAt(i: Int): Cell = Cell(cell[i])
 
+    fun each(visit: RowVisitor) {
+        for (i in 0 until size) visit.row(
+            seq = seq[i],
+            millis = millis[i],
+            cell = cell[i],
+            actor = actor[i],
+            kind = kind[i],
+            before = before[i],
+            after = after[i],
+            beforeExtras = beforeExtrasAt(i),
+            afterExtras = afterExtrasAt(i),
+        )
+    }
+
     fun isSorted(): Boolean {
         for (i in 1 until size) if (seq[i - 1] >= seq[i]) return false
         return true
@@ -85,6 +99,16 @@ class Rows(
             return out
         }
     }
+}
+
+/**
+ * Takes block changes one at a time.
+ */
+fun interface RowVisitor {
+    fun row(
+        seq: Long, millis: Long, cell: Int, actor: Int, kind: Int,
+        before: Int, after: Int, beforeExtras: ByteArray?, afterExtras: ByteArray?,
+    )
 }
 
 /**

@@ -1,8 +1,10 @@
 package com.tracel.storage.rollback
 
 import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.holder.HolderId
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackJobRecord
 import com.tracel.model.rollback.RollbackPlan
@@ -11,7 +13,9 @@ import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.rollback.SaveHandle
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.destinationFor
-import com.tracel.model.world.BlockPos
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.entity.EntityTypeKey
@@ -19,7 +23,6 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.*
 import com.tracel.storage.util.eachRow
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import java.lang.foreign.MemorySegment
 
 /**
@@ -170,19 +173,16 @@ class StoredRollbackJobRepository(
                 steps += Rollback.decodeStep(part) { holderId -> storage.interning.resolveHolder(this, holderId) }
             }
         }
-        val structure = ArrayList<StructureStep>(RbJob.createCount[header] + RbJob.destroyCount[header])
+        val structure = StructureReading(
+            createCount = RbJob.createCount[header],
+            world = { storage.interning.resolveWorld(this, it) },
+            blockData = { storage.interning.resolveBlockData(this, it) },
+            entityType = { storage.interning.resolveEntityType(this, it) },
+        )
         eachRow(Tag.RB_STRUCT[id.raw]) { cursor ->
-            Scalar.forEachPacked(cursor.value()) { part ->
-                Rollback.decodeStructureInto(
-                    part,
-                    { worldId -> storage.interning.resolveWorld(this, worldId) },
-                    { dataId -> storage.interning.resolveBlockData(this, dataId) },
-                    { typeId -> storage.interning.resolveEntityType(this, typeId) },
-                    structure,
-                )
-            }
+            Scalar.forEachPacked(cursor.value(), structure::read)
         }
-        val createCount = RbJob.createCount[header]
+        val [create, destroy] = structure.all()
         val by = get(Tag.RB_RECENT[id.raw])?.let(::ownerOf)?.takeIf { it > CONSOLE }
             ?.let { storage.interning.resolveHolder(this, it) }
 
@@ -190,8 +190,8 @@ class StoredRollbackJobRepository(
             id,
             RollbackPlan(steps),
             target,
-            structure.take(createCount),
-            structure.drop(createCount),
+            create,
+            destroy,
             RbJob.targetTime(header),
             RbJob.executedAt(header),
             by,
@@ -218,59 +218,59 @@ class StoredRollbackJobRepository(
         val ids = HashMap<String, Int>()
         val dataOf = { data: BlockDataKey -> ids.getOrPut(data.value) { storage.interning.internBlockData(unit, data) } }
 
-        val order = LongArray(steps.size)
-        val sections = Long2IntOpenHashMap().apply { defaultReturnValue(-1) }
-        val loose = ArrayList<StructureStep>()
-        var blocks = 0
-        steps.forEachIndexed { i, step ->
-            if (step is StructureStep.SetBlock) {
-                var section = sections.putIfAbsent(sectionOf(step.at), sections.size)
-                if (section < 0) section = sections.size - 1
-                order[blocks++] = (section.toLong() shl SECTION_AT) or
-                        (Section.position(step.at.x, step.at.y, step.at.z).toLong() shl PLACE_AT) or i.toLong()
-            } else {
-                loose += step
-            }
-        }
-        order.sort(0, blocks)
-        fun stepAt(at: Int) = steps[(order[at] and STEP).toInt()] as StructureStep.SetBlock
-
-        val out = ArrayList<ByteArray>(sections.size + loose.size)
-        val positions = IntArray(minOf(blocks, Section.POSITIONS))
+        val [blocks, others] = steps.loose().partition { it is StructureStep.SetBlock }
+        val tiles = groupByTile(Joined.of(steps.packed() + listOf(blocks))) { it.at }
+        val most = tiles.maxOfOrNull { it.size } ?: 0
+        val order = LongArray(most)
+        val targets = IntArray(most)
+        val expecteds = IntArray(most)
+        val dressed = BooleanArray(most)
+        val positions = IntArray(minOf(most, Section.POSITIONS))
         val target = IntArray(positions.size)
         val expected = IntArray(positions.size)
-        var from = 0
-        while (from < blocks) {
-            val first = stepAt(from)
-            val extras = ArrayList<SectionExtras>(0)
-            var count = 0
-            while (from + count < blocks && order[from + count] ushr SECTION_AT == order[from] ushr SECTION_AT) {
-                val place = (order[from + count] ushr PLACE_AT).toInt() and (Section.POSITIONS - 1)
-                if (count > 0 && positions[count - 1] == place) break
-                (val target1 = target, val expected1 = expected) = stepAt(from + count)
-                positions[count] = place
-                target[count] = dataOf(target1.data)
-                expected[count] = dataOf(expected1.data)
-                if (target1.extras != null || expected1.extras != null) {
-                    extras += SectionExtras(count, Extras.block(target1.extras), Extras.block(expected1.extras))
-                }
-                count++
+
+        val out = ArrayList<ByteArray>()
+        for (tile in tiles) {
+            var n = 0
+            tile.eachBlock { _, x, y, z, (val data, val extras), (val data1 = data, val extras1 = extras) ->
+                order[n] = ((y shr 4).toLong() shl SECTION_AT) or (Section.position(x, y, z).toLong() shl PLACE_AT) or n.toLong()
+                targets[n] = dataOf(data)
+                expecteds[n] = dataOf(data1)
+                dressed[n] = extras != null || extras1 != null
+                n++
             }
-            out += if (count < SECTION_FROM) Rollback.structureStep(first, worldOf, dataOf, typeOf) else Section.structure(
-                worldOf(first.at.world), first.at.x shr 4, first.at.y shr 4, first.at.z shr 4,
-                positions, count, target, expected, extras,
-            )
-            from += count
+            order.sort(0, n)
+
+            (val world, val x, val z) = tile.first().at
+            var from = 0
+            while (from < n) {
+                val extras = ArrayList<SectionExtras>(0)
+                var count = 0
+                while (from + count < n && order[from + count] shr SECTION_AT == order[from] shr SECTION_AT) {
+                    val place = (order[from + count] ushr PLACE_AT).toInt() and (Section.POSITIONS - 1)
+                    if (count > 0 && positions[count - 1] == place) break
+                    val i = (order[from + count] and STEP).toInt()
+                    positions[count] = place
+                    target[count] = targets[i]
+                    expected[count] = expecteds[i]
+                    if (dressed[i]) {
+                        (val was = target, val now = expected) = tile[i] as StructureStep.SetBlock
+                        extras += SectionExtras(count, Extras.block(was.extras), Extras.block(now.extras))
+                    }
+                    count++
+                }
+                out += if (count < SECTION_FROM) {
+                    Rollback.structureStep(tile[(order[from] and STEP).toInt()], worldOf, dataOf, typeOf)
+                } else Section.structure(
+                    worldOf(world), x shr 4, (order[from] shr SECTION_AT).toInt(), z shr 4,
+                    positions, count, target, expected, extras,
+                )
+                from += count
+            }
         }
-        for (step in loose) out += Rollback.structureStep(step, worldOf, dataOf, typeOf)
+        for (step in others) out += Rollback.structureStep(step, worldOf, dataOf, typeOf)
         return out
     }
-
-    private fun sectionOf(at: BlockPos): Long =
-        (at.world.uuid.leastSignificantBits shl 1) xor
-                ((at.x shr 4).toLong() and 0x1FFFFF shl 42) xor
-                ((at.z shr 4).toLong() and 0x1FFFFF shl 21) xor
-                ((at.y shr 4).toLong() and 0x1FFFFF)
 
     private fun StorageUnit.ownerValue(by: HolderId?): ByteArray =
         Scalar.int(if (by == null) CONSOLE else storage.interning.internHolder(this, by))

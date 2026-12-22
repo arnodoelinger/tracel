@@ -8,6 +8,8 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTrai
  * What a group's order asks of a block, answered from its traits.
  */
 internal object ShapeFacts : BlockFacts {
+    override fun isEmpty(shape: BlockShape): Boolean = shape.isAir()
+
     override fun standsAlone(shape: BlockShape): Boolean = Trait.STANDS_ALONE in ShapeTraits.of(shape)
 
     override fun hasGravity(shape: BlockShape): Boolean = Trait.GRAVITY in ShapeTraits.of(shape)

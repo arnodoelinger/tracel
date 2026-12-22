@@ -35,3 +35,8 @@ public fun unpackCellY(key: Long): Int = (key shl 52 shr 52).toInt()
  * Z out of a key from [packCell].
  */
 public fun unpackCellZ(key: Long): Int = (key shl 26 shr 38).toInt()
+
+/**
+ * A cell's place in its tile, ordered bottom up.
+ */
+public fun packInTile(x: Int, y: Int, z: Int): Int = (y shl 8) or ((z and 15) shl 4) or (x and 15)

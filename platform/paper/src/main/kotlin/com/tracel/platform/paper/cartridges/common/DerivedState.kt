@@ -11,7 +11,7 @@ private val SIDES = setOf("north", "south", "east", "west")
 
 /**
  * Whether two block data strings differ at most in what the game works out from the neighbors:
- * fence sides, stair corners, snow on grass. Anything a hand can set must match.
+ * fence sides, stair corners, snow on grass, the age of a fire. Anything a hand can set must match.
  */
 internal fun sameButDerived(a: String, b: String): Boolean =
     a == b || a.substringBefore('[') == b.substringBefore('[') && chosen(a) == chosen(b)
@@ -48,6 +48,7 @@ private fun chosen(data: String): Set<String> {
         if (name.endsWith("_wall")) addAll(SIDES + "up")
         if (name == "redstone_wire") addAll(SIDES + "power")
         if (name == "redstone_lamp") add("lit")
+        if (name == "fire") addAll(SIDES + "up" + "age")
         addAll(momentary(name).keys)
     }
     return data.substringAfter('[', "").removeSuffix("]").split(',')

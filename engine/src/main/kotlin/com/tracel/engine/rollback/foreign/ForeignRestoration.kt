@@ -35,7 +35,8 @@ public class ForeignRestoration(
         if (!material || !lensed.reachesEvents()) return planned
         val steps = reversibleIn(lensed)
         if (steps.isEmpty()) return planned
-        return planned.copy(taken = planned.taken + LongArray(steps.size) { steps[it].seq }, foreign = steps)
+        for (step in steps) planned.taken += step.seq
+        return planned.copy(foreign = steps)
     }
 
     override suspend fun apply(planned: Planned, strict: Boolean): RollbackResult {

@@ -2,6 +2,7 @@ package com.tracel.storage.history
 
 import com.tracel.engine.rollback.RolledAt
 import com.tracel.engine.rollback.RolledBack
+import com.tracel.model.log.SeqSet
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.RolledSet
 import com.tracel.storage.codec.Tag
@@ -21,7 +22,7 @@ class StoredRolledBack(private val storage: TracelStorage) : RolledBack {
     private val decoded = ConcurrentHashMap<Long, List<RolledMarks.Mark>>()
     private val writes = AtomicLong()
 
-    override suspend fun mark(job: Long, seqs: LongArray, millis: Long) {
+    override suspend fun mark(job: Long, seqs: SeqSet, millis: Long) {
         try {
             markAll(job, seqs, millis)
         } finally {
@@ -29,19 +30,20 @@ class StoredRolledBack(private val storage: TracelStorage) : RolledBack {
         }
     }
 
-    private suspend fun markAll(job: Long, seqs: LongArray, millis: Long) {
-        val sorted = seqs.sortedArray()
+    private suspend fun markAll(job: Long, seqs: SeqSet, millis: Long) {
+        val places = seqs.places()
         var from = 0
-        while (from < sorted.size) {
+        while (from < places.size) {
             from = storage.write {
                 var at = from
                 var buckets = 0
-                while (at < sorted.size && buckets < CHUNK) {
-                    val bucket = RolledSet.bucketOf(sorted[at])
+                while (at < places.size && buckets < CHUNK) {
+                    val bucket = RolledSet.bucketOf(places[at] shl 6)
                     val key = Tag.ROLLED_SET[bucket, job]
                     val slots = RolledSet.slots(get(key))
-                    while (at < sorted.size && RolledSet.bucketOf(sorted[at]) == bucket) {
-                        RolledSet.add(slots, RolledSet.slotOf(sorted[at++]))
+                    while (at < places.size && RolledSet.bucketOf(places[at] shl 6) == bucket) {
+                        val word = (places[at] and 63).toInt()
+                        slots[word] = slots[word] or seqs.word(places[at++])
                     }
                     put(key, RolledSet.encode(millis, slots))
                     put(Tag.ROLLED_SET_JOB[job, bucket], ByteArray(0))

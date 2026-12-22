@@ -4,6 +4,7 @@ import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.group.BlockPlacer
 import com.tracel.engine.rollback.structure.group.GroupLayout
+import com.tracel.engine.rollback.structure.group.WrittenSteps
 import com.tracel.engine.rollback.structure.group.layoutOf
 import com.tracel.engine.rollback.structure.group.spawnOrder
 import com.tracel.model.rollback.BlockOutcome.Applied
@@ -11,19 +12,23 @@ import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
 import com.tracel.model.rollback.Despawn
+import com.tracel.model.rollback.Joined
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
+import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
 import com.tracel.platform.common.geometry.chunkKeyZ
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.bukkit.bridge.block.applyTo
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.spawnInto
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
@@ -33,14 +38,16 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.check.*
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeFacts
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.apply
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.place
+import com.tracel.platform.paper.bukkit.rollback.structure.block.write.placePlain
 import com.tracel.platform.paper.bukkit.rollback.structure.entity.despawn
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fixSnowyGround
-import com.tracel.platform.paper.bukkit.rollback.structure.group.extinguish
 import com.tracel.platform.paper.bukkit.rollback.structure.group.linkedAsRecorded
+import com.tracel.platform.paper.bukkit.rollback.structure.group.putOutBlaze
 import com.tracel.platform.paper.bukkit.rollback.structure.group.reattachLater
 import com.tracel.platform.paper.bukkit.rollback.structure.group.unpairOrphanedChests
 import com.tracel.platform.paper.bukkit.rollback.structure.region.dispatchAt
 import com.tracel.platform.paper.cartridges.common.AIR
+import com.tracel.platform.paper.cartridges.hazard.keepsFire
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.CLOCK_EVERY
 import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
@@ -50,7 +57,6 @@ import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.CancellationException
 import org.bukkit.Bukkit
 import org.bukkit.World
-import org.bukkit.block.BlockFace
 import org.bukkit.entity.Entity
 import java.util.*
 
@@ -77,14 +83,13 @@ internal class StructureRun(
 ) {
     private val services get() = restorer.services
     private val skipped = mutableListOf<SkippedStep>()
-    private val applied = ArrayList<StructureStep>(steps.size)
+    private val applied = WrittenSteps()
     private val chunks = HashSet<Long>()
     private val owned = HashMap<Long, Boolean>()
     private val gone = HashSet<UUID>()
     private var overwritten = 0
     private var lastKey = Long.MIN_VALUE
     private var lastOwned = false
-    private var flushed = 0
     private var paste: PalettePaste? = null
     private lateinit var layout: GroupLayout
 
@@ -103,8 +108,8 @@ internal class StructureRun(
         try {
             val waiting = placer().place(layout)
             for ((at) in waiting) skipped += SkippedStep(at, NOTHING_TO_HANG_ON)
-            putOutFires(waiting.mapTo(HashSet()) { it.at })
-            unpairOrphanedChests(world, applied) { if (throttle.spent()) blockHop() }
+            putOutFires()
+            unpairOrphanedChests(world, applied.all()) { if (throttle.spent()) blockHop() }
             sweepAgain()
             finishPaste()
         } finally {
@@ -113,7 +118,7 @@ internal class StructureRun(
 
         spawn(spawns)
         flush()
-        return StructureReport(applied, skipped, overwritten)
+        return StructureReport(applied.all(), skipped, overwritten)
     }
 
     private fun ownsKey(key: Long): Boolean {
@@ -129,8 +134,7 @@ internal class StructureRun(
     private fun owns(at: BlockPos): Boolean = ownsKey(chunkKey(at.x, at.z))
 
     private fun flush() {
-        services.listeners.selfManagedWorld.wrote(applied.subList(flushed, applied.size).asSequence().map { it.at }.asIterable())
-        flushed = applied.size
+        services.listeners.selfManagedWorld.wrote(applied.fresh())
     }
 
     private suspend fun hop() {
@@ -150,15 +154,21 @@ internal class StructureRun(
         paste?.resume()
     }
 
+    // Warning: a lambda in its place would cost an object for every block
+    private suspend fun pace(weight: Int) {
+        if (throttle.spent(weight)) blockHop()
+    }
+
     // A block with NBT costs more than a plain one
-    private fun weight(step: StructureStep.SetBlock): Int =
-        if (step.target.extras != null || step.expected.extras != null) NBT_WEIGHT else 1
+    private fun weight(target: BlockShape, expected: BlockShape): Int =
+        if (target.extras != null || expected.extras != null) NBT_WEIGHT else 1
 
     // Folia already owns this region.
     // Steps come chunk by chunk, so a key is only boxed when the chunk changes.
     private suspend fun collectChunks() {
+        for (tile in steps.packed()) chunks += chunkKey(tile.x(0), tile.z(0))
         var lastChunk = Long.MIN_VALUE
-        for (step in steps) {
+        for (step in steps.loose()) {
             if (throttle.spent()) hop()
             (val x, val z) = with(restorer) { dispatchAt(step) }
             val key = chunkKey(x, z)
@@ -211,18 +221,41 @@ internal class StructureRun(
 
     private fun placer() = BlockPlacer(
         owns = ::owns,
-        unsupported = { (val at, val target) -> target.unsupportedAt(world, at) },
+        unsupported = { (val at, val target) -> !target.isFire() && target.unsupportedAt(world, at) },
         write = ::write,
+        paste = ::pasted,
         weigh = ::weight,
-        pace = { weight -> if (throttle.spent(weight)) blockHop() },
+        pace = ::pace,
         deferred = deferred,
     )
 
-    private fun write(step: StructureStep.SetBlock) {
-        if (!owns(step.at)) {
-            deferred += step
+    // The usual block, written as planned without a step made for it
+    private fun pasted(tile: PackedBlocks, index: Int): Boolean {
+        val open = paste ?: return false
+        val x = tile.x(index)
+        val z = tile.z(index)
+        if (!ownsKey(chunkKey(x, z))) return false
+        val done = runCatching {
+            open.placePlain(
+                x = x,
+                y = tile.y(index),
+                z = z,
+                target = tile.target(index),
+                expected = tile.expected(index),
+            )
+        }.getOrNull()
+        if (done == PalettePaste.Fast.WRITTEN) applied.add(tile, index)
+        return done == PalettePaste.Fast.WRITTEN || done == PalettePaste.Fast.UNCHANGED
+    }
+
+    private fun write(planned: StructureStep.SetBlock) {
+        if (!owns(planned.at)) {
+            deferred += planned
             return
         }
+        // A flame caught halfway through a blaze would only go on with it
+        val dies = planned.target.isFire() && !world.keepsFire() && !world.blockAt(planned.at).keepsFire()
+        val step = if (dies) planned.copy(target = AIR) else planned
         val outcome = try {
             paste?.place(step, force, driftOnly) ?: run {
                 val block = world.blockAt(step.at)
@@ -249,60 +282,38 @@ internal class StructureRun(
         }
     }
 
-    // What was written over a fire the world had, and a fire left standing above, goes out
-    private suspend fun putOutFires(unwritten: Set<BlockPos>) {
-        var plannedMap: Map<BlockPos, StructureStep.SetBlock>? = null
-
-        // Built when the first fire turns up, and only as fast as the tick allows
-        suspend fun planned(): Lazy<Map<BlockPos, StructureStep.SetBlock>> {
-            plannedMap?.let { return lazyOf(it) }
-            val built = HashMap<BlockPos, StructureStep.SetBlock>(layout.blocks.size * 2)
-            for (step in layout.blocks) {
-                if (throttle.spent()) blockHop()
-                built[step.at] = step
-            }
-            plannedMap = built
-            return lazyOf(built)
-        }
-        for (list in arrayOf(layout.standalone, layout.attached, layout.gravity)) for ((at, target) in list) {
-            if (throttle.spent()) blockHop()
-            if (target.isAir() || (unwritten.isNotEmpty() && at in unwritten) || !owns(at)) continue
-            val open = paste
-            if (open != null) {
-                if (open.fireFreeAround(at.x, at.y, at.z)) continue
-                extinguish(open, world, at, target, planned(), unwritten, applied)
-            } else {
-                val block = world.blockAt(at)
-                if (block.isFire() && !target.isFire()) {
-                    val data = BlockDataCache.of(target.data)
-                    if (data != null && target.extras == null) block.paint(data) else target.applyTo(block, physics = false)
-                }
-                if (!target.isFire()) {
-                    val above = block.getRelative(BlockFace.UP)
-                    val abovePos = at.copy(y = at.y + 1)
-                    if (above.isFire() && planned().value[abovePos]?.target?.isFire() != true && abovePos !in unwritten) {
-                        val burning = above.toShape()
-                        above.paint(airBlockData())
-                        applied += StructureStep.SetBlock(abovePos, AIR, burning)
-                    }
-                }
-            }
-        }
+    private suspend fun putOutFires() {
+        if (layout.blocks.isEmpty()) return
+        putOutBlaze(
+            world = world,
+            chunks = chunks,
+            paste = paste,
+            owns = ::ownsKey,
+            pace = { if (throttle.spent()) blockHop() },
+            out = { applied += it },
+        )
     }
 
     // Second falling sweep: first ran before writes; a gravel wall takes long enough that the
     // world outside (physics is off (!) here) can drop more onto it.
     private suspend fun sweepAgain() {
-        val mineNow = ArrayList<StructureStep.SetBlock>()
-        if (layout.anyGravity || layout.anySnow) {
-            for (step in layout.blocks) {
+        if (!layout.anyGravity && !layout.anySnow) return
+        val owned = ArrayList<List<StructureStep.SetBlock>>()
+        for (part in layout.blocks.parts()) {
+            if (part is PackedBlocks) {
                 if (throttle.spent()) blockHop()
-                if (owns(step.at)) mineNow += step
+                if (owns(part.at(0))) owned += part
+                continue
             }
+            val some = ArrayList<StructureStep.SetBlock>()
+            for (step in part) {
+                if (throttle.spent()) blockHop()
+                if (owns(step.at)) some += step
+            }
+            owned += some
         }
-        if (layout.anyGravity && mineNow.any { (val target, val expected) -> target.hasGravity() || expected.hasGravity() }) {
-            removeFalling(mineNow)
-        }
+        val mineNow = Joined.of(owned)
+        if (layout.anyGravity) removeFalling(mineNow)
         if (layout.anySnow) {
             fixSnowyGround(world, mineNow, { x, z -> chunkKey(x, z).let { it in chunks && ownsKey(it) } }) {
                 if (throttle.spent()) blockHop()

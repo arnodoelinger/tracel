@@ -2,8 +2,14 @@ package com.tracel.platform.paper.bukkit.rollback.preview
 
 import com.tracel.annotations.Throttled
 import com.tracel.model.holder.HolderId
+import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.eachPlace
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
 import com.tracel.platform.common.failure.awaitOrNull
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.orLog
@@ -15,7 +21,6 @@ import com.tracel.platform.paper.bukkit.world.releaseTicket
 import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Throttle
-import com.tracel.platform.paper.util.geometry.regionKey
 import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.*
 import org.bukkit.World
@@ -40,15 +45,15 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
         logger.failed("Preview warm-up gave up", failure, level = Level.FINE)
     }) {
         services.warmRollback()
-        val steps = planned.composite.create + planned.composite.destroy
-        for (step in steps) {
-            if (step is StructureStep.SetBlock) {
-                BlockDataCache.of(step.target.data)
-                BlockDataCache.of(step.expected.data)
-            }
+        val steps = Joined.of(planned.composite.create, planned.composite.destroy)
+        for (tile in steps.packed()) for (shape in tile.shapes) BlockDataCache.of(shape.data)
+        steps.loose().eachBlock { _, _, _, _, target, expected ->
+            BlockDataCache.of(target.data)
+            BlockDataCache.of(expected.data)
         }
 
-        val byWorld = steps.groupBy { it.at.world }
+        val tiles = groupByTile(steps) { it.at }
+        val byWorld = tiles.map { it.first() }.groupBy { it.at.world }
         val pinned = ArrayList<Triple<World, Int, Int>>()
         var budget = MAX_WARM_CHUNKS
         coroutineScope {
@@ -70,7 +75,7 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
             }
         }
 
-        readPass(services, steps)
+        readPass(services, tiles)
         warmMaterial(services, planned)
 
         if (pinned.isEmpty()) return@rescueAll
@@ -84,9 +89,9 @@ internal suspend fun warmForPreview(services: TracelServices, planned: Planned) 
 
 private suspend fun readPass(
     services: TracelServices,
-    steps: List<StructureStep>,
+    tiles: List<List<StructureStep>>,
 ) = coroutineScope {
-    for ([id, group] in steps.groupBy { it.at.world }) {
+    for ([id, group] in tiles.map { it.first() }.groupBy { it.at.world }) {
         val world = worldOf(id) ?: continue
         (val x, val y, val z) = group.first().at
         launch {
@@ -95,16 +100,16 @@ private suspend fun readPass(
             }
         }
     }
-    for (cell in steps.groupBy { it.at.regionKey() }.values) launch { readCell(cell.first().at, services, cell) }
+    for (tile in tiles) launch { readCell(tile.first().at, services, tile) }
 }
 
 @Throttled
 internal suspend fun readCell(throttle: Throttle, world: World, services: TracelServices, cell: List<StructureStep>) {
-    for (step in cell) {
+    cell.eachPlace { _, x, y, z ->
         throttle.yieldIfSpent()
         // Another region's cell by the time we got here: not ours to read
-        if (!ownsChunkAt(world, step.at.x, step.at.z)) continue
-        runCatching { world.getBlockAt(step.at.x, step.at.y, step.at.z).type }.orLog(Tried.BLOCK)
+        if (!ownsChunkAt(world, x, z)) return@eachPlace
+        runCatching { world.getBlockAt(x, y, z).type }.orLog(Tried.BLOCK)
     }
 }
 

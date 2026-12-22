@@ -19,6 +19,7 @@ import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
+import com.tracel.platform.paper.cartridges.hazard.onlyBurned
 import com.tracel.platform.paper.cartridges.nature.isTreePart
 import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.Material
@@ -48,34 +49,17 @@ private class Pending(
  * unchanged and drop it from the report.
  */
 @Unstable
-@Suppress("WHEN_SUBJECT_CAN_BE_NULL_IN_JAVA")
 internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): BlockOutcome? {
-    if (capturing()) return null
-    if (step.target.extras != null || step.expected.extras != null) return null
-    val target = PasteShapes.of(step.target)
-    if (target.movingPiston) return Refused("was caught mid-push by a piston; nothing to put back")
-    if (target.data == null) return null
-    val targetState = target.stateIn(this) ?: return null
-    val expected = PasteShapes.of(step.expected)
-    val expectedAir = expected.air || (expected.data == null && step.expected == AIR)
-    val expectedState = if (expected.data != null && !expected.air) (expected.stateIn(this) ?: return null) else null
-    when (
-        placeFast(
-            step.at.x,
-            step.at.y,
-            step.at.z,
-            targetState,
-            expectedState,
-            target.air,
-            expectedAir,
-        )
-    ) {
+    val done = placePlain(
+        x = step.at.x,
+        y = step.at.y,
+        z = step.at.z,
+        target = step.target,
+        expected = step.expected,
+    )
+    when (done) {
         PalettePaste.Fast.UNCHANGED -> return Unchanged
-        PalettePaste.Fast.WRITTEN -> {
-            wakeIfNeeded(step.at.x, step.at.y, step.at.z, target)
-            return AsPlanned
-        }
-
+        PalettePaste.Fast.WRITTEN -> return AsPlanned
         PalettePaste.Fast.BUKKIT -> return null
         PalettePaste.Fast.DRIFTED -> Unit
     }
@@ -93,6 +77,30 @@ internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, dr
             pending.outcome
         }
     }
+}
+
+/**
+ * Writes [target] over exactly [expected].
+ */
+internal fun PalettePaste.placePlain(x: Int, y: Int, z: Int, target: BlockShape, expected: BlockShape): PalettePaste.Fast {
+    if (capturing() || target.extras != null || expected.extras != null) return PalettePaste.Fast.BUKKIT
+    val to = PasteShapes.of(target)
+    if (to.movingPiston) return PalettePaste.Fast.BUKKIT
+    val toState = to.stateIn(this) ?: return PalettePaste.Fast.BUKKIT
+    val from = PasteShapes.of(expected)
+    val fromAir = from.air || (from.data == null && expected == AIR)
+    val fromState = if (from.data != null && !from.air) (from.stateIn(this) ?: return PalettePaste.Fast.BUKKIT) else null
+    val done = placeFast(
+        x,
+        y,
+        z,
+        toState,
+        fromState,
+        to.air,
+        fromAir,
+    )
+    if (done == PalettePaste.Fast.WRITTEN) runCatching { wakeIfNeeded(x, y, z, to) }.orLog(Tried.BLOCK)
+    return done
 }
 
 private fun PalettePaste.wakeIfNeeded(x: Int, y: Int, z: Int, target: PasteShape) {
@@ -126,7 +134,7 @@ private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, drif
     val expectedState = if (expectedData != null && !expectedData.material.isAir) stateOf(expectedData) else null
     if (expectedData != null && !expectedData.material.isAir && expectedState == null) return null
 
-    val matchesExpected = when {
+    val matchesExpected = onlyBurned(material(live), expectedData?.material) || when {
         expectedData == null -> step.expected == AIR && liveAir
         expectedData.material.isAir -> liveAir
         else -> live === expectedState || sameButDerived(asString(live), step.expected.data.value)

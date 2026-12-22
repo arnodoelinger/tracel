@@ -11,8 +11,8 @@ import org.bukkit.event.Cancellable
 import org.bukkit.event.block.*
 
 /**
- * Keeps fluids out of the cells a running rollback or undo holds: no flow into, out of or inside them, nothing formed
- * or faded there, no sponge drinking from them.
+ * Keeps fluids and fire out of the cells a running rollback or undo holds: no flow into, out of or inside them, nothing
+ * formed, faded or burned there, no sponge drinking from them.
  */
 class FluidFreezeListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.LOWEST)
@@ -35,6 +35,24 @@ class FluidFreezeListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.LOWEST)
     fun holdFade(event: BlockFadeEvent) {
         if (held(event.block)) stop(event, event.block)
+    }
+
+    // A fire asks again by itself, there is nothing to wake later
+
+    @Observes(priority = Priority.LOWEST)
+    fun holdBurn(event: BlockBurnEvent) {
+        if (held(event.block)) event.isCancelled = true
+    }
+
+    @Observes(priority = Priority.LOWEST)
+    fun holdSpread(event: BlockSpreadEvent) {
+        if (held(event.block)) event.isCancelled = true
+    }
+
+    @Observes(priority = Priority.LOWEST)
+    fun holdIgnite(event: BlockIgniteEvent) {
+        val byWorld = event.cause == BlockIgniteEvent.IgniteCause.SPREAD || event.cause == BlockIgniteEvent.IgniteCause.LAVA
+        if (byWorld && held(event.block)) event.isCancelled = true
     }
 
     @Observes(priority = Priority.LOWEST)

@@ -2,6 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Unstable
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FOLLOW_UPS_MILLIS
@@ -101,10 +102,13 @@ private suspend fun StructureRestorer.rescue(player: Player, applied: List<Struc
     val fell = if (player.fallDistance > FALLING) player.fallDistance.toInt() else 0
     val uid = world.uid
 
-    fun written(near: Int, above: Int): Boolean = applied.any { step ->
-        (val world1 = world, val x, val y, val z) = (step as? StructureStep.SetBlock)?.at ?: return@any false
-        world1.uuid == uid && x in px - near..px + near && z in pz - near..pz + near &&
+    fun written(near: Int, above: Int): Boolean {
+        applied.eachBlock { id, x, y, z, _, _ ->
+            if (id.uuid == uid && x in px - near..px + near && z in pz - near..pz + near &&
                 y in py - UNDERFOOT_REACH..py + above
+            ) return true
+        }
+        return false
     }
 
     if (!written(WATCH_MARGIN, WATCH_MARGIN + 2 + fell)) return

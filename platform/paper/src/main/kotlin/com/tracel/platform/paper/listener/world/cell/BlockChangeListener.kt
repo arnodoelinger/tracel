@@ -19,6 +19,7 @@ import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.WaterPlant
 import com.tracel.platform.paper.cartridges.fluid.fluidOf
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
+import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.cartridges.item.isBucket
 import com.tracel.platform.paper.cartridges.mechanics.isShapedByNeighbours
 import com.tracel.platform.paper.cartridges.nature.isMeltingIcicle
@@ -131,7 +132,10 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onBurn(event: BlockBurnEvent) {
         val by = FireCell.at(event.ignitingBlock) ?: FireCell.at(event.block)
-        by?.let { FireCell.lit(event.block, it) }
+        by?.let {
+            FireCell.lit(event.block, it)
+            TouchCell.remember(it, event.block)
+        }
         val natural = FireCell.originAt(event.ignitingBlock) ?: FireCell.originAt(event.block) ?: CauseKind.FIRE
         if (by == null) FireCell.litBy(event.block, natural)
         shape.removed(
@@ -238,10 +242,14 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             ?: FireCell.at(event.ignitingBlock).takeIf { event.cause == BlockIgniteEvent.IgniteCause.SPREAD }
             ?: event.ignitingBlock?.let { FluidCell.ownerOf(it) }
                 .takeIf { event.cause == BlockIgniteEvent.IgniteCause.LAVA }
-        lighter?.let { FireCell.lit(event.block, it) }
         val by = player?.let(HolderId::Player)
             ?: igniter?.let { services.explosionActor(it) }
             ?: lighter?.let(HolderId::Player)
+            ?: if (explosion) services.listeners.redstoneTriggers.recentExplosionNear(event.block.location) else null
+        (by as? HolderId.Player)?.let { FireCell.lit(event.block, it.uuid) }
+
+        // The spread that follows is logged on its own
+        if (event.cause == BlockIgniteEvent.IgniteCause.SPREAD && event.ignitingBlock?.type?.isFireBlock() == true) return
 
         // Neighbor air -> fire at a lower seq than the break restored to air; delay
         if (explosion) {

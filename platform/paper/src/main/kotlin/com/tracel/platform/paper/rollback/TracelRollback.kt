@@ -52,7 +52,7 @@ class TracelRollback(private val services: TracelServices) : RollbackHost {
 
     override fun partnerOf(at: BlockPos, shape: BlockShape): BlockPos? = structuralPartnerOf(at, shape)
 
-    override fun redstoneCells(steps: Iterable<StructureStep>): Sequence<BlockPos> = steps.redstoneCells()
+    override fun redstoneCells(steps: List<StructureStep>): Sequence<BlockPos> = steps.redstoneCells()
 
     override fun liveHolders(): Set<HolderId> = LiveProjectile.holders()
 

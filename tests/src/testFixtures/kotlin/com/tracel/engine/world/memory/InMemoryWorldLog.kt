@@ -3,6 +3,7 @@ package com.tracel.engine.world.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.log.TileRows
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
@@ -51,6 +52,12 @@ class InMemoryWorldLog : WorldLog {
 
     override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): HistoryWalk<WorldChange> =
         error("Nothing pages through a log in memory.")
+
+    override suspend fun entityEnds(filter: LookupFilter): List<WorldChange> =
+        error("Nothing plans a rollback from a log in memory.")
+
+    override suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, read: (TileRows) -> T): List<T> =
+        error("Nothing plans a rollback from a log in memory.")
 
     override suspend fun query(filter: LookupFilter): List<WorldChange> {
         if (filter.limit <= 0) return emptyList()

@@ -1,8 +1,11 @@
 package com.tracel.engine.rollback.structure.group
 
 import com.tracel.engine.rollback.SharedSink
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.block.BlockShape
 
 /**
  * Writes a group's blocks in an order that leaves each one something to hang on,
@@ -16,7 +19,8 @@ public class BlockPlacer(
     private val owns: (BlockPos) -> Boolean,
     private val unsupported: (StructureStep.SetBlock) -> Boolean,
     private val write: (StructureStep.SetBlock) -> Unit,
-    private val weigh: (StructureStep.SetBlock) -> Int,
+    private val paste: TilePaste,
+    private val weigh: (target: BlockShape, expected: BlockShape) -> Int,
     private val pace: suspend (weight: Int) -> Unit,
     private val deferred: SharedSink<StructureStep>,
 ) {
@@ -30,10 +34,15 @@ public class BlockPlacer(
             pace(1)
             if (unsupported(step)) held += step else hanging += step
         }
-        for (list in arrayOf(layout.standalone, hanging, layout.gravity)) {
-            for (step in list) {
+        for (list in arrayOf(layout.standalone, layout.cleared, hanging, layout.gravity)) for (part in list.parts()) {
+            if (part is PackedBlocks) {
+                for (i in part.indices) {
+                    if (!paste.paste(part, i)) write(part[i])
+                    pace(weigh(part.target(i), part.expected(i)))
+                }
+            } else for (step in part) {
                 write(step)
-                pace(weigh(step))
+                pace(weigh(step.target, step.expected))
             }
         }
 
@@ -49,7 +58,7 @@ public class BlockPlacer(
             if (ready.isEmpty()) break
             for (step in ready) {
                 write(step)
-                pace(weigh(step))
+                pace(weigh(step.target, step.expected))
             }
             waiting = still
         }
@@ -64,7 +73,7 @@ public class BlockPlacer(
                 continue
             }
             if (unsupported(step)) left += step else write(step)
-            pace(weigh(step))
+            pace(weigh(step.target, step.expected))
         }
         return left
     }
@@ -83,4 +92,15 @@ public class BlockPlacer(
         }
         return out
     }
+}
+
+/**
+ * Writes a block that takes nothing out of the ordinary.
+ */
+public fun interface TilePaste {
+    /**
+     * `false` if block [index] of [tile] was left alone and has
+     * to go the long way.
+     */
+    public fun paste(tile: PackedBlocks, index: Int): Boolean
 }

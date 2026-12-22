@@ -209,6 +209,7 @@ object Extras {
     private fun tagged(tag: Byte, payload: ByteArray): ByteArray =
         ByteArray(1 + payload.size).also { it[0] = tag; payload.copyInto(it, 1) }
 
+    @Suppress("SameParameterValue")
     private fun rest(v: MemorySegment, from: Long): ByteArray = v.readBytes(from, (v.byteSize() - from).toInt())
 
     private fun ByteArray.copyInto(v: MemorySegment, at: Long) =
@@ -256,7 +257,6 @@ object Section {
         val count = i32()
         val flags = i8()
         val paletteSize = u16()
-        private val gap = pad(1)
         val positionsAt = i32()
         val paletteAt = i32()
         val indicesAt = i32()
@@ -585,42 +585,8 @@ object Rollback {
     }
 
     /**
-     * Decodes [v] into the steps it holds, one or a whole section of them, onto [out].
+     * Decodes [v] into the steps it holds.
      */
-    fun decodeStructureInto(
-        v: MemorySegment,
-        world: (Int) -> WorldId,
-        blockData: (Int) -> BlockDataKey,
-        entityType: (Int) -> EntityTypeKey,
-        out: MutableList<StructureStep>,
-    ) {
-        if (StructHead.kind[v] != Section.STRUCT) {
-            out += decodeStructureStep(v, world, blockData, entityType)
-            return
-        }
-        val tail = Section.STRUCT_TAIL
-        val at = world(StructHead.world[v])
-        val x = StructHead.x[v]
-        val y = StructHead.y[v]
-        val z = StructHead.z[v]
-        Section.forEachPosition(v, tail) { index, packed ->
-            val extras = Section.extras(v, index, tail)
-            out += StructureStep.SetBlock(
-                BlockPos(
-                    at,
-                    x + Section.positionX(packed),
-                    y + Section.positionY(packed),
-                    z + Section.positionZ(packed)
-                ),
-                BlockShape(
-                    blockData(Section.before(v, index, tail)),
-                    Extras.decodeBlock(extras?.before ?: EMPTY_BYTES)
-                ),
-                BlockShape(blockData(Section.after(v, index, tail)), Extras.decodeBlock(extras?.after ?: EMPTY_BYTES)),
-            )
-        }
-    }
-
     fun decodeStructureStep(
         v: MemorySegment,
         world: (Int) -> WorldId,

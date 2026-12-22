@@ -219,14 +219,6 @@ public final class PalettePaste {
     }
 
     /**
-     * {@link #fireFreeAt} for {@code (x, y, z)} and {@code (x, y + 1, z)},
-     * cached per section.
-     */
-    public boolean fireFreeAround(int x, int y, int z) {
-        return fire.freeAround(x, y, z);
-    }
-
-    /**
      * `NMS` state of {@code data}, or {@code null} when incompatible or unavailable.
      */
     public Object stateOf(BlockData data) {

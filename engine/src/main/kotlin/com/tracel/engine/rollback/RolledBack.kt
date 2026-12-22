@@ -1,5 +1,7 @@
 package com.tracel.engine.rollback
 
+import com.tracel.model.log.SeqSet
+
 /**
  * Which log records a rollback took back, and when.
  */
@@ -7,7 +9,7 @@ public interface RolledBack {
     /**
      * Notes that job [job] took back [seqs] at [millis].
      */
-    public suspend fun mark(job: Long, seqs: LongArray, millis: Long)
+    public suspend fun mark(job: Long, seqs: SeqSet, millis: Long)
 
     /**
      * Forgets what job [job] took back: its rollback was undone.

@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.model.log.SeqSet
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.KeyWriter
 import com.tracel.storage.codec.RolledSet
@@ -48,7 +49,7 @@ class RolledBackTest {
     fun `a rollback of many records is a few rows`(@TempDir dir: Path) = runTest {
         TracelStorage.open(dir).use { storage ->
             val rolled = StoredRolledBack(storage)
-            val seqs = LongArray(100_000) { 5_000L + it } + longArrayOf(9_000_000, 9_000_002)
+            val seqs = SeqSet.of(*LongArray(100_000) { 5_000L + it }, 9_000_000, 9_000_002)
             rolled.mark(job = 1, seqs = seqs, millis = 42)
 
             assertTrue(storage.rows(Tag.ROLLED_SET.byte) <= 27, "${storage.rows(Tag.ROLLED_SET.byte)} rows")
@@ -61,8 +62,8 @@ class RolledBackTest {
     fun `marking twice for one job adds up`(@TempDir dir: Path) = runTest {
         TracelStorage.open(dir).use { storage ->
             val rolled = StoredRolledBack(storage)
-            rolled.mark(1, longArrayOf(10, 11), 5)
-            rolled.mark(1, longArrayOf(12, 5_000), 5)
+            rolled.mark(1, SeqSet.of(10, 11), 5)
+            rolled.mark(1, SeqSet.of(12, 5_000), 5)
             assertEquals(setOf(10L, 11L, 12L, 5_000L), rolled.of(listOf(9, 10, 11, 12, 13, 5_000)).keys)
         }
     }
@@ -71,8 +72,8 @@ class RolledBackTest {
     fun `undoing a rollback forgets its marks and nobody else's`(@TempDir dir: Path) = runTest {
         TracelStorage.open(dir).use { storage ->
             val rolled = StoredRolledBack(storage)
-            rolled.mark(1, longArrayOf(10, 11, 12), 100)
-            rolled.mark(2, longArrayOf(11, 12, 13), 200)
+            rolled.mark(1, SeqSet.of(10, 11, 12), 100)
+            rolled.mark(2, SeqSet.of(11, 12, 13), 200)
             assertEquals(mapOf(10L to 100L, 11L to 200L, 12L to 200L, 13L to 200L), rolled.of(listOf(10, 11, 12, 13)))
 
             rolled.restore(2)

@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.fluid
 
 import com.tracel.model.rollback.StructureStep
+import com.tracel.model.rollback.eachBlock
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
@@ -34,16 +35,14 @@ internal suspend fun fixSnowyGround(
     owns: (Int, Int) -> Boolean,
     pace: suspend () -> Unit = {},
 ) {
-    for ((at, target, expected) in steps) {
+    steps.eachBlock { _, x, y, z, target, expected ->
         pace()
-        if (!isSnowShape(target) && !isSnowShape(expected)) continue
-        val x = at.x
-        val z = at.z
-        if (!owns(x, z)) continue
-        val below = world.getBlockAt(x, at.y - 1, z)
+        if (!isSnowShape(target) && !isSnowShape(expected)) return@eachBlock
+        if (!owns(x, z)) return@eachBlock
+        val below = world.getBlockAt(x, y - 1, z)
         val data = below.blockData
-        if (data !is Snowable) continue
-        val shouldBeSnowy = isSnowMaterial(world.getBlockAt(x, at.y, z).type)
+        if (data !is Snowable) return@eachBlock
+        val shouldBeSnowy = isSnowMaterial(world.getBlockAt(x, y, z).type)
         if (data.isSnowy != shouldBeSnowy) {
             data.isSnowy = shouldBeSnowy
             below.paint(data)

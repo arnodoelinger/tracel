@@ -84,12 +84,12 @@ internal class Throttle(
      * Hands the tick back when the budget is gone; [afterHop] drops
      * whatever the gap made stale.
      */
-    suspend fun yieldIfSpent(afterHop: () -> Unit = {}) = yieldIfSpent(1, afterHop)
+    suspend inline fun yieldIfSpent(afterHop: () -> Unit = {}) = yieldIfSpent(1, afterHop)
 
     /**
      * [yieldIfSpent] for a step worth [weight] plain ones.
      */
-    suspend fun yieldIfSpent(weight: Int, afterHop: () -> Unit = {}) {
+    suspend inline fun yieldIfSpent(weight: Int, afterHop: () -> Unit = {}) {
         if (!spent(weight)) return
         nextTick()
         afterHop()

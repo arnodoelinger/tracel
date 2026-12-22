@@ -1,49 +1,79 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.bukkit.bridge.block.applyTo
+import com.tracel.platform.common.geometry.chunkKey
+import com.tracel.platform.common.geometry.chunkKeyX
+import com.tracel.platform.common.geometry.chunkKeyZ
+import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.airBlockData
-import com.tracel.platform.paper.bukkit.rollback.structure.block.blockAt
-import com.tracel.platform.paper.bukkit.rollback.structure.block.check.isFire
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
+import com.tracel.platform.paper.cartridges.hazard.keepsFire
 import org.bukkit.World
 
+private const val SECTION = 16
+private const val MAX_BLAZE_CHUNKS = 256
+
 /**
- * Fire left on or above a restored block. Reads the section directly and only opens
- * a `Bukkit` block when it is fire.
+ * Puts out the blaze around [chunks]: the fires in and beside them, then those beside these, as far as it burns.
+ *
+ * One flame left next door burns down again what was just put back. A fireplace burns on.
  */
-internal fun extinguish(
-    paste: PalettePaste,
+internal suspend fun putOutBlaze(
     world: World,
-    at: BlockPos,
-    target: BlockShape,
-    planned: Lazy<Map<BlockPos, StructureStep.SetBlock>>,
-    unwritten: Set<BlockPos>,
-    applied: MutableList<StructureStep>,
+    chunks: Set<Long>,
+    paste: PalettePaste?,
+    owns: (Long) -> Boolean,
+    pace: suspend () -> Unit,
+    out: (StructureStep.SetBlock) -> Unit,
 ) {
-    if (!target.isFire() && paste.fireAt(world, at.x, at.y, at.z)) {
-        val block = world.blockAt(at)
-        val data = BlockDataCache.of(target.data)
-        if (data != null && target.extras == null) block.paint(data) else target.applyTo(block, physics = false)
+    if (world.keepsFire()) return
+    val seen = HashSet<Long>()
+    val next = ArrayDeque<Long>()
+    fun around(key: Long) {
+        for (dx in -1..1) for (dz in -1..1) {
+            val beside = chunkKey((chunkKeyX(key) + dx) shl 4, (chunkKeyZ(key) + dz) shl 4)
+            if (seen.add(beside)) next += beside
+        }
     }
-    if (target.isFire()) return
-    if (!paste.fireAt(world, at.x, at.y + 1, at.z)) return
-    val above = at.copy(y = at.y + 1)
-    if (planned.value[above]?.target?.isFire() == true || above in unwritten) return
-    val block = world.getBlockAt(above.x, above.y, above.z)
-    val burning = block.toShape()
-    block.paint(airBlockData())
-    applied += StructureStep.SetBlock(above, AIR, burning)
+    chunks.forEach(::around)
+    val most = seen.size + MAX_BLAZE_CHUNKS
+    while (next.isNotEmpty()) {
+        val key = next.removeFirst()
+        var burned = false
+        for (y in world.minHeight until world.maxHeight step SECTION) {
+            pace()
+            if (!world.isChunkLoaded(chunkKeyX(key), chunkKeyZ(key)) || !owns(key)) break
+            if (putOutSection(world, chunkKeyX(key) shl 4, y, chunkKeyZ(key) shl 4, paste, out)) burned = true
+        }
+        if (burned && seen.size < most) around(key)
+    }
 }
 
-private fun PalettePaste.fireAt(world: World, x: Int, y: Int, z: Int): Boolean {
-    val state = read(x, y, z) ?: return world.getBlockAt(x, y, z).isFire()
-    return material(state)?.isFireBlock() == true
+private fun putOutSection(
+    world: World,
+    x0: Int,
+    y0: Int,
+    z0: Int,
+    paste: PalettePaste?,
+    out: (StructureStep.SetBlock) -> Unit,
+): Boolean {
+    if (paste?.fireFreeAt(x0, y0, z0) == true) return false
+    var burned = false
+    for (y in y0 until y0 + SECTION) for (z in z0 until z0 + SECTION) for (x in x0 until x0 + SECTION) {
+        val state = paste?.read(x, y, z)
+        val type = if (state != null) paste.material(state) else world.getBlockAt(x, y, z).type
+        if (!type.isFireBlock()) continue
+        val block = world.getBlockAt(x, y, z)
+        if (block.keepsFire()) continue
+        val flame: BlockShape = block.toShape()
+        block.paint(airBlockData())
+        out(StructureStep.SetBlock(block.toBlockPos(), AIR, flame))
+        burned = true
+    }
+    return burned
 }

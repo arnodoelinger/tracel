@@ -1,6 +1,7 @@
 package com.tracel.model.rollback
 
 import com.tracel.model.holder.HolderId
+import com.tracel.model.log.SeqSet
 import com.tracel.model.lot.LotId
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
@@ -93,7 +94,6 @@ public data class WorldMissing(val world: WorldId) : Refused
 /**
  * Planned, not yet applied rollback.
  */
-@Suppress("ArrayInDataClass")
 public data class Planned(
     val composite: CompositeRollbackPlan,
     val target: RollbackTarget,
@@ -108,7 +108,7 @@ public data class Planned(
     val by: HolderId? = null,
     val imported: Int = 0,
     val asItStood: LookupRegion? = null,
-    val taken: LongArray = LongArray(0),
+    val taken: SeqSet = SeqSet(),
     val foreign: List<ForeignStep> = emptyList(),
 )
 
