@@ -3,6 +3,7 @@ package com.tracel.storage.ledger
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.codec.*
+import com.tracel.storage.spi.EngineCursor
 import java.lang.foreign.MemorySegment
 
 internal const val PACK_CAP = 256
@@ -24,6 +25,7 @@ internal class LotPack(
     val head: Long get() = fifo[0]
     val tail: Long get() = fifo[size - 1]
     val sum: Long get() = remaining.sum()
+    val span: Long get() = tail - head
 
     /**
      * The index of [lot] in [lots], or `-1` if it is not there.
@@ -57,8 +59,7 @@ internal class LotPack(
 }
 
 /**
- * The pack keyspace, one level below the lot repository: `packAt` holds each pack in its queue slot,
- * keyed by its newest entry; `pack` says where a pack is; `lotPack` says which pack a lot is in.
+ * The pack keyspace, one level below the lot repository.
  */
 internal class LotPacks(private val counters: StoredCounters) {
     /**
@@ -102,9 +103,19 @@ internal class LotPacks(private val counters: StoredCounters) {
         unit.get(Tag.PACK[packId])?.let { PackLocation.holderId[it] }
 
     /**
-     * [old] becomes [new], or goes. Lot pointers are the caller's.
+     * An account's packs, oldest first.
      */
-    fun swap(unit: StorageUnit, old: LotPack, new: LotPack?) {
+    fun queue(unit: StorageUnit, holderId: Int, itemKeyId: Int): EngineCursor {
+        val oldest = unit.get(Tag.TOTAL[holderId, itemKeyId])?.let(AccountRecord::oldest) ?: Long.MAX_VALUE
+        return unit.scan(Tag.PACK_AT[holderId, itemKeyId], Tag.PACK_AT[holderId, itemKeyId, oldest])
+    }
+
+    /**
+     * [old] becomes [new], or goes. Lot pointers are the caller's.
+     *
+     * With [first], [old] is the first in its queue.
+     */
+    fun swap(unit: StorageUnit, old: LotPack, new: LotPack?, first: Boolean = false) {
         val slotMoved =
             new == null || new.holderId != old.holderId || new.itemKeyId != old.itemKeyId || new.tail != old.tail
         if (slotMoved) {
@@ -112,6 +123,7 @@ internal class LotPacks(private val counters: StoredCounters) {
             unit.delete(Tag.PACK_ITEM[old.itemKeyId, old.holderId, old.tail])
         }
         if (new == null || new.id != old.id) unit.delete(Tag.PACK[old.id])
+        leave(unit, old, first)
         if (new != null) write(unit, new)
     }
 
@@ -162,8 +174,12 @@ internal class LotPacks(private val counters: StoredCounters) {
     }
 
     private fun overlapping(unit: StorageUnit, holderId: Int, itemKeyId: Int, head: Long, tail: Long): List<LotPack> {
+        val row = unit.get(Tag.TOTAL[holderId, itemKeyId]) ?: return emptyList()
+        val from = maxOf(head, AccountRecord.oldest(row))
+        val widest = AccountRecord.widest(row)
+        val to = if (widest == Long.MAX_VALUE) null else Tag.PACK_AT[holderId, itemKeyId, tail + widest + 1]
         var out: ArrayList<LotPack>? = null
-        unit.scan(Tag.PACK_AT[holderId, itemKeyId], Tag.PACK_AT[holderId, itemKeyId, head]).use { cursor ->
+        unit.scan(Tag.PACK_AT[holderId, itemKeyId], Tag.PACK_AT[holderId, itemKeyId, from], to).use { cursor ->
             while (cursor.next()) {
                 val value = cursor.value()
                 if (PackRecord.fifo[value, 0] > tail) break
@@ -206,5 +222,24 @@ internal class LotPacks(private val counters: StoredCounters) {
         )
         unit.put(Tag.PACK[pack.id], PackLocation.of(pack.holderId, pack.itemKeyId, pack.tail))
         unit.put(Tag.PACK_ITEM[pack.itemKeyId, pack.holderId, pack.tail], PackSum.of(pack.id, pack.sum))
+        enter(unit, pack)
+    }
+
+    private fun enter(unit: StorageUnit, pack: LotPack) {
+        val key = Tag.TOTAL[pack.holderId, pack.itemKeyId]
+        val row = unit.get(key) ?: return unit.put(key, AccountRecord.of(pack.sum, pack.tail, pack.span))
+        val total = AccountRecord.total[row] + pack.sum
+        val oldest = minOf(AccountRecord.oldest(row), pack.tail)
+        val widest = maxOf(AccountRecord.widest(row), pack.span)
+        unit.put(key, AccountRecord.of(total, oldest, widest))
+    }
+
+    private fun leave(unit: StorageUnit, pack: LotPack, first: Boolean) {
+        val key = Tag.TOTAL[pack.holderId, pack.itemKeyId]
+        val row = unit.get(key) ?: return
+        val total = AccountRecord.total[row] - pack.sum
+        if (total == 0L) return unit.delete(key)
+        val oldest = AccountRecord.oldest(row)
+        unit.put(key, AccountRecord.of(total, if (first) maxOf(oldest, pack.tail) else oldest, AccountRecord.widest(row)))
     }
 }

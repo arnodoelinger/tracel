@@ -21,8 +21,8 @@ import com.tracel.storage.codec.Tag
 import com.tracel.storage.history.QueryProbe
 import com.tracel.storage.history.walkWanted
 import com.tracel.storage.util.eachRow
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.longs.*
 
 /**
@@ -147,7 +147,6 @@ internal class StoredPlacements(
         val itemKeyId = interning.internItemKey(this, lot.itemKey)
         val fifo = counters.nextFifoSeqOn(this)
         packs.insert(this, holderId, itemKeyId, longArrayOf(lotId.raw), longArrayOf(quantity.raw), longArrayOf(fifo))
-        addToTotal(this, holderId, itemKeyId, quantity.raw)
         cache.changed(this, lotId.raw)
         AccountLot(holder, lot, quantity, Seq(fifo))
     }
@@ -173,7 +172,6 @@ internal class StoredPlacements(
                 val itemKeyId = entry.intKey
                 val entries = entry.value
                 packs.insert(this, holderId, itemKeyId, entries.lots(), entries.remaining(), entries.fifo())
-                addToTotal(this, holderId, itemKeyId, entries.sum)
             }
             cache.changed(this, *seen.toLongArray())
         }
@@ -187,7 +185,6 @@ internal class StoredPlacements(
             if (i < 0) return@write
             packs.swap(this, pack, pack.keeping(BooleanArray(pack.size) { it != i }))
             delete(Tag.LOT_PACK[lotId.raw])
-            addToTotal(this, holderId, pack.itemKeyId, -pack.remaining[i])
             cache.changed(this, lotId.raw)
         }
     }
@@ -218,20 +215,17 @@ internal class StoredPlacements(
             }
             val toId = if (from == to) fromId else interning.internHolder(this, to)
             val moved = HashMap<LotId, Quantity>(lotIds.size * 2)
-            val delta = Int2LongOpenHashMap()
             for (entry in byPack.long2ObjectEntrySet()) {
                 val packId = entry.longKey
                 val chosen = entry.value
                 val pack = packs.read(this, packId)?.takeIf { it.holderId == fromId }
                     ?: error("Lot ${LotId(chosen.getLong(0))} is not currently placed at $from.")
                 val take = BooleanArray(pack.size)
-                var sum = 0L
                 for (lot in chosen.toLongArray()) {
                     val i = pack.indexOf(lot)
                     check(i >= 0) { "Lot ${LotId(lot)} is not currently placed at $from." }
                     take[i] = true
                     moved[LotId(lot)] = Quantity(pack.remaining[i])
-                    sum += pack.remaining[i]
                 }
                 if (toId == fromId) continue
                 if (take.all { it }) {
@@ -241,11 +235,6 @@ internal class StoredPlacements(
                     val chosenPack = pack.keeping(take)!!
                     packs.insert(this, toId, pack.itemKeyId, chosenPack.lots, chosenPack.remaining, chosenPack.fifo)
                 }
-                delta.addTo(pack.itemKeyId, sum)
-            }
-            for (entry in delta.int2LongEntrySet()) {
-                addToTotal(this, fromId, entry.intKey, -entry.longValue)
-                addToTotal(this, toId, entry.intKey, entry.longValue)
             }
             if (toId != fromId) cache.changed(this, *LongArray(lotIds.size) { lotIds[it].raw })
             moved
@@ -260,15 +249,15 @@ internal class StoredPlacements(
 
             // Read the whole account out before touching any of it: rewriting keys under a cursor
             // that is still walking the same prefix is a good way to visit a key twice or not at all.
+            val items = IntArrayList()
+            eachRow(Tag.TOTAL[fromId]) { cursor -> items.add(KeyReader.u32(cursor.key(), 5)) }
             val moving = ArrayList<LotPack>()
-            eachRow(Tag.PACK_AT[fromId]) { cursor ->
-                moving += packs.decode(fromId, KeyReader.u32(cursor.key(), 5), cursor.value())
+            for (itemKeyId in items.toIntArray()) packs.queue(this, fromId, itemKeyId).use { cursor ->
+                while (cursor.next()) moving += packs.decode(fromId, itemKeyId, cursor.value())
             }
             val lots = LongArrayList()
             for (pack in moving) {
                 packs.move(this, pack, toId)
-                addToTotal(this, fromId, pack.itemKeyId, -pack.sum)
-                addToTotal(this, toId, pack.itemKeyId, pack.sum)
                 for (lot in pack.lots) lots.add(lot)
             }
             if (lots.isNotEmpty()) cache.changed(this, *lots.toLongArray())
@@ -282,7 +271,6 @@ internal class StoredPlacements(
                 ?: error("No placement of $retiredLotId at $holder.")
             val i = pack.indexOf(retiredLotId.raw)
             check(i >= 0) { "No placement of $retiredLotId at $holder." }
-            val previous = pack.remaining[i]
 
             // The replacement keeps the retired lot's queue slot: for everyone who comes after,
             // it is still the oldest thing in this account.
@@ -291,7 +279,6 @@ internal class StoredPlacements(
             packs.swap(this, pack, LotPack(pack.id, holderId, pack.itemKeyId, lots, left, pack.fifo))
             delete(Tag.LOT_PACK[retiredLotId.raw])
             put(Tag.LOT_PACK[newLotId.raw], Scalar.long(pack.id))
-            addToTotal(this, holderId, pack.itemKeyId, remaining.raw - previous)
             cache.changed(this, retiredLotId.raw, newLotId.raw)
         }
     }
@@ -306,13 +293,11 @@ internal class StoredPlacements(
         private val lots = LongArrayList()
         private val remaining = LongArrayList()
         private val fifo = LongArrayList()
-        var sum = 0L; private set
 
         fun add(lot: Long, left: Long, at: Long) {
             lots.add(lot)
             remaining.add(left)
             fifo.add(at)
-            sum += left
         }
 
         fun lots(): LongArray = lots.toLongArray()

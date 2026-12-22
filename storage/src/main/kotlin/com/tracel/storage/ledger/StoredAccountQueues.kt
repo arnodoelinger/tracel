@@ -35,7 +35,7 @@ internal class StoredAccountQueues(
         val holderId = interning.findHolderId(this, holder) ?: return@read emptyList()
         val itemKeyId = interning.findItemKeyId(this, itemKey) ?: return@read emptyList()
         val out = ArrayList<AccountLot>()
-        scan(Tag.PACK_AT[holderId, itemKeyId]).use { cursor ->
+        packs.queue(this, holderId, itemKeyId).use { cursor ->
             while (out.size < limit && cursor.next()) {
                 val pack = packs.decode(holderId, itemKeyId, cursor.value())
                 var i = 0
@@ -60,7 +60,7 @@ internal class StoredAccountQueues(
 
         val queue = ArrayList<LotPack>()
         var have = 0L
-        scan(Tag.PACK_AT[holderId, itemKeyId]).use { cursor ->
+        packs.queue(this, holderId, itemKeyId).use { cursor ->
             while (have < want && cursor.next()) {
                 val pack = packs.decode(holderId, itemKeyId, cursor.value())
                 queue += pack
@@ -103,9 +103,8 @@ internal class StoredAccountQueues(
                     break
                 }
             }
-            packs.swap(this, pack, edited.keeping(keep))
+            packs.swap(this, pack, edited.keeping(keep), first = true)
         }
-        addToTotal(this, holderId, itemKeyId, -want)
         cache.changed(this, *touched.toLongArray())
         taken
     }
@@ -113,14 +112,14 @@ internal class StoredAccountQueues(
     override suspend fun totalOf(holder: HolderId, itemKey: ItemKey): Long = storage.read {
         val holderId = interning.findHolderId(this, holder) ?: return@read 0L
         val itemKeyId = interning.findItemKeyId(this, itemKey) ?: return@read 0L
-        get(Tag.TOTAL[holderId, itemKeyId])?.let(Scalar::asLong) ?: 0L
+        get(Tag.TOTAL[holderId, itemKeyId])?.let { AccountRecord.total[it] } ?: 0L
     }
 
     override suspend fun totalsAt(holder: HolderId): Map<ItemKey, Long> = storage.read {
         val holderId = interning.findHolderId(this, holder) ?: return@read emptyMap()
         val out = LinkedHashMap<ItemKey, Long>()
         eachRow(Tag.TOTAL[holderId]) { cursor ->
-            val total = Scalar.asLong(cursor.value())
+            val total = AccountRecord.total[cursor.value()]
             if (total > 0) out[interning.resolveItemKey(this, KeyReader.u32(cursor.key(), 5))] = total
         }
         out
@@ -153,12 +152,12 @@ internal class StoredAccountQueues(
     }
 }
 
-/**
- * Moves [holderId]'s running total of [itemKeyId] by [delta]; a total of zero is no row at all.
- */
-internal fun addToTotal(unit: StorageUnit, holderId: Int, itemKeyId: Int, delta: Long) {
-    if (delta == 0L) return
-    val key = Tag.TOTAL[holderId, itemKeyId]
-    val updated = (unit.get(key)?.let(Scalar::asLong) ?: 0L) + delta
-    if (updated == 0L) unit.delete(key) else unit.put(key, Scalar.long(updated))
-}
+///**
+// * Moves [holderId]'s running total of [itemKeyId] by [delta]; a total of zero is no row at all.
+// */
+//internal fun addToTotal(unit: StorageUnit, holderId: Int, itemKeyId: Int, delta: Long) {
+//    if (delta == 0L) return
+//    val key = Tag.TOTAL[holderId, itemKeyId]
+//    val updated = (unit.get(key)?.let(Scalar::asLong) ?: 0L) + delta
+//    if (updated == 0L) unit.delete(key) else unit.put(key, Scalar.long(updated))
+//}
