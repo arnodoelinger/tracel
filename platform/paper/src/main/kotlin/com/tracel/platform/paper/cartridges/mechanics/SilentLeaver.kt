@@ -1,18 +1,9 @@
 package com.tracel.platform.paper.cartridges.mechanics
 
+import org.bukkit.Material
+import org.bukkit.Tag
+
 /**
- * Blocks that go together with what held them, and no event says so.
+ * Whether this block goes together with what held it.
  */
-internal enum class SilentLeaver(val suffix: String) {
-    RAIL("rail"),
-    BED("_bed"),
-
-    ;
-
-    companion {
-        /**
-         * Whether the block with [id] is one.
-         */
-        fun has(id: String): Boolean = entries.any { id.endsWith(it.suffix) }
-    }
-}
+internal fun Material.leavesSilently(): Boolean = Tag.RAILS.isTagged(this) || Tag.BEDS.isTagged(this)

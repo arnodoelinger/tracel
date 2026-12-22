@@ -23,10 +23,12 @@ import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.time.Instant
 import java.util.*
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val PLANNING_NOTICE_MILLIS = 3_000L
+private const val NOW_SLACK_MILLIS = 1_000L
 
 /**
  * Action responsible for orchestrating rollback operations, retries, and previews.
@@ -45,6 +47,7 @@ class RollbackAction internal constructor(
      * rolls back what needed.
      */
     fun execute(sender: CommandSender, parsed: ParsedLookupArgs) {
+        val asked = Instant.now()
         if (parsed.errors.isNotEmpty()) {
             RollbackPresenter.refused(
                 sender,
@@ -73,10 +76,14 @@ class RollbackAction internal constructor(
             }
 
             is FilterResult.Ok -> services.scope.launch {
+                val upToNow = filter.query.until?.isAfter(asked.minusMillis(NOW_SLACK_MILLIS)) == true
                 Telemetry.flags(Telemetry.ROLLBACK_FLAGS, parsed)
                 if (!parsed.preview) Telemetry.rollbackReach(parsed)
                 val rollbacks = services.commandApi.rollbacks(sender.actor(), parsed.confirmed)
-                val held = rollbacks.hold(filter.query.area) { rollbackFiltered(sender, parsed, filter, rollbacks) }
+                val held = rollbacks.hold(filter.query.area) {
+                    val query = if (upToNow) filter.query.copy(until = Instant.now()) else filter.query
+                    rollbackFiltered(sender, parsed, filter.copy(query = query), rollbacks)
+                }
                 if (held is Res.Err) refuse(sender, held.error, planning = true)
             }
         }

@@ -11,8 +11,9 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
 import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.cartridges.common.AirBlock
-import com.tracel.platform.paper.cartridges.mechanics.SilentLeaver
+import com.tracel.platform.paper.cartridges.mechanics.leavesSilently
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
 import com.tracel.platform.paper.services.TracelServices
@@ -277,7 +278,7 @@ internal class UnseenChanges(
                 else -> ActionKind.BLOCK_CHANGE
             }
             val edit = s.edit(world, shadow.x, shadow.z)
-            val by = if (isAir(s.now) && SilentLeaver.has(kindOf(s.was))) TouchCell.lately(edit.at) else null
+            val by = if (isAir(s.now) && BlockDataCache.of(edit.before.data)?.material?.leavesSilently() == true) TouchCell.lately(edit.at) else null
             alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }
         services.capturing.pendingCaptures.launch(services.scope) {
