@@ -76,12 +76,13 @@ public class GroupLayout(
 /**
  * Sorts [steps] into a [GroupLayout]; [pace] gives the tick back when it is spent.
  */
-public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace: suspend () -> Unit): GroupLayout {
+public suspend fun layoutOf(
+    steps: List<StructureStep>,
+    facts: BlockFacts,
+    pace: suspend (weight: Int) -> Unit,
+): GroupLayout {
     val blocks = ArrayList<List<StructureStep.SetBlock>>()
-    val standalone = ArrayList<List<StructureStep.SetBlock>>()
-    val cleared = ArrayList<List<StructureStep.SetBlock>>()
-    val gravity = ArrayList<List<StructureStep.SetBlock>>()
-    val attached = ArrayList<List<StructureStep.SetBlock>>()
+    val placed = Array(Place.entries.size) { ArrayList<List<StructureStep.SetBlock>>() }
     val removals = ArrayList<StructureStep.RemoveEntity>()
     val spawns = ArrayList<StructureStep.SpawnEntity>()
     var anyGravity = false
@@ -90,22 +91,23 @@ public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace:
 
     for (part in steps.parts()) {
         if (part is PackedBlocks) {
-            pace()
+            pace(part.size)
             blocks += part
-            val either = part.targetShapes() + part.expectedShapes()
+            val targets = part.targetShapes()
+            val either = targets + part.expectedShapes()
             if (either.any(facts::hasGravity)) anyGravity = true
-            if (part.targetShapes().any(facts::isSolid)) anySolid = true
+            if (targets.any(facts::isSolid)) anySolid = true
             if (either.any(facts::isSnow)) anySnow = true
-            standalone += part.where { placeOf(it, facts) == Place.STANDALONE }
-            cleared += part.where { placeOf(it, facts) == Place.CLEARED }
-            gravity += part.where { placeOf(it, facts) == Place.GRAVITY }
-            attached += part.where { placeOf(it, facts) == Place.ATTACHED }
+            val places = targets.mapTo(HashSet()) { placeOf(it, facts) }
+            for (place in places) {
+                placed[place.ordinal] += if (places.size == 1) part else part.where { placeOf(it, facts) == place }
+            }
             continue
         }
         val sorted = Array(Place.entries.size) { ArrayList<StructureStep.SetBlock>() }
         val here = ArrayList<StructureStep.SetBlock>(part.size)
         for (step in part) {
-            pace()
+            pace(1)
             when (step) {
                 is StructureStep.SetBlock -> {
                     here += step
@@ -119,17 +121,14 @@ public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace:
             }
         }
         blocks += here
-        standalone += sorted[Place.STANDALONE.ordinal]
-        cleared += sorted[Place.CLEARED.ordinal]
-        gravity += sorted[Place.GRAVITY.ordinal]
-        attached += sorted[Place.ATTACHED.ordinal]
+        for (place in Place.entries) placed[place.ordinal] += sorted[place.ordinal]
     }
     return GroupLayout(
         blocks = Joined.of(blocks),
-        standalone = Joined.of(standalone),
-        cleared = Joined.of(cleared),
-        gravity = Joined.of(gravity),
-        attached = Joined.of(attached),
+        standalone = Joined.of(placed[Place.STANDALONE.ordinal]),
+        cleared = Joined.of(placed[Place.CLEARED.ordinal]),
+        gravity = Joined.of(placed[Place.GRAVITY.ordinal]),
+        attached = Joined.of(placed[Place.ATTACHED.ordinal]),
         removals = removals,
         spawns = spawns,
         anyGravity = anyGravity,

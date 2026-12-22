@@ -42,6 +42,18 @@ public class PackedBlocks(
             ) }
 
     /**
+     * Whether some block here is inside this box.
+     */
+    public fun holdsAny(xs: IntRange, ys: IntRange, zs: IntRange): Boolean {
+        if (isEmpty()) return false
+        if (tileX !in (xs.first shr TILE_SHIFT)..(xs.last shr TILE_SHIFT)) return false
+        if (tileZ !in (zs.first shr TILE_SHIFT)..(zs.last shr TILE_SHIFT)) return false
+
+        val heights = maxOf(ys.first, y(0))..minOf(ys.last, y(size - 1))
+        return heights.any { y -> xs.any { x -> zs.any { z -> holds(x, y, z) } } }
+    }
+
+    /**
      * Every shape some block here is to become.
      */
     public fun targetShapes(): List<BlockShape> = used(targets)

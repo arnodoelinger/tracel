@@ -1,8 +1,11 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Unstable
+import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.loose
+import com.tracel.model.rollback.packed
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FOLLOW_UPS_MILLIS
@@ -37,10 +40,12 @@ internal fun StructureRestorer.rescuePlayers(applied: List<StructureStep>) {
     if (online.isEmpty()) return
 
     services.scope.launch {
-        sweep(online, applied)
+        val loose = applied.loose().filterIsInstance<StructureStep.SetBlock>()
+        val tiles = applied.packed() + groupByTile(loose) { it.at }.map(PackedBlocks::of)
+        sweep(online, tiles)
         for (wait in FOLLOW_UPS_MILLIS) {
             delay(wait.milliseconds)
-            sweep(online, applied)
+            sweep(online, tiles)
         }
     }
 }
@@ -65,14 +70,14 @@ internal suspend fun StructureRestorer.rescueJoined(player: Player) {
     }
 }
 
-private suspend fun StructureRestorer.sweep(online: List<UUID>, applied: List<StructureStep>) {
+private suspend fun StructureRestorer.sweep(online: List<UUID>, tiles: List<PackedBlocks>) {
     coroutineScope {
         online.map { uuid ->
             async {
                 try {
                     withContext(services.schedulers.entity(uuid)) {
                         val player = Bukkit.getPlayer(uuid) ?: return@withContext
-                        rescue(player, applied)
+                        rescue(player, tiles)
                     }
                 } catch (failure: Throwable) {
                     if (failure is CancellationException) throw failure
@@ -92,7 +97,7 @@ private suspend fun StructureRestorer.move(player: Player, here: Location, up: I
     }
 }
 
-private suspend fun StructureRestorer.rescue(player: Player, applied: List<StructureStep>) {
+private suspend fun StructureRestorer.rescue(player: Player, tiles: List<PackedBlocks>) {
     if (player.isDead || player.gameMode == GameMode.SPECTATOR) return
     val here = player.location
     val world = here.world
@@ -102,13 +107,12 @@ private suspend fun StructureRestorer.rescue(player: Player, applied: List<Struc
     val fell = if (player.fallDistance > FALLING) player.fallDistance.toInt() else 0
     val uid = world.uid
 
-    fun written(near: Int, above: Int): Boolean {
-        applied.eachBlock { id, x, y, z, _, _ ->
-            if (id.uuid == uid && x in px - near..px + near && z in pz - near..pz + near &&
-                y in py - UNDERFOOT_REACH..py + above
-            ) return true
-        }
-        return false
+    fun written(near: Int, above: Int): Boolean = tiles.any { tile ->
+        tile.world.uuid == uid && tile.holdsAny(
+            xs = px - near..px + near,
+            ys = py - UNDERFOOT_REACH..py + above,
+            zs = pz - near..pz + near,
+        )
     }
 
     if (!written(WATCH_MARGIN, WATCH_MARGIN + 2 + fell)) return

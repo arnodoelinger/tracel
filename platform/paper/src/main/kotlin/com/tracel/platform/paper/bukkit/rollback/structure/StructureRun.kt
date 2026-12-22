@@ -96,7 +96,7 @@ internal class StructureRun(
     suspend fun run(): StructureReport {
         collectChunks()
         with(restorer) { loadChunks(world, chunks, throttle) { hop() } }
-        layout = layoutOf(steps, ShapeFacts) { if (throttle.spent()) hop() }
+        layout = layoutOf(steps, ShapeFacts, ::pace)
         val spawns = spawnOrder(layout.spawns) { entityCheckpoint() }
 
         despawnFirst()
