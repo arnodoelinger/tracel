@@ -3,6 +3,7 @@ package com.tracel.storage.crash
 import com.tracel.storage.ffm.Bytes.readBytes
 import com.tracel.storage.lsm.LsmEngine
 import com.tracel.storage.lsm.LsmOptions
+import com.tracel.storage.lsm.table.SegmentClassifier
 import com.tracel.storage.lsm.wal.WalSyncPolicy
 import com.tracel.storage.spi.MutationBatch
 import com.tracel.storage.spi.WritesStopped
@@ -57,7 +58,16 @@ class PowerCutTest {
 
         private val root = Path.of("/tracel-power-cut/$seed")
 
+        @Volatile
+        private var today = 0L
+
+        private val filed = random.nextBoolean()
+
         private val config = LsmOptions(
+            classifier = if (filed) HISTORY else SegmentClassifier.classifier,
+            windowMillis = 1,
+            windowFanout = random.nextInt(2, 5),
+            clock = { today },
             memtableBytes = random.nextLong(16L shl 10, 160L shl 10),
             maxFrozenMemtables = random.nextInt(1, 4),
             sync = when (random.nextInt(3)) {
@@ -94,7 +104,7 @@ class PowerCutTest {
 
         private fun describe() = with(config) {
             "memtable $memtableBytes, $maxFrozenMemtables frozen, $sync, fanout $level0Fanout / $deeperFanout, " +
-                    "blocks $stateBlockBytes"
+                    "blocks $stateBlockBytes, ${if (filed) "history" else "state"}"
         }
 
         private fun live() {
@@ -147,6 +157,7 @@ class PowerCutTest {
         private fun work(engine: LsmEngine, disk: PowerCutDisk) {
             repeat(random.nextInt(40, 400)) {
                 if (disk.dead) return
+                if (random.nextInt(25) == 0) today++
                 val roll = random.nextInt(100)
                 try {
                     when {
@@ -297,10 +308,11 @@ class PowerCutTest {
     private class Found(val marker: Int, val rows: Map<Int, String>)
 
     companion {
+        private val HISTORY = SegmentClassifier { tag, _ -> tag }
+        private val MARKER = byteArrayOf(0, 0, 0, 0, 0)
+
         private const val LIVES = 10
         private const val KEYS = 300
-
-        private val MARKER = byteArrayOf(0, 0, 0, 0, 0)
 
         private fun key(id: Int): ByteArray = ByteBuffer.allocate(5).put(1).putInt(id).array()
 
