@@ -110,6 +110,7 @@ class LsmEngine(
     private val healQueued = AtomicBoolean(false)
     private var healDelay = config.retryMillis
 
+    @Volatile
     private var closed = false
 
     @Volatile
@@ -273,7 +274,11 @@ class LsmEngine(
 
     override fun compactEverything() {
         flushNow()
-        compactor.submit { compactWhileNeeded() }.get()
+        compactor.submit {
+            compactWhileNeeded()
+            val categories = version.segments.filter { it.meta.isHistory }.map { it.meta.category }
+            for (category in categories.toSortedSet()) if (!clear(category)) return@submit
+        }.get()
         quiesce()
     }
 
@@ -526,12 +531,54 @@ class LsmEngine(
     }
 
     private fun compactWhileNeeded() {
+        if (!mergeWhileNeeded()) return
+        for (category in uncleared(version, config.windowOf(config.clock()))) if (!clear(category)) return
+    }
+
+    private fun mergeWhileNeeded(): Boolean {
         while (true) {
             val plan = lock.withLock {
-                if (closed) return
-                planCompaction(version, config, config.windowOf(config.clock())) ?: return
+                if (closed) return false
+                planCompaction(version, config, config.windowOf(config.clock())) ?: return true
             }
-            if (!compact(plan)) return
+            if (!compact(plan)) return false
+        }
+    }
+
+    private fun clear(category: Int): Boolean {
+        try {
+            val openWindow = config.windowOf(config.clock())
+            val segments = version.segments.filter { it.meta.category == category }
+            val dead = findDead(segments, retirement.horizon()) { closed }
+                .filter { it.segment.meta.window < openWindow }
+                .sortedBy { it.segment.meta.window }
+            for (one in dead) {
+                val latest = one === dead.last() && one.segment.meta.level != CLEARED
+                if (!latest && !one.worthIt()) continue
+                if (!mergeWhileNeeded()) return false
+                rewrite(one)
+            }
+            return true
+        } catch (e: Throwable) {
+            logger.log(Level.SEVERE, "Clearing old days failed (${e.reason()}). Retrying later.", e)
+            return false
+        }
+    }
+
+    private fun rewrite(dead: DeadRows) {
+        val old = dead.segment
+        if (lock.withLock { closed || version.segments.none { it === old } }) return
+        val kept = old.meta.entries - dead.rows.cardinality()
+        replace(old, kept) { id ->
+            segmentWriter.write(
+                runs = arrayOf(LiveRun(old, dead.rows)),
+                id = id,
+                level = CLEARED,
+                expectedEntries = kept,
+                horizon = retirement.horizon(),
+                category = old.meta.category,
+                window = old.meta.window,
+            )
         }
     }
 
@@ -747,38 +794,50 @@ class LsmEngine(
         }
         if (removed == 0L && replaced == 0) return Rewritten(0, 0)
 
+        var current: SegmentEdit = SegmentEdit.Keep
+        val [done, replacement] = replace(old, kept) { newId ->
+            segmentWriter.write(
+                arrayOf(SegmentRun(old)), newId, old.meta.level, kept, retirement.horizon(),
+                category = old.meta.category, window = old.meta.window,
+                accept = { run ->
+                    current = edit(run.userKeyBytes(), run.value())
+                    current != SegmentEdit.Drop
+                },
+                replace = { _ -> (current as? SegmentEdit.Replace)?.value },
+            )
+        }
+        if (!done) return Rewritten(0, 0)
+        return Rewritten(removed, old.meta.fileBytes - (replacement?.meta?.fileBytes ?: 0))
+    }
+
+    private fun replace(
+        old: SegmentFileReader,
+        kept: Int,
+        write: (id: Long) -> SegmentFileReader,
+    ): Pair<Boolean, SegmentFileReader?> {
         val replacement = if (kept == 0) null else {
-            val newId = reserveSegmentId()
-            var current: SegmentEdit = SegmentEdit.Keep
+            val id = reserveSegmentId()
             try {
-                segmentWriter.write(
-                    arrayOf(SegmentRun(old)), newId, old.meta.level, kept, retirement.horizon(),
-                    category = old.meta.category, window = old.meta.window,
-                    accept = { run ->
-                        current = edit(run.userKeyBytes(), run.value())
-                        current != SegmentEdit.Drop
-                    },
-                    replace = { _ -> (current as? SegmentEdit.Replace)?.value },
-                )
+                write(id)
             } catch (e: Throwable) {
-                writing -= newId
+                writing -= id
                 throw e
             }
         }
         lock.withLock {
+            replacement?.let { writing -= it.meta.id }
             if (closed) {
                 replacement?.closeQuietly()
-                return Rewritten(0, 0)
+                return false to null
             }
             replacement?.let { open += it }
             open.remove(old)
-            replacement?.let { writing -= it.meta.id }
             install(
                 version.compacted(listOf(old), listOfNotNull(replacement), generation.incrementAndGet()),
                 segments = listOf(old)
             )
         }
-        return Rewritten(removed, old.meta.fileBytes - (replacement?.meta?.fileBytes ?: 0))
+        return true to replacement
     }
 
     // endregion
