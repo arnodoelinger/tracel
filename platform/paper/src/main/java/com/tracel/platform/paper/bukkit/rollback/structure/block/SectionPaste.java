@@ -29,6 +29,7 @@ final class SectionPaste {
     private int[] ids = new int[0];
     private int[] solid = new int[0];
     private boolean[] plain = new boolean[0];
+    private boolean[] tree = new boolean[0];
 
     // Of the section
     private Object data;
@@ -38,6 +39,8 @@ final class SectionPaste {
     private int perWord;
 
     int end;
+
+    boolean villages;
 
     SectionPaste(StateTraits traits) {
         this.traits = traits;
@@ -61,7 +64,7 @@ final class SectionPaste {
                     int cell = tile.cell(end);
                     int target = tile.targetSlot(end);
                     int expected = tile.expectedSlot(end);
-                    if (cell >> 12 != height || states[target] == null || states[expected] == null) break;
+                    if (cell >> 12 != height || states[target] == null || states[expected] == null || tree[target]) break;
                     if (states[target] == states[expected] || !stands(cell & CELL, expected)) break;
                     if (plain[target] && plain[expected]) {
                         put(container, cell & CELL, target);
@@ -106,11 +109,15 @@ final class SectionPaste {
             ids = new int[states.length];
             solid = new int[states.length];
             plain = new boolean[states.length];
+            tree = new boolean[states.length];
         }
+        villages = false;
         for (int slot = 0; slot < states.length; slot++) {
             int bits = states[slot] == null ? 0 : traits.of(states[slot]);
             solid[slot] = (bits & StateTraits.AIR) == 0 ? 1 : 0;
             plain[slot] = (bits & StateTraits.PLAIN) != 0;
+            tree[slot] = bits >> StateTraits.TREE != 0;
+            villages |= (bits & StateTraits.POI) != 0;
         }
     }
 

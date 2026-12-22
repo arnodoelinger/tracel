@@ -4,6 +4,7 @@ import com.tracel.model.holder.HolderId
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Last chunk a tracked entity was seen in.
@@ -11,6 +12,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
     private val at = ConcurrentHashMap<UUID, HolderId.Block>()
     private val order = if (capacity > 0) ConcurrentLinkedQueue<UUID>() else null
+    private val queued = AtomicInteger()
     private val last = ConcurrentHashMap<UUID, HolderId.Block>()
 
     companion {
@@ -26,8 +28,11 @@ class EntityWhereabouts(private val capacity: Int = UNBOUNDED) {
         val order = order ?: return
         if (known) return
         order += uuid
-        while (at.size > capacity || order.size > capacity * 2) {
-            at.remove(order.poll() ?: break)
+        queued.incrementAndGet()
+        while (at.size > capacity || queued.get() > capacity * 2) {
+            val oldest = order.poll() ?: break
+            queued.decrementAndGet()
+            at.remove(oldest)
         }
     }
 

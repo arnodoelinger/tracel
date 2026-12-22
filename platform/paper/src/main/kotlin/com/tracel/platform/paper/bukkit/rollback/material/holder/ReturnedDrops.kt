@@ -13,11 +13,6 @@ import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.listener.support.drop.dropTracked
 import com.tracel.platform.paper.listener.support.drop.dropTrackedOrb
 import com.tracel.platform.paper.rollback.MaterialRestorer
-import com.tracel.platform.paper.util.geometry.regionKey
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 import org.bukkit.Location
 
 /**
@@ -28,40 +23,30 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
     respawnAt: Map<HolderId.ItemEntity, HolderId>,
     forms: Map<ItemKey, ByteArray>,
     sink: MutableCollection<Spill>,
-): List<Pair<HolderId, ApplyResult>> = coroutineScope {
+): List<Pair<HolderId, ApplyResult>> {
     val out = ArrayList<Pair<HolderId, ApplyResult>>()
 
     // Resolve coords before grouping. Two throws share origin-of-nowhere (UNATTRIBUTED /
     // a UUID with no BlockPos). Group by that shared nothing and Folia sends both to one
     // region thread while they actually lay a thousand blocks apart — wrong region, missed
     // spawn, ledger holding a ghost pile. Each drop's last remembered cell is the group key.
-    val placed = LinkedHashMap<HolderId.ItemEntity, HolderId.Block>()
-    for (holder in work.keys) {
+    val placed = ArrayList<Pile>(work.size)
+    for ([holder, deltas] in work) {
         // RAM for recent; disk for piles that died before restart
         val where = respawnAt[holder]?.toBlockHolder() ?: services.listeners.groundWhereabouts.at(holder.uuid)
         if (where == null) out += holder to ApplyResult.Failed("nowhere to put the drop back")
-        else placed[holder] = where
+        else placed += Pile(holder, deltas, where)
     }
-    if (placed.isEmpty()) return@coroutineScope out
-
-    out += placed.entries.groupBy { it.value.regionKey() }.values.map { group ->
-        async {
-            withContext(services.schedulers.region(group.first().value)) {
-                group.map { [holder, at] ->
-                    holder to inRegion {
-                        spawnReturnedDrop(
-                            holder,
-                            work.getValue(holder),
-                            at,
-                            forms,
-                            sink
-                        )?.let { ApplyResult.Failed(it) }
-                    }
-                }
-            }
-        }
-    }.awaitAll().flatten()
-    out
+    out += eachPile(placed) { pile ->
+        spawnReturnedDrop(
+            vanished = pile.holder,
+            deltas = pile.deltas,
+            at = pile.at,
+            forms = forms,
+            sink = sink,
+        )?.let { ApplyResult.Failed(it) }
+    }
+    return out
 }
 
 /**

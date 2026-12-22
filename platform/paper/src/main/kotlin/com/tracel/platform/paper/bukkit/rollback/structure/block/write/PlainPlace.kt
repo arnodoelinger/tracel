@@ -111,17 +111,15 @@ internal fun PalettePaste.placePlain(x: Int, y: Int, z: Int, target: BlockShape,
 internal fun PalettePaste.runStates(tile: PackedBlocks): Array<Any?> = Array(tile.shapes.size) { slot ->
     val shape = tile.shapes[slot]
     val paste = PasteShapes.of(shape)
-    if (shape.extras != null || paste.movingPiston || paste.leafy || paste.bubbly) null
+    if (shape.extras != null || paste.movingPiston || paste.bubbly) null
     else paste.stateIn(this)?.takeIf(::sectionOnly)
 }
 
 private fun PalettePaste.wakeIfNeeded(x: Int, y: Int, z: Int, target: PasteShape) {
     val live = lastRead
     val bubblesWere = live != null && wakesBubbles(material(live))
-    if (!target.leafy && !target.bubbly && !bubblesWere) return
-    val block = world.getBlockAt(x, y, z)
-    if (target.bubbly || bubblesWere) block.wakeBubbles()
-    if (target.leafy) runCatching { block.settleLeaves() }.orLog(Tried.BLOCK)
+    if ((target.bubbly || bubblesWere) && !bubblesSettled(x, y, z)) world.getBlockAt(x, y, z).wakeBubbles()
+    if (target.leafy && !leavesSettled(x, y, z)) runCatching { world.getBlockAt(x, y, z).settleLeaves() }.orLog(Tried.BLOCK)
 }
 
 private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): Plan? {

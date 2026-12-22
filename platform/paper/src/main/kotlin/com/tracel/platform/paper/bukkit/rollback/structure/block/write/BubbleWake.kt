@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import com.tracel.platform.paper.cartridges.fluid.BubbleMaker
 import org.bukkit.Material
@@ -7,6 +8,11 @@ import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Levelled
 import org.bukkit.block.data.type.BubbleColumn
+
+internal fun PalettePaste.bubblesSettled(x: Int, y: Int, z: Int): Boolean {
+    val above = material(read(x, y + 1, z) ?: return false)
+    return above != Material.WATER && above != Material.BUBBLE_COLUMN
+}
 
 internal fun Block.wakeBubbles() {
     val drag = BubbleMaker.dragOf(type)

@@ -16,5 +16,8 @@ internal enum class ServerField(val id: String) {
     CONTAINER_DATA("data"),
     NON_EMPTY_BLOCK_COUNT("nonEmptyBlockCount"),
     LAVA("LAVA"),
+    RECORDS("records"),
+    BY_TYPE("byType"),
+    SET_DIRTY("setDirty"),
     DOWNSTREAM_NODES("downstreamNodes"),
 }

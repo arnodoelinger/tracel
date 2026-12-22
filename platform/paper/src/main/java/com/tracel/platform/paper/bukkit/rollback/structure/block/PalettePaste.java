@@ -45,6 +45,7 @@ public final class PalettePaste {
     private final StateTraits traits = new StateTraits(fuse);
     private final HeightmapSettler heightmaps = new HeightmapSettler(traits, dirty);
     private final SectionPaste runs = new SectionPaste(traits);
+    private final PoiPaste villages;
 
     private byte capture; // 0 unknown, 1 capturing, -1 not. Read once per paste
 
@@ -277,6 +278,20 @@ public final class PalettePaste {
     }
 
     /**
+     * How far {@code state} says the log is: 0 for a log itself, -1 for what is no part of a tree.
+     */
+    public int logDistance(Object state) {
+        return traits.logDistance(state);
+    }
+
+    /**
+     * Whether {@code state} is leaves that stay without a log.
+     */
+    public boolean persistentLeaves(Object state) {
+        return traits.persistentLeaves(state);
+    }
+
+    /**
      * String representation of {@code state}'s block data.
      */
     public String asString(Object state) {
@@ -395,6 +410,7 @@ public final class PalettePaste {
                 end = runs.end;
             }
             for (int i = from; i < end; i++) noteRun(chunk, tile, states, i);
+            if (runs.villages) villages.note(tile, states, from, end);
         } catch (Throwable failure) {
             fuse.trip(failure);
         }
@@ -425,6 +441,7 @@ public final class PalettePaste {
         this.fire = new FireProbe(fuse, chunks, traits);
         this.notifier = new ChangeNotifier(world, chunkSource, cursor, dirty);
         this.relight = new RelightQueue(level, light, dirty);
+        this.villages = new PoiPaste(level, traits);
         this.finisher = new PasteFinisher(dirty, notifier, relight, heightmaps);
     }
 

@@ -10,6 +10,7 @@ import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.paper.bukkit.ledger.CargoClaims
 import com.tracel.platform.paper.bukkit.ledger.CargoSnapshot
+import com.tracel.platform.paper.bukkit.server.BlockEntityData
 import com.tracel.platform.paper.cartridges.cargo.BannerExtras
 import com.tracel.platform.paper.cartridges.cargo.BlockStateMetaExtras
 import com.tracel.platform.paper.cartridges.cargo.ChiseledBookshelfCapture
@@ -37,6 +38,9 @@ import java.util.logging.Logger
 private val logger = Logger.getLogger("BlockShape")
 private val hasBlockEntity = ConcurrentHashMap<Material, Boolean>()
 private val rebuiltExtras: Cache<ByteBuffer, Rebuilt> = Caffeine.newBuilder().maximumSize(2_048).build()
+private val seenTiles: Cache<SeenTile, BlockShape> = Caffeine.newBuilder().maximumSize(2_048).build()
+
+private data class SeenTile(val data: BlockData, val saved: Any)
 
 /**
  * World-log coordinate of this block.
@@ -53,7 +57,7 @@ fun BlockState.toBlockPos(): BlockPos = BlockPos(WorldId(world.uid), x, y, z)
  */
 fun Block.toShape(): BlockShape {
     if (!type.mayHaveBlockEntity(this)) return BlockShape(BlockDataKey(blockData.asString))
-    return captureShape(getState(true))
+    return tileShape()
 }
 
 /**
@@ -70,7 +74,7 @@ fun BlockState.toShape(): BlockShape {
 fun Block.toShape(
     shapeCache: MutableMap<BlockData, BlockShape>
 ): BlockShape {
-    if (type.mayHaveBlockEntity(this)) return captureShape(getState(true))
+    if (type.mayHaveBlockEntity(this)) return tileShape()
 
     val data = blockData
     return shapeCache.computeIfAbsent(data) {
@@ -127,6 +131,11 @@ private fun tileExtras(state: BlockState, live: BlockState = state): BlockExtras
 }.getOrElse {
     logger.log(Level.FINE, "Could not capture block entity at ${state.location} (${it.messageOrName()}). Kept its state only.", it)
     null
+}
+
+private fun Block.tileShape(): BlockShape {
+    val saved = BlockEntityData.of(this) ?: return captureShape(getState(true))
+    return seenTiles.get(SeenTile(blockData, saved)) { captureShape(getState(true)) }
 }
 
 private class Rebuilt(val meta: ItemMeta?) {
