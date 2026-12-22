@@ -12,9 +12,11 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packCell
 import com.tracel.platform.common.collection.CellSet
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 @Unstable
@@ -37,12 +39,12 @@ public suspend fun settleWritten(
     ) -> Unit,
 ) {
     val blocks = Joined.of(written.parts().map { part ->
-        if (part is PackedBlocks) part else part.filterIsInstance<StructureStep.SetBlock>()
+        part as? PackedBlocks ?: part.filterIsInstance<StructureStep.SetBlock>()
     })
     if (blocks.isEmpty()) return
     val footprint = cells ?: writtenCells(blocks)
     val tiles = groupByTile(blocks) { it.at }
-    val groups = if (blocks.size < MANY) tiles else coroutineScope {
+    val groups = if (blocks.size < MANY) tiles else withContext(Dispatchers.Default) {
         tiles.map { tile -> async { tile.shore(footprint, wet) } }.awaitAll().filter { it.isNotEmpty() }
     }
     val claimed = AtomicIntegerArray(groups.size)
