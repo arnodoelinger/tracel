@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
+import com.tracel.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.LevelHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
@@ -43,6 +44,7 @@ public final class PalettePaste {
     private final List<PasteChunk> dirty = new ArrayList<>();
     private final StateTraits traits = new StateTraits(fuse);
     private final HeightmapSettler heightmaps = new HeightmapSettler(traits, dirty);
+    private final SectionPaste runs = new SectionPaste(traits);
 
     private byte capture; // 0 unknown, 1 capturing, -1 not. Read once per paste
 
@@ -366,12 +368,62 @@ public final class PalettePaste {
         }
     }
 
+    /**
+     * Whether {@code state} can be written as one of a run.
+     */
+    public boolean sectionOnly(Object state) {
+        return traits.sectionOnly(state);
+    }
+
+    /**
+     * Writes blocks of {@code tile} from {@code from} on: those of one section that stand exactly as expected.
+     * {@code states} are the tile's shapes, {@code null} for one that has to go on its own.
+     *
+     * @return where it stopped, {@code from} if it wrote nothing
+     */
+    public int placeRun(PackedBlocks tile, Object[] states, int from) {
+        if (fuse.dead) return from;
+        int end = from;
+        try {
+            PasteChunk chunk = chunks.get(tile.getTileX(), tile.getTileZ());
+            if (chunk == null) return from;
+            Object section = chunk.section(tile.y(from));
+            if (section == null) return from;
+            try {
+                runs.write(section, tile, states, from);
+            } finally {
+                end = runs.end;
+            }
+            for (int i = from; i < end; i++) noteRun(chunk, tile, states, i);
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+        }
+        written += end - from;
+        return end;
+    }
+
+    private void noteRun(PasteChunk chunk, PackedBlocks tile, Object[] states, int index) throws Throwable {
+        int cell = tile.cell(index);
+        int localX = cell & 15;
+        int localZ = cell >> 4 & 15;
+        heightmaps.note(chunk, localX, cell >> 8, localZ);
+        notifier.queue(chunk, localX, localZ, cell >> 8);
+        if (!chunk.unsaved) {
+            ChunkHandles.MARK_UNSAVED.invokeExact(chunk.nms);
+            chunk.unsaved = true;
+        }
+        if (relight.done(chunk)) return;
+        Object before = states[tile.expectedSlot(index)];
+        Object next = states[tile.targetSlot(index)];
+        relight.note(chunk, localX, localZ, before, traits.of(before), next, traits.of(next));
+    }
+
     private PalettePaste(World world, Object level, Object chunkSource, Object chunkMap, Object light, Object cursor) {
         this.world = world;
         this.level = level;
         this.chunks = new ChunkCache(level, chunkMap);
         this.fire = new FireProbe(fuse, chunks, traits);
-        this.notifier = new ChangeNotifier(chunkSource, cursor, dirty);
+        this.notifier = new ChangeNotifier(world, chunkSource, cursor, dirty);
         this.relight = new RelightQueue(level, light, dirty);
         this.finisher = new PasteFinisher(dirty, notifier, relight, heightmaps);
     }

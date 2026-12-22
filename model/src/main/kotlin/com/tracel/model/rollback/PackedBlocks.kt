@@ -23,6 +23,12 @@ public class PackedBlocks(
 
     public fun z(index: Int): Int = (tileZ shl TILE_SHIFT) or (cells[from + index] ushr 4 and 15)
 
+    public fun cell(index: Int): Int = cells[from + index]
+
+    public fun targetSlot(index: Int): Int = targets[from + index]
+
+    public fun expectedSlot(index: Int): Int = expecteds[from + index]
+
     public fun target(index: Int): BlockShape = shapes[targets[from + index]]
 
     public fun expected(index: Int): BlockShape = shapes[expecteds[from + index]]
@@ -70,6 +76,11 @@ public class PackedBlocks(
         val kept = BooleanArray(shapes.size) { keep(shapes[it]) }
         return only { kept[targets[it]] }
     }
+
+    /**
+     * The blocks whose index passes [keep]: these very ones if all do.
+     */
+    public fun pick(keep: (Int) -> Boolean): PackedBlocks = only { keep(it - from) }
 
     /**
      * The blocks that are not in [places]: these very ones if none is.
@@ -245,3 +256,38 @@ public inline fun List<StructureStep>.eachPlace(visit: (world: WorldId, x: Int, 
         }
     }
 }
+
+/**
+ * Goes over the places of these steps, in order, a chunk section at a time.
+ */
+@Suppress("ReplaceManualRangeWithIndicesCalls")
+public inline fun List<StructureStep>.eachCell(
+    open: (world: WorldId, x: Int, y: Int, z: Int) -> Unit,
+    visit: (cell: Int) -> Unit,
+) {
+    for (part in parts()) {
+        if (part is PackedBlocks) {
+            var height = Int.MIN_VALUE
+            for (i in 0 until part.size) {
+                val cell = part.cell(i)
+                if (cell shr 12 != height) {
+                    height = cell shr 12
+                    open(part.world, part.tileX, height, part.tileZ)
+                }
+                visit(cell and 0xFFF)
+            }
+        } else {
+            var last: BlockPos? = null
+            for (step in part) {
+                val at = step.at
+                if (last == null || !at.sameSection(last)) open(at.world, at.x shr 4, at.y shr 4, at.z shr 4)
+                last = at
+                visit(packInTile(at.x, at.y and 15, at.z))
+            }
+        }
+    }
+}
+
+@PublishedApi
+internal fun BlockPos.sameSection(other: BlockPos): Boolean =
+    world == other.world && x shr 4 == other.x shr 4 && y shr 4 == other.y shr 4 && z shr 4 == other.z shr 4

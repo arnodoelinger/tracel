@@ -7,7 +7,10 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.collection.CellSet
+import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.ChunkOwnershipCache
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fluidTickSafely
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.wakeFluids
@@ -28,7 +31,7 @@ internal suspend fun StructureRestorer.settleWritten(
     asItStood: LookupRegion?,
     cells: Map<WorldId, CellSet>?,
 ) =
-    settleWritten(written, cells) { at, index, groups, claimed, footprint ->
+    settleWritten(written, cells, ::isWet) { at, index, groups, claimed, footprint ->
         settleGroup(
             at = at,
             index = index,
@@ -83,3 +86,5 @@ internal suspend fun wakeGroup(throttle: Throttle, world: World, services: Trace
         if (block.holdsFreeFluid()) block.fluidTickSafely()
     }
 }
+
+private fun isWet(shape: BlockShape): Boolean = ShapeTraits.of(shape).let { Trait.TOUCHES_FLUID in it || Trait.FEEDS_BUBBLES in it }

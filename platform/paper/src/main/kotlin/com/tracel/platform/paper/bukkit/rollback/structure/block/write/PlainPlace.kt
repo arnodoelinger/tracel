@@ -6,6 +6,7 @@ import com.tracel.model.rollback.BlockOutcome.Applied
 import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
@@ -101,6 +102,17 @@ internal fun PalettePaste.placePlain(x: Int, y: Int, z: Int, target: BlockShape,
     )
     if (done == PalettePaste.Fast.WRITTEN) runCatching { wakeIfNeeded(x, y, z, to) }.orLog(Tried.BLOCK)
     return done
+}
+
+/**
+ * The states of [tile]'s shapes for [PalettePaste.placeRun];
+ * `null` for one that has more to it than a write.
+ */
+internal fun PalettePaste.runStates(tile: PackedBlocks): Array<Any?> = Array(tile.shapes.size) { slot ->
+    val shape = tile.shapes[slot]
+    val paste = PasteShapes.of(shape)
+    if (shape.extras != null || paste.movingPiston || paste.leafy || paste.bubbly) null
+    else paste.stateIn(this)?.takeIf(::sectionOnly)
 }
 
 private fun PalettePaste.wakeIfNeeded(x: Int, y: Int, z: Int, target: PasteShape) {

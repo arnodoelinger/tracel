@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.support.guard
 
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachPlace
+import com.tracel.model.rollback.eachCell
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.packCell
 import com.tracel.platform.paper.util.concurrent.GameClock
@@ -92,19 +92,14 @@ private class WrittenPositions(
 
         if (kept.get() >= capacity) sweepFull(now)
 
-        var world: UUID? = null
-        var key = Long.MIN_VALUE
         var section: WrittenSection? = null
-        steps.eachPlace { id, x, y, z ->
-            val uuid = id.uuid
-            val at = sectionKey(x, y, z)
-            if (at != key || uuid != world) {
+        steps.eachCell(
+            open = { world, x, y, z ->
                 section?.unlock(timestamp)
-                section = lockedSection(uuid, at, timestamp)
-                world = uuid
-                key = at
-            }
-            if (section!!.put(cellIndex(x, y, z), timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
+                section = lockedSection(world.uuid, packCell(x, y, z), timestamp)
+            },
+        ) { cell ->
+            if (section!!.put(cell, timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
         }
         section?.unlock(timestamp)
 

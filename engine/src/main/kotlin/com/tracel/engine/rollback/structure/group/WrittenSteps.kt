@@ -20,13 +20,13 @@ public class WrittenSteps {
         loose += step
     }
 
-    public fun add(tile: PackedBlocks, index: Int) {
-        if (tile !== this.tile || index != until) {
+    public fun add(tile: PackedBlocks, from: Int, until: Int = from + 1) {
+        if (tile !== this.tile || from != this.until) {
             close()
             this.tile = tile
-            from = index
+            this.from = from
         }
-        until = index + 1
+        this.until = until
     }
 
     public fun all(): List<StructureStep> {

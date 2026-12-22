@@ -5,7 +5,7 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachPlace
+import com.tracel.model.rollback.eachCell
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
@@ -70,19 +70,18 @@ internal class UnseenChanges(
      * [explain], for each of [steps].
      */
     fun explain(steps: List<StructureStep>) {
-        var world: UUID? = null
-        var lastKey = Long.MIN_VALUE
+        val cells = LongArray(SectionShadow.CELLS / Long.SIZE_BITS)
         var shadow: ChunkShadow? = null
-        steps.eachPlace { id, x, y, z ->
-            val uuid = id.uuid
-            val at = key(x shr 4, z shr 4)
-            if (at != lastKey || uuid != world) {
-                shadow = shadows[uuid]?.get(at)
-                world = uuid
-                lastKey = at
-            }
-            shadow?.explain(x and 15, y, z and 15)
-        }
+        var sectionY = 0
+        steps.eachCell(
+            open = { world, x, y, z ->
+                shadow?.explain(sectionY, cells)
+                cells.fill(0L)
+                shadow = shadows[world.uuid]?.get(key(x, z))
+                sectionY = y
+            },
+        ) { cell -> cells[cell shr 6] = cells[cell shr 6] or (1L shl cell) }
+        shadow?.explain(sectionY, cells)
     }
 
     /**

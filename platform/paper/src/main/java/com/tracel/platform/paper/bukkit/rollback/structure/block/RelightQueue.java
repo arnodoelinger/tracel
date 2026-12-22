@@ -51,6 +51,13 @@ final class RelightQueue {
     }
 
     /**
+     * Whether no write can add anything: the chunk and all around it are relit anyway.
+     */
+    boolean done(PasteChunk chunk) {
+        return chunk.lightEdges == ALL_EDGES;
+    }
+
+    /**
      * Turn the edge bits of every dirty chunk into the chunks to relight.
      */
     void queue() {

@@ -1,7 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.eachBlock
+import com.tracel.model.rollback.parts
 import com.tracel.model.world.packPair
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
@@ -20,7 +22,7 @@ internal suspend fun overlappingFalling(
     blocks: List<StructureStep.SetBlock>,
     pause: suspend () -> Unit = {},
 ): List<FallingBlock> {
-    if (blocks.isEmpty()) return emptyList()
+    if (nothingFalls(world, blocks, pause)) return emptyList()
     val spans = HashMap<Long, Span>()
     val chunks = LinkedHashSet<Long>()
     var seen = 0
@@ -46,6 +48,26 @@ internal suspend fun overlappingFalling(
         }
     }
     return out
+}
+
+private suspend fun nothingFalls(
+    world: World,
+    blocks: List<StructureStep.SetBlock>,
+    pause: suspend () -> Unit,
+): Boolean {
+    val chunks = HashSet<Long>()
+    for (part in blocks.parts()) {
+        pause()
+        if (part is PackedBlocks) {
+            if (part.shapes.any { it.hasGravity() }) chunks += chunkKey(part.x(0), part.z(0))
+        } else for (step in part) {
+            if (step.target.hasGravity() || step.expected.hasGravity()) chunks += chunkKey(step.at.x, step.at.z)
+        }
+    }
+    return chunks.none { key ->
+        pause()
+        world.getChunkAt(chunkKeyX(key), chunkKeyZ(key)).entities.any { it is FallingBlock }
+    }
 }
 
 /**

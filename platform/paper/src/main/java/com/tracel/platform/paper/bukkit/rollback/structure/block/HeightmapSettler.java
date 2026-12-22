@@ -66,9 +66,7 @@ final class HeightmapSettler {
             boolean canLiftOcean = ocean && y >= oceanAt - 1;
             boolean canLiftSurface = surface && y >= surfaceAt - 1;
 
-            if (!canLiftMotion && !canLiftLeaves && !canLiftOcean && !canLiftSurface) {
-                continue;
-            }
+            if (!canLiftMotion && !canLiftLeaves && !canLiftOcean && !canLiftSurface) break;
 
             Object state = chunk.stateAt(localX, y, localZ);
             if (state == null) continue;

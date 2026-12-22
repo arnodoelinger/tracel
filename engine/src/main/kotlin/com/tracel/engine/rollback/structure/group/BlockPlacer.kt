@@ -36,9 +36,12 @@ public class BlockPlacer(
         }
         for (list in arrayOf(layout.standalone, layout.cleared, hanging, layout.gravity)) for (part in list.parts()) {
             if (part is PackedBlocks) {
-                for (i in part.indices) {
-                    if (!paste.paste(part, i)) write(part[i])
-                    pace(weigh(part.target(i), part.expected(i)))
+                var i = 0
+                while (i < part.size) {
+                    val end = paste.paste(part, i)
+                    if (end == i) write(part[i])
+                    pace(if (end - i > 1) end - i else weigh(part.target(i), part.expected(i)))
+                    i = maxOf(end, i + 1)
                 }
             } else for (step in part) {
                 write(step)
@@ -95,12 +98,12 @@ public class BlockPlacer(
 }
 
 /**
- * Writes a block that takes nothing out of the ordinary.
+ * Writes blocks that take nothing out of the ordinary, as many at once as it can.
  */
 public fun interface TilePaste {
     /**
-     * `false` if block [index] of [tile] was left alone and has
-     * to go the long way.
+     * Writes [tile] from block [from] on and says where it stopped.
+     * At [from] itself, that block was left alone and has to go the long way.
      */
-    public fun paste(tile: PackedBlocks, index: Int): Boolean
+    public fun paste(tile: PackedBlocks, from: Int): Int
 }

@@ -1,5 +1,7 @@
 package com.tracel.platform.common.collection
 
+import com.tracel.model.world.packCell
+
 /**
  * A set of `packCell` keys.
  */
@@ -22,6 +24,14 @@ public class CellSet {
         }
         words[slot] = words[slot] or bitOf(cell)
     }
+
+    /**
+     * Whether all six cells around this one are here.
+     */
+    public fun surrounds(x: Int, y: Int, z: Int): Boolean =
+        packCell(x - 1, y, z) in this && packCell(x + 1, y, z) in this &&
+                packCell(x, y, z - 1) in this && packCell(x, y, z + 1) in this &&
+                packCell(x, y - 1, z) in this && packCell(x, y + 1, z) in this
 
     private fun slotOf(cube: Long): Int {
         val mask = words.size - 1

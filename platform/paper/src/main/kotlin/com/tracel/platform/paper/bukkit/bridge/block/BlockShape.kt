@@ -26,6 +26,7 @@ import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BannerMeta
 import org.bukkit.inventory.meta.BlockStateMeta
+import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.persistence.PersistentDataType
 import java.nio.ByteBuffer
@@ -35,7 +36,7 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("BlockShape")
 private val hasBlockEntity = ConcurrentHashMap<Material, Boolean>()
-private val rebuiltExtras: Cache<ByteBuffer, ItemStack> = Caffeine.newBuilder().maximumSize(2_048).build()
+private val rebuiltExtras: Cache<ByteBuffer, Rebuilt> = Caffeine.newBuilder().maximumSize(2_048).build()
 
 /**
  * World-log coordinate of this block.
@@ -128,8 +129,12 @@ private fun tileExtras(state: BlockState, live: BlockState = state): BlockExtras
     null
 }
 
-private fun rebuilt(nbt: ByteArray): ItemStack =
-    rebuiltExtras.get(ByteBuffer.wrap(nbt)) { ItemStack.deserializeBytes(nbt) }.clone()
+private class Rebuilt(val meta: ItemMeta?) {
+    val state = (meta as? BlockStateMeta)?.takeIf { it.hasBlockState() }?.blockState
+}
+
+private fun rebuilt(nbt: ByteArray): Rebuilt =
+    rebuiltExtras.get(ByteBuffer.wrap(nbt)) { Rebuilt(ItemStack.deserializeBytes(nbt).itemMeta) }
 
 @Suppress("DEPRECATION")
 private fun applyBlockEntityExtras(
@@ -139,28 +144,26 @@ private fun applyBlockEntityExtras(
     data: BlockData,
 ) {
     runCatching {
-        val item = rebuilt(extras.bytes)
-        val bannerMeta = item.itemMeta as? BannerMeta
-        if (bannerMeta != null) {
+        val rebuilt = rebuilt(extras.bytes)
+        val meta = rebuilt.meta
+        if (meta is BannerMeta) {
             val banner = block.getState(false) as? Banner ?: return
-            banner.patterns = bannerMeta.patterns
-            if (bannerMeta.hasCustomName()) banner.customName(bannerMeta.customName())
+            banner.patterns = meta.patterns
+            if (meta.hasCustomName()) banner.customName(meta.customName())
             banner.blockData = data
             banner.update(true, physics)
             return
         }
-        val skullMeta = item.itemMeta as? SkullMeta
-        if (skullMeta != null) {
+        if (meta is SkullMeta) {
             val skull = block.getState(false) as? Skull ?: return
-            skull.ownerProfile = skullMeta.ownerProfile
-            skull.noteBlockSound = skullMeta.noteBlockSound
+            skull.ownerProfile = meta.ownerProfile
+            skull.noteBlockSound = meta.noteBlockSound
             skull.blockData = data
             skull.update(true, physics)
             return
         }
-        val meta = item.itemMeta as? BlockStateMeta
-        if (meta != null && meta.hasBlockState()) {
-            val state = meta.blockState.copy(block.location)
+        if (meta is BlockStateMeta && rebuilt.state != null) {
+            val state = rebuilt.state.copy(block.location)
             state.blockData = data
             (state as? Nameable)?.let { named ->
                 if (meta.hasCustomName()) named.customName(meta.customName())
@@ -177,9 +180,9 @@ private fun applyBlockEntityExtras(
             state.update(true, physics)
             return
         }
-        if (item.itemMeta?.hasCustomName() == true) {
+        if (meta?.hasCustomName() == true) {
             val named = block.getState(false) as? Nameable ?: return
-            named.customName(item.itemMeta!!.customName())
+            named.customName(meta.customName())
             (named as BlockState).blockData = data
             (named as BlockState).update(true, physics)
         }

@@ -39,6 +39,7 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeFact
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.apply
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.place
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.placePlain
+import com.tracel.platform.paper.bukkit.rollback.structure.block.write.runStates
 import com.tracel.platform.paper.bukkit.rollback.structure.entity.despawn
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fixSnowyGround
 import com.tracel.platform.paper.bukkit.rollback.structure.group.linkedAsRecorded
@@ -59,6 +60,8 @@ import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Entity
 import java.util.*
+
+private const val TELL_EVERY = 65_536
 
 /**
  * One group of structure steps being applied, a slice of a tick at a time.
@@ -88,9 +91,12 @@ internal class StructureRun(
     private val owned = HashMap<Long, Boolean>()
     private val gone = HashSet<UUID>()
     private var overwritten = 0
+    private var untold = 0
     private var lastKey = Long.MIN_VALUE
     private var lastOwned = false
     private var paste: PalettePaste? = null
+    private var runShapes: List<BlockShape>? = null
+    private var runStates = emptyArray<Any?>()
     private lateinit var layout: GroupLayout
 
     suspend fun run(): StructureReport {
@@ -134,6 +140,7 @@ internal class StructureRun(
     private fun owns(at: BlockPos): Boolean = ownsKey(chunkKey(at.x, at.z))
 
     private fun flush() {
+        untold = 0
         services.listeners.selfManagedWorld.wrote(applied.fresh())
     }
 
@@ -156,6 +163,8 @@ internal class StructureRun(
 
     // Warning: a lambda in its place would cost an object for every block
     private suspend fun pace(weight: Int) {
+        untold += weight
+        if (untold >= TELL_EVERY) flush()
         if (throttle.spent(weight)) blockHop()
     }
 
@@ -229,12 +238,21 @@ internal class StructureRun(
         deferred = deferred,
     )
 
-    // The usual block, written as planned without a step made for it
-    private fun pasted(tile: PackedBlocks, index: Int): Boolean {
-        val open = paste ?: return false
+    // The usual blocks, written as planned without a step made for them
+    private fun pasted(tile: PackedBlocks, index: Int): Int {
+        val open = paste ?: return index
         val x = tile.x(index)
         val z = tile.z(index)
-        if (!ownsKey(chunkKey(x, z))) return false
+        if (!ownsKey(chunkKey(x, z)) || open.capturing()) return index
+        if (tile.shapes !== runShapes) {
+            runShapes = tile.shapes
+            runStates = open.runStates(tile)
+        }
+        val end = open.placeRun(tile, runStates, index)
+        if (end > index) {
+            applied.add(tile, index, end)
+            return end
+        }
         val done = runCatching {
             open.placePlain(
                 x = x,
@@ -245,7 +263,7 @@ internal class StructureRun(
             )
         }.getOrNull()
         if (done == PalettePaste.Fast.WRITTEN) applied.add(tile, index)
-        return done == PalettePaste.Fast.WRITTEN || done == PalettePaste.Fast.UNCHANGED
+        return if (done == PalettePaste.Fast.WRITTEN || done == PalettePaste.Fast.UNCHANGED) index + 1 else index
     }
 
     private fun write(planned: StructureStep.SetBlock) {
