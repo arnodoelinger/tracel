@@ -173,19 +173,16 @@ class StoredRollbackJobRepository(
                 steps += Rollback.decodeStep(part) { holderId -> storage.interning.resolveHolder(this, holderId) }
             }
         }
-        val structure = ArrayList<StructureStep>(RbJob.createCount[header] + RbJob.destroyCount[header])
+        val structure = StructureReading(
+            createCount = RbJob.createCount[header],
+            world = { storage.interning.resolveWorld(this, it) },
+            blockData = { storage.interning.resolveBlockData(this, it) },
+            entityType = { storage.interning.resolveEntityType(this, it) },
+        )
         eachRow(Tag.RB_STRUCT[id.raw]) { cursor ->
-            Scalar.forEachPacked(cursor.value()) { part ->
-                Rollback.decodeStructureInto(
-                    part,
-                    { worldId -> storage.interning.resolveWorld(this, worldId) },
-                    { dataId -> storage.interning.resolveBlockData(this, dataId) },
-                    { typeId -> storage.interning.resolveEntityType(this, typeId) },
-                    structure,
-                )
-            }
+            Scalar.forEachPacked(cursor.value(), structure::read)
         }
-        val createCount = RbJob.createCount[header]
+        val [create, destroy] = structure.all()
         val by = get(Tag.RB_RECENT[id.raw])?.let(::ownerOf)?.takeIf { it > CONSOLE }
             ?.let { storage.interning.resolveHolder(this, it) }
 
@@ -193,8 +190,8 @@ class StoredRollbackJobRepository(
             id,
             RollbackPlan(steps),
             target,
-            structure.take(createCount),
-            structure.drop(createCount),
+            create,
+            destroy,
             RbJob.targetTime(header),
             RbJob.executedAt(header),
             by,

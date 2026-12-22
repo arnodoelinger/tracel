@@ -91,6 +91,27 @@ public suspend fun RollbackComposer.layoutOf(
     )
 }
 
+/**
+ * The steps [leaves] picks, and the rest. In a tile only the cells in [places] are asked about.
+ */
+internal inline fun List<StructureStep>.setAside(
+    places: Set<BlockPos>,
+    leaves: (StructureStep) -> Boolean,
+): Pair<List<StructureStep>, List<StructureStep>> {
+    val aside = ArrayList<StructureStep>()
+    val rest = ArrayList<List<StructureStep>>()
+    for (part in parts()) {
+        if (part is PackedBlocks && !part.holdsAny(places)) {
+            rest += part
+            continue
+        }
+        val [leaving, staying] = part.partition(leaves)
+        aside += leaving
+        rest += staying
+    }
+    return aside to Joined.of(rest)
+}
+
 private inline fun List<StructureStep>.split(
     cells: Set<BlockPos>,
     waits: (StructureStep) -> Boolean,

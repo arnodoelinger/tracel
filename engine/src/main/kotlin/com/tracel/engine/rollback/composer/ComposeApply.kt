@@ -126,7 +126,7 @@ private suspend fun RollbackComposer.applyReserved(
             // Ledger failed: inverse structure outside the canceled scope
             val applied = Joined.of(first.created.applied, first.destroyedPrompt.applied)
             val inverted = if (applied.isEmpty()) null else {
-                structureHalf.restore(applied.map { it.inverse() }, StructurePass(force = true))
+                structureHalf.restore(applied.inverse(), StructurePass(force = true))
             }
             Written(first, inverted, null)
         } else {

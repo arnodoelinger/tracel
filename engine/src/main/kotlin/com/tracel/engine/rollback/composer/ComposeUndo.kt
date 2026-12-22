@@ -2,10 +2,12 @@ package com.tracel.engine.rollback.composer
 
 import com.tracel.engine.rollback.involution.InvolutionPlanner
 import com.tracel.model.holder.HolderId
+import com.tracel.model.holder.blockPos
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.Blocked
 import com.tracel.model.rollback.InvolutionOutcome
 import com.tracel.model.rollback.InvolutionStep
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Refused
 import com.tracel.model.rollback.RestorationReport
 import com.tracel.model.rollback.RollbackJobId
@@ -16,9 +18,10 @@ import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.UndoResult
 import com.tracel.model.rollback.inverse
+import com.tracel.model.rollback.loose
 import com.tracel.model.rollback.noiseMints
 import com.tracel.model.rollback.placedHolder
-import com.tracel.model.rollback.touches
+import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.collection.CellSet
 import com.tracel.platform.common.failure.attempt
@@ -33,15 +36,15 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     val record = host.jobs.find(job) ?: return UndoResult.NotFound
     if (!host.jobs.isUndoable(job)) return UndoResult.AlreadyUndone
 
-    val mine = record.touches()
+    val mine by lazy { Touched(record) }
 
     val newer = host.jobs.undoable(limit = host.jobs.depth * host.jobs.depth)
         .filter { it.raw > job.raw }
-        .filter { other -> host.jobs.find(other)?.touches()?.any { it in mine } ?: false }
+        .filter { other -> host.jobs.find(other)?.let { mine.meets(it) } ?: false }
 
     if (newer.isNotEmpty()) return UndoResult.OutOfOrder(job, newer)
 
-    val takeAwayAll = record.create.map { it.inverse() }
+    val takeAwayAll = record.create.inverse()
 
     val materialSteps = InvolutionPlanner(host.repo).plan(record)
     val noise = record.plan.noiseMints()
@@ -52,18 +55,19 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     // as the ledger will: folded noise mints leave the books too, not only the world
     val bookDeltas = if (noise.isEmpty()) undoDeltas else materialHalf.deltasForUndo(materialSteps, emptySet())
     val holding = host.leftHolding(takeAwayAll, bookDeltas)
-    val [staying, takeAway] = takeAwayAll.partition { host.cargoHolders(it)?.second in holding }
+    val [staying, takeAway] = if (holding.isEmpty()) emptyList<StructureStep>() to takeAwayAll
+    else takeAwayAll.setAside(holding.places()) { host.cargoHolders(it)?.second in holding }
 
     // A placed hull the ledger cannot give its item back to (the player used it since) stays gone: bringing it back
     // beside the item would be a copy
     val itemBack = materialSteps.mapNotNullTo(HashSet()) { (it as? InvolutionStep.Return)?.to }
     val bookedAt = record.plan.holders
-    val [putBack, unbacked] = record.destroy.map { it.inverse() }.partition { step ->
-        // A removal, or a block going back as air, has no item to be a copy of
-        if (step is StructureStep.RemoveEntity) return@partition true
-        if (step is StructureStep.SetBlock && host.isAirLike(step.target)) return@partition true
+    val destroyed = record.destroy.inverse()
+    val [unbacked, putBack] = destroyed.setAside(bookedAt.places()) { step ->
         val placed = step.placedHolder()
-        placed !in bookedAt || placed in itemBack
+        // A removal, or a block going back as air, has no item to be a copy of
+        val hasItem = step !is StructureStep.RemoveEntity && !(step is StructureStep.SetBlock && host.isAirLike(step.target))
+        hasItem && placed in bookedAt && placed !in itemBack
     }
     val notBrought = StructureReport(
         emptyList(),
@@ -77,16 +81,16 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
         },
     )
 
-    (structureHalf.preflight(putBack + takeAway) as? Refused)?.let { return it }
+    val writing = Joined.of(putBack, takeAway)
+    (structureHalf.preflight(writing) as? Refused)?.let { return it }
     (materialHalf.preflight(undoDeltas) as? Refused)?.let { return it }
 
     // Where a hull that does not come back last stood: what it was owed then lands on the ground there
-    for (step in record.destroy.map { it.inverse() }) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
+    for (step in destroyed.loose()) if (step is StructureStep.SpawnEntity) host.rememberHull(step.entity, step.at)
 
     return host.whileFrozen(undoDeltas.keys) {
         // Fluids held still while the job is taken back, woken once it is
-        val written = ArrayList<StructureStep>()
-        val writing = putBack + takeAway
+        val written = ArrayList<List<StructureStep>>()
         var planning: Map<WorldId, CellSet>? = null
         val result = structureHalf.holdingFluids(writing) { cells ->
             planning = cells
@@ -100,11 +104,14 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
                 written = written,
             )
         }
-        val cells = planning.takeIf { written.size == writing.size }
-        host.scope.launch { structureHalf.settleFluids(written, cells = cells) }
+        val settling = Joined.of(written)
+        val cells = planning.takeIf { settling.size == writing.size }
+        host.scope.launch { structureHalf.settleFluids(settling, cells = cells) }
         result
     }
 }
+
+private fun Set<HolderId>.places(): Set<BlockPos> = mapNotNullTo(HashSet()) { it.blockPos() }
 
 private suspend fun RollbackComposer.undoFrozen(
     job: RollbackJobId,
@@ -113,12 +120,12 @@ private suspend fun RollbackComposer.undoFrozen(
     takeAway: List<StructureStep>,
     undoDeltas: Map<HolderId, Map<ItemKey, Long>>,
     notBrought: StructureReport,
-    written: MutableList<StructureStep>,
+    written: MutableList<List<StructureStep>>,
 ): UndoResult {
 
     // Strip ledger-filled hulls; keep unbooked snapshot cargo or undo empties the creative frame
     val undoFedByLedger = filledByLedger(undoDeltas)
-    val undoKeepCargoFor = putBack.asSequence()
+    val undoKeepCargoFor = putBack.loose().asSequence()
         .filterIsInstance<StructureStep.SpawnEntity>()
         .map { it.entity }
         .filterNot { it in undoFedByLedger }
@@ -144,8 +151,8 @@ private suspend fun RollbackComposer.undoFrozen(
     // Structure already put back, so ledger may refuse. Inverse on Blocked / NotFound too, not only athrow
     suspend fun putBackAgain() {
         if (restored.applied.isNotEmpty()) {
-            val inverted = structureHalf.restore(restored.applied.map { it.inverse() }, StructurePass(force = true))
-            written += inverted.applied
+            val inverted = structureHalf.restore(restored.applied.inverse(), StructurePass(force = true))
+            written.add(inverted.applied)
         }
     }
 
@@ -163,11 +170,11 @@ private suspend fun RollbackComposer.undoFrozen(
             host.journal.markCompleted(job, MATERIAL_RETURNED)
             if (record.executedAtMillis > 0L) materialHalf.rewearUndo(outcome.steps, record.executedAtMillis)
             val removed = structureHalf.restore(takeAway, takingAway)
-            written += restored.applied + removed.applied
+            written += listOf(restored.applied, removed.applied)
 
             // Return-to-vanished-drop from an entity hull
             val hullAt = HashMap<UUID, HolderId>()
-            for (step in takeAway) {
+            for (step in takeAway.loose()) {
                 if (step is StructureStep.RemoveEntity) {
                     hullAt[step.entity] = HolderId.Block(step.at.world, step.at.x, step.at.y, step.at.z)
                 }
@@ -176,7 +183,7 @@ private suspend fun RollbackComposer.undoFrozen(
             host.jobs.markUndone(job)
             host.rolledBack.restore(job.raw)
 
-            wakeLater(restored.applied + removed.applied)
+            wakeLater(Joined.of(restored.applied, removed.applied))
             UndoResult.Done(
                 job = job,
                 structure = restored + removed + notBrought,
@@ -192,7 +199,7 @@ private suspend fun RollbackComposer.undoFrozen(
         // Ledger already undone, job still on the stack: finish takeAway
         is InvolutionOutcome.AlreadyUndone -> if (host.journal.isCompleted(job, MATERIAL_RETURNED)) {
             val removed = structureHalf.restore(takeAway, takingAway)
-            written += restored.applied + removed.applied
+            written += listOf(restored.applied, removed.applied)
             host.jobs.markUndone(job)
             host.rolledBack.restore(job.raw)
             UndoResult.AlreadyUndone

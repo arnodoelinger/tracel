@@ -85,6 +85,21 @@ public class PackedBlocks(
     }
 
     /**
+     * The blocks that take these back.
+     */
+    public fun inverse(): PackedBlocks = PackedBlocks(
+        world = world,
+        tileX = tileX,
+        tileZ = tileZ,
+        shapes = shapes,
+        cells = cells,
+        targets = expecteds,
+        expecteds = targets,
+        from = from,
+        size = size,
+    )
+
+    /**
      * These blocks and [other], of the same tile, as one.
      */
     public fun with(other: PackedBlocks): PackedBlocks = when {
@@ -178,6 +193,12 @@ public fun List<StructureStep>.packed(): List<PackedBlocks> = parts().filterIsIn
  * The steps that are not in a tile.
  */
 public fun List<StructureStep>.loose(): List<StructureStep> = Joined.of(parts().filter { it !is PackedBlocks })
+
+/**
+ * The steps that take these back, in the same order.
+ */
+public fun List<StructureStep>.inverse(): List<StructureStep> =
+    Joined.of(parts().map { part -> if (part is PackedBlocks) part.inverse() else part.map { it.inverse() } })
 
 /**
  * Goes over the blocks among these steps, in order. No step is made for one in a tile.
