@@ -2,6 +2,7 @@ package com.tracel.platform.paper.bukkit.shadow
 
 import com.tracel.api.world.LookupArea
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.eachPlace
@@ -11,6 +12,9 @@ import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.paper.cartridges.common.AirBlock
+import com.tracel.platform.paper.cartridges.mechanics.SilentLeaver
+import com.tracel.platform.paper.listener.support.cell.TouchCell
+import com.tracel.platform.paper.listener.support.flow.causeOr
 import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.TickBudgets
 import kotlinx.coroutines.*
@@ -265,18 +269,27 @@ internal class UnseenChanges(
     private fun record(shadow: ChunkShadow, found: List<ChunkShadow.Suspect>) {
         if (found.isEmpty()) return
         val world = WorldId(shadow.world)
-        val byAction = HashMap<Pair<ActionKind, Long>, MutableList<BlockEdit>>()
+        val alike = HashMap<Triple<ActionKind, Long, UUID?>, MutableList<BlockEdit>>()
         for (s in found) {
             val action = when {
                 isAir(s.was) -> ActionKind.BLOCK_PLACE
                 isAir(s.now) -> ActionKind.BLOCK_BREAK
                 else -> ActionKind.BLOCK_CHANGE
             }
-            byAction.getOrPut(action to s.millis) { ArrayList() } += s.edit(world, shadow.x, shadow.z)
+            val edit = s.edit(world, shadow.x, shadow.z)
+            val by = if (isAir(s.now) && SilentLeaver.has(kindOf(s.was))) TouchCell.lately(edit.at) else null
+            alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }
         services.capturing.pendingCaptures.launch(services.scope) {
-            for ([what, edits] in byAction) {
-                val batch = BlockEdits(what.first, CauseKind.UNSEEN, null, what.second, edits)
+            for ([what, edits] in alike) {
+                val [action, millis, by] = what
+                val batch = BlockEdits(
+                    action,
+                    causeOr(by, CauseKind.UNSEEN),
+                    by?.let(HolderId::Player),
+                    millis,
+                    edits,
+                )
                 services.atomically { services.capturing.worldCapture.record(batch) }
             }
         }

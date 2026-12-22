@@ -29,9 +29,6 @@ import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
 import com.tracel.platform.common.geometry.chunkKeyZ
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.bukkit.bridge.block.applyTo
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.spawnInto
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
@@ -44,12 +41,13 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.write.place
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.placePlain
 import com.tracel.platform.paper.bukkit.rollback.structure.entity.despawn
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fixSnowyGround
-import com.tracel.platform.paper.bukkit.rollback.structure.group.extinguish
 import com.tracel.platform.paper.bukkit.rollback.structure.group.linkedAsRecorded
+import com.tracel.platform.paper.bukkit.rollback.structure.group.putOutBlaze
 import com.tracel.platform.paper.bukkit.rollback.structure.group.reattachLater
 import com.tracel.platform.paper.bukkit.rollback.structure.group.unpairOrphanedChests
 import com.tracel.platform.paper.bukkit.rollback.structure.region.dispatchAt
 import com.tracel.platform.paper.cartridges.common.AIR
+import com.tracel.platform.paper.cartridges.hazard.keepsFire
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.CLOCK_EVERY
 import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
@@ -59,7 +57,6 @@ import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.CancellationException
 import org.bukkit.Bukkit
 import org.bukkit.World
-import org.bukkit.block.BlockFace
 import org.bukkit.entity.Entity
 import java.util.*
 
@@ -111,7 +108,7 @@ internal class StructureRun(
         try {
             val waiting = placer().place(layout)
             for ((at) in waiting) skipped += SkippedStep(at, NOTHING_TO_HANG_ON)
-            putOutFires(waiting.mapTo(HashSet()) { it.at })
+            putOutFires()
             unpairOrphanedChests(world, applied.all()) { if (throttle.spent()) blockHop() }
             sweepAgain()
             finishPaste()
@@ -224,7 +221,7 @@ internal class StructureRun(
 
     private fun placer() = BlockPlacer(
         owns = ::owns,
-        unsupported = { (val at, val target) -> target.unsupportedAt(world, at) },
+        unsupported = { (val at, val target) -> !target.isFire() && target.unsupportedAt(world, at) },
         write = ::write,
         paste = ::pasted,
         weigh = ::weight,
@@ -251,11 +248,14 @@ internal class StructureRun(
         return done == PalettePaste.Fast.WRITTEN || done == PalettePaste.Fast.UNCHANGED
     }
 
-    private fun write(step: StructureStep.SetBlock) {
-        if (!owns(step.at)) {
-            deferred += step
+    private fun write(planned: StructureStep.SetBlock) {
+        if (!owns(planned.at)) {
+            deferred += planned
             return
         }
+        // A flame caught halfway through a blaze would only go on with it
+        val dies = planned.target.isFire() && !world.keepsFire() && !world.blockAt(planned.at).keepsFire()
+        val step = if (dies) planned.copy(target = AIR) else planned
         val outcome = try {
             paste?.place(step, force, driftOnly) ?: run {
                 val block = world.blockAt(step.at)
@@ -282,47 +282,16 @@ internal class StructureRun(
         }
     }
 
-    // What was written over a fire the world had, and a fire left standing above, goes out
-    private suspend fun putOutFires(unwritten: Set<BlockPos>) {
-        var plannedMap: Map<BlockPos, StructureStep.SetBlock>? = null
-
-        // Built when the first fire turns up, and only as fast as the tick allows
-        suspend fun planned(): Lazy<Map<BlockPos, StructureStep.SetBlock>> {
-            plannedMap?.let { return lazyOf(it) }
-            val built = HashMap<BlockPos, StructureStep.SetBlock>(layout.blocks.size * 2)
-            for (step in layout.blocks) {
-                if (throttle.spent()) blockHop()
-                built[step.at] = step
-            }
-            plannedMap = built
-            return lazyOf(built)
-        }
-        for (list in arrayOf(layout.standalone, layout.attached, layout.gravity)) list.eachBlock { id, x, y, z, target, _ ->
-            if (throttle.spent()) blockHop()
-            if (!ownsKey(chunkKey(x, z))) return@eachBlock
-            val open = paste
-            if (open != null && open.fireFreeAround(x, y, z)) return@eachBlock
-            val at = BlockPos(id, x, y, z)
-            if (at in unwritten) return@eachBlock
-            if (open != null) {
-                extinguish(open, world, at, target, planned(), unwritten, applied)
-            } else {
-                val block = world.blockAt(at)
-                if (block.isFire() && !target.isFire()) {
-                    val data = BlockDataCache.of(target.data)
-                    if (data != null && target.extras == null) block.paint(data) else target.applyTo(block, physics = false)
-                }
-                if (!target.isFire()) {
-                    val above = block.getRelative(BlockFace.UP)
-                    val abovePos = at.copy(y = at.y + 1)
-                    if (above.isFire() && planned().value[abovePos]?.target?.isFire() != true && abovePos !in unwritten) {
-                        val burning = above.toShape()
-                        above.paint(airBlockData())
-                        applied += StructureStep.SetBlock(abovePos, AIR, burning)
-                    }
-                }
-            }
-        }
+    private suspend fun putOutFires() {
+        if (layout.blocks.isEmpty()) return
+        putOutBlaze(
+            world = world,
+            chunks = chunks,
+            paste = paste,
+            owns = ::ownsKey,
+            pace = { if (throttle.spent()) blockHop() },
+            out = { applied += it },
+        )
     }
 
     // Second falling sweep: first ran before writes; a gravel wall takes long enough that the

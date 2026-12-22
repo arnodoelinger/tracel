@@ -19,6 +19,7 @@ import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
+import com.tracel.platform.paper.cartridges.hazard.onlyBurned
 import com.tracel.platform.paper.cartridges.nature.isTreePart
 import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.Material
@@ -133,7 +134,7 @@ private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, drif
     val expectedState = if (expectedData != null && !expectedData.material.isAir) stateOf(expectedData) else null
     if (expectedData != null && !expectedData.material.isAir && expectedState == null) return null
 
-    val matchesExpected = when {
+    val matchesExpected = onlyBurned(material(live), expectedData?.material) || when {
         expectedData == null -> step.expected == AIR && liveAir
         expectedData.material.isAir -> liveAir
         else -> live === expectedState || sameButDerived(asString(live), step.expected.data.value)

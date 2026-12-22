@@ -10,9 +10,11 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
+import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.cartridges.fluid.makesBubbles
 import com.tracel.platform.paper.cartridges.fluid.waterBeside
+import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.DragonEggCell
 import com.tracel.platform.paper.listener.support.cell.FireCell
@@ -65,13 +67,19 @@ class NaturalChangeListener(services: TracelServices) : TracelListener(services)
 
     @Observes
     fun onSpread(event: BlockSpreadEvent) {
-        val fire = event.newState.type == Material.FIRE || event.newState.type == Material.SOUL_FIRE
-        val cause = when {
-            !fire -> CauseKind.GROWTH
-            FireCell.at(event.source) != null -> CauseKind.NATURAL
-            else -> FireCell.originAt(event.source) ?: CauseKind.FIRE
+        if (!event.newState.type.isFireBlock()) {
+            shape.became(event.block, event.newState, CauseKind.GROWTH)
+            return
         }
-        shape.became(event.block, event.newState, cause)
+        val by = FireCell.at(event.source)
+        shape.edit(
+            block = event.block,
+            before = AIR,
+            after = event.newState.toShape(),
+            action = ActionKind.BLOCK_PLACE,
+            cause = causeOr(by, FireCell.originAt(event.source) ?: CauseKind.FIRE),
+            causedBy = by?.let(HolderId::Player),
+        )
     }
 
     @Observes

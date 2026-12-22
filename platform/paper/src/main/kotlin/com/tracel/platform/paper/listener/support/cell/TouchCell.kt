@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.support.cell
 
 import com.tracel.annotations.Unstable
+import com.tracel.model.world.BlockPos
 import com.tracel.platform.paper.cartridges.mechanics.answerDelay
 import com.tracel.platform.paper.bukkit.server.BlockClock
 import com.tracel.platform.paper.util.concurrent.tickMap
@@ -50,6 +51,14 @@ internal object TouchCell {
     }
 
     /**
+     * [player] touched all of [blocks], of one world, now.
+     */
+    fun rememberAll(player: UUID, blocks: List<Block>) {
+        val world = blocks.firstOrNull()?.world ?: return
+        byCell.putAll(blocks.map(::cell), Mark(player, BlockClock.now(world)))
+    }
+
+    /**
      * [player] touched every block within [radius] of [block] now.
      */
     fun rememberAround(player: UUID, block: Block, radius: Int) {
@@ -82,6 +91,18 @@ internal object TouchCell {
      * of their own.
      */
     fun sameTick(block: Block): UUID? = causeOf(block, 0)
+
+    /**
+     * Who touched [at] or a block beside it in the last few seconds, for what is only noticed later.
+     */
+    fun lately(at: BlockPos): UUID? {
+        val here = Cell(at.world.uuid, at.x, at.y, at.z)
+        byCell[here]?.let { return it.player }
+        for (face in NEIGHBOURS) {
+            byCell[here.copy(x = here.x + face.modX, y = here.y + face.modY, z = here.z + face.modZ)]?.let { return it.player }
+        }
+        return null
+    }
 
     /**
      * [entity] came loose because of [player]; it is theirs wherever it lands.

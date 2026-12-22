@@ -169,6 +169,8 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      * The delayed tick runs after [restoring] is already false, so skip scheduling during
      * restore or rollback logs itself.
      *
+     * Those of [gone] still stand, but their end is already logged.
+     *
      * `Folia`: one region cannot read another — group by chunk. Owe pending captures from
      * schedule until that run: the world has moved and the log has not.
      */
@@ -178,6 +180,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         causedBy: HolderId?,
         blocks: List<Block>,
         delayTicks: Long = 1L,
+        gone: Set<Block> = emptySet(),
         keep: (BlockEdit) -> Boolean = { true },
     ) {
         if (restoring) return
@@ -185,7 +188,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         val epochMillis = System.currentTimeMillis()
         val readTick = GameClock.now()
         val initialCache = HashMap<BlockData, BlockShape>(blocks.size.coerceAtMost(1024))
-        val snapshots = blocks.map { Triple(it, it.toBlockPos(), it.toShape(initialCache)) }
+        val snapshots = blocks.map { Triple(it, it.toBlockPos(), if (it in gone) AIR else it.toShape(initialCache)) }
         services.capturing.unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
         for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
             val world = group.first().second.world

@@ -133,7 +133,7 @@ public class TilePlanner(
             var first = last
             for (i in last - 1 downTo start) {
                 if (!picked(i)) continue
-                if (after(i) != before(first) && !rules.follows(shapes[after(i)], shapes[before(first)])) break
+                if (!follows(i, first) && !twice(i, first)) break
                 first = i
             }
 
@@ -191,7 +191,9 @@ public class TilePlanner(
         private fun follow(cell: Int, start: Int, last: Int, end: Int) {
             var first = last
             for (i in last - 1 downTo start) {
-                if (!picked(i) && !byWorld(i) || !sameState(after(i), before(i + 1))) break
+                if (!picked(i) && !byWorld(i)) break
+                val goesOn = sameState(after(i), before(i + 1)) || picked(i) && picked(i + 1) && follows(i, i + 1)
+                if (!goesOn && !twice(i, i + 1)) break
                 if (picked(i)) first = i
             }
             var newest = last
@@ -261,6 +263,12 @@ public class TilePlanner(
         }
 
         private fun sameState(a: Int, b: Int) = a == b || rules.sameState(shapes[a], shapes[b])
+
+        private fun follows(earlier: Int, later: Int) =
+            after(earlier) == before(later) || rules.follows(shapes[after(earlier)], shapes[before(later)])
+
+        // Two reports of one change. The later one was read before the earlier one was written
+        private fun twice(earlier: Int, later: Int) = sameState(before(earlier), before(later))
 
         private fun take(i: Int) {
             val row = room.order[i].toInt()
