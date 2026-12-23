@@ -6,6 +6,7 @@ import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRun
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
+import com.tracel.model.holder.SourceKind
 import com.tracel.model.lot.Lot
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
@@ -14,7 +15,6 @@ import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.rollback.RollbackStep
 import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.rollback.UnmadeOutput
-import com.tracel.model.transaction.TxnId
 
 /**
  * Plans the material changes needed for a rollback.
@@ -32,7 +32,8 @@ public class RollbackPlanner(
     private val covered: Set<HolderId>? = null,
     private val target: RollbackTarget? = null,
 ) {
-    private val unmakeSteps = linkedMapOf<TxnId, RollbackStep.Unmake>()
+    // By what was made, not by the craft: undone and rolled back again, one output has ingredients from both times
+    private val unmakeSteps = linkedMapOf<LotId, RollbackStep.Unmake>()
     private val resolved = mutableMapOf<LotId, Array<ResolvedLocation?>>()
     private val edgeCache = mutableMapOf<LotId, List<LotEdge>>()
     private val intoCache = mutableMapOf<LotId, List<LotEdge>>()
@@ -53,7 +54,7 @@ public class RollbackPlanner(
 
     private class Trial {
         val slots = ArrayList<Pair<LotId, Int>>()
-        val unmakes = ArrayList<TxnId>()
+        val unmakes = ArrayList<LotId>()
         val placed = ArrayList<LotId>()
         val claims = ArrayList<Pair<LotId, LotId>>()
 
@@ -146,12 +147,16 @@ public class RollbackPlanner(
         val walk = Walk()
         val seenLeaf = mutableSetOf<LotId>()
         val stack = ArrayDeque<Pair<LotId, LotId>>()
-        for (root in walked.distinct().sortedByDescending { it.raw }) stack.addLast(root to root)
+        val roots = walked.toHashSet()
+        for (root in roots.sortedByDescending { it.raw }) stack.addLast(root to root)
 
         while (stack.isNotEmpty()) {
             val [lotId, root] = stack.removeLast()
             when (val location = resolve(lotId, depth = 0)) {
-                is ResolvedLocation.Split -> location.children.forEach { stack.addLast(it to root) }
+                is ResolvedLocation.Split -> for (child in location.children) {
+                    // Seen for the first time on its way out: only the pieces know where it was
+                    stack.addLast(child to if (child in roots && homeOf(root) == SEEN_LATE) child else root)
+                }
                 is ResolvedLocation.Settled -> walk.settled += location.lotId
                 is ResolvedLocation.Gone -> Unit
                 is ResolvedLocation.Holder -> if (seenLeaf.add(location.lotId)) {
@@ -222,8 +227,9 @@ public class RollbackPlanner(
         val inputs = unmakes.flatMapTo(LinkedHashSet()) { step -> step.inputs.map { it.lotId } }
         val unknown = inputs.filter { it !in holderCache }
         if (unknown.isNotEmpty()) holderCache.putAll(repo.currentHoldersOf(unknown))
+        val splitUp = repo.edgesFromAll(inputs.toList()).filterValues { edges -> edges.any { it is LotEdge.Split } }.keys
         return unmakes.map { step ->
-            val consumed = step.inputs.filter { holderCache[it.lotId] == null }
+            val consumed = step.inputs.filter { holderCache[it.lotId] == null && it.lotId !in splitUp }
             if (consumed.size == step.inputs.size) step else step.copy(inputs = consumed)
         }
     }
@@ -272,7 +278,10 @@ public class RollbackPlanner(
         // Newest craft first, and skip the ones that lead nowhere. A lot ends up with more than
         // one "Transform" edge whenever its craft was unmade and the material was crafted again,
         // and the older edge points at an output that no longer exists.
-        val transforms = edges.filterIsInstance<LotEdge.Transform>()
+        // A lot that is placed, or was split, is in no output at all: its craft was unmade and it lived on.
+        val splits = edges.filterIsInstance<LotEdge.Split>()
+        val consumed = splits.isEmpty() && holderCache[lotId] == null
+        val transforms = if (consumed) edges.filterIsInstance<LotEdge.Transform>() else emptyList()
         if (transforms.isNotEmpty()) {
             if (depth >= maxTransformDepth) {
                 val lot = lotOf(lotId)
@@ -327,7 +336,6 @@ public class RollbackPlanner(
             return ResolvedLocation.Gone(lotId)
         }
 
-        val splits = edges.filterIsInstance<LotEdge.Split>()
         if (splits.isNotEmpty()) {
             return ResolvedLocation.Split(splits.map { it.child })
         }
@@ -444,7 +452,7 @@ public class RollbackPlanner(
             return result
         }
         for ([lot, depth] in mine.slots) resolved[lot]?.set(depth, null)
-        for (txn in mine.unmakes) unmakeSteps.remove(txn)
+        for (output in mine.unmakes) unmakeSteps.remove(output)
         placedLots.removeAll(mine.placed.toSet())
         for ([out, piece] in mine.claims) sharedOut[out]?.remove(piece)
         if (fixed && asked == sharesAsked) notWhole += of
@@ -474,13 +482,13 @@ public class RollbackPlanner(
     }
 
     private fun registerUnmake(transform: LotEdge.Transform, outputs: List<UnmadeOutput>) {
-        if (transform.craftedBy in unmakeSteps) return
+        if (transform.child in unmakeSteps) return
         val inputs = intoCache[transform.child].orEmpty()
             .filterIsInstance<LotEdge.Transform>()
             .map { (val parent, val quantity) -> LotContribution(parent, quantity) }
-        unmakeSteps[transform.craftedBy] =
+        unmakeSteps[transform.child] =
             RollbackStep.Unmake(outputs, inputs, transform.craftedBy, outputs.first().holder)
-        trial?.unmakes?.add(transform.craftedBy)
+        trial?.unmakes?.add(transform.child)
     }
 
     private fun actionFor(location: ResolvedLocation.Holder): RollbackStep {
@@ -493,6 +501,8 @@ public class RollbackPlanner(
     }
 
     companion {
+        private val SEEN_LATE = HolderId.Source(SourceKind.WORLDGEN)
+
         private const val MAX_RUN = 4096
     }
 }

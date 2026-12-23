@@ -63,7 +63,7 @@ internal suspend fun LotLedger.burnBack(
  * and [restore] pair an unmake does.
  *
  * [inputs] are consumed at [holder], following split pieces. Pieces other than the original
- * lot, such as a split part or a stand-in taken by FIFO, are linked to the first of [outputs]
+ * lot, such as a split part or a stand-in taken by FIFO, are linked to what the craft made
  * by a [LotEdge.Transform]; without that edge a later rollback of the piece's own history found
  * nothing to put back. Then every output is [restore]d where it was.
  */
@@ -73,15 +73,18 @@ internal suspend fun LotLedger.recraft(
     inputs: List<Pair<LotId, Quantity>>,
     txn: TxnId,
 ): Unit = atomically {
-    val output = outputs.firstOrNull()?.second?.lotId
-    for ([lotId, quantity] in inputs) {
-        val taken = withdrawBack(holder, lotId, repo.lot(lotId).itemKey, quantity, txn)
-        if (output == null) continue
+    val taken = inputs.flatMap { [lotId, quantity] -> withdrawBack(holder, lotId, repo.lot(lotId).itemKey, quantity, txn) }
+    val output = outputs.firstOrNull()?.second?.lotId?.let { madeAs(it) }
+    if (output != null) {
+        val before = inputs.mapTo(HashSet()) { it.first }
+        val now = taken.mapTo(HashSet()) { it.lotId }
+
+        for (lotId in before - now) repo.removeEdge(lotId, output)
 
         // A split piece or a FIFO stand-in went into the remade output too: without the edge it just
         // vanished, and a later rollback of its own history found it gone and put nothing back.
         for ([piece, amount] in taken) {
-            if (piece != lotId) repo.recordEdge(LotEdge.Transform(output, piece, amount, txn, holder))
+            if (piece !in before) repo.recordEdge(LotEdge.Transform(output, piece, amount, txn, holder))
         }
     }
     for ([at, portion] in outputs) restore(at, portion.lotId, portion.quantity)
@@ -119,6 +122,15 @@ internal suspend fun LotLedger.compensationOf(originalLotId: LotId, job: Rollbac
 internal suspend fun LotLedger.uncompensate(originalLotId: LotId, job: RollbackJobId): Unit = atomically {
     (val child, val parent) = repo.findCompensateEdge(originalLotId, job) ?: return@atomically
     repo.removeEdge(parent, child)
+}
+
+private suspend fun LotLedger.madeAs(piece: LotId): LotId {
+    var lot = piece
+    while (true) {
+        val into = repo.edgesInto(lot)
+        if (into.any { it is LotEdge.Transform }) return lot
+        lot = into.firstNotNullOfOrNull { (it as? LotEdge.Split)?.parent } ?: return piece
+    }
 }
 
 private suspend fun LotLedger.withdrawBack(
