@@ -42,6 +42,7 @@ public data class CutShort(public val id: RollbackJobId, public val stage: JobSt
 public class Recovered(
     public val id: RollbackJobId,
     public val end: End,
+    public val by: HolderId?,
     public val unsure: Set<HolderId> = emptySet(),
 ) {
     public enum class End { FINISHED, TAKEN_BACK, UNDONE, RENEWED, WAITS }

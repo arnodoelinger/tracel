@@ -1,14 +1,16 @@
 package com.tracel.platform.paper.api.rollback
 
-import com.tracel.api.actor.Actor
-import com.tracel.api.history.CauseKind
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
+import com.tracel.api.history.What
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.result.Res
+import com.tracel.api.result.errorOrNull
 import com.tracel.api.result.getOrElse
+import com.tracel.api.result.map
 import com.tracel.api.rollback.*
 import com.tracel.api.rollback.RollbackJobId
+import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.log.lookup.LookupFilter
@@ -18,8 +20,8 @@ import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.*
+import com.tracel.model.rollback.Recovered
 import com.tracel.model.rollback.RollbackJobId as ModelJob
-import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.TILE_SHIFT
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescue
@@ -29,68 +31,42 @@ import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.api.read.MaterialAliases
 import com.tracel.platform.paper.api.read.MaterialResolver
 import com.tracel.platform.paper.bukkit.rollback.preview.PreviewWarmup
-import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.command.action.support.PurgeGate
 import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.config.ScopeLimits
 import com.tracel.platform.paper.services.monitoring.Telemetry
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import org.bukkit.entity.Player
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
-import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 
-private val BEFORE_WAIT = 2.minutes
+private const val ATTEMPTS = 3
 
 /**
  * [Rollbacks] for one plugin, or for the commands: `/tracel rollback` and its undo run
  * through these too, signed as the player who typed them.
  *
- * Every job it runs is signed with [by], so lookups and undo know whose it was, and holds
- * areas as [signer].
- *
- * [confirmed] is for the commands: the sender has said yes to bringing back more entities
- * than the limit.
+ * Every job it runs is signed with [by], so lookups and undo know whose it was.
  */
-internal open class TracelRollbacks(
+internal class TracelRollbacks(
     private val unit: UnitOfWork,
     private val jobs: RollbackJobRepository,
     private val rolledBack: RolledBack,
-    private val genesis: GenesisAudit?,
     private val rollbacks: RollbackGenius,
     private val warmup: PreviewWarmup,
     private val purgeGate: PurgeGate,
     private val limits: RollbackLimits,
-    private val signer: String,
+    private val recovered: Deferred<List<Recovered>>,
+    private val by: HolderId?,
     private val alive: () -> Boolean,
-    private val borrows: Borrows,
-    private val lease: Borrows.Lease? = null,
     private val materials: MaterialResolver = MaterialAliases::resolve,
-    private val by: HolderId? = HolderId.Plugin(signer),
-    private val confirmed: Boolean = false,
-    private val anywhere: Boolean = false,
 ) : Rollbacks {
-    override fun Player.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft =
-        rollback(HistoryQuery(by = setOf(Actor.Player(uniqueId))).with(build))
-
-    override fun LookupArea.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft =
-        rollback(HistoryQuery(area = this).with(build))
-
-    override fun rollback(query: HistoryQuery): RollbackDraft = Draft(query, ConflictPolicy.SKIP, mintAllowed = false)
-
     override suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> {
-        refusal()?.let { return Res.Err(it) }
-        lease?.let { held -> if (!Borrows.within(area, held.area)) return Res.Err(RollbackError.OutsideBorrow) }
-        val taken = borrows.take(signer, area).getOrElse { return Res.Err(it) }
-        return try {
-            Res.Ok(Borrowed(taken).block())
-        } finally {
-            borrows.release(taken)
-        }
+        (refusal() ?: tooWide(area))?.let { return Res.Err(it) }
+        return gated {
+            rollbacks.holdingStill(ApiConversions.region(area)) { Borrowed(area).lend(block) }
+        }.map { it.getOrThrow() }
     }
 
     override suspend fun undo(job: RollbackJobId): Res<RollbackUndone, RollbackError> {
@@ -109,29 +85,37 @@ internal open class TracelRollbacks(
     override suspend fun latest(): RollbackJobId? =
         rollbacks.lastUndoable(by)?.let { RollbackJobId(it.raw) }
 
-    override suspend fun <T> hold(area: LookupArea?, block: suspend () -> T): Res<T, RollbackError> {
+    override suspend fun recovered(): Res<List<RecoveredRollback>, RollbackError> {
         refusal()?.let { return Res.Err(it) }
-        val region = area?.let(ApiConversions::region)
-        return gated { Res.Ok(rollbacks.holdingStill(region) { withContext(Held) { block() } }) }
+        return rescue({ failure -> Res.Err(RollbackError.Failed(failure.messageOrName())) }) {
+            Res.Ok(recovered.await().map(::shown))
+        }
     }
 
-    private fun refusal(): RollbackError? = when {
-        !alive() -> RollbackError.Revoked
-        lease?.expired == true -> RollbackError.Expired
-        else -> null
-    }
+    private fun shown(job: Recovered) = RecoveredRollback(
+        job = RollbackJobId(job.id.raw),
+        by = ActorHolders.actor(job.by, ModelCause.UNKNOWN),
+        end = RecoveredRollback.End.valueOf(job.end.name),
+        unsure = job.unsure.mapTo(HashSet(), ActorHolders::holder),
+    )
 
-    private suspend fun <T> still(region: LookupRegion?, work: suspend () -> T): T =
-        if (currentCoroutineContext()[Held.Key] != null) work() else rollbacks.holdingStill(region, work)
+    private fun refusal(): RollbackError? = if (alive()) null else RollbackError.Revoked
+
+    private fun tooWide(area: LookupArea): RollbackError? {
+        val max = ScopeLimits.rollbackMaxBlocks ?: return null
+        val radius = when (area) {
+            is LookupArea.Around -> area.radius
+            is LookupArea.Cube -> maxOf(area.maxX - area.minX, area.maxZ - area.minZ) / 2
+            is LookupArea.Chunks -> area.radius shl TILE_SHIFT
+            is LookupArea.World, LookupArea.Server -> 0
+        }
+        return if (radius > max) RollbackError.OverBudget("radius", max.toLong(), radius.toLong()) else null
+    }
 
     private suspend fun <T> gated(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> {
-        if (currentCoroutineContext()[Held.Key] != null) return work()
         if (!rollbacks.claimGate()) return Res.Err(RollbackError.Busy)
         return try {
-            rescue({ failure ->
-                Telemetry.error(failure)
-                Res.Err(RollbackError.Failed(failure.messageOrName()))
-            }) {
+            safely {
                 purgeGate.awaitSlice()
                 work()
             }
@@ -140,44 +124,11 @@ internal open class TracelRollbacks(
         }
     }
 
-    private fun admit(query: HistoryQuery): Res<LookupFilter, RollbackError> {
-        refusal()?.let { return Res.Err(it) }
-        if (query.since == null) return Res.Err(RollbackError.Unbounded("time"))
-        val area = query.area
-        if (!anywhere && (area == null || area is LookupArea.World)) {
-            return Res.Err(RollbackError.Unbounded("an area smaller than a world."))
-        }
-        val radius = when (area) {
-            is LookupArea.Around -> area.radius
-            is LookupArea.Cube -> maxOf(area.maxX - area.minX, area.maxZ - area.minZ) / 2
-            is LookupArea.Chunks -> area.radius shl TILE_SHIFT
-            is LookupArea.World, null -> 0
-        }
-        ScopeLimits.rollbackMaxBlocks?.let { max ->
-            if (radius > max) return Res.Err(RollbackError.OverBudget("radius", max.toLong(), radius.toLong()))
-        }
-        lease?.let { held ->
-            if (area == null || !Borrows.within(area, held.area)) return Res.Err(RollbackError.OutsideBorrow)
-        }
-        borrows.heldAgainst(signer, area)?.let { return Res.Err(RollbackError.Borrowed(it)) }
-        return ApiConversions.rollbackFilter(query, materials)
-            .let { got -> got.getOrElse { return Res.Err(RollbackError.Unsupported(it.toString())) } }
-            .let { Res.Ok(it) }
-    }
-
-    private suspend fun plan(query: HistoryQuery, filter: LookupFilter): Planned {
-        val area = query.area
-        if (area != null && RecordKind.BLOCK in query.kinds && query.since == null && query.by.isEmpty() &&
-            (query.causes.isEmpty() || CauseKind.PREDATES in query.causes)
-        ) {
-            withTimeoutOrNull(BEFORE_WAIT) { genesis?.request(area)?.join() }
-        }
-        return rollbacks.plan(
-            filter,
-            structure = RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds,
-            material = RecordKind.ITEM in query.kinds,
-        )
-    }
+    private suspend fun <T> safely(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> =
+        rescue({ failure ->
+            Telemetry.error(failure)
+            Res.Err(RollbackError.Failed(failure.messageOrName()))
+        }) { work() }
 
     private suspend fun undoGated(job: ModelJob): Res<RollbackUndone, RollbackError> {
         if (!rollbacks.isUndoable(by, job)) return Res.Err(RollbackError.NotUndoable)
@@ -217,33 +168,59 @@ internal open class TracelRollbacks(
         steps.loose().filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
             .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()
 
-    private object Held : AbstractCoroutineContextElement(Key), CoroutineContext.Element {
-        object Key : CoroutineContext.Key<Held>
-    }
+    private class Ended(val area: BorrowedArea, val error: RollbackError) :
+        RuntimeException(error.toString(), null, false, false)
 
-    private inner class Draft(
-        override val query: HistoryQuery,
-        override val conflicts: ConflictPolicy,
-        override val mintAllowed: Boolean,
-    ) : RollbackDraft {
-        override fun onConflict(policy: ConflictPolicy): RollbackDraft = Draft(query, policy, mintAllowed)
+    private inner class Borrowed(override val area: LookupArea) : BorrowedArea {
+        private val turn = Mutex()
 
-        override fun allowMint(): RollbackDraft = Draft(query, conflicts, mintAllowed = true)
+        @Volatile
+        private var over = false
 
-        override suspend fun preview(): Res<RollbackReady, RollbackError> {
-            val filter = admit(query).getOrElse { return Res.Err(it) }
-            return gated {
-                Res.Ok(Ready(this, filter, still(filter.region) { plan(query, filter) }))
-            }
+        /**
+         * Runs [block]. What it throws is its own, and is handed on once nothing is held any more.
+         */
+        suspend fun <T> lend(block: suspend BorrowedArea.() -> T): Res<Result<T>, RollbackError> {
+            val got = runCatching { block() }
+            over = true
+            val ended = got.exceptionOrNull() as? Ended
+            return if (ended?.area === this) Res.Err(ended.error) else Res.Ok(got)
         }
+
+        override suspend fun rollback(since: Instant, what: What, build: RollbackSpec.() -> Unit): RollbackApplied {
+            check(!over) { "This borrow { } block has already ended; its area does not outlive it." }
+            val spec = RollbackSpec(what).apply(build)
+            val query = HistoryQuery(
+                area = area,
+                since = since,
+                until = spec.until,
+                what = spec.what,
+            )
+            return turn.withLock { run(query, spec) }.getOrElse { throw Ended(this, it) }
+        }
+
+        private suspend fun run(query: HistoryQuery, spec: RollbackSpec): Res<RollbackApplied, RollbackError> {
+            val filter = ApiConversions.filter(query, materials)
+                .getOrElse { return Res.Err(RollbackError.Unsupported(it.toString())) }
+            repeat(ATTEMPTS) {
+                refusal()?.let { return Res.Err(it) }
+                val plan = safely { Res.Ok(Plan(plan(query.what, filter))) }.getOrElse { return Res.Err(it) }
+                if (spec.look?.invoke(plan) == false) return Res.Err(RollbackError.Declined(plan))
+                plan.refusal(spec.how)?.let { return Res.Err(it) }
+                val got = safely { plan.apply(spec.how) }
+                if (got.errorOrNull() !is RollbackError.Stale) return got
+            }
+            return Res.Err(RollbackError.Stale(ATTEMPTS))
+        }
+
+        private suspend fun plan(what: What, filter: LookupFilter): Planned = rollbacks.plan(
+            filter,
+            structure = RecordKind.BLOCK in what.kinds || RecordKind.ENTITY in what.kinds,
+            material = RecordKind.ITEM in what.kinds,
+        )
     }
 
-    private inner class Ready(
-        override val draft: Draft,
-        private val filter: LookupFilter,
-        private val planned: Planned,
-    ) : RollbackReady {
-        private val used = AtomicBoolean(false)
+    private inner class Plan(private val planned: Planned) : RollbackPlan {
         private val composite = planned.composite
         private val material = composite.material
 
@@ -267,47 +244,34 @@ internal open class TracelRollbacks(
 
         override suspend fun warm() = warmup.warm(planned)
 
-        override suspend fun apply(): Res<RollbackApplied, RollbackError> {
-            if (!used.compareAndSet(false, true)) return Res.Err(RollbackError.Moved)
-            admit(draft.query).getOrElse { return Res.Err(it) }
-            if (isEmpty) return Res.Err(RollbackError.NothingToDo)
-            budget()?.let { return Res.Err(it) }
-            if (balance.minted > 0 && !draft.mintAllowed) return Res.Err(RollbackError.WouldMint(balance.minted))
-            val got = gated { applyGated() }
-            if (got is Res.Err && got.error == RollbackError.Busy) used.set(false)
-            return got
-        }
-
-        private fun budget(): RollbackError? = when {
-            !confirmed && entities > limits.entities ->
+        fun refusal(how: RollbackSpec.How): RollbackError? = when {
+            isEmpty -> RollbackError.NothingToDo
+            !how.manyEntities && entities > limits.entities ->
                 RollbackError.OverBudget("entities", limits.entities.toLong(), entities.toLong())
+            !how.mint && balance.minted > 0 -> RollbackError.WouldMint(balance.minted)
             else -> null
         }
 
-        private suspend fun applyGated(): Res<RollbackApplied, RollbackError> =
-            still(filter.region) {
-                val strict = draft.conflicts == ConflictPolicy.SKIP
-                when (val outcome = rollbacks.apply(planned.copy(by = by), strict)) {
-                    is RollbackResult.Done -> {
-                        val items = material.takeCount + material.unmakeCount + material.mintCount
-                        if (outcome.structure.count == 0 && items == 0) {
-                            unit.atomically { jobs.markUndone(outcome.job) }
-                            rolledBack.restore(outcome.job.raw)
-                        }
-                        Res.Ok(Applied(outcome))
+        suspend fun apply(how: RollbackSpec.How): Res<RollbackApplied, RollbackError> {
+            val strict = how.conflicts == ConflictPolicy.SKIP
+            return when (val outcome = rollbacks.apply(planned.copy(by = by), strict)) {
+                is RollbackResult.Done -> {
+                    val items = material.takeCount + material.unmakeCount + material.mintCount
+                    if (outcome.structure.count == 0 && items == 0) {
+                        unit.atomically { jobs.markUndone(outcome.job) }
+                        rolledBack.restore(outcome.job.raw)
                     }
-                    RollbackResult.Stale ->
-                        Res.Err(RollbackError.Stale(Ready(draft, filter, plan(draft.query, filter))))
-                    is Unreachable -> Res.Err(unreachable(outcome))
-                    is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
-                    is Blocked -> Res.Err(blocked(outcome))
+                    Res.Ok(Applied(outcome))
                 }
+                RollbackResult.Stale -> Res.Err(RollbackError.Stale(1))
+                is Unreachable -> Res.Err(unreachable(outcome))
+                is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
+                is Blocked -> Res.Err(blocked(outcome))
             }
+        }
     }
 
-    private inner class Applied(done: RollbackResult.Done) : RollbackApplied {
-        private val used = AtomicBoolean(false)
-
+    private class Applied(done: RollbackResult.Done) : RollbackApplied {
         override val job: RollbackJobId = RollbackJobId(done.job.raw)
         override val changed: Int = done.structure.count
         override val removed: Int = done.structure.applied.let { applied ->
@@ -324,33 +288,5 @@ internal open class TracelRollbacks(
         override val skipped: Int = done.structure.skipped.size
         override val overwritten: Int = done.structure.overwritten
         override val itemsRestored: Boolean = done.material.fullyRestored
-
-        override suspend fun undo(): Res<RollbackUndone, RollbackError> {
-            if (!used.compareAndSet(false, true)) return Res.Err(RollbackError.Moved)
-            refusal()?.let { return Res.Err(it) }
-            val got = gated { undoGated(ModelJob(job.raw)) }
-            if (got is Res.Err && got.error == RollbackError.Busy) used.set(false)
-            return got
-        }
-    }
-
-    private inner class Borrowed(private val held: Borrows.Lease) :
-        TracelRollbacks(
-            unit = unit,
-            jobs = jobs,
-            rolledBack = rolledBack,
-            genesis = genesis,
-            rollbacks = rollbacks,
-            warmup = warmup,
-            purgeGate = purgeGate,
-            limits = limits,
-            signer = signer,
-            alive = alive,
-            borrows = borrows,
-            lease = held,
-            materials = materials,
-        ), BorrowedArea {
-        override val area: LookupArea get() = held.area
-        override val isExpired: Boolean get() = held.expired
     }
 }

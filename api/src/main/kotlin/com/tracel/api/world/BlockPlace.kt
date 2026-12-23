@@ -17,6 +17,11 @@ import org.bukkit.block.Block
  */
 @Unstable
 public data class BlockPlace(public val world: UUID, public val x: Int, public val y: Int, public val z: Int) {
+    /**
+     * The box of blocks within [radius] of this place.
+     */
+    public fun around(radius: Int): LookupArea = LookupArea.Around(this, radius)
+
     override fun toString(): String = "$x $y $z"
 
     public companion object {

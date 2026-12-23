@@ -102,7 +102,7 @@ internal class GenesisAudit(
      * world is too much to ask and gets nothing.
      */
     fun request(area: LookupArea): Deferred<Unit>? {
-        val world = Bukkit.getWorld(area.world) ?: return null
+        val world = area.world?.let(Bukkit::getWorld) ?: return null
         return request(world, AreaChunks.of(area, MAX_CHUNKS))
     }
 

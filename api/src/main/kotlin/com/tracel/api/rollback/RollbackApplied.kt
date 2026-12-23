@@ -1,17 +1,16 @@
 package com.tracel.api.rollback
 
 import com.tracel.api.Unstable
-import com.tracel.api.result.Res
 
 /**
- * A rollback that ran. Its [undo] is its exact inverse, and can be called once.
+ * A rollback that ran. [Rollbacks.undo] with its [job] takes it back.
  *
  * @since 1.0.x
  */
 @Unstable
 public interface RollbackApplied {
     /**
-     * The job, for `Rollbacks.undo` after a restart.
+     * The job, for [Rollbacks.undo], good after a restart too.
      */
     public val job: RollbackJobId
 
@@ -59,11 +58,6 @@ public interface RollbackApplied {
      * Whether every item went where it had to.
      */
     public val itemsRestored: Boolean
-
-    /**
-     * Takes it back. A second call answers [RollbackError.Moved].
-     */
-    public suspend fun undo(): Res<RollbackUndone, RollbackError>
 }
 
 /**

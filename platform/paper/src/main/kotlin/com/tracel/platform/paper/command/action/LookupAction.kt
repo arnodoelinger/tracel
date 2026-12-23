@@ -2,6 +2,7 @@ package com.tracel.platform.paper.command.action
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
+import com.tracel.api.history.What
 import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
@@ -116,13 +117,15 @@ class LookupAction internal constructor(
     fun inspect(sender: CommandSender, block: Block, entity: Entity? = null) {
         val place = BlockPlace.of(block)
         val parsed = ParsedLookupArgs(anchor = block.location, command = "lookup block", all = true, turnings = true)
-        val shown = HistoryQuery(area = LookupArea.of(place), natural = true)
+        val shown = HistoryQuery(area = LookupArea.of(place))
         val said = EventKind.entries.toSet() - INSPECT_HIDDEN
         val events = shown.copy(
-            kinds = setOf(RecordKind.EVENT),
-            events = said.mapTo(HashSet(), ApiConversions::event),
             area = if (entity == null) shown.area else LookupArea.World(place.world),
-            entity = entity?.uniqueId,
+            what = What(
+                kinds = setOf(RecordKind.EVENT),
+                events = said.mapTo(HashSet(), ApiConversions::event),
+                entity = entity?.uniqueId,
+            ),
         )
         val extra = Extensions.live.inspect(place)
         genesis?.request(LookupArea.Chunks(place, INSPECT_AHEAD))
@@ -229,12 +232,12 @@ class LookupAction internal constructor(
         extra: List<Component> = emptyList(),
         looked: List<ChunkShadow>? = null,
     ): Job = answer(sender) {
-        val looks = queries.mapNotNull { query -> query.area?.let { genesis?.request(it) } }
+        val looks = queries.mapNotNull { query -> genesis?.request(query.area) }
         val late = if (looks.isEmpty()) null else async { looks.awaitAll(); Unit }
         // A change no event reported may be a second old; whoever asks about a place sees it all the same
         unseen?.let { unseen ->
             if (looked != null) unseen.settleSoon(looked)
-            else for (query in queries) query.area?.let { unseen.lookNow(it) }
+            else for (query in queries) unseen.lookNow(query.area)
         }
         val flushed = api.reads.settle()
         val search = LookupSearch(api.reads, rows, queries, parsed, flushed, late, scope)

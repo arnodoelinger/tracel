@@ -1,26 +1,16 @@
 package com.tracel.api.rollback
 
 import com.tracel.api.Unstable
-import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 
 /**
- * A planned rollback, not yet applied. It holds a fingerprint of what history said when it
- * was planned; should the world move on before [apply], the answer is [RollbackError.Stale]
- * with a fresh plan.
- *
- * Used once: a second [apply] answers [RollbackError.Moved].
+ * What a rollback is about to do, as its `preview` block sees it.
  *
  * @since 1.0.x
  */
 @Unstable
-public interface RollbackReady {
-    /**
-     * What it was planned from.
-     */
-    public val draft: RollbackDraft
-
+public interface RollbackPlan {
     /**
      * Block and entity steps it takes.
      */
@@ -78,16 +68,12 @@ public interface RollbackReady {
     public val isEmpty: Boolean
 
     /**
-     * Gets the world ready for [apply]: parses the blocks it writes and loads the chunks
-     * it touches, writing nothing. Worth it for a plan that is looked at for a while before
-     * it is applied.
+     * Gets the world ready for the same rollback to come: parses the blocks it
+     * writes and loads the chunks it touches, writing nothing.
+     *
+     * Worth it for a plan that was declined to ask somebody first.
      */
     public suspend fun warm()
-
-    /**
-     * Applies it.
-     */
-    public suspend fun apply(): Res<RollbackApplied, RollbackError>
 }
 
 /**

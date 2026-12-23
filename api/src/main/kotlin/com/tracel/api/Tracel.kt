@@ -60,7 +60,7 @@ public object Tracel {
     /**
      * Reading history.
      *
-     * Open to every plugin, no grant needed: `with(Tracel.reads) { block.history() }`.
+     * Open to every plugin, no grant needed: `Tracel.reads.read(block)`.
      */
     @JvmStatic
     public val reads: HistoryReads get() = backend.reads

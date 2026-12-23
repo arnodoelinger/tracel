@@ -36,10 +36,10 @@ private suspend fun RollbackComposer.recover(cut: CutShort): Recovered {
     val whole = host.jobs.find(cut.id)
     if (whole == null) {
         forget(cut.id)
-        return Recovered(cut.id, Recovered.End.TAKEN_BACK)
+        return Recovered(cut.id, Recovered.End.TAKEN_BACK, by = null)
     }
     if (structureHalf.preflight(Joined.of(whole.create, whole.destroy)) is Refused) {
-        return Recovered(cut.id, Recovered.End.WAITS)
+        return Recovered(cut.id, Recovered.End.WAITS, whole.by)
     }
     return when (cut.stage) {
         JobStage.UNDOING -> finishUndo(whole)
@@ -76,7 +76,7 @@ private suspend fun RollbackComposer.takeBack(record: RollbackJobRecord): Recove
         structureHalf.restore(steps, StructurePass(force = true, driftOnly = true))
     }
     forget(record.id)
-    return Recovered(record.id, Recovered.End.TAKEN_BACK)
+    return Recovered(record.id, Recovered.End.TAKEN_BACK, record.by)
 }
 
 private suspend fun RollbackComposer.finishApply(whole: RollbackJobRecord, record: RollbackJobRecord, end: Recovered.End): Recovered {
@@ -109,7 +109,12 @@ private suspend fun RollbackComposer.finishApply(whole: RollbackJobRecord, recor
         }
     }
     host.jobs.finish(whole, whole.create, whole.destroy)
-    return Recovered(record.id, end, unsure)
+    return Recovered(
+        id = record.id,
+        end = end,
+        by = record.by,
+        unsure = unsure,
+    )
 }
 
 private suspend fun RollbackComposer.finishUndo(record: RollbackJobRecord): Recovered {
@@ -118,7 +123,7 @@ private suspend fun RollbackComposer.finishUndo(record: RollbackJobRecord): Reco
             is UndoResult.Done, UndoResult.AlreadyUndone, UndoResult.NotFound -> Recovered.End.UNDONE
             else -> Recovered.End.WAITS
         }
-        return Recovered(record.id, end)
+        return Recovered(record.id, end, record.by)
     }
     return undoAgain(record, Recovered.End.UNDONE)
 }
@@ -140,7 +145,12 @@ private suspend fun RollbackComposer.undoAgain(record: RollbackJobRecord, end: R
     }
     host.jobs.undone(record.id)
     host.rolledBack.restore(record.id.raw)
-    return Recovered(record.id, end, unsure)
+    return Recovered(
+        id = record.id,
+        end = end,
+        by = record.by,
+        unsure = unsure,
+    )
 }
 
 private fun RollbackComposer.rememberHulls(steps: List<StructureStep>) {

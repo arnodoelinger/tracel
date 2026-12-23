@@ -74,7 +74,7 @@ class AddonFlagsTest {
         val parsed = parseLookupArgs(listOf("region:spawn", "t:10m"), now)
 
         assertTrue(parsed.errors.isEmpty())
-        val query = parsed.lookupQuery(emptyList(), ActionFilter(), area = null)
+        val query = parsed.lookupQuery(emptyList(), ActionFilter(), area = LookupArea.Server)
         assertEquals(spawn, query.area)
     }
 

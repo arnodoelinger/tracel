@@ -131,7 +131,7 @@ internal class HistoryRows(
         val filter = filterOf(query).getOrElse { return Res.Err(it) }
         val millis = from?.millis ?: Long.MAX_VALUE
         val seq = from?.seq ?: Long.MAX_VALUE
-        val world = if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
+        val world = if (RecordKind.BLOCK in query.what.kinds || RecordKind.ENTITY in query.what.kinds) {
             worldLog.walkRows(filter, millis, seq)
         } else {
             null
@@ -147,7 +147,7 @@ internal class HistoryRows(
         val millis = from?.millis ?: Long.MAX_VALUE
         val seq = from?.seq ?: Long.MAX_VALUE
         val walks = ArrayList<HistoryWalk<Row>>(3)
-        if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
+        if (RecordKind.BLOCK in query.what.kinds || RecordKind.ENTITY in query.what.kinds) {
             val walk = worldLog.walk(filter, millis, seq)
             walks += HistoryWalk { max -> walk.next(max).map(Row::World) }
         }
@@ -174,7 +174,7 @@ internal class HistoryRows(
 
     private suspend fun others(query: HistoryQuery, filter: LookupFilter, millis: Long, seq: Long): List<HistoryWalk<Row>> {
         val walks = ArrayList<HistoryWalk<Row>>(2)
-        if (RecordKind.ITEM in query.kinds) {
+        if (RecordKind.ITEM in query.what.kinds) {
             val walk = log.walk(filter, millis, seq)
             walks += HistoryWalk { max -> walk.next(max).map(Row::Txn) }
         }

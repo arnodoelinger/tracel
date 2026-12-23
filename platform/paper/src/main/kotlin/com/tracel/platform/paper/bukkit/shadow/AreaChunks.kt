@@ -17,7 +17,7 @@ internal object AreaChunks {
                 (area.center.x shr 4) - area.radius, (area.center.z shr 4) - area.radius,
                 (area.center.x shr 4) + area.radius, (area.center.z shr 4) + area.radius,
             )
-            is LookupArea.World -> return emptyList()
+            is LookupArea.World, LookupArea.Server -> return emptyList()
         }
         val midX = (minX + maxX) / 2
         val midZ = (minZ + maxZ) / 2

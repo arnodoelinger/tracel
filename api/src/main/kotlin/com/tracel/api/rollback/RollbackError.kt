@@ -16,16 +16,6 @@ import java.util.UUID
 @Unstable
 public sealed interface RollbackError {
     /**
-     * This handle was already used.
-     */
-    public data object Moved : RollbackError
-
-    /**
-     * It came from a `borrow` block that has ended.
-     */
-    public data object Expired : RollbackError
-
-    /**
      * The connection was closed or the plugin disabled.
      */
     public data object Revoked : RollbackError
@@ -36,27 +26,17 @@ public sealed interface RollbackError {
     public data object Busy : RollbackError
 
     /**
-     * [by] holds part of the area.
+     * The `preview` block said no to [plan].
      */
-    public data class Borrowed(public val by: String) : RollbackError
+    public data class Declined(public val plan: RollbackPlan) : RollbackError
 
     /**
-     * A draft made inside a `borrow` reaches outside the borrowed area.
+     * The world kept changing under it, and none of its [attempts] plans held.
      */
-    public data object OutsideBorrow : RollbackError
+    public data class Stale(public val attempts: Int) : RollbackError
 
     /**
-     * The query has no time or no area, and [missing] says which.
-     */
-    public data class Unbounded(public val missing: String) : RollbackError
-
-    /**
-     * History moved on since the plan was made; [replan] is the plan that holds now.
-     */
-    public data class Stale(public val replan: RollbackReady) : RollbackError
-
-    /**
-     * It would make [lots] lots of items out of nothing, and the draft did not `allowMint()`.
+     * It would make [lots] lots of items out of nothing, and `how` does not allow to `mint`.
      */
     public data class WouldMint(public val lots: Int) : RollbackError
 

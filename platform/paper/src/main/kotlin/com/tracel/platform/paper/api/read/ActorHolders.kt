@@ -47,7 +47,7 @@ internal object ActorHolders {
         )
         is Actor.Block -> ApiConversions.pos(actor.place).let { Res.Ok(setOf(HolderId.Block(it), HolderId.PlacedBlock(it))) }
         Actor.Natural -> Res.Err(
-            HistoryReadError.Unsupported("Natural is nobody; ask for natural() and its causes instead."),
+            HistoryReadError.Unsupported("Natural is nobody; ask for its causes instead."),
         )
         is Actor.Plugin -> Res.Ok(setOf(HolderId.Plugin(actor.name)))
         is Actor.Addon -> Res.Ok(setOf(HolderId.Custom(actor.kind.toString(), actor.id)))

@@ -3,6 +3,7 @@ package com.tracel.platform.paper.command.args.lookup
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
+import com.tracel.api.history.What
 import com.tracel.api.world.LookupArea
 import com.tracel.model.event.EventKind
 import com.tracel.platform.paper.api.read.ApiConversions
@@ -17,7 +18,7 @@ import java.util.UUID
 internal fun ParsedLookupArgs.lookupQuery(
     users: Collection<UUID>,
     actions: ActionFilter,
-    area: LookupArea?,
+    area: LookupArea,
     events: Set<EventKind> = emptySet(),
     notUsers: Collection<UUID> = emptyList(),
 ): HistoryQuery = query(users, notUsers, actions, area, natural, events)
@@ -30,7 +31,7 @@ internal fun ParsedLookupArgs.lookupQuery(
 internal fun ParsedLookupArgs.rollbackQuery(
     users: Collection<UUID>,
     actions: ActionFilter,
-    area: LookupArea?,
+    area: LookupArea,
     notUsers: Collection<UUID> = emptyList(),
 ): HistoryQuery = query(users, notUsers, actions, area, natural = true, events = emptySet())
 
@@ -38,7 +39,7 @@ private fun ParsedLookupArgs.query(
     users: Collection<UUID>,
     notUsers: Collection<UUID>,
     actions: ActionFilter,
-    area: LookupArea?,
+    area: LookupArea,
     natural: Boolean,
     events: Set<EventKind>,
 ): HistoryQuery {
@@ -50,12 +51,9 @@ private fun ParsedLookupArgs.query(
         if (actions.material && !structureOnly && entities.isEmpty() && text == null) add(RecordKind.ITEM)
         if (events.isNotEmpty() && entities.isEmpty() && name == null) add(RecordKind.EVENT)
     }
-    val query = HistoryQuery(
-        area = area,
+    val what = What(
         kinds = kinds,
         events = if (RecordKind.EVENT in kinds) events.mapTo(HashSet(), ApiConversions::event) else emptySet(),
-        since = since?.let(Instant::ofEpochMilli),
-        until = until?.let(Instant::ofEpochMilli),
         by = users.mapTo(HashSet()) { Actor.Player(it) },
         causes = actions.causes.mapTo(HashSet(), ApiConversions::cause),
         blockCauses = actions.worldCauses.mapTo(HashSet(), ApiConversions::cause),
@@ -70,6 +68,12 @@ private fun ParsedLookupArgs.query(
         notActions = actions.excludedActions.mapTo(HashSet(), ApiConversions::action),
         notMaterials = notItems,
         notEntityTypes = notEntities,
+    )
+    val query = HistoryQuery(
+        area = area,
+        since = since?.let(Instant::ofEpochMilli),
+        until = until?.let(Instant::ofEpochMilli),
+        what = what,
     )
     return withParts(query)
 }

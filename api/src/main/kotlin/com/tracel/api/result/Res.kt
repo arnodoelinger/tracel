@@ -1,6 +1,7 @@
 package com.tracel.api.result
 
 import com.tracel.api.Unstable
+import java.util.function.Consumer
 
 /**
  * What a call gave back: [Ok] with a value or [Err] with the reason.
@@ -17,6 +18,16 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public sealed interface Res<out T, out E> {
+    /**
+     * [onOk], for `Java`.
+     */
+    public fun ifOk(action: Consumer<in @UnsafeVariance T>): Res<T, E> = onOk(action::accept)
+
+    /**
+     * [onErr], for `Java`.
+     */
+    public fun ifErr(action: Consumer<in @UnsafeVariance E>): Res<T, E> = onErr(action::accept)
+
     /**
      * It worked.
      */

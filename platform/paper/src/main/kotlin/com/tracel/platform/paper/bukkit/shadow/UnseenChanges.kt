@@ -187,7 +187,7 @@ internal class UnseenChanges(
      * [lookNow] on the thread of a click, for the chunks of [area] it owns; the shadows that turned something up.
      */
     fun lookHere(area: LookupArea): List<ChunkShadow> {
-        val world = Bukkit.getWorld(area.world) ?: return emptyList()
+        val world = area.world?.let(Bukkit::getWorld) ?: return emptyList()
         val byChunk = shadows[world.uid] ?: return emptyList()
         val found = ArrayList<ChunkShadow>()
         for (key in AreaChunks.of(area, NOW_CHUNKS)) {
@@ -212,7 +212,7 @@ internal class UnseenChanges(
      * Someone is about to read the history of [area].
      */
     suspend fun lookNow(area: LookupArea) {
-        val world = Bukkit.getWorld(area.world) ?: return
+        val world = area.world?.let(Bukkit::getWorld) ?: return
         val byChunk = shadows[world.uid] ?: return
         val looked = AreaChunks.of(area, NOW_CHUNKS).mapNotNull { byChunk[it] }.filter { it.retiredAt == 0L }
         if (looked.isEmpty()) return

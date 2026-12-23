@@ -1,7 +1,9 @@
 package com.tracel.api.history
 
 import com.tracel.api.Unstable
+import com.tracel.api.internal.async
 import com.tracel.api.result.Res
+import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -35,6 +37,12 @@ public interface History {
      * a little past [size].
      */
     public suspend fun page(from: HistoryCursor? = null, size: Int = DEFAULT_PAGE): Res<HistoryPage, HistoryReadError>
+
+    /**
+     * [page] for `Java`.
+     */
+    public fun pageAsync(from: HistoryCursor?, size: Int): CompletableFuture<Res<HistoryPage, HistoryReadError>> =
+        async { page(from, size) }
 
     public companion object {
         public const val DEFAULT_PAGE: Int = 100

@@ -5,8 +5,10 @@ import com.tracel.api.access.Grant
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
+import com.tracel.api.history.LoggingRules
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.Rollbacks
+import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 
@@ -25,6 +27,8 @@ internal class DetachedConnection(
 
     override val isOpen: Boolean get() = !ended
     override val reads: HistoryReads get() = error("A detached connection reads nothing.")
+    override val logging: LoggingRules get() = error("A detached connection logs nothing.")
+    override val scrubbing: Scrubbing get() = error("A detached connection has no players.")
     override val rollbacks: Res<Rollbacks, AccessError> get() = Res.Err(AccessError.Revoked)
     override val admin: Res<Admin, AccessError> get() = Res.Err(AccessError.Revoked)
     override val attribution: Res<Attribution, AccessError> get() = Res.Err(AccessError.Revoked)

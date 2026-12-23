@@ -7,6 +7,9 @@ import com.tracel.platform.common.failure.attempt
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.common.scheduler.TracelSchedulers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,10 +32,14 @@ internal class RollbackCare(
     private val leases: Leases,
     private val rollbacks: RollbackGenius,
 ) : Part {
+    val recovered: Deferred<List<Recovered>> = scope.async(start = CoroutineStart.LAZY) {
+        freeLots()
+        recover()
+    }
+
     override fun start() {
         scope.launch {
-            freeLots()
-            recover()
+            val _ = recovered.await()
             rehearse()
         }
     }
@@ -45,11 +52,11 @@ internal class RollbackCare(
         plugin.logger.warning("Released the lot leases of ${freed.size} rollbacks that did not finish before shutdown: ${freed.joinToString { it.raw.toString() }}.")
     }
 
-    private suspend fun recover() {
+    private suspend fun recover(): List<Recovered> {
         withContext(schedulers.global) {}
-        if (!rollbacks.claimGate()) return
-        try {
-            for (job in rollbacks.recover()) tell(job)
+        if (!rollbacks.claimGate()) return emptyList()
+        return try {
+            rollbacks.recover().onEach(::tell)
         } finally {
             rollbacks.releaseGate()
         }

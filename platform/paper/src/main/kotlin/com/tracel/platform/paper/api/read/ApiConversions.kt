@@ -72,73 +72,72 @@ internal object ApiConversions {
             val r = area.radius
             val [minY, maxY] = if (area.anyHeight) ANY_HEIGHT else (area.center.y - r) to (area.center.y + r)
             box(
-                area.world,
+                area.center.world,
                 area.center.x - r, minY, area.center.z - r,
                 area.center.x + r, maxY, area.center.z + r,
             )
         }
         is LookupArea.Cube -> {
             val [minY, maxY] = if (area.anyHeight) ANY_HEIGHT else area.minY to area.maxY
-            box(area.world, area.minX, minY, area.minZ, area.maxX, maxY, area.maxZ)
+            box(area.from.world, area.minX, minY, area.minZ, area.maxX, maxY, area.maxZ)
         }
         is LookupArea.Chunks -> {
             val x = area.center.x shr TILE_SHIFT
             val z = area.center.z shr TILE_SHIFT
             LookupRegion(
-                WorldId(area.world),
+                WorldId(area.center.world),
                 x - area.radius, x + area.radius, z - area.radius, z + area.radius,
             )
         }
-        is LookupArea.World -> null
+        is LookupArea.World, LookupArea.Server -> null
     }
 
     fun filter(query: HistoryQuery, materials: MaterialResolver): Res<LookupFilter, HistoryReadError> {
-        val natural = Actor.Natural in query.by
-        if (natural && query.by.size > 1) {
+        val natural = Actor.Natural in query.what.by
+        if (natural && query.what.by.size > 1) {
             return Res.Err(HistoryReadError.Unsupported("by(Natural) cannot be mixed with other actors."))
         }
         val holders = HashSet<HolderId>()
-        for (actor in query.by - Actor.Natural) {
+        for (actor in query.what.by - Actor.Natural) {
             when (val got = ActorHolders.holders(actor)) {
                 is Res.Ok -> holders += got.value
                 is Res.Err -> return got
             }
         }
         val excluded = HashSet<HolderId>()
-        for (actor in query.notBy - Actor.Natural) {
+        for (actor in query.what.notBy - Actor.Natural) {
             when (val got = ActorHolders.holders(actor)) {
                 is Res.Ok -> excluded += got.value
                 is Res.Err -> return got
             }
         }
-        val causes = query.causes.mapTo(HashSet(), ::cause).let { named ->
-            if (natural) named + (ModelCause.naturalCauses - query.notCauses.map(::cause).toSet()) else named
+        val causes = query.what.causes.mapTo(HashSet(), ::cause).let { named ->
+            if (natural) named + (ModelCause.naturalCauses - query.what.notCauses.map(::cause).toSet()) else named
         }
-        val hidden = if (query.natural || natural) emptySet() else ModelCause.naturalCauses - causes
-        val wanted = (listOfNotNull(query.item?.material) + query.materials).map(materials)
-        val without = query.notMaterials.map(materials)
-        val area = query.area
+        val hidden = if (query.what.natural || natural) emptySet() else ModelCause.naturalCauses - causes
+        val wanted = (listOfNotNull(query.what.item?.material) + query.what.materials).map(materials)
+        val without = query.what.notMaterials.map(materials)
         return Res.Ok(
             LookupFilter(
                 holders = holders,
                 excludedHolders = excluded,
                 materials = wanted.mapTo(HashSet()) { it.first },
                 blockMaterials = wanted.flatMapTo(HashSet()) { it.second },
-                match = ChangeSearch.of(query.text, query.name),
+                match = ChangeSearch.of(query.what.text, query.what.name),
                 causes = causes,
-                worldCauses = query.blockCauses?.mapTo(HashSet(), ::cause),
-                excludedCauses = query.notCauses.mapTo(HashSet(), ::cause) + hidden,
-                actions = query.actions.mapTo(HashSet(), ::action),
+                worldCauses = query.what.blockCauses?.mapTo(HashSet(), ::cause),
+                excludedCauses = query.what.notCauses.mapTo(HashSet(), ::cause) + hidden,
+                actions = query.what.actions.mapTo(HashSet(), ::action),
                 since = query.since?.toEpochMilli(),
                 until = query.until?.toEpochMilli(),
-                region = area?.let(::region),
-                world = area?.let { WorldId(it.world) },
-                entity = query.entity,
-                entityTypes = query.entityTypes.mapTo(HashSet(), ::entityType),
-                excludedActions = query.notActions.mapTo(HashSet(), ::action),
+                region = region(query.area),
+                world = query.area.world?.let(::WorldId),
+                entity = query.what.entity,
+                entityTypes = query.what.entityTypes.mapTo(HashSet(), ::entityType),
+                excludedActions = query.what.notActions.mapTo(HashSet(), ::action),
                 excludedMaterials = without.mapTo(HashSet()) { it.first },
                 excludedBlockMaterials = without.flatMapTo(HashSet()) { it.second },
-                excludedEntityTypes = query.notEntityTypes.mapTo(HashSet(), ::entityType),
+                excludedEntityTypes = query.what.notEntityTypes.mapTo(HashSet(), ::entityType),
                 limit = Int.MAX_VALUE,
             ),
         )
@@ -147,13 +146,10 @@ internal object ApiConversions {
     private fun entityType(name: String): String =
         if (':' in name) name.lowercase() else "minecraft:${name.lowercase()}"
 
-    fun rollbackFilter(query: HistoryQuery, materials: MaterialResolver): Res<LookupFilter, HistoryReadError> =
-        filter(query.copy(natural = true), materials)
-
     fun events(query: HistoryQuery): Set<ModelEvent> = when {
-        RecordKind.EVENT !in query.kinds -> emptySet()
-        query.events.isEmpty() -> ModelEvent.entries.toSet()
-        else -> query.events.mapTo(HashSet(), ::event)
+        RecordKind.EVENT !in query.what.kinds -> emptySet()
+        query.what.events.isEmpty() -> ModelEvent.entries.toSet()
+        else -> query.what.events.mapTo(HashSet(), ::event)
     }
 
     fun cursor(millis: Long, seq: Long): HistoryCursor = HistoryCursor(millis, seq)
@@ -167,12 +163,12 @@ internal object ApiConversions {
         val cursor = cursor(change.epochMillis, change.seq.raw)
         val rolledBack = instant(rolledAt)
         return when (val subject = change.subject) {
-            is ChangeSubject.Block -> if (RecordKind.BLOCK !in query.kinds) null else BlockRecord(
+            is ChangeSubject.Block -> if (RecordKind.BLOCK !in query.what.kinds) null else BlockRecord(
                 at, actor, cause(change.cause), rolledBack, place(change.at), cursor,
                 action(change.action), subject.before.data.value, subject.after.data.value,
                 signText(change.action, subject.before), signText(change.action, subject.after),
             )
-            is ChangeSubject.Entity -> if (RecordKind.ENTITY !in query.kinds) null else EntityRecord(
+            is ChangeSubject.Entity -> if (RecordKind.ENTITY !in query.what.kinds) null else EntityRecord(
                 at, actor, cause(change.cause), rolledBack, place(change.at), cursor,
                 action(change.action), subject.entity, subject.type.value,
                 existedBefore = subject.before != null, existsAfter = subject.after != null,
@@ -188,11 +184,11 @@ internal object ApiConversions {
         val cursor = cursor(transaction.epochMillis, transaction.seq.raw)
         val rolledBack = instant(rolled[transaction.seq.raw])
         val place = transaction.at?.let(::place)
-        val wanted = query.item
+        val wanted = query.what.item
         return transaction.flows.mapNotNull { (val itemKey, val quantity, val source, val destination, val kind1 = kind) ->
             val kind = item(itemKey)
             if (items.isNotEmpty() && items.none { kind.material.equals(it, ignoreCase = true) }) return@mapNotNull null
-            if (wanted != null && query.exactItem && kind.variant != wanted.variant) return@mapNotNull null
+            if (wanted != null && query.what.exactItem && kind.variant != wanted.variant) return@mapNotNull null
             ItemFlow(
                 at, actor, cause(transaction.cause), rolledBack, place, cursor,
                 kind, quantity.raw, ActorHolders.holder(source), ActorHolders.holder(destination), flowKind(kind1),

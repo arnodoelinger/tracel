@@ -1,63 +1,61 @@
 package com.tracel.api.rollback
 
 import com.tracel.api.Unstable
-import com.tracel.api.history.HistoryQuery
+import com.tracel.api.history.What
+import com.tracel.api.history.ago
+import com.tracel.api.internal.async
 import com.tracel.api.result.Res
-import com.tracel.api.world.NamespacedName
 import com.tracel.api.world.LookupArea
-import org.bukkit.entity.Player
+import com.tracel.api.world.NamespacedName
+import com.tracel.api.world.area
+import java.time.Duration as JavaDuration
+import java.util.concurrent.CompletableFuture
+import java.util.function.Consumer
+import org.bukkit.Server
+import org.bukkit.World
+import java.time.Instant
+import kotlin.time.Duration
 
 /**
- * Rolling back, for a plugin granted `rollback`. Nothing changes until a plan has been
- * looked at and applied:
+ * Rolling back, for a plugin granted `rollback`. Borrow an area, then roll it back:
  * ```
- * with(rollbacks) {
- *     val ready = griefer.rollback { last(2.hours); within(spawn.around(64)) }.preview().orThrow()
- *     if (ready.balance.minted == 0) ready.apply()
+ * rollbacks.borrow(arena) {
+ *     rollback(last = 2.hours) {
+ *         what { by(griefer) }
+ *         how { conflicts = ConflictPolicy.OVERWRITE }
+ *         preview { plan -> plan.blocks < 10_000 }
+ *     }
  * }
  * ```
  *
- * A rollback needs a time and an area, or it would undo the history of the server.
+ * Only the time is required, and all three blocks may be left out.
  *
  * @since 1.0.x
  */
 @Unstable
 public interface Rollbacks {
     /**
-     * A draft undoing what this player did, narrowed by [build].
-     */
-    public fun Player.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft
-
-    /**
-     * A draft undoing what happened in this area, narrowed by [build].
-     */
-    public fun LookupArea.rollback(build: HistoryQuery.Builder.() -> Unit): RollbackDraft
-
-    /**
-     * A draft undoing what [query] finds.
-     */
-    public fun rollback(query: HistoryQuery): RollbackDraft
-
-    /**
-     * Holds [area] for this plugin alone while [block] runs.
+     * Runs [block] with [area] borrowed: until it ends no other rollback or undo runs, not even one a
+     * player types, and the fluids of the area stand still. Keep it short.
      *
-     * Another plugin's rollback that reaches into it gets [RollbackError.Borrowed];
-     * so does a borrow that overlaps one already held.
+     * A rollback inside that does not happen ends the block, and its error is the answer here;
+     * what the block rolled back before that stays rolled back.
      *
-     * The [BorrowedArea] lives as long as the block: kept and used afterward,
-     * everything made from it answers [RollbackError.Expired].
+     * [RollbackError.Busy] when somebody else is rolling back or undoing.
      */
     public suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Res<T, RollbackError>
 
     /**
-     * Runs [block] holding the one rollback slot, and the fluids of [area] still,
-     * from the first plan to the last apply: the previews and applies made inside
-     * take no slot of their own, so what a plan saw is what the world still
-     * holds when it is written. `null` for [area] holds nothing still.
-     *
-     * [RollbackError.Busy] when another rollback or undo holds the slot.
+     * [borrow] of a whole world.
      */
-    public suspend fun <T> hold(area: LookupArea?, block: suspend () -> T): Res<T, RollbackError>
+    public suspend fun <T> borrow(world: World, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
+        borrow(world.area, block)
+
+    /**
+     * [borrow] of every world.
+     */
+    public suspend fun <T> borrow(server: Server, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
+        borrow(server.area, block)
 
     /**
      * Undoes rollback [job], one this plugin made earlier, even before a restart.
@@ -73,25 +71,89 @@ public interface Rollbacks {
      * The newest rollback of this plugin that is not undone yet, or `null`.
      */
     public suspend fun latest(): RollbackJobId?
+
+    /**
+     * The rollbacks and undos the last shutdown cut short, anybody's, and how each ended.
+     * Usually none.
+     *
+     * They are finished right after a start; this waits until they are.
+     */
+    public suspend fun recovered(): Res<List<RecoveredRollback>, RollbackError>
+
+    /**
+     * [borrow] and one rollback in it, for `Java`: takes back what happened in [area]
+     * at [since] or later.
+     */
+    public fun rollbackAsync(
+        area: LookupArea,
+        since: Instant,
+        build: Consumer<RollbackSpec>,
+    ): CompletableFuture<Res<RollbackApplied, RollbackError>> =
+        async { borrow(area) { rollback(since) { build.accept(this) } } }
+
+    /**
+     * [rollbackAsync] of the [last] while.
+     */
+    public fun rollbackAsync(
+        area: LookupArea,
+        last: JavaDuration,
+        build: Consumer<RollbackSpec>,
+    ): CompletableFuture<Res<RollbackApplied, RollbackError>> = rollbackAsync(area, ago(last), build)
+
+    /**
+     * [undo], for `Java`.
+     */
+    public fun undoAsync(job: RollbackJobId): CompletableFuture<Res<RollbackUndone, RollbackError>> =
+        async { undo(job) }
+
+    /**
+     * [undoPreview], for `Java`.
+     */
+    public fun undoPreviewAsync(job: RollbackJobId): CompletableFuture<Res<UndoPreview, RollbackError>> =
+        async { undoPreview(job) }
+
+    /**
+     * [latest], for `Java`.
+     */
+    public fun latestAsync(): CompletableFuture<RollbackJobId?> = async { latest() }
+
+    /**
+     * [recovered], for `Java`.
+     */
+    public fun recoveredAsync(): CompletableFuture<Res<List<RecoveredRollback>, RollbackError>> =
+        async { recovered() }
 }
 
 /**
- * An area held by one plugin for the length of a `borrow` block. Its drafts must
- * stay inside it.
+ * An area borrowed for the length of a `borrow` block, and of no use after it.
  *
  * @since 1.0.x
  */
 @Unstable
-public interface BorrowedArea : Rollbacks {
+public interface BorrowedArea {
     /**
-     * What is held.
+     * What is borrowed.
      */
     public val area: LookupArea
 
     /**
-     * True once the `borrow` block has ended.
+     * Takes back what happened in [area] at [since] or later: everything, or only [what] and what
+     * [build] narrows it to.
      */
-    public val isExpired: Boolean
+    public suspend fun rollback(
+        since: Instant,
+        what: What = What(),
+        build: RollbackSpec.() -> Unit = {},
+    ): RollbackApplied
+
+    /**
+     * Takes back the [last] while.
+     */
+    public suspend fun rollback(
+        last: Duration,
+        what: What = What(),
+        build: RollbackSpec.() -> Unit = {},
+    ): RollbackApplied = rollback(ago(last), what, build)
 }
 
 /**

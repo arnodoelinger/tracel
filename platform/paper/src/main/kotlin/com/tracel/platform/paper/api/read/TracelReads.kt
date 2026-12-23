@@ -2,6 +2,8 @@ package com.tracel.platform.paper.api.read
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.*
+import com.tracel.api.history.Reading
+import com.tracel.api.history.What
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.ItemKind
 import com.tracel.api.result.Res
@@ -15,11 +17,11 @@ import com.tracel.engine.ledger.ItemForms
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.CaptureQueues
+import kotlin.time.Duration
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.bukkit.block.Block
-import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
@@ -40,48 +42,45 @@ internal class TracelReads(
     private val rows: HistoryRows,
     private val open: () -> Boolean = { true },
 ) : HistoryReads {
-    override fun history(query: HistoryQuery): History = read(query)
+    override fun read(query: HistoryQuery): History = LogHistory(query)
 
     override fun actorFacts(): ActorFacts = Actors(actors)
 
-    override fun Block.history(build: HistoryQuery.Builder.() -> Unit): History =
-        read(HistoryQuery(area = LookupArea.of(place)).with(build))
-
-    override suspend fun Block.lastTouchedBy(): Res<Actor, HistoryReadError> =
-        first(read(HistoryQuery(area = LookupArea.of(place), kinds = setOf(RecordKind.BLOCK)))) { it.actor != null }
+    override suspend fun lastTouched(block: Block): Res<Actor, HistoryReadError> {
+        val changes = read(block) { what { only(RecordKind.BLOCK); exceptNatural() } }
+        return first(changes) { it.actor != null }
             .andThen { found -> found?.actor?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
+    }
 
-    override fun Player.history(build: HistoryQuery.Builder.() -> Unit): History =
-        read(HistoryQuery(by = setOf(Actor.Player(uniqueId))).with(build))
+    override fun kindOf(stack: ItemStack): ItemKind = ApiConversions.item(stack.toItemKey())
 
-    override fun LookupArea.history(build: HistoryQuery.Builder.() -> Unit): History =
-        read(HistoryQuery(area = this).with(build))
-
-    override fun ItemStack.kind(): ItemKind = ApiConversions.item(toItemKey())
-
-    override suspend fun ItemStack.origin(): Res<ItemFlow, HistoryReadError> =
-        first(trail()) { it is ItemFlow && it.from is ItemHolder.Appeared }
+    override suspend fun origin(stack: ItemStack): Res<ItemFlow, HistoryReadError> {
+        val moves = read(LookupArea.Server) { what { only(RecordKind.ITEM); item(kindOf(stack)); exceptNatural() } }
+        return first(moves) { it is ItemFlow && it.from is ItemHolder.Appeared }
             .andThen { found -> (found as? ItemFlow)?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
+    }
 
-    override fun ItemStack.trail(build: HistoryQuery.Builder.() -> Unit): History =
-        read(HistoryQuery(kinds = setOf(RecordKind.ITEM), item = kind(), exactItem = true).with(build))
-
-    override suspend fun Block.whoTook(
+    override suspend fun whoTook(
+        chest: Block,
         kind: ItemKind,
-        build: HistoryQuery.Builder.() -> Unit,
+        last: Duration?,
+        build: Reading.() -> Unit,
     ): Res<List<ContainerTaker>, HistoryReadError> {
-        val chest = ItemHolder.Container(place)
+        val holder = ItemHolder.Container(chest.place)
         val history = read(
-            HistoryQuery(
-                area = LookupArea.of(chest.place),
+            chest,
+            last = last,
+            what = What(
                 kinds = setOf(RecordKind.ITEM),
                 item = kind,
                 exactItem = kind.variant != null,
-            ).with(build),
+                natural = false,
+            ),
+            build = build,
         )
         val took = LinkedHashMap<Actor?, ContainerTaker>()
         for (flow in history.page(null, Int.MAX_VALUE).getOrElse { return Res.Err(it) }.records) {
-            if (flow !is ItemFlow || flow.from != chest || flow.to == chest) continue
+            if (flow !is ItemFlow || flow.from != holder || flow.to == holder) continue
             val was = took[flow.actor]
             val amount = (was?.amount ?: 0L) + flow.amount
             took[flow.actor] = ContainerTaker(flow.actor, amount, maxOf(was?.last ?: flow.at, flow.at))
@@ -91,8 +90,7 @@ internal class TracelReads(
 
     override suspend fun settle(): Boolean = captures.flush()
 
-    override fun watch(build: HistoryQuery.Builder.() -> Unit): Flow<HistoryRecord> {
-        val query = HistoryQuery().with(build)
+    override fun watch(query: HistoryQuery): Flow<HistoryRecord> {
         val from = maxOf(System.currentTimeMillis(), query.since?.toEpochMilli() ?: 0L)
         return flow {
             val seen = HashSet<HistoryRecord>()
@@ -122,8 +120,6 @@ internal class TracelReads(
         } while (from != null)
         return Res.Ok(null)
     }
-
-    private fun read(query: HistoryQuery): History = LogHistory(query)
 
     private suspend fun learnItemNames(rows: List<Row>) {
         val keys = rows.filterIsInstance<Row.Txn>().flatMapTo(HashSet()) { row -> row.transaction.flows.map { it.itemKey } }

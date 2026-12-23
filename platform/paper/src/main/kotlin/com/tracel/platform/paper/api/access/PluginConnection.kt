@@ -5,8 +5,10 @@ import com.tracel.api.access.Grant
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
+import com.tracel.api.history.LoggingRules
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.Rollbacks
+import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 import com.tracel.platform.paper.config.ApiSettings
@@ -20,6 +22,8 @@ internal class Capabilities(
     val attribution: (signer: String, alive: () -> Boolean) -> Attribution,
     val admin: (signer: String, alive: () -> Boolean) -> Admin,
     val quiet: (alive: () -> Boolean) -> QuietWrites,
+    val scrubbing: (reads: HistoryReads, alive: () -> Boolean) -> Scrubbing,
+    val logging: LoggingRules,
 )
 
 /**
@@ -47,6 +51,8 @@ internal class PluginConnection(
     private val quieting by lazy { capabilities.quiet(alive) }
 
     override val plugin: String = owner.name
+    override val logging: LoggingRules get() = capabilities.logging
+    override val scrubbing: Scrubbing = capabilities.scrubbing(reads, alive)
     override val grants: Set<Grant> = access.grantsOf(owner.name)
     override val isOpen: Boolean get() = !ended && owner.isEnabled && running()
     override val rollbacks: Res<Rollbacks, AccessError> get() = granted(Grant.ROLLBACK) { rollbacking }

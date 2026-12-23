@@ -9,6 +9,7 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.internal.ApiBackend
 import com.tracel.api.internal.ApiHolder
 import com.tracel.api.result.Res
+import com.tracel.api.world.LookupArea
 import com.tracel.engine.actor.ActorFacts as StoredActors
 import com.tracel.engine.ledger.ItemForms
 import com.tracel.engine.rollback.RolledBack
@@ -139,7 +140,12 @@ internal class TracelBackend(
                     plugin.logger.failed("Addon record feed failed", failure, Then.RETRYING)
                     delay(FEED_RETRY_MILLIS.milliseconds)
                 }) {
-                    reads.watch { if (only.isNotEmpty()) only(*only.toTypedArray()) }.collect { sink(it) }
+                    reads.watch(LookupArea.Server) {
+                        what {
+                            exceptNatural()
+                            if (only.isNotEmpty()) only(*only.toTypedArray())
+                        }
+                    }.collect { sink(it) }
                     return@launch
                 }
             }

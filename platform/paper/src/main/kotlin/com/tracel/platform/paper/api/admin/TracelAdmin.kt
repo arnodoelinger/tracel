@@ -10,6 +10,7 @@ import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
 import com.tracel.engine.store.StoppedByRequest
 import com.tracel.engine.store.StoreAdmin
+import com.tracel.engine.store.StoreLocks
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
@@ -65,6 +66,7 @@ internal class TracelAdmin(
     private val writeRate: WriteRate,
     override val exportDirectory: Path,
     private val forwardCompatible: Boolean,
+    private val locks: StoreLocks,
     private val signer: String,
     private val alive: () -> Boolean = { true },
 ) : Admin {
@@ -260,6 +262,8 @@ internal class TracelAdmin(
             forwardCompatible = forwardCompatible,
             format = store.formatVersion,
             writesStopped = instant(store.writesStopped?.since),
+            encrypted = locks.encrypted,
+            mirror = locks.mirror?.let { plugin.dataFolder.toPath().resolve(it).toAbsolutePath().normalize() },
         )
     }
 

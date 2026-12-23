@@ -26,7 +26,7 @@ internal class LookupPass(
 ) {
     private val facts = reads.actorFacts()
     private val lines = LookupLines(parsed, facts)
-    private val feed = LookupFeed(queries.map(reads::history), facts, from?.cursors.orEmpty())
+    private val feed = LookupFeed(queries.map(reads::read), facts, from?.cursors.orEmpty())
     private var seen = 0L
     private var pos = 0L
     private val stacker = LookupStacker<LineStack>(

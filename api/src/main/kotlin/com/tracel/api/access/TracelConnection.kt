@@ -3,19 +3,21 @@ package com.tracel.api.access
 import com.tracel.api.Unstable
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
+import com.tracel.api.history.LoggingRules
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.Rollbacks
+import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 
 /**
  * One plugin's way in, from `Tracel.connect(plugin)`. It may do what its [grants] allow;
- * each capability is a scope, so a call it has no grant for does not even compile:
+ * a capability it has no grant for is refused where it is asked for:
  *
  * ```
  * val tracel = Tracel.connect(this).orThrow()
- * with(tracel.rollbacks.orThrow()) {
- *     griefer.rollback { last(1.hours); within(spawn.around(50)) }.preview()
+ * tracel.rollbacks.orThrow().borrow(spawn.around(50)) {
+ *     rollback(last = 1.hours) { what { by(griefer) } }
  * }
  * ```
  *
@@ -46,6 +48,16 @@ public interface TracelConnection : AutoCloseable {
      * Reading history, open to everyone.
      */
     public val reads: HistoryReads
+
+    /**
+     * What is written to history and what is left out, open to everyone.
+     */
+    public val logging: LoggingRules
+
+    /**
+     * Showing players the past, open to everyone.
+     */
+    public val scrubbing: Scrubbing
 
     /**
      * Rolling back, with [Grant.ROLLBACK].

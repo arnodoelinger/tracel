@@ -350,7 +350,8 @@
     "players_only": "只有玩家能回看过去",
     "reason": {
       "none": "你当前没有在回看",
-      "nothing": "没有匹配的方块改动"
+      "nothing": "没有匹配的方块改动",
+      "other_world": "你不在那个世界"
     },
     "stopped": "已回到现在",
     "started": "<aqua>⏪ 回看</aqua>",

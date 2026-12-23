@@ -2,7 +2,7 @@ package com.tracel.platform.paper.command.presenter
 
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.rollback.RollbackApplied
-import com.tracel.api.rollback.RollbackReady
+import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.NamespacedName
 import com.tracel.platform.paper.api.read.ActorHolders
@@ -46,8 +46,8 @@ object RollbackPresenter {
     /**
      * A preview of what a rollback would do, with a link to apply it.
      */
-    fun preview(sender: CommandSender, ready: RollbackReady, halves: Component, ghosts: Int, ghostSeconds: Int) {
-        if (ready.isEmpty) {
+    fun preview(sender: CommandSender, plan: RollbackPlan, halves: Component, ghosts: Int, ghostSeconds: Int) {
+        if (plan.isEmpty) {
             sender.send("rollback.nothing", "halves" to halves)
             return
         }
@@ -55,7 +55,7 @@ object RollbackPresenter {
             add(tr("rollback.preview.title"))
             add(Component.empty())
             if (ghosts > 0) add(info(tr("rollback.preview.ghost", "count" to ghosts, "seconds" to ghostSeconds)))
-            add(tr("rollback.preview.would", "summary" to summary(ready).joined()))
+            add(tr("rollback.preview.would", "summary" to summary(plan).joined()))
         }
         sender.say(newlines(lines))
     }
@@ -105,9 +105,9 @@ object RollbackPresenter {
         sender.failed("undo.failed", reason, hint)
 
     /**
-     * What [ready] would do, in words.
+     * What [plan] would do, in words.
      */
-    fun summary(ready: RollbackReady): List<Component> = counts(ready).all()
+    fun summary(plan: RollbackPlan): List<Component> = counts(plan).all()
 
     /**
      * @return a component describing the most common type of resurrection in [spawns], counted by type.
@@ -153,7 +153,7 @@ object RollbackPresenter {
         done.restored, done.removed, done.balance.taken, done.balance.unmade, done.balance.minted, done.foreign,
     )
 
-    private fun counts(ready: RollbackReady): Counts = Counts(
-        ready.restores, ready.removals, ready.balance.taken, ready.balance.unmade, ready.balance.minted, ready.foreign,
+    private fun counts(plan: RollbackPlan): Counts = Counts(
+        plan.restores, plan.removals, plan.balance.taken, plan.balance.unmade, plan.balance.minted, plan.foreign,
     )
 }

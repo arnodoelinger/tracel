@@ -4,12 +4,15 @@ import com.tracel.api.actor.Actor
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.rollback.Rollbacks
+import com.tracel.api.scrub.Scrubbing
 import com.tracel.engine.actor.ActorFacts as StoredActors
 import com.tracel.engine.ledger.ItemForms
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.api.read.HistoryRows
 import com.tracel.platform.paper.api.read.TracelReads
+import com.tracel.platform.paper.api.scrub.PlayerScrubbing
 import com.tracel.platform.paper.capture.CaptureQueues
+import com.tracel.platform.paper.command.scrub.Scrubs
 
 /**
  * What `/tracel` talks to: the same reads and rollbacks every plugin gets,
@@ -21,8 +24,9 @@ internal class CommandApi(
     actors: StoredActors,
     captures: CaptureQueues,
     rows: HistoryRows,
+    scrubs: Scrubs,
     val admin: Admin,
-    private val rollbacksBy: (player: HolderId.Player?, confirmed: Boolean) -> Rollbacks,
+    private val rollbacksBy: (player: HolderId.Player?) -> Rollbacks,
 ) {
     val reads: HistoryReads = TracelReads(
         itemForms = itemForms,
@@ -30,12 +34,10 @@ internal class CommandApi(
         captures = captures,
         rows = rows,
     )
+    val scrubbing: Scrubbing = PlayerScrubbing(scrubs, reads)
 
     /**
      * Rollbacks signed as [by], a player or the console (`null`).
-     *
-     * With [confirmed] the sender has agreed to bring back more entities than the limit.
      */
-    fun rollbacks(by: Actor.Player?, confirmed: Boolean = false): Rollbacks =
-        rollbacksBy(by?.let { HolderId.Player(it.uuid) }, confirmed)
+    fun rollbacks(by: Actor.Player?): Rollbacks = rollbacksBy(by?.let { HolderId.Player(it.uuid) })
 }

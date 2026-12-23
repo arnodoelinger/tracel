@@ -36,7 +36,7 @@ class UndoAction internal constructor(
     }
 
     private suspend fun runUndo(sender: CommandSender, confirmed: Boolean, requested: RollbackJobId?) {
-        val rollbacks = api.rollbacks(sender.actor(), confirmed)
+        val rollbacks = api.rollbacks(sender.actor())
         val job = requested ?: rollbacks.latest()
         if (job == null) {
             RollbackPresenter.refusedUndo(sender, tr("undo.reason.nothing"), tr("undo.hint.nothing"))
@@ -82,7 +82,7 @@ class UndoAction internal constructor(
             is RollbackError.AddonMissing -> unreachable(sender, error.holder, error.reason)
             is RollbackError.WorldNotLoaded -> worldNotLoaded(sender, error.world)
 
-            is RollbackError.Blocked, is RollbackError.Borrowed -> {
+            is RollbackError.Blocked -> {
                 Telemetry.undo("blocked")
                 RollbackPresenter.refusedUndo(sender, tr("rollback.reason.blocked"), tr("rollback.hint.blocked"))
             }

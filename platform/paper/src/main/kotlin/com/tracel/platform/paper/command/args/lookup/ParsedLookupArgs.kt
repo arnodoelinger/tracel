@@ -2,6 +2,7 @@ package com.tracel.platform.paper.command.args.lookup
 
 import com.tracel.api.addon.QueryPart
 import com.tracel.api.history.HistoryQuery
+import com.tracel.api.world.LookupArea
 import com.tracel.platform.paper.command.args.scope.LookupScope
 import net.kyori.adventure.text.Component
 import org.bukkit.Location
@@ -50,7 +51,7 @@ data class ParsedLookupArgs(
 internal fun ParsedLookupArgs.withParts(query: HistoryQuery): HistoryQuery =
     parts.fold(query) { narrowed, part -> narrowed.with(part::narrow) }
 
-internal val ParsedLookupArgs.partsLimitArea: Boolean get() = withParts(HistoryQuery()).area != null
+internal val ParsedLookupArgs.partsLimitArea: Boolean get() = withParts(HistoryQuery()).area != LookupArea.Server
 
 /**
  * A page the way a command line writes it: a number from 1, or `last`.

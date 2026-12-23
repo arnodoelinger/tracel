@@ -350,7 +350,8 @@
     "players_only": "Only a player can scrub the past",
     "reason": {
       "none": "you are not scrubbing",
-      "nothing": "no block changes match"
+      "nothing": "no block changes match",
+      "other_world": "you are not in that world"
     },
     "stopped": "Back in the present",
     "started": "<aqua>⏪ Scrub</aqua>",

@@ -29,9 +29,10 @@ import com.tracel.platform.paper.api.access.Capabilities
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.api.addon.ItemNames
 import com.tracel.platform.paper.api.admin.TracelAdmin
+import com.tracel.platform.paper.api.read.ConfiguredLogging
 import com.tracel.platform.paper.api.read.HistoryRows
-import com.tracel.platform.paper.api.rollback.Borrows
 import com.tracel.platform.paper.api.rollback.TracelRollbacks
+import com.tracel.platform.paper.api.scrub.PlayerScrubbing
 import com.tracel.platform.paper.api.write.TracelAttribution
 import com.tracel.platform.paper.api.write.TracelQuiet
 import com.tracel.platform.paper.bukkit.item.Experience
@@ -429,28 +430,24 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
 
     // API
     val exportDirectory = plugin.dataFolder.resolve("database").resolve("exports").toPath()
-    val borrows = Borrows()
-    fun rollbacksFor(
-        signer: String,
-        alive: () -> Boolean,
-        by: HolderId? = HolderId.Plugin(signer),
-        confirmed: Boolean = false,
-        anywhere: Boolean = false,
-    ) = TracelRollbacks(
+    val care = RollbackCare(
+        plugin = plugin,
+        scope = scope,
+        schedulers = schedulers,
+        leases = leases,
+        rollbacks = rollbacks,
+    )
+    fun rollbacksFor(by: HolderId?, alive: () -> Boolean) = TracelRollbacks(
         unit = unit,
         jobs = jobs,
         rolledBack = rolledBack,
-        genesis = genesis,
         rollbacks = rollbacks,
         warmup = warmup,
         purgeGate = purgeGate,
         limits = limits,
-        signer = signer,
-        alive = alive,
-        borrows = borrows,
+        recovered = care.recovered,
         by = by,
-        confirmed = confirmed,
-        anywhere = anywhere,
+        alive = alive,
     )
 
     fun adminFor(signer: String, alive: () -> Boolean) = TracelAdmin(
@@ -467,12 +464,14 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         writeRate = writeRate,
         exportDirectory = exportDirectory,
         forwardCompatible = forwardCompatible,
+        locks = settings.store.locks,
         signer = signer,
         alive = alive,
     )
 
+    val scrubs = Scrubs(plugin)
     val capabilities = Capabilities(
-        rollbacks = { signer, alive -> rollbacksFor(signer, alive) },
+        rollbacks = { signer, alive -> rollbacksFor(HolderId.Plugin(signer), alive) },
         attribution = { signer, alive ->
             TracelAttribution(
                 schedulers = schedulers,
@@ -488,6 +487,8 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         },
         admin = ::adminFor,
         quiet = { alive -> TracelQuiet(selfManagedWorld, unseen, alive) },
+        scrubbing = { reads, alive -> PlayerScrubbing(scrubs, reads, alive) },
+        logging = ConfiguredLogging(logging, ignored),
     )
     val rows = HistoryRows(
         log = log,
@@ -518,13 +519,13 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         actors = actors,
         captures = captures,
         rows = rows,
+        scrubs = scrubs,
         admin = adminFor(SIGNER) { true },
-        rollbacksBy = { player, confirmed -> rollbacksFor(SIGNER, { true }, player, confirmed, anywhere = true) },
+        rollbacksBy = { player -> rollbacksFor(player) { true } },
     )
 
     // Commands
     val paste = settings.paste
-    val scrubs = Scrubs(plugin)
     val lookup = LookupAction(
         scope = scope,
         unseen = unseen,
@@ -561,13 +562,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         plugin.logger,
         Background(scope),
         captures,
-        RollbackCare(
-            plugin = plugin,
-            scope = scope,
-            schedulers = schedulers,
-            leases = leases,
-            rollbacks = rollbacks,
-        ),
+        care,
         autoPurge,
         worldEdit,
         LuckPermsSupport(plugin),

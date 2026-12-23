@@ -21,7 +21,8 @@ internal fun StructureRestorer.dispatchAt(step: StructureStep): BlockPos {
 
 /**
  * Claim every group this `Folia` region thread owns, for as long as
- * the tick has budget.
+ * the tick has budget. On `Paper` one thread owns every world, and what is
+ * claimed together is written into one: only the world of group [index] counts.
  */
 internal fun <T : StructureStep> StructureRestorer.claimGroups(
     index: Int,
@@ -32,7 +33,11 @@ internal fun <T : StructureStep> StructureRestorer.claimGroups(
     val budget = TickBudgets.here()
     budget?.begin()
     try {
-        return claimOwned(index, groups, claimed, ready, { budget?.exhausted() == true }) { ownsChunkAt(dispatchAt(it)) }
+        val world = dispatchAt(groups[index].first()).world
+        return claimOwned(index, groups, claimed, ready, { budget?.exhausted() == true }) { step ->
+            val at = dispatchAt(step)
+            at.world == world && ownsChunkAt(at)
+        }
     } finally {
         budget?.end()
     }

@@ -2,6 +2,9 @@ package com.tracel.api.world
 
 import com.tracel.api.Unstable
 import java.util.UUID
+import org.bukkit.Server
+import org.bukkit.World
+import org.bukkit.block.Block
 
 /**
  * Where a query looks.
@@ -13,9 +16,9 @@ import java.util.UUID
 @Unstable
 public sealed interface LookupArea {
     /**
-     * The world it lies in.
+     * The world it lies in, or `null` for [Server].
      */
-    public val world: UUID
+    public val world: UUID?
 
     /**
      * Every block within [radius] of [center] along each axis; with [anyHeight], at every height, so only
@@ -72,8 +75,39 @@ public sealed interface LookupArea {
      */
     public data class World(override val world: UUID) : LookupArea
 
+    /**
+     * Every world.
+     */
+    public data object Server : LookupArea {
+        override val world: UUID? get() = null
+    }
+
     public companion object {
         @JvmStatic
         public fun of(place: BlockPlace): LookupArea = Cube(place, place)
     }
 }
+
+/**
+ * Just this block.
+ *
+ * @since 1.0.x
+ */
+@Unstable
+public val Block.area: LookupArea get() = LookupArea.of(place)
+
+/**
+ * All of this world.
+ *
+ * @since 1.0.x
+ */
+@Unstable
+public val World.area: LookupArea get() = LookupArea.World(uid)
+
+/**
+ * Every world of this server.
+ *
+ * @since 1.0.x
+ */
+@Unstable
+public val Server.area: LookupArea get() = LookupArea.Server

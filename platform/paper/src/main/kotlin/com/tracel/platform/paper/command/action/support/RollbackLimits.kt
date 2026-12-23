@@ -17,11 +17,11 @@ internal class RollbackLimits(@Volatile var entities: Int, private val blocks: I
      * Asks [sender] to confirm when [blocks] or what [spawns] brings back is over its limit;
      * returns whether it asked.
      */
-    suspend fun askedToConfirm(
+    fun askedToConfirm(
         sender: CommandSender,
         confirmed: Boolean,
         blocks: Int,
-        spawns: suspend () -> Map<NamespacedName, Int>,
+        spawns: () -> Map<NamespacedName, Int>,
     ): Boolean {
         if (confirmed) return false
         val info = if (blocks > this.blocks) {
