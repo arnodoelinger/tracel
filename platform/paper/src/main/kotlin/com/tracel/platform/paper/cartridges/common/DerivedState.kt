@@ -2,7 +2,6 @@ package com.tracel.platform.paper.cartridges.common
 
 import com.tracel.platform.paper.bukkit.command.VANILLA_NAMESPACE
 
-import com.tracel.annotations.Unstable
 import java.util.concurrent.ConcurrentHashMap
 
 private val resting = ConcurrentHashMap<String, String>()
@@ -29,7 +28,6 @@ private fun rest(data: String): String {
     return rested
 }
 
-@Unstable
 private fun momentary(name: String): Map<String, String> = when {
     name.endsWith("_weighted_pressure_plate") || name == "target" -> mapOf("power" to "0")
     name.endsWith("_button") || name.endsWith("_pressure_plate") || name in PULSING -> mapOf("powered" to "false")
@@ -37,7 +35,6 @@ private fun momentary(name: String): Map<String, String> = when {
     else -> emptyMap()
 }
 
-@Unstable
 private fun chosen(data: String): Set<String> {
     val name = data.substringBefore('[').removePrefix(VANILLA_NAMESPACE)
     val derived = buildSet {

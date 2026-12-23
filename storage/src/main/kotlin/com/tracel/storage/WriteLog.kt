@@ -1,6 +1,5 @@
 package com.tracel.storage
 
-import com.tracel.annotations.Unstable
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.spi.MutationBatch
 import java.util.logging.Logger
@@ -8,7 +7,6 @@ import java.util.logging.Logger
 /**
  * Prints every committed storage write.
  */
-@Unstable
 internal object WriteLog {
     @Volatile
     var enabled: Boolean = System.getProperty("tracel.writeLog") == "true" // -Dtracel.writeLog=true

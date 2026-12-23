@@ -1,12 +1,10 @@
 package com.tracel.platform.paper.cartridges.nature
 
-import com.tracel.api.Unstable
 import org.bukkit.Material
 import org.bukkit.Tag
 import org.bukkit.block.data.BlockData
 import org.bukkit.block.data.type.Leaves
 
-@Unstable
 internal const val LEAF_MAX_DISTANCE: Int = 7
 
 /**

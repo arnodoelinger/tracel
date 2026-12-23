@@ -1,6 +1,5 @@
 package com.tracel.engine.rollback.survey
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.rollback.composer.RollbackComposer
 import com.tracel.engine.rollback.structure.PlannedTile
@@ -13,7 +12,6 @@ import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.TILE_SHIFT
 import com.tracel.model.world.WorldChange
 
-@Unstable
 private val LAYS_A_TRAIL = setOf("snow_golem")
 
 /**

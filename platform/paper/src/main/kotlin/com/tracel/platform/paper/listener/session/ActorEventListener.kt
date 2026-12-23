@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.engine.log.EventLog
 import com.tracel.engine.store.Counters
 import com.tracel.model.event.ActorEvent
@@ -65,7 +64,6 @@ class ActorEventListener internal constructor(
         record(EventKind.CHAT, event.player, PlainTextComponentSerializer.plainText().serialize(event.message()))
 
     @Observes
-    @Unstable
     fun onCommand(event: PlayerCommandPreprocessEvent) {
         record(EventKind.COMMAND, event.player, redacted(event.message))
     }

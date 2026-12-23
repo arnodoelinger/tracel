@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.ApplyResult
@@ -36,7 +35,6 @@ private const val NOT_A_CONTAINER = "block is no longer a container"
 /**
  * Applies [deltas] to whatever container lives at [holder].
  */
-@Unstable
 internal suspend fun MaterialRestorer.applyToContainer(
     holder: HolderId.Block,
     deltas: Map<ItemKey, Long>,

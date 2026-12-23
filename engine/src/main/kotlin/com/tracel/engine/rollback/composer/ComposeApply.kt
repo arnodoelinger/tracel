@@ -1,6 +1,5 @@
 package com.tracel.engine.rollback.composer
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.Blocked
@@ -27,7 +26,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@Unstable
 private const val STALE_RETRIES = 3
 
 private class Written(val first: FirstWait, val inverted: StructureReport?, val later: MaterialWait?)

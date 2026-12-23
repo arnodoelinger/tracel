@@ -1,14 +1,11 @@
 package com.tracel.platform.paper.bukkit.inventory
 
-import com.tracel.api.Unstable
 import com.tracel.platform.paper.bukkit.item.GameMaterial
 import com.tracel.platform.paper.bukkit.item.materialsOf
 import org.bukkit.Material
 
-@Unstable
 internal val BREWING_FUEL: Material = Material.BLAZE_POWDER
 
-@Unstable
 internal const val BREWING_FUEL_CHARGES: Int = 20
 
 /**

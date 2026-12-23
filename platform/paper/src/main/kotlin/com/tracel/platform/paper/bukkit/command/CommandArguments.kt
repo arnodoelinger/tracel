@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.bukkit.command
 
 import com.mojang.brigadier.context.CommandContext
-import com.tracel.annotations.Unstable
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
@@ -14,7 +13,6 @@ internal fun CommandContext<CommandSourceStack>.argument(name: String): Any? =
 
 internal fun CommandContext<CommandSourceStack>.has(literal: String): Boolean = nodes.any { it.node.name == literal }
 
-@Unstable
 internal fun CommandContext<CommandSourceStack>.blockPos(vararg names: String): BlockVector? {
     val pos = names.firstNotNullOfOrNull(::argument)?.call("getBlockPos", source) ?: return null
     return BlockVector(pos.call("getX") as Int, pos.call("getY") as Int, pos.call("getZ") as Int)
@@ -25,7 +23,6 @@ internal fun CommandContext<CommandSourceStack>.world(name: String): World? {
     return NamespacedKey.fromString(key)?.let(Bukkit::getWorld)
 }
 
-@Unstable
 internal fun CommandContext<CommandSourceStack>.entities(vararg names: String): List<Entity>? =
     (names.firstNotNullOfOrNull(::argument)?.call("findEntities", source) as List<*>?)?.map { it!!.call("getBukkitEntity") as Entity }
 

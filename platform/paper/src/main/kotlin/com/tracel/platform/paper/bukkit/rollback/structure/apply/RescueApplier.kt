@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
@@ -33,7 +32,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * Buried in a block, standing in lava or fire, or left over a drop the rollback dug: moved to the
  * nearest cell with air at the feet and head and honest ground below. Everyone else stays put.
  */
-@Unstable
 internal fun StructureRestorer.rescuePlayers(applied: List<StructureStep>) {
     if (applied.none { it is StructureStep.SetBlock }) return
     val online = Bukkit.getOnlinePlayers().map { it.uniqueId }

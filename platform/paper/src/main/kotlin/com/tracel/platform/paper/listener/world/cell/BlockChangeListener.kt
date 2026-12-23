@@ -2,7 +2,6 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -55,7 +54,6 @@ import java.util.*
 /**
  * World-shape edits listener.
  */
-@Unstable
 class BlockChangeListener(
     capture: EventCapture,
     private val redstoneTriggers: RedstoneTrigger,
@@ -175,7 +173,6 @@ class BlockChangeListener(
     }
 
     @Observes
-    @Unstable
     fun onDispenseBucket(event: BlockDispenseEvent) {
         val type = event.item.type
         if (!type.isBucket()) return

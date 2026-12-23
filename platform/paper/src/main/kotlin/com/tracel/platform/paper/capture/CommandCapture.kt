@@ -2,7 +2,6 @@ package com.tracel.platform.paper.capture
 
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.context.CommandContext
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.platform.paper.cartridges.entity.logsWorldShape
 import com.tracel.platform.paper.bukkit.shadow.AreaDiff
@@ -43,7 +42,6 @@ import org.bukkit.util.BoundingBox
 /**
  * What vanilla commands do without an event, read around the command itself.
  */
-@Unstable
 internal class CommandCapture(
     private val logging: LoggingSettings,
     private val selfManagedWorld: SelfManagedWorldGuard,

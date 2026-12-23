@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.world.entity
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -41,7 +40,6 @@ import org.bukkit.event.entity.EntityExplodeEvent
  *
  * One transaction per blast: shapes, contents, and placement releases share attribution.
  */
-@Unstable
 @Suppress("UnstableApiUsage")
 class ExplosionListener(
     capture: EventCapture,

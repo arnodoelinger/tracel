@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -23,7 +22,6 @@ import java.util.*
 /**
  * Copper golems moving items in and out of chests.
  */
-@Unstable
 class CopperGolemListener(capture: EventCapture) : TracelListener(capture) {
     private class Visit(val golem: UUID, val chest: Map<ItemKey, Long>, val hand: Map<ItemKey, Long>)
 

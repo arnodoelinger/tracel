@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Throttled
-import com.tracel.api.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
@@ -38,7 +37,6 @@ private val NEIGHBOURS = listOf(
 /**
  * Update redstone around what the restore wrote with physics off.
  */
-@Unstable
 internal suspend fun StructureRestorer.wakeRedstoneAt(positions: Sequence<BlockPos>) {
     val distinct = positions.distinct().toList()
     if (distinct.isEmpty()) return

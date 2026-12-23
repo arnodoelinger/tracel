@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.ApplyResult
@@ -20,7 +19,6 @@ import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import java.util.*
 
-@Unstable
 internal const val STORAGE_SLOTS = 36
 
 /**

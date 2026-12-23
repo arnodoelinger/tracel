@@ -27,7 +27,6 @@ private const val PISTON_SETTLE_TICKS = 3L
 /**
  * Piston listener.
  */
-@Unstable
 class PistonListener(
     capture: EventCapture,
     private val unit: UnitOfWork,

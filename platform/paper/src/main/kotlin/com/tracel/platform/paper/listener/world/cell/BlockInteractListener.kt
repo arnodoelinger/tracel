@@ -2,7 +2,6 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.annotations.Unstable
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -53,7 +52,6 @@ private const val PLACED_QUIET_TICKS = 20L
 /**
  * Clicks that mutate block state without place / break / grow.
  */
-@Unstable
 class BlockInteractListener(capture: EventCapture, private val differ: SnapshotDiffer) : TracelListener(capture) {
     private val before = ConcurrentHashMap<UUID, Pair<Block, BlockShape>>()
     private val beforeEntity = ConcurrentHashMap<UUID, Pair<Block, BlockShape>>()

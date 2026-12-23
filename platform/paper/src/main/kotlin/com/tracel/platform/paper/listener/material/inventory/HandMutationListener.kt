@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -21,7 +20,6 @@ import org.bukkit.inventory.InventoryHolder
 /**
  * Hand mutations listener.
  */
-@Unstable
 class HandMutationListener(capture: EventCapture, private val logging: LoggingSettings) : TracelListener(capture) {
     @Observes
     fun onReturn(event: PlayerChangedWorldEvent) {

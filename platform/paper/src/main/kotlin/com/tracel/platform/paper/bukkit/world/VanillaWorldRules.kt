@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.bukkit.world
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.WorldRules
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.EntityShape
@@ -10,7 +9,6 @@ import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.entity.FALLING_BLOCK_SUFFIX
 import com.tracel.platform.paper.cartridges.entity.HangingEntity
 
-@Unstable
 private val SMOTHERABLE = setOf("grass_block", "mycelium", "dirt_path", "farmland")
 
 private const val SMOTHERED = "minecraft:dirt"

@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.integration.coreprotect.translate
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.log.foreign.ForeignRecord
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.EventKind
@@ -66,13 +65,7 @@ import java.util.*
  *
  * Containers and items become transactions with no lots behind them. Like everything that imported they are there to be
  * looked up: a rollback leaves imported history alone.
- *
- * @param source the database's fingerprint, so an entity from it always gets the same UUID
- * @param ownSince epoch millis from which rows are left out as [Skipped.OVERLAP]
- * @param skull looks up a row of `co_skull`
- * @param entity looks up what `co_entity` kept of a killed mob
  */
-@Unstable
 class CoreProtectTranslator(
     private val tables: CoreProtectTables,
     private val platform: ImportPlatform,
@@ -504,19 +497,14 @@ class CoreProtectTranslator(
         private const val CENTER = 0.5
         private const val KEPT_UUID = 7
 
-        @Unstable
         private const val WATERLOGGED = "waterlogged=true"
 
-        @Unstable
         private const val SIGN = "_sign"
 
-        @Unstable
         private const val SPAWNER = "minecraft:spawner"
 
-        @Unstable
         private const val SHULKER = "shulker_box"
 
-        @Unstable
         private const val DEFAULT_SPAWN = "pig"
 
         private val UNKNOWN = Any()

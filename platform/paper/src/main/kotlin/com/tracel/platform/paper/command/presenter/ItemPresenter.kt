@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.command.presenter
 
-import com.tracel.annotations.Unstable
 import com.tracel.api.history.FlowKind
 import com.tracel.api.history.ItemFlow
 import com.tracel.api.item.ItemHolder
@@ -76,7 +75,6 @@ internal object ItemPresenter {
         }
     }
 
-    @Unstable
     private const val JUKEBOX = "lookup.jukebox"
 
     private fun stacked(top: ItemHolder, bottom: ItemHolder): Boolean {

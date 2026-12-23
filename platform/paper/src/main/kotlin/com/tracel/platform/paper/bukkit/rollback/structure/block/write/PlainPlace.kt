@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
-import com.tracel.annotations.Unstable
 import com.tracel.model.rollback.BlockOutcome
 import com.tracel.model.rollback.BlockOutcome.Applied
 import com.tracel.model.rollback.BlockOutcome.AsPlanned
@@ -49,7 +48,6 @@ private class Pending(
  * A write that already landed never falls through. `Bukkit` would treat it as
  * unchanged and drop it from the report.
  */
-@Unstable
 internal fun PalettePaste.place(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): BlockOutcome? {
     val done = placePlain(
         x = step.at.x,

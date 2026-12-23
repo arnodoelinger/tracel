@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -31,10 +30,7 @@ import org.bukkit.projectiles.BlockProjectileSource
  * Projectile listener.
  *
  * In-flight projectile is the item [HolderId.PlacedEntity].
- *
- * Unstable.
  */
-@Unstable
 class ProjectileListener(
     capture: EventCapture,
     private val groundWhereabouts: GroundWhereabouts,

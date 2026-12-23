@@ -2,7 +2,6 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.annotations.Unstable
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.command.action.LookupAction
 import com.tracel.platform.paper.listener.TracelListener
@@ -20,7 +19,6 @@ import org.bukkit.inventory.EquipmentSlot
 /**
  * The inspector.
  */
-@Unstable
 class InspectListener(
     capture: EventCapture,
     private val inspectors: InspectorState,

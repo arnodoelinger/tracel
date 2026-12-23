@@ -3,7 +3,6 @@ package com.tracel.platform.paper.listener.world.entity
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -82,7 +81,6 @@ private const val SWEEP_REACH = 8.0
 /**
  * Entity spawn / remove.
  */
-@Unstable
 class EntityLifecycleListener(
     capture: EventCapture,
     private val plugin: Plugin,
@@ -300,7 +298,6 @@ class EntityLifecycleListener(
         placedBy.put(event.entity.uniqueId, Blame(HolderId.Player(breeder.uniqueId)))
     }
 
-    @Unstable
     @Observes
     fun onSpawnItemUsed(event: PlayerInteractEvent) {
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
@@ -331,7 +328,6 @@ class EntityLifecycleListener(
         for (result in event.transformedEntities) transformedBy.put(result.uniqueId, blame)
     }
 
-    @Unstable
     @Observes
     fun onDeath(event: EntityDeathEvent) {
         val entity = event.entity
@@ -400,7 +396,6 @@ class EntityLifecycleListener(
         if (event.to != null) travelling.mark(event.entity.uniqueId)
     }
 
-    @Unstable
     @Observes(ignoreCancelled = false)
     fun onRemove(event: EntityRemoveEvent) {
         val entity = event.entity

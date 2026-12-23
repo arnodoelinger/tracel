@@ -2,7 +2,6 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -25,7 +24,6 @@ import org.bukkit.event.block.BlockDispenseEvent
 /**
  * Dispense listener.
  */
-@Unstable
 class DispenseListener(
     capture: EventCapture,
     private val redstoneTriggers: RedstoneTrigger,

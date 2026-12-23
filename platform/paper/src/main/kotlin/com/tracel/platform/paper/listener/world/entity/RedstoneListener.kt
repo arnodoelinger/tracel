@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.listener.world.entity
 
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
@@ -28,7 +27,6 @@ import org.bukkit.event.player.PlayerInteractEvent
  *
  * A bed or an anchor clicked in the wrong world goes off as a press does.
  */
-@Unstable
 class RedstoneListener(capture: EventCapture, private val redstoneTriggers: RedstoneTrigger) : TracelListener(capture) {
     @Observes
     fun onPlace(event: BlockPlaceEvent) {

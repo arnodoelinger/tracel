@@ -1,6 +1,5 @@
 package com.tracel.platform.paper.integration.coreprotect.source
 
-import com.tracel.annotations.Unstable
 import org.bukkit.configuration.file.YamlConfiguration
 import java.nio.file.Files
 import java.nio.file.Path
@@ -8,7 +7,6 @@ import java.nio.file.Path
 /**
  * Finds the database `CoreProtect` itself would open, by reading its folder the way it does.
  */
-@Unstable
 object CoreProtectLocator {
     private const val FOLDER = "CoreProtect"
     private const val DATABASE = "database.db"

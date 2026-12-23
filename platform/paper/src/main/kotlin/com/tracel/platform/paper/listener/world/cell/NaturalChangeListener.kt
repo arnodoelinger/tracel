@@ -2,7 +2,6 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent
 import com.tracel.annotations.Observes
-import com.tracel.annotations.Unstable
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -39,7 +38,6 @@ private val WEATHER_FORMED = setOf(Material.ICE, Material.SNOW, Material.FROSTED
 /**
  * World-caused shape edits.
  */
-@Unstable
 class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onForm(event: BlockFormEvent) {

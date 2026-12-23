@@ -2,7 +2,6 @@ package com.tracel.platform.paper.command.presenter.line
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.annotations.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.ActionKind
 import com.tracel.api.history.ActorFacts
@@ -129,13 +128,11 @@ internal object ChangeLinePresenter {
     /**
      * The line of the log for a block [record]: what happened, who did it, when and where.
      */
-    @Unstable
     fun logged(record: BlockRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
     /**
      * The line of the log for an entity [record]: what happened, who did it, when and where.
      */
-    @Unstable
     fun logged(record: EntityRecord, facts: ActorFacts): LoggedLine = line(record, facts, phrase(record))
 
     /**
@@ -779,7 +776,6 @@ internal object ChangeLinePresenter {
         else -> plain
     }
 
-    @Unstable
     private val MELTING = setOf("icicle", "snow", "ice", "frosted_ice")
 
     private fun superscript(n: Int): String = n.toString().map { "⁰¹²³⁴⁵⁶⁷⁸⁹"[it - '0'] }.joinToString("")
