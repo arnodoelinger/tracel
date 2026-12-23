@@ -5,6 +5,7 @@ import org.tomlj.Toml
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.Collections
 import java.util.logging.Logger
 
 private const val SECTION = "version"
@@ -34,9 +35,12 @@ internal object TomlMigrator {
 
         val newline = if (text.contains("\r\n")) "\r\n" else "\n"
         val lines = text.lines().toMutableList()
-        for (step in steps.filter { it.to > from && it.to <= current }.sortedBy { it.to }) {
+        for (step in steps.filter { it.to in (from + 1)..current }.sortedBy { it.to }) {
             for (change in step.changes) when (change) {
                 is Change.AddKey -> addKey(lines, change)
+                is Change.AddNote -> addNote(lines, change)
+                is Change.DropNote -> dropNote(lines, change)
+                is Change.ListToSections -> listToSections(lines, change)
                 is Change.RenameKey -> renameKey(lines, change)
                 is Change.NewDefault -> newDefault(lines, change)
                 is Change.Reword -> reword(lines, change)
@@ -78,7 +82,11 @@ internal object TomlMigrator {
                 while (lines.isNotEmpty() && lines.last().isBlank()) lines.removeLast()
                 lines.size
             }
-            val block = listOf("[${change.section}]") + change.comment + "${change.key} = ${change.literal}"
+            val block = buildList {
+                addAll(listOf("[${change.section}]"))
+                addAll(change.comment)
+                add("${change.key} = ${change.literal}")
+            }
             if (above == lines.size) {
                 if (lines.isNotEmpty()) lines += ""
                 lines += block
@@ -97,9 +105,40 @@ internal object TomlMigrator {
             lines.addAll(next, block + "")
             return
         }
-        var at = end
+        lines.addAll(contentEnd(lines, header), if (change.comment.isEmpty()) block else listOf("") + block)
+    }
+
+    private fun addNote(lines: MutableList<String>, change: Change.AddNote) {
+        val header = sectionAt(lines, change.section)
+        if (header < 0 || change.lines.first() in lines) return
+        lines.addAll(contentEnd(lines, header), listOf("") + change.lines)
+    }
+
+    private fun dropNote(lines: MutableList<String>, change: Change.DropNote) {
+        val at = Collections.indexOfSubList(lines, change.lines)
+        if (at < 0) return
+        val first = if (at > 0 && lines[at - 1].isBlank()) at - 1 else at
+        lines.subList(first, at + change.lines.size).clear()
+    }
+
+    private fun contentEnd(lines: List<String>, header: Int): Int {
+        var at = sectionEnd(lines, header)
         while (at > header + 1 && lines[at - 1].isBlank()) at--
-        lines.addAll(at, listOf("") + block)
+        return at
+    }
+
+    private fun listToSections(lines: MutableList<String>, change: Change.ListToSections) {
+        val header = sectionAt(lines, change.section)
+        if (header < 0) return
+        val at = (header + 1 until sectionEnd(lines, header)).firstOrNull { keyOf(lines[it]) == change.key } ?: return
+        val last = (at until lines.size).firstOrNull { ']' in lines[it].substringBefore('#') } ?: return
+        val names = Toml.parse(lines.subList(at, last + 1).joinToString("\n")).getArray(change.key)?.toList().orEmpty()
+        var first = at
+        while (first > header + 1 && lines[first - 1].trim().startsWith("#")) first--
+        if (lines[first - 1].isBlank()) first--
+        lines.subList(first, last + 1).clear()
+        val sections = names.flatMap { listOf("", "[${Toml.joinKeyPath(listOf(change.section, it.toString()))}]", change.line) }
+        lines.addAll(contentEnd(lines, header), sections)
     }
 
     private fun newDefault(lines: MutableList<String>, change: Change.NewDefault) {
@@ -175,6 +214,12 @@ internal sealed interface Change {
         val beforeKey: String? = null,
     ) : Change
 
+    class AddNote(val section: String, val lines: List<String>) : Change
+
+    class DropNote(val lines: List<String>) : Change
+
+    class ListToSections(val section: String, val key: String, val line: String) : Change
+
     class RenameKey(val section: String, val from: String, val to: String) : Change
 
     class NewDefault(val section: String, val key: String, val from: String, val to: String) : Change
@@ -225,26 +270,8 @@ internal object FileVersions {
                         "# e.g., excuse-slowpokes = [\"backpacks\"]",
                     ),
                 ),
-                Change.AddKey(
-                    "logging", "unseen", "true",
-                    listOf(
-                        "# Block changes the server never reports: other plugins, datapacks, command blocks",
-                        "# Tracel notices them on its own and shows them with a \"?\". Yes, it's possible",
-                    ),
-                ),
-                Change.AddKey(
-                    "logging", "unseen-ignored-worlds", "[]",
-                    listOf(
-                        "# Worlds where such changes are left alone, e.g., minigame arenas that reset themselves",
-                        "# e.g., unseen-ignored-worlds = [\"arena\", \"lobby\"]",
-                    ),
-                ),
-                Change.AddKey(
-                    "logging", "before-tracel", "true",
-                    listOf(
-                        "# Blocks changed before Tracel was installed",
-                    ),
-                ),
+                Change.AddKey("logging", "unseen", "true"),
+                Change.AddKey("logging", "before-tracel", "true"),
                 Change.AddKey(
                     "api", "allow-destructive", "false",
                     listOf(
@@ -256,6 +283,28 @@ internal object FileVersions {
         FileStep(
             to = 3,
             changes = listOf(
+                Change.DropNote(
+                    listOf(
+                        "# Block changes the server never reports: other plugins, datapacks, command blocks",
+                        "# Tracel notices them on its own and shows them with a \"?\". Yes, it's possible",
+                    ),
+                ),
+                Change.DropNote(listOf("# Block changes before Tracel was installed")),
+                Change.DropNote(listOf("# Blocks changed before Tracel was installed")),
+                Change.AddNote(
+                    "logging",
+                    listOf(
+                        "# To log a world differently, add a section with its name; what it does not set stays as above",
+                        "# enabled = false turns logging off there, e.g., for minigame arenas that reset themselves",
+                        "#",
+                        "# [logging.world_nether]",
+                        "# items = false",
+                        "#",
+                        "# [logging.bedwars]",
+                        "# enabled = false",
+                    ),
+                ),
+                Change.ListToSections("logging", "unseen-ignored-worlds", "unseen = false"),
                 Change.AddKey(
                     "rollback", "block-confirm-limit", "128000",
                     listOf(

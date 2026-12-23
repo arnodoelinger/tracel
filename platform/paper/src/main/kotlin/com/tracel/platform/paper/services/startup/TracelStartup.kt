@@ -21,6 +21,7 @@ import com.tracel.platform.paper.config.readSettings
 import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
 import com.tracel.platform.paper.integration.worldedit.WorldEditAttachListener
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
+import com.tracel.platform.paper.bukkit.world.world
 import com.tracel.platform.paper.listener.listenersOf
 import com.tracel.platform.paper.listener.registerObserved
 import com.tracel.platform.paper.listener.session.specifics.PlayerModes
@@ -203,7 +204,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         entityRestoreLimit = settings.entityRestoreLimit,
         blockConfirmLimit = settings.blockConfirmLimit,
         governorSettings = settings.governor,
-        logEntityDamage = settings.logEntityDamage,
         paste = settings.paste,
         api = settings.api,
         forwardCompatible = forwardCompatible,
@@ -301,8 +301,10 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     }
     plugin.haltIfCaptureDies(formDrain, "item-form drain")
 
-    for (listener in listenersOf(services)) {
-        val handlers = registerObserved(listener, plugin)
+    for ([listener, logs] in listenersOf(services)) {
+        val handlers = registerObserved(listener, plugin) { event ->
+            logs == null || services.logging.worlds.isEmpty() || event.world()?.let { logs(services.logging.at(it)) } != false
+        }
         check(handlers > 0) {
             "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it."
         }
@@ -329,7 +331,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         }
     }
 
-    if (settings.logging.blocks && settings.logging.worldEdit) {
+    if (settings.logging.anywhere { it.blocks && it.worldEdit }) {
         WorldEditSupport.attach(services)
         registerObserved(WorldEditAttachListener(services), plugin)
     }

@@ -54,7 +54,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         services.capturing.unseen?.let { unseen -> for (edit in edits) unseen.explain(edit.at) }
-        if (restoring) return
+        if (restoring || !services.logging.at(world).blocks) return
 
         val seen = if (pending.isEmpty()) edits else edits.map(::throughPendingFlow)
         val real = seen.filter { (val before, val after) -> before != after }
@@ -254,7 +254,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      * An entity appeared, changed pose, or vanished. Same restore skip as blocks.
      */
     fun entity(change: EntityChange) {
-        if (restoring) return
+        if (restoring || !services.logging.at(change.at.world).entities) return
         services.capturing.entityCapture.offer(change)
     }
 

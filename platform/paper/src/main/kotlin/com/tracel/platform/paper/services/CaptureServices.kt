@@ -21,6 +21,12 @@ import org.bukkit.entity.Entity
 class CaptureServices(private val services: TracelServices) {
     private val storage = services.storage
 
+    internal val unseen: UnseenChanges? =
+        if (services.logging.anywhere { it.blocks && it.unseen }) UnseenChanges.of(services) else null
+
+    internal val genesis: GenesisAudit? =
+        if (services.logging.anywhere { it.blocks && it.predates }) GenesisAudit.of(services) else null
+
     val differ: SnapshotDiffer = SnapshotDiffer { holder ->
         storage.ledger.totalsAt(holder).filterKeys { !Experience.isExperience(it) }.mapValues { it.value.raw }
     }
@@ -36,12 +42,6 @@ class CaptureServices(private val services: TracelServices) {
         EntityCaptureQueue(worldCapture, storage.unit, waits = { storage.store.writesStopped != null })
     val pendingCaptures: PendingCaptures = PendingCaptures()
     var flushCapture: suspend () -> Boolean = { true }
-
-    internal val unseen: UnseenChanges? =
-        if (services.logging.blocks && services.logging.unseen) UnseenChanges.of(services) else null
-
-    internal val genesis: GenesisAudit? =
-        if (services.logging.blocks && services.logging.predates) GenesisAudit.of(services) else null
 
     /**
      * Hands [work] to storage in one transaction; a flush waits for it.

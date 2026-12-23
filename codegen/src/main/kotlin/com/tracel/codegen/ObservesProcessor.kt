@@ -12,6 +12,7 @@ private val EVENT_PRIORITY = ClassName("org.bukkit.event", "EventPriority")
 private val PLUGIN = ClassName("org.bukkit.plugin", "Plugin")
 private val PLUGIN_MANAGER = ClassName("org.bukkit.plugin", "PluginManager")
 private val TICK_BUDGETS = ClassName("com.tracel.platform.paper.services.monitoring", "TickBudgets")
+private val WANTS = LambdaTypeName.get(parameters = listOf(ParameterSpec.unnamed(EVENT)), returnType = BOOLEAN)
 
 private const val OBSERVES = "com.tracel.annotations.Observes"
 
@@ -24,7 +25,7 @@ public class ObservesProcessorProvider : SymbolProcessorProvider {
 }
 
 /**
- * Turns `@Observes` functions into one `registerObserved(listener, plugin)` that wires them all up.
+ * Turns `@Observes` functions into one `registerObserved(listener, plugin, wants)` that wires them all up.
  */
 public class ObservesProcessor(
     private val codeGenerator: CodeGenerator,
@@ -82,7 +83,7 @@ public class ObservesProcessor(
     }
 
     private fun observeCall(h: Handler): CodeBlock = CodeBlock.of(
-        "manager.observe<%T>(listener, plugin, %T.%L, %L) { listener.%L(it) }\n",
+        "manager.observe<%T>(listener, plugin, %T.%L, %L, wants) { listener.%L(it) }\n",
         h.event, EVENT_PRIORITY, h.priority, h.ignoreCancelled, h.function.simpleName.asString(),
     )
 
@@ -91,8 +92,11 @@ public class ObservesProcessor(
             .addModifiers(KModifier.INTERNAL)
             .addParameter("listener", LISTENER)
             .addParameter("plugin", PLUGIN)
+            .addParameter(ParameterSpec.builder("wants", WANTS).defaultValue("{ true }").build())
             .returns(INT)
-            .addKdoc("Registers every `@Observes` handler on [listener] and says how many there were.")
+            .addKdoc(
+                "Registers every `@Observes` handler on [listener], for the events it [wants], and says how many there were.",
+            )
             .addStatement("val manager = plugin.server.pluginManager")
             .beginControlFlow("return when (listener)")
             .apply {
@@ -120,6 +124,7 @@ public class ObservesProcessor(
             .addParameter("plugin", PLUGIN)
             .addParameter("priority", EVENT_PRIORITY)
             .addParameter("ignoreCancelled", BOOLEAN)
+            .addParameter("wants", WANTS, KModifier.NOINLINE)
             .addParameter(
                 "handler",
                 LambdaTypeName.get(parameters = listOf(ParameterSpec.unnamed(e)), returnType = UNIT),
@@ -129,7 +134,7 @@ public class ObservesProcessor(
                 CodeBlock.builder()
                     .add("registerEvent(\n")
                     .indent()
-                    .add("E::class.java,\nlistener,\npriority,\n{ _, event -> if (event is E) %T.forced { handler(event) } },\n", TICK_BUDGETS)
+                    .add("E::class.java,\nlistener,\npriority,\n{ _, event -> if (event is E && wants(event)) %T.forced { handler(event) } },\n", TICK_BUDGETS)
                     .add("plugin,\nignoreCancelled,\n")
                     .unindent()
                     .add(")\n")

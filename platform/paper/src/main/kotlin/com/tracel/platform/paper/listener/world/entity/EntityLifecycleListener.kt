@@ -260,7 +260,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (entity.uniqueId in recordedRemove) return
         val blame = services.damageBlame(event)
         if (entity.health - event.finalDamage > 0.0) {
-            if (services.logEntityDamage) reshaped(entity, blame.who, blame.cause)
+            if (services.logging.at(entity.world).entityDamage) reshaped(entity, blame.who, blame.cause)
             return
         }
         dying.put(entity.uniqueId, changing[entity.uniqueId] ?: entity.toShape())

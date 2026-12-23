@@ -12,14 +12,14 @@ import com.tracel.platform.paper.util.units.parseDuration
 import org.tomlj.TomlArray
 import org.tomlj.TomlTable
 import java.net.URI
+import java.util.TreeMap
 
 private val FOREVER = setOf("forever", "never", "off")
-
 private val UNLIMITED = setOf("unlimited", "none", "off")
+private val LOG_KINDS = listOf("blocks", "items", "events", "entities", "entity-damage", "worldedit", "unseen", "before-tracel")
 
-
+private const val ENABLED = "enabled"
 private const val NANOS_PER_MILLI = 1_000_000L
-
 private const val TICK_MILLIS = 50L
 
 /**
@@ -85,23 +85,6 @@ internal fun readSettings(
         else (it as? Number)?.toInt()?.takeIf { radius -> radius > 0 }
     }.takeIf { it != Int.MAX_VALUE }
 
-    val logEntityDamage = logging.setting(
-        "logging", "entity-damage", DEFAULT_LOG_ENTITY_DAMAGE, complain,
-    ) {
-        it as? Boolean
-    }
-
-    val logBlocks = logging.setting("logging", "blocks", true, complain) { it as? Boolean }
-    val logItems = logging.setting("logging", "items", true, complain) { it as? Boolean }
-    val logEntities = logging.setting("logging", "entities", true, complain) { it as? Boolean }
-    val logEvents = logging.setting("logging", "events", true, complain) { it as? Boolean }
-    val logWorldEdit = logging.setting("logging", "worldedit", true, complain) { it as? Boolean }
-    val logUnseen = logging.setting("logging", "unseen", true, complain) { it as? Boolean }
-    val logPredates = logging.setting("logging", "before-tracel", true, complain) { it as? Boolean }
-    val unseenIgnored = logging.setting("logging", "unseen-ignored-worlds", emptySet(), complain) { raw ->
-        (raw as? TomlArray)?.toList()?.map { it.toString().trim().lowercase() }?.filter(String::isNotEmpty)?.toSet()
-    }
-
     val governorDefaults = GovernorSettings()
     val minTickTime = rollback.setting(
         "rollback", "min-tick-time", governorDefaults.minNanos / NANOS_PER_MILLI, complain,
@@ -156,9 +139,8 @@ internal fun readSettings(
         blockConfirmLimit = blockConfirmLimit,
         undoDepth = undoDepth,
         nearRadius = nearRadius,
-        logEntityDamage = logEntityDamage,
         rollbackMaxRadius = maxRadius,
-        logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored, logPredates),
+        logging = readLogging(logging, complain),
         governor = GovernorSettings(minNanos = minTickTime * NANOS_PER_MILLI, maxNanos = maxTickTime * NANOS_PER_MILLI),
         paste = PasteSettings(pasteUrl, checkNotNull(pasteExpireName(pasteExpire)), pasteBurn),
         updates = UpdateSettings(checkUpdates),
@@ -168,6 +150,51 @@ internal fun readSettings(
             readSlowpokes(api, complain),
             api.setting("api", "allow-destructive", false, complain) { it as? Boolean },
         ),
+    )
+}
+
+private fun readLogging(logging: TomlTable?, complain: (String) -> Unit): LoggingSettings {
+    val everywhere = readKinds("logging", logging, LoggingSettings(), complain)
+    val byWorld = TreeMap<String, LoggingSettings>(String.CASE_INSENSITIVE_ORDER)
+    for (name in logging?.keySet().orEmpty()) {
+        val section = "logging.$name"
+        val world = logging?.get(listOf(name)) as? TomlTable ?: continue
+        for (key in world.keySet()) if (key != ENABLED && key !in LOG_KINDS) {
+            complain("$section.$key is not a setting Tracel knows. Known: $ENABLED, ${LOG_KINDS.joinToString()}.")
+        }
+        val enabled = world.setting(section, ENABLED, true, complain) { it as? Boolean }
+        byWorld[name] = if (enabled) readKinds(section, world, everywhere, complain) else NOTHING_LOGGED
+    }
+    return everywhere.copy(worlds = byWorld)
+}
+
+private val NOTHING_LOGGED = LoggingSettings(
+    blocks = false,
+    items = false,
+    entities = false,
+    events = false,
+    entityDamage = false,
+    worldEdit = false,
+    unseen = false,
+    predates = false,
+)
+
+private fun readKinds(
+    section: String,
+    table: TomlTable?,
+    base: LoggingSettings,
+    complain: (String) -> Unit,
+): LoggingSettings {
+    fun kind(key: String, default: Boolean) = table.setting(section, key, default, complain) { it as? Boolean }
+    return LoggingSettings(
+        blocks = kind("blocks", base.blocks),
+        items = kind("items", base.items),
+        entities = kind("entities", base.entities),
+        events = kind("events", base.events),
+        entityDamage = kind("entity-damage", base.entityDamage),
+        worldEdit = kind("worldedit", base.worldEdit),
+        unseen = kind("unseen", base.unseen),
+        predates = kind("before-tracel", base.predates),
     )
 }
 

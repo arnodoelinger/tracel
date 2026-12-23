@@ -43,7 +43,6 @@ class TracelServices(
     val gate: CaptureGate,
     val foreign: ForeignSteps,
     val exportDirectory: Path,
-    val logEntityDamage: Boolean = DEFAULT_LOG_ENTITY_DAMAGE,
     val paste: PasteSettings = PasteSettings(),
     val forwardCompatible: Boolean = false,
     val logging: LoggingSettings = LoggingSettings(),

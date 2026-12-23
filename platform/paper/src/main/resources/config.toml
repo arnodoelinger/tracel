@@ -10,17 +10,17 @@ events = true
 entities = true
 entity-damage = true
 worldedit = true
-
-# Block changes the server never reports: other plugins, datapacks, command blocks
-# Tracel notices them on its own and shows them with a "?". Yes, it's possible
 unseen = true
-
-# Worlds where such changes are left alone, e.g., minigame arenas that reset themselves
-# e.g., unseen-ignored-worlds = ["arena", "lobby"]
-unseen-ignored-worlds = []
-
-# Block changes before Tracel was installed
 before-tracel = true
+
+# To log a world differently, add a section with its name; what it does not set stays as above
+# enabled = false turns logging off there, e.g., for minigame arenas that reset themselves
+#
+# [logging.world_nether]
+# items = false
+#
+# [logging.bedwars]
+# enabled = false
 
 [rollback]
 # A rollback or undo that changes more blocks than this asks for confirmation

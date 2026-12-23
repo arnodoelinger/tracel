@@ -394,7 +394,9 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
         items = choices.items,
         entities = choices.entities,
         events = choices.events,
-        unseen = choices.unseen, predates = choices.predates,
+        entityDamage = choices.entityDamage,
+        unseen = choices.unseen,
+        predates = choices.predates,
     )
-    return logging != services.logging || choices.entityDamage != services.logEntityDamage
+    return logging != services.logging
 }

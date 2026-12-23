@@ -58,6 +58,7 @@ internal class GenesisAudit(
      */
     @Suppress("DeferredResultUnused")
     fun request(world: World, chunks: Collection<Long>): Deferred<Unit>? {
+        if (services.logging.at(world).let { !it.blocks || !it.predates }) return null
         val uid = world.uid
         val tiles = chunks.filter { uid to it !in audited }.map(::tileOf).toSet()
         if (tiles.isEmpty()) return null

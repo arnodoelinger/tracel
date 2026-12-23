@@ -35,7 +35,6 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class UnseenChanges(
     private val services: TracelServices,
     private val handles: SectionHandles,
-    private val ignoredWorlds: Set<String>,
 ) {
     private val shadows = ConcurrentHashMap<UUID, ConcurrentHashMap<Long, ChunkShadow>>()
     private val bytes = AtomicLong()
@@ -106,7 +105,7 @@ internal class UnseenChanges(
      * Region thread of the chunk.
      */
     fun watch(chunk: Chunk) {
-        if (chunk.world.name.lowercase() in ignoredWorlds) return
+        if (!watches(chunk.world)) return
         val byChunk = shadows.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap() }
         val key = key(chunk.x, chunk.z)
         byChunk[key]?.let { old ->
@@ -150,7 +149,7 @@ internal class UnseenChanges(
      */
     fun around(player: Player) {
         val world = player.world
-        if (world.name.lowercase() in ignoredWorlds) return
+        if (!watches(world)) return
         val byChunk = shadows.computeIfAbsent(world.uid) { ConcurrentHashMap() }
         val center = player.location
         val cx = center.blockX shr 4
@@ -249,6 +248,8 @@ internal class UnseenChanges(
         }
     }
 
+    private fun watches(world: World): Boolean = services.logging.at(world).let { it.blocks && it.unseen }
+
     private inline fun metered(look: () -> Unit): Boolean {
         val budget = TickBudgets.here()
         if (budget == null) {
@@ -338,7 +339,7 @@ internal class UnseenChanges(
                 )
                 return null
             }
-            return UnseenChanges(services, handles, services.logging.unseenIgnoredWorlds)
+            return UnseenChanges(services, handles)
         }
     }
 }

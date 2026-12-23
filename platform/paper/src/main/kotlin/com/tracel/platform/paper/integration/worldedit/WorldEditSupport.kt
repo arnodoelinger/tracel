@@ -28,7 +28,7 @@ internal object WorldEditSupport {
     @Synchronized
     fun attach(services: TracelServices): Boolean {
         if (services.worldEdit != null) return true
-        if (!services.logging.blocks || !services.logging.worldEdit) return false
+        if (!services.logging.anywhere { it.blocks && it.worldEdit }) return false
         val found = PLUGINS.firstOrNull { Bukkit.getPluginManager().isPluginEnabled(it) } ?: return false
         if (found == FAWE) allowExtents()
         return try {

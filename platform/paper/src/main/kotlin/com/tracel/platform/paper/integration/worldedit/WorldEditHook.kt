@@ -92,6 +92,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             if (!actor.isPlayer) return
             val world = event.world ?: return
             val bukkitWorld = Bukkit.getWorld(world.name) ?: return
+            if (services.logging.at(bukkitWorld).let { !it.blocks || !it.worldEdit }) return
             val extent = event.extent
             if (fawe && extent !is WeWorld) {
                 FaweLogging.attach(extent, services, WorldId(bukkitWorld.uid), actor.uniqueId)
