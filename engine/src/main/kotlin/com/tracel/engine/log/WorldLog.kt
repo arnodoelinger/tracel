@@ -103,13 +103,13 @@ public interface WorldLog {
     public suspend fun entityEnds(filter: LookupFilter): List<WorldChange>
 
     /**
-     * Has [read] go over the block changes any of [filters] picks, a tile at a time, many tiles at once.
+     * Has [readers] go over the block changes any of [filters] picks, a tile at a time, many tiles at once.
      *
      * A [whole] tile comes with everything else that happened in it since the window opened.
      *
-     * @return what [read] made of each tile, in the order they lie in the world.
+     * @return what [readers] made of each tile, in the order they lie in the world.
      */
-    public suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, read: (TileRows) -> T): List<T>
+    public suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, readers: TileReaders<T>): List<T>
 
     public suspend fun queryTogether(
         transactions: TransactionLog,

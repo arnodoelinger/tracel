@@ -2,7 +2,7 @@ package com.tracel.engine.rollback.structure
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.log.TileRows
+import com.tracel.engine.log.readTiles
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
@@ -45,7 +45,7 @@ public class StructurePlanner(private val rules: WorldRules) {
      */
     public fun planAll(changes: List<WorldChange>): Outcome {
         val entities = planEntities(changes)
-        return entities.with(TileRows.of(changes).map { TilePlanner(rules, entities.hangingIn).plan(it) })
+        return entities.with(changes.readTiles(TilePlanner(rules, entities.hangingIn)))
     }
 
     /**

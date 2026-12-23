@@ -1,7 +1,7 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.TransactionLog
-import com.tracel.engine.log.TileRows
+import com.tracel.engine.log.TileReaders
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
@@ -194,10 +194,10 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         Changes(interning, this).newestFirst(ends, 0, Int.MAX_VALUE)
     }
 
-    override suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, read: (TileRows) -> T): List<T> =
+    override suspend fun <T : Any> tiles(filters: List<LookupFilter>, whole: Boolean, readers: TileReaders<T>): List<T> =
         storage.read {
             val plans = filters.mapNotNull { LookupPlan.of(this, interning, it) }
-            chrono.reader(this).tiles(plans, whole, Changes(interning, this), read)
+            chrono.reader(this).tiles(plans, whole, Changes(interning, this), readers)
         }
 
     override suspend fun queryTogether(

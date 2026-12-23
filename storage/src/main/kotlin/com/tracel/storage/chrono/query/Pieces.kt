@@ -46,6 +46,16 @@ internal class Gatherer(private val source: CapsuleSource) {
     }
 
     /**
+     * What [tile] finds, for every tile there is, in one go over the source.
+     */
+    fun byTile(lane: Lane, since: Long): Map<Tile, List<Piece>> {
+        val out = HashMap<Tile, ArrayList<Piece>>()
+        source.recent(lane, since) { tile, capsule -> out.getOrPut(tile) { ArrayList() }.add(Piece(capsule)) }
+        for (pieces in out.values) pieces.sortBy { it.firstSeq }
+        return out
+    }
+
+    /**
      * Pieces anywhere on [lane] that [actor] has a change in, or every piece with [actor] `null`,
      * with a change at or after [since], newest first.
      */

@@ -42,6 +42,9 @@ internal class LookupPlan private constructor(
     private val picky: Boolean get() = oneEntity || banned != null || bannedTypes != null || match != null
 
     val since: Long get() = sieve.since
+    val anywhere: Boolean get() = !oneEntity && tiles == null && actors == null
+
+    fun admits(tile: Tile): Boolean = world == null || tile.world == world
 
     fun run(reader: ChronoReader, ends: Boolean, dropped: Dropped? = null, only: Lane? = null): List<Pair<Lane, Found>> {
         val out = ArrayList<Pair<Lane, Found>>()
