@@ -466,9 +466,10 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         EntityRemoveEvent.Cause.HIT,
         EntityRemoveEvent.Cause.ENTER_BLOCK,
         EntityRemoveEvent.Cause.OUT_OF_WORLD,
-        EntityRemoveEvent.Cause.DISCARD,
         EntityRemoveEvent.Cause.DEATH,
-            -> SinkKind.UNATTRIBUTED
+            -> SinkKind.HAZARD
+
+        EntityRemoveEvent.Cause.DISCARD -> SinkKind.UNATTRIBUTED
 
         EntityRemoveEvent.Cause.DESPAWN,
         EntityRemoveEvent.Cause.PLUGIN,

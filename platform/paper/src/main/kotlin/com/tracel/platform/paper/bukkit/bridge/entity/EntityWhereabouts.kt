@@ -4,6 +4,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
+import com.tracel.platform.paper.util.whereabouts.Spot
 import org.bukkit.entity.Entity
 
 /**
@@ -23,5 +24,9 @@ fun EntityWhereabouts.remember(entity: Entity) {
 fun GroundWhereabouts.remember(entity: Entity) {
     val loc = entity.location
     val world = loc.world ?: return
-    remember(entity.uniqueId, HolderId.Block(WorldId(world.uid), loc.blockX, loc.blockY, loc.blockZ))
+    remember(
+        uuid = entity.uniqueId,
+        at = HolderId.Block(WorldId(world.uid), loc.blockX, loc.blockY, loc.blockZ),
+        spot = Spot(loc.x, loc.y, loc.z),
+    )
 }

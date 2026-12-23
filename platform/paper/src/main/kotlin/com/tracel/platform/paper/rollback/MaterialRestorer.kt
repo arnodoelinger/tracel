@@ -47,7 +47,10 @@ class MaterialRestorer(internal val services: TracelServices) : MaterialWorld {
 
     override suspend fun forms(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray> = formsFor(deltas)
 
-    override suspend fun record(spills: Collection<Spill>) = recordSpills(spills)
+    override suspend fun record(spills: Collection<Spill>) {
+        recordSpills(spills)
+        services.listeners.groundWhereabouts.flush()
+    }
 
     override fun begin(
         job: RollbackJobId,
