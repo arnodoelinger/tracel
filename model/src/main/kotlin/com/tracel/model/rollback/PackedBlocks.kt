@@ -5,6 +5,7 @@ import com.tracel.model.world.TILE_SHIFT
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packInTile
+import java.util.BitSet
 
 public class PackedBlocks(
     public val world: WorldId,
@@ -33,11 +34,33 @@ public class PackedBlocks(
 
     public fun expected(index: Int): BlockShape = shapes[expecteds[from + index]]
 
+    public fun sectionEnd(index: Int): Int {
+        val next = (cell(index) shr 12) + 1 shl 12
+        val at = cells.binarySearch(next, from + index, from + size)
+        return (if (at < 0) at.inv() else at) - from
+    }
+
+    public inline fun eachSection(visit: (y: Int, from: Int, until: Int) -> Unit) {
+        var from = 0
+        while (from < size) {
+            val until = sectionEnd(from)
+            visit(cell(from) shr 12, from, until)
+            from = until
+        }
+    }
+
     public fun at(index: Int): BlockPos = BlockPos(world, x(index), y(index), z(index))
 
     public fun holds(x: Int, y: Int, z: Int): Boolean =
         x shr TILE_SHIFT == tileX && z shr TILE_SHIFT == tileZ &&
                 cells.binarySearch(packInTile(x, y, z), from, from + size) >= 0
+
+    public fun has(step: StructureStep.SetBlock): Boolean {
+        (val x, val y, val z) = step.at
+        if (!holds(x, y, z)) return false
+        val at = cells.binarySearch(packInTile(x, y, z), from, from + size)
+        return shapes[targets[at]] == step.target && shapes[expecteds[at]] == step.expected
+    }
 
     public fun holdsAny(of: Set<BlockPos>): Boolean =
         if (of.size > size) any { it.at in of } else of.any { (val world1 = world, val x, val y, val z) ->
@@ -78,9 +101,20 @@ public class PackedBlocks(
     }
 
     /**
-     * The blocks whose index passes [keep]: these very ones if all do.
+     * How many blocks have a target that passes [test].
      */
-    public fun pick(keep: (Int) -> Boolean): PackedBlocks = only { keep(it - from) }
+    public fun countTargets(test: (BlockShape) -> Boolean): Int {
+        val passes = BooleanArray(shapes.size) { test(shapes[it]) }
+        return (from until from + size).count { passes[targets[it]] }
+    }
+
+    /**
+     * The blocks whose index is in [kept]: these very ones if all are.
+     */
+    public fun pick(kept: BitSet): PackedBlocks {
+        val n = kept.cardinality()
+        return if (n == size) this else copyOf(n) { kept.nextSetBit(it) }
+    }
 
     /**
      * The blocks that are not in [places]: these very ones if none is.
@@ -155,22 +189,30 @@ public class PackedBlocks(
     private inline fun only(keep: (Int) -> Boolean): PackedBlocks {
         val n = (from until from + size).count(keep)
         if (n == size) return this
+        return copyOf(n) { index ->
+            var i = index
+            while (!keep(from + i)) i++
+            i
+        }
+    }
+
+    private inline fun copyOf(count: Int, next: (Int) -> Int): PackedBlocks {
         val some = PackedBlocks(
             world = world,
             tileX = tileX,
             tileZ = tileZ,
             shapes = shapes,
-            cells = IntArray(n),
-            targets = IntArray(n),
-            expecteds = IntArray(n),
+            cells = IntArray(count),
+            targets = IntArray(count),
+            expecteds = IntArray(count),
         )
-        var at = 0
-        for (i in from until from + size) {
-            if (!keep(i)) continue
-            some.cells[at] = cells[i]
-            some.targets[at] = targets[i]
-            some.expecteds[at] = expecteds[i]
-            at++
+        var index = 0
+        for (at in 0 until count) {
+            index = next(index)
+            some.cells[at] = cells[from + index]
+            some.targets[at] = targets[from + index]
+            some.expecteds[at] = expecteds[from + index]
+            index++
         }
         return some
     }
@@ -216,6 +258,23 @@ public fun List<StructureStep>.packed(): List<PackedBlocks> = parts().filterIsIn
  * The steps that are not in a tile.
  */
 public fun List<StructureStep>.loose(): List<StructureStep> = Joined.of(parts().filter { it !is PackedBlocks })
+
+/**
+ * Whether these are the very steps of [planned], in whatever order.
+ *
+ * None of them may name a cell twice.
+ */
+public fun List<StructureStep>.sameAs(planned: List<StructureStep>): Boolean {
+    if (size != planned.size) return false
+    val apart = planned.loose().toHashSet()
+    val rest = loose().filter { it !in apart }
+    if (rest.isEmpty()) return true
+    val tiles = planned.packed().groupBy { Triple(it.world, it.tileX, it.tileZ) }
+    return rest.all { step ->
+        step is StructureStep.SetBlock &&
+                tiles[Triple(step.at.world, step.at.x shr TILE_SHIFT, step.at.z shr TILE_SHIFT)].orEmpty().any { it.has(step) }
+    }
+}
 
 /**
  * The steps that take these back, in the same order.

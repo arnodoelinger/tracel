@@ -5,7 +5,6 @@ import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
 import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
@@ -17,10 +16,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import java.util.BitSet
 import java.util.concurrent.atomic.AtomicIntegerArray
 
-@Unstable
 private const val MANY = 100_000
+private const val SECTION_CELLS = 4096
+private const val ALL = -1L
 
 /**
  * Wakes the fluids in and around everything a job wrote, once per place,
@@ -59,12 +60,23 @@ public suspend fun settleWritten(
  */
 public fun writtenCells(steps: List<StructureStep>): Map<WorldId, CellSet> {
     val byWorld = HashMap<WorldId, CellSet>()
-    var last: WorldId? = null
-    var cells = CellSet()
-    steps.eachBlock { world, x, y, z, _, _ ->
-        if (world != last) cells = byWorld.getOrPut(world) { CellSet() }
-        last = world
-        cells += packCell(x, y, z)
+    val cubes = LongArray(CellSet.SECTION_CUBES)
+    for (part in steps.parts()) {
+        if (part is PackedBlocks) {
+            val cells = byWorld.getOrPut(part.world) { CellSet() }
+            part.eachSection { y, from, until ->
+                val whole = until - from == SECTION_CELLS
+                cubes.fill(if (whole) ALL else 0L)
+                if (!whole) for (i in from until until) {
+                    val cell = part.cell(i)
+                    val cube = CellSet.cubeOf(cell)
+                    cubes[cube] = cubes[cube] or CellSet.cellOf(cell)
+                }
+                cells.addSection(part.tileX, y, part.tileZ, cubes)
+            }
+        } else for (step in part) {
+            if (step is StructureStep.SetBlock) byWorld.getOrPut(step.at.world) { CellSet() } += packCell(step.at.x, step.at.y, step.at.z)
+        }
     }
     return byWorld
 }
@@ -86,5 +98,16 @@ private fun List<StructureStep.SetBlock>.shore(
     if (part !is PackedBlocks) return@map part
     val cells = footprint.getValue(part.world)
     val stays = BooleanArray(part.shapes.size) { wet(part.shapes[it]) }
-    part.pick { stays[part.targetSlot(it)] || !cells.surrounds(part.x(it), part.y(it), part.z(it)) }
+    val dry = stays.none { it }
+    val inland = LongArray(CellSet.SECTION_CUBES)
+    val kept = BitSet(part.size)
+    part.eachSection { y, from, until ->
+        cells.surrounded(part.tileX, y, part.tileZ, inland)
+        if (dry && inland.all { it == ALL }) return@eachSection
+        for (i in from until until) {
+            val cell = part.cell(i)
+            if (stays[part.targetSlot(i)] || inland[CellSet.cubeOf(cell)] and CellSet.cellOf(cell) == 0L) kept.set(i)
+        }
+    }
+    part.pick(kept)
 })
