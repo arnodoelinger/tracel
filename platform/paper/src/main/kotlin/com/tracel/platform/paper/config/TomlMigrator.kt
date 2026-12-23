@@ -287,6 +287,30 @@ internal object FileVersions {
                     "# How long an uploaded paste stays online, e.g., 1day, 3day, 1week",
                     "# How long an uploaded paste stays online, e.g., 1d, 3d, 1w",
                 ),
+                Change.AddKey(
+                    "advanced", "encryption", "false",
+                    listOf(
+                        "# Encrypts the history on disk",
+                        "# Whoever takes the whole plugin folder takes the key too, unless you move it with key-file",
+                    ),
+                ),
+                Change.AddKey(
+                    "advanced", "key-file", "\"\"",
+                    listOf(
+                        "# Where the key is kept; empty = \"tracel.key\" next to this file",
+                        "# Keep a copy somewhere safe: without the key nobody can read the history, not even you",
+                        "# To protect the history from theft, keep it on another disk",
+                    ),
+                ),
+                Change.AddKey(
+                    "advanced", "mirror", "\"\"",
+                    listOf(
+                        "# Keeps a second copy of the database in this folder, always up to date; empty = no copy",
+                        "# Best on another disk. If the database is lost or damaged, Tracel brings it back from there",
+                        "# The key is copied there too, unless you set key-file yourself",
+                        "# e.g., mirror = \"/mnt/backup/tracel\"",
+                    ),
+                ),
             ),
         ),
     )

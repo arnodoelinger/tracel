@@ -3,6 +3,7 @@ package com.tracel.platform.paper.config
 import com.tracel.api.access.Grant
 import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.store.PurgeCategory
+import com.tracel.engine.store.StoreLocks
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
@@ -50,6 +51,10 @@ internal fun readSettings(
     val slots = advanced.setting("advanced", "capture-ring-slots", StoreSettings.DEFAULT_RING_SLOTS, complain) {
         (it as? Number)?.toInt()?.takeIf { n -> n >= MIN_RING_SLOTS && n.countOneBits() == 1 }
     }
+
+    val encrypted = advanced.setting("advanced", "encryption", false, complain) { it as? Boolean }
+    val keyFile = advanced.setting("advanced", "key-file", "", complain) { (it as? String)?.trim() }
+    val mirror = advanced.setting("advanced", "mirror", "", complain) { (it as? String)?.trim() }
 
     val entityRestoreLimit = rollback.setting(
         "rollback", "entity-restore-limit", DEFAULT_ENTITY_RESTORE_LIMIT, complain,
@@ -145,6 +150,7 @@ internal fun readSettings(
             maxFrozenMemtables = pending,
             sync = sync,
             ringSlots = slots,
+            locks = StoreLocks(encrypted, keyFile.ifEmpty { null }, mirror.ifEmpty { null }),
         ),
         entityRestoreLimit = entityRestoreLimit,
         blockConfirmLimit = blockConfirmLimit,
