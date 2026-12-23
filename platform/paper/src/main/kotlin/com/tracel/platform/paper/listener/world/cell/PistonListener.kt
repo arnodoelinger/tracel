@@ -2,15 +2,18 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
+import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
+import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.platform.paper.cartridges.fluid.waterBeside
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -25,7 +28,12 @@ private const val PISTON_SETTLE_TICKS = 3L
  * Piston listener.
  */
 @Unstable
-class PistonListener(services: TracelServices) : TracelListener(services) {
+class PistonListener(
+    capture: EventCapture,
+    private val unit: UnitOfWork,
+    private val repo: LotRepository,
+    private val redstoneTriggers: RedstoneTrigger,
+) : TracelListener(capture) {
     @Observes
     fun onExtend(event: BlockPistonExtendEvent) = moved(event.block, event.blocks, event.direction)
 
@@ -42,7 +50,7 @@ class PistonListener(services: TracelServices) : TracelListener(services) {
             add(piston.getRelative(facing))
             addAll(frozen)
         }
-        val by = services.listeners.redstoneTriggers.recentPressNear(piston.world, piston.x, piston.y, piston.z)
+        val by = redstoneTriggers.recentPressNear(piston.world, piston.x, piston.y, piston.z)
         val cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.NATURAL
         shape.reread(ActionKind.BLOCK_CHANGE, cause, by, touched.distinct(), delayTicks = PISTON_SETTLE_TICKS) {
             !it.after.isMovingPiston()
@@ -58,9 +66,9 @@ class PistonListener(services: TracelServices) : TracelListener(services) {
         // Owed until relocate finishes; a lookup in the window sees a half-pushed ledger
         later(piston.location) {
             owing {
-                services.atomically {
-                    for ([from, to] in moves) services.storage.repo.relocate(from, to)
-                    for ([from, to] in placed) services.storage.repo.relocate(from, to)
+                unit.atomically {
+                    for ([from, to] in moves) repo.relocate(from, to)
+                    for ([from, to] in placed) repo.relocate(from, to)
                 }
             }
         }

@@ -2,17 +2,18 @@ package com.tracel.platform.paper.command.action
 
 import com.tracel.api.admin.*
 import com.tracel.api.result.Res
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
 import com.tracel.platform.paper.command.action.ExportAction.records
 import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.purge.PurgeArgs
 import com.tracel.platform.paper.command.args.purge.PurgeArgument
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.formatCount
 import com.tracel.platform.paper.util.units.formatMib
 import com.tracel.platform.paper.util.units.shortSpan
 import com.tracel.platform.paper.util.units.toMib
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
@@ -41,7 +42,7 @@ import kotlin.collections.toSet
  * `/tracel data purge`: takes history out of the database, all of it or only what the filters name.
  * Without `#confirm` it takes nothing: it previews, and `#confirm` is typed by hand.
  */
-class PurgeAction(private val services: TracelServices) {
+class PurgeAction internal constructor(private val scope: CoroutineScope, private val api: CommandApi) {
     /**
      * Runs `/tracel data purge` with the words after it.
      */
@@ -92,8 +93,8 @@ class PurgeAction(private val services: TracelServices) {
 
     private fun preview(sender: CommandSender, args: PurgeArgs, request: PurgeRequest, command: String) {
         sender.send("purge.counting")
-        services.scope.launch {
-            when (val got = services.commandApi.admin.previewPurge(request)) {
+        scope.launch {
+            when (val got = api.admin.previewPurge(request)) {
                 is Res.Ok -> sender.say(previewCard(got.value, args, request, localeOf(sender), command))
                 is Res.Err -> failed(sender, got.error)
             }
@@ -101,8 +102,8 @@ class PurgeAction(private val services: TracelServices) {
     }
 
     private fun purge(sender: CommandSender, request: PurgeRequest) {
-        services.scope.launch {
-            val got = services.commandApi.admin.purge(
+        scope.launch {
+            val got = api.admin.purge(
                 request,
                 onStart = { sender.send("purge.start") },
                 onWait = { sender.send("purge.waiting") },
@@ -117,7 +118,7 @@ class PurgeAction(private val services: TracelServices) {
     private fun everything(sender: CommandSender, args: PurgeArgs, command: String) {
         val locale = localeOf(sender)
         if (!args.confirmed) {
-            val size = services.commandApi.admin.storeBytes.toMib()
+            val size = api.admin.storeBytes.toMib()
             sender.say(
                 Component.join(
                     JoinConfiguration.newlines(),
@@ -132,8 +133,8 @@ class PurgeAction(private val services: TracelServices) {
             return
         }
 
-        services.scope.launch {
-            when (val got = services.commandApi.admin.purgeEverything { sender.send("purge.waiting") }) {
+        scope.launch {
+            when (val got = api.admin.purgeEverything { sender.send("purge.waiting") }) {
                 is Res.Ok -> sender.say(wiped(got.value, locale))
                 is Res.Err -> failed(sender, got.error)
             }

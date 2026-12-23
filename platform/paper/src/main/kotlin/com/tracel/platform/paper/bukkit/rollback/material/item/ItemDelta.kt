@@ -78,8 +78,8 @@ internal fun MaterialRestorer.stackFor(itemKey: ItemKey, amount: Int, form: Byte
 internal suspend fun MaterialRestorer.formsFor(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray> {
     val decorated = deltas.values.flatMap { it.keys }.filter { it.decoration != null }.distinct()
     if (decorated.isEmpty()) return emptyMap()
-    val stored = services.atomically {
-        decorated.mapNotNull { key -> key.decoration?.let { services.storage.itemForms.get(it) }?.let { key to it } }.toMap()
+    val stored = unit.atomically {
+        decorated.mapNotNull { key -> key.decoration?.let { itemForms.get(it) }?.let { key to it } }.toMap()
     }
     if (stored.size == decorated.size) return stored
     val missing = decorated.filter { it !in stored }

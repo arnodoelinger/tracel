@@ -2,34 +2,38 @@ package com.tracel.platform.paper.api.admin
 
 import com.tracel.api.admin.*
 import com.tracel.api.result.Res
+import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescue
+import com.tracel.platform.paper.command.action.support.PurgeGate
 import com.tracel.platform.paper.integration.coreprotect.CoreProtectImport
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocation
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.platform.paper.integration.coreprotect.translate.ServerImportPlatform
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.units.MILLIS_PER_SECOND
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.bukkit.plugin.Plugin
 import java.time.Instant
 
 /**
  * [Migration] over what `CoreProtect` left in its folder.
  */
 internal class CoreProtectMigration(
-    private val services: TracelServices,
+    private val plugin: Plugin,
+    private val foreign: ForeignHistory,
+    private val purgeGate: PurgeGate,
     private val signer: String,
     private val alive: () -> Boolean,
     private val claim: () -> Boolean,
     private val release: () -> Unit,
 ) : Migration {
     private val importer =
-        CoreProtectImport(services.storage.foreign, ServerImportPlatform) { work -> services.purgeGate.slice(slice = work) }
+        CoreProtectImport(foreign, ServerImportPlatform) { work -> purgeGate.slice(slice = work) }
 
     private class Source(val location: CoreProtectLocation) : MigrationSource {
         override fun toString(): String = location.toString()
@@ -37,7 +41,7 @@ internal class CoreProtectMigration(
 
     override fun locate(): Res<MigrationSource, AdminError> {
         if (!alive()) return Res.Err(AdminError.Revoked)
-        val plugins = services.plugin.dataFolder.toPath().toAbsolutePath().parent
+        val plugins = plugin.dataFolder.toPath().toAbsolutePath().parent
         return CoreProtectLocator.find(plugins)?.let { Res.Ok(Source(it)) } ?: Res.Err(AdminError.NoSource)
     }
 
@@ -70,14 +74,14 @@ internal class CoreProtectMigration(
         try {
             return rescue({ failure -> Res.Err(errorOf(failure)) }) {
                 onStart()
-                services.plugin.logger.info("CoreProtect import from $location started by $signer.")
-                services.purgeGate.awaitIdle(onWait)
+                plugin.logger.info("CoreProtect import from $location started by $signer.")
+                purgeGate.awaitIdle(onWait)
                 val outcome = withContext(Dispatchers.IO) {
                     CoreProtectDatabase.open(location).use { database -> importer.run(database, stop, progress) }
                 }
                 val tally = outcome.tally
                 val taken = tally.taken.values.sum()
-                services.plugin.logger.info(
+                plugin.logger.info(
                     "CoreProtect import ${if (outcome.stopped) "paused" else "finished"}: " +
                             "$taken records from ${tally.rows} rows in ${outcome.tookMillis / MILLIS_PER_SECOND} s.",
                 )
@@ -100,13 +104,13 @@ internal class CoreProtectMigration(
 
     private fun errorOf(failure: Exception): AdminError {
         if (failure is NoRoomForImport) {
-            services.plugin.logger.warning(
+            plugin.logger.warning(
                 "CoreProtect import refused. This database numbers its own history from the start.",
             )
             return AdminError.NoRoom
         }
         Telemetry.error(failure)
-        services.plugin.logger.failed("CoreProtect import failed", failure)
+        plugin.logger.failed("CoreProtect import failed", failure)
         return AdminError.Failed(failure.messageOrName())
     }
 }

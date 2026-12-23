@@ -5,12 +5,13 @@ import com.tracel.api.admin.MigrationOutcome
 import com.tracel.api.admin.MigrationOutlook
 import com.tracel.api.admin.MigrationSource
 import com.tracel.api.result.Res
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.action.ExportAction.records
 import com.tracel.platform.paper.command.action.support.describe
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.formatCount
 import com.tracel.platform.paper.util.units.shortSpan
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
@@ -24,8 +25,8 @@ import kotlin.collections.plusAssign
  * `/tracel data migrate coreprotect`: adds what `CoreProtect` recorded to the history, under what was recorded here.
  * Nothing is replaced, and running it twice takes nothing twice.
  */
-class CoreProtectImportAction(private val services: TracelServices) {
-    private val migration get() = services.commandApi.admin.migration
+class CoreProtectImportAction internal constructor(private val scope: CoroutineScope, private val api: CommandApi) {
+    private val migration get() = api.admin.migration
 
     private val running = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
@@ -35,7 +36,7 @@ class CoreProtectImportAction(private val services: TracelServices) {
      */
     fun preview(sender: CommandSender) {
         val source = locate(sender) ?: return
-        services.scope.launch {
+        scope.launch {
             when (val got = migration.outlook(source)) {
                 is Res.Ok -> sender.say(card(got.value, source, localeOf(sender)))
                 is Res.Err -> sender.fail(got.error)
@@ -48,7 +49,7 @@ class CoreProtectImportAction(private val services: TracelServices) {
      */
     fun execute(sender: CommandSender) {
         val source = locate(sender) ?: return
-        services.scope.launch {
+        scope.launch {
             val locale = localeOf(sender)
             var told = System.currentTimeMillis()
             val done = try {

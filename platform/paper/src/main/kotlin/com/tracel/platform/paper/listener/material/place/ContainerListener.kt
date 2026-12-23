@@ -9,10 +9,10 @@ import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.resyncCargo
 import com.tracel.platform.paper.bukkit.ledger.takeAll
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.lectern.LecternPages
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.block.ShulkerBox
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.player.PlayerTakeLecternBookEvent
@@ -22,7 +22,7 @@ import org.bukkit.event.player.PlayerTakeLecternBookEvent
  *
  * Player [BlockBreakEvent] only. Explosions empty cargo in [ExplosionListener].
  */
-class ContainerListener(services: TracelServices) : TracelListener(services) {
+class ContainerListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onTakeBook(event: PlayerTakeLecternBookEvent) {
         LecternPages.left(event.lectern.block.toBlockPos(), event.lectern.page)

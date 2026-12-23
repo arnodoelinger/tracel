@@ -4,9 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.event.block.CauldronLevelChangeEvent
 
@@ -15,7 +15,7 @@ import org.bukkit.event.block.CauldronLevelChangeEvent
  *
  * Bottle fill and other actions with the hand.
  */
-class CauldronListener(services: TracelServices) : TracelListener(services) {
+class CauldronListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onLevelChange(event: CauldronLevelChangeEvent) {
         val player = event.entity as? Player

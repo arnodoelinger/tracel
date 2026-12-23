@@ -1,12 +1,16 @@
 package com.tracel.platform.paper.services.monitoring
 
+import com.tracel.engine.capture.world.EntityCaptureQueue
+import com.tracel.engine.store.Counters
+import com.tracel.engine.store.StoreAdmin
 import com.tracel.engine.store.StoreReport
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
+import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.paper.config.DEFAULT_PASTE_URL
 import com.tracel.platform.paper.config.Settings
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.services.maintenance.AutoPurge
 import com.tracel.platform.paper.util.units.BYTES_PER_GIB
 import com.tracel.platform.paper.util.units.BYTES_PER_MIB
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
@@ -22,42 +26,51 @@ import org.bukkit.plugin.java.JavaPlugin
 import java.util.*
 import java.util.concurrent.atomic.AtomicLong
 
+// https://bstats.org/plugin/bukkit/Tracel/34524
+private const val PLUGIN_ID: Int = 34524
+
+private const val STORE_FRESH_MILLIS = MILLIS_PER_MINUTE
+private const val DAY = MILLIS_PER_DAY
+
 /**
  * bStats` charts.
  *
  * How `Tracel` is set up, how big its history gets, and what goes wrong with it out there.
  */
-internal object TracelMetrics {
-    // https://bstats.org/plugin/bukkit/Tracel/34524
-    private const val PLUGIN_ID: Int = 34524
-
-    private const val STORE_FRESH_MILLIS = MILLIS_PER_MINUTE
-    private const val DAY = MILLIS_PER_DAY
-
-    @Volatile
+internal class TracelMetrics(
+    private val plugin: JavaPlugin,
+    private val settings: Settings,
+    private val autoPurge: AutoPurge,
+    private val worldEdit: WorldEditSupport,
+    private val store: StoreAdmin,
+    private val counters: Counters,
+    private val writeRate: WriteRate,
+    private val entityCapture: EntityCaptureQueue,
+    private val forwardCompatible: Boolean,
+) : Part {
     private var metrics: Metrics? = null
 
     /**
      * Start Palantir.
      */
-    fun start(plugin: JavaPlugin, services: TracelServices, settings: Settings) {
+    override fun start() {
         JsonObjectBuilder().build()
         val metrics = Metrics(plugin, PLUGIN_ID)
         this.metrics = metrics
-        setup(metrics, services, settings)
-        state(metrics, services, settings)
+        setup(metrics)
+        state(metrics)
         activity(metrics)
     }
 
     /**
      * Stop Palantir.
      */
-    fun stop() {
+    override suspend fun stop() {
         metrics?.shutdown()
         metrics = null
     }
 
-    private fun setup(metrics: Metrics, services: TracelServices, settings: Settings) {
+    private fun setup(metrics: Metrics) {
         metrics.pie("sync_policy") {
             when (settings.store.sync) {
                 StoreSync.EveryBatch -> "every-batch"
@@ -85,7 +98,7 @@ internal object TracelMetrics {
             off.ifEmpty { listOf("nothing") }.associateWith { 1 }
         }
         metrics.pie("auto_purge") {
-            val purge = services.purgeSettings
+            val purge = autoPurge.settings
             if (!purge.enabled) return@pie "off"
             purge.keep.values.filterNotNull().minOrNull()?.let(::keepBucket) ?: "keeps forever"
         }
@@ -96,42 +109,42 @@ internal object TracelMetrics {
             val any = fawe || Bukkit.getPluginManager().isPluginEnabled("WorldEdit")
             when {
                 !any -> "none"
-                services.worldEdit == null -> "not logged"
+                !worldEdit.attached -> "not logged"
                 fawe -> "fawe"
                 else -> "worldedit"
             }
         }
-        metrics.pie("server_support") { if (services.forwardCompatible) "newer than tested" else "tested" }
+        metrics.pie("server_support") { if (forwardCompatible) "newer than tested" else "tested" }
     }
 
-    private fun state(metrics: Metrics, services: TracelServices, settings: Settings) {
-        val store = StoreSample(services)
+    private fun state(metrics: Metrics) {
+        val database = plugin.dataFolder.resolve("database")
+        val sample = StoreSample(store)
         metrics.drill("database_size") {
-            val bytes = store.read().liveBytes
+            val bytes = sample.read().liveBytes
             mapOf(sizeBucket(bytes) to mapOf(sizeExact(bytes) to 1))
         }
         metrics.drill("history_rows") {
-            val rows = store.read().rows
+            val rows = sample.read().rows
             mapOf(rowsBucket(rows) to mapOf(rowsExact(rows) to 1))
         }
         metrics.pie("bytes_per_row") {
-            val now = store.read()
+            val now = sample.read()
             if (now.rows < 100_000) null else perRowBucket(now.liveBytes / now.rows)
         }
         metrics.pie("history_age") {
-            store.read().oldestMillis?.let { ageBucket(System.currentTimeMillis() - it) } ?: "empty"
+            sample.read().oldestMillis?.let { ageBucket(System.currentTimeMillis() - it) } ?: "empty"
         }
         metrics.pie("disk_level") {
-            val database = services.plugin.dataFolder.resolve("database")
             DiskLevel.of(database.usableSpace, database.totalSpace).name.lowercase()
         }
-        metrics.pie("write_rate") { services.writeRate.perSecond()?.let(::rateBucket) }
+        metrics.pie("write_rate") { writeRate.perSecond()?.let(::rateBucket) }
         metrics.pie("capture_ring_peak") {
             fillBucket(Telemetry.drainPeakBacklog() * 100 / settings.store.ringSlots.coerceAtLeast(1))
         }
         metrics.drill("capture_losses") {
-            val ring = services.storage.store.capture
-            val entities = services.capturing.entityCapture.dropped
+            val ring = store.capture
+            val entities = entityCapture.dropped
             val lost = buildMap {
                 if (ring.dropped > 0) put("capture queue", mapOf(lostBucket(ring.dropped) to 1))
                 if (entities > 0) put("entity queue", mapOf(lostBucket(entities) to 1))
@@ -140,8 +153,8 @@ internal object TracelMetrics {
                 mapOf((if (ring.ringFull > 0) "queue filled, nothing lost" else "none") to mapOf("none lost" to 1))
             }
         }
-        metrics.line("events_logged", since { services.storage.counters.seqIssued })
-        metrics.line("events_lost", since { services.storage.store.capture.dropped + services.capturing.entityCapture.dropped })
+        metrics.line("events_logged", since { counters.seqIssued })
+        metrics.line("events_lost", since { store.capture.dropped + entityCapture.dropped })
         metrics.shares("player_languages") {
             Bukkit.getOnlinePlayers().groupingBy { it.locale().language.ifEmpty { "unknown" } }.eachCount()
         }
@@ -178,7 +191,7 @@ internal object TracelMetrics {
         }
     }
 
-    private class StoreSample(private val services: TracelServices) {
+    private class StoreSample(private val store: StoreAdmin) {
         private var taken = 0L
         private var last: StoreReport? = null
 
@@ -186,7 +199,7 @@ internal object TracelMetrics {
         fun read(): StoreReport {
             val now = System.currentTimeMillis()
             last?.takeIf { now - taken < STORE_FRESH_MILLIS }?.let { return it }
-            val fresh = services.storage.store.report()
+            val fresh = store.report()
             taken = now
             last = fresh
             return fresh

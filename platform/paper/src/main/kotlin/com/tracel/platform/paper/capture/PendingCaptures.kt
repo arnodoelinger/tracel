@@ -1,9 +1,14 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.platform.common.storage.UnitOfWork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.entity.Entity
+import org.bukkit.plugin.Plugin
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -17,7 +22,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * for the steady stream owed after. A single counter needed a moment of total silence,
  * and a busy server has none, so every rollback sat out the whole timeout.
  */
-class PendingCaptures {
+class PendingCaptures(private val plugin: Plugin, private val scope: CoroutineScope, private val unit: UnitOfWork) {
     private val generation = AtomicLong()
     private val outstanding = ConcurrentHashMap<Long, AtomicInteger>()
 
@@ -37,11 +42,43 @@ class PendingCaptures {
     fun owe(): Owed = Owed(this, owed())
 
     /**
-     * Runs [work] on [scope]; a flush waits for it.
+     * Runs [work] in the background; a flush waits for it.
      */
-    fun launch(scope: CoroutineScope, work: suspend CoroutineScope.() -> Unit): Job {
+    fun launch(work: suspend CoroutineScope.() -> Unit): Job {
         val owed = owe()
         return scope.launch(block = work).also { it.invokeOnCompletion { owed.release() } }
+    }
+
+    /**
+     * Hands [work] to storage in one transaction; a flush waits for it.
+     */
+    fun write(work: suspend () -> Unit) {
+        launch { unit.atomically { work() } }
+    }
+
+    /**
+     * Runs [work] on the region that owns [at]; a flush waits for it.
+     */
+    fun later(at: Location, ticks: Long = 1L, work: () -> Unit) {
+        val owed = owe()
+        try {
+            Bukkit.getRegionScheduler().runDelayed(plugin, at, { owed.run(work) }, ticks)
+        } catch (e: Throwable) {
+            owed.release()
+            throw e
+        }
+    }
+
+    /**
+     * Runs [work] on the scheduler of [entity].
+     */
+    fun later(entity: Entity, ticks: Long = 1L, gone: () -> Unit = {}, work: () -> Unit) {
+        val owed = owe()
+        val scheduled = entity.scheduler.runDelayed(plugin, { owed.run(work) }, { gone(); owed.release() }, ticks)
+        if (scheduled == null) {
+            gone()
+            owed.release()
+        }
     }
 
     /**

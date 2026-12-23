@@ -81,7 +81,6 @@ internal class StructureRun(
     private val driftOnly: Boolean,
     private val deferred: SharedSink<StructureStep>,
 ) {
-    private val services get() = restorer.services
     private val skipped = mutableListOf<SkippedStep>()
     private val applied = WrittenSteps()
     private val chunks = HashSet<Long>()
@@ -140,7 +139,7 @@ internal class StructureRun(
 
     private fun flush() {
         untold = 0
-        services.listeners.selfManagedWorld.wrote(applied.fresh())
+        restorer.selfManagedWorld.wrote(applied.fresh())
     }
 
     private suspend fun hop() {
@@ -246,7 +245,7 @@ internal class StructureRun(
         val draft = draftAt(tile, index)
         if (draft != null && open.swap(tile, draft)) {
             applied.add(tile, index, draft.until, told = true)
-            services.listeners.selfManagedWorld.wrote(tile.world, tile.tileX, tile.y(index) shr 4, tile.tileZ, draft.cells)
+            restorer.selfManagedWorld.wrote(tile.world, tile.tileX, tile.y(index) shr 4, tile.tileZ, draft.cells)
             return draft.until
         }
         if (tile.shapes !== runShapes) {
@@ -378,7 +377,7 @@ internal class StructureRun(
             val hull = step.shape.spawnInto(world, step.entity, step.entity in keepCargoFor, resurrect = !inPlace)
             if (hull != null) {
                 if (hull !== before) applied += step
-                services.listeners.whereabouts.remember(hull)
+                restorer.whereabouts.remember(hull)
                 if (!hull.linkedAsRecorded(step.shape)) looseEnds += hull to step.shape
             } else {
                 val why =

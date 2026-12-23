@@ -2,10 +2,10 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.cargo.JukeboxPlaylist
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.GameEvent
 import org.bukkit.block.Jukebox
 import org.bukkit.event.world.GenericGameEvent
@@ -13,7 +13,7 @@ import org.bukkit.event.world.GenericGameEvent
 /**
  * A jukebox swapping discs with the chest on top of it.
  */
-class JukeboxPlaylistListener(services: TracelServices) : TracelListener(services) {
+class JukeboxPlaylistListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onGameEvent(event: GenericGameEvent) {
         if (restoring) return

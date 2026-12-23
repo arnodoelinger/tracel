@@ -7,10 +7,10 @@ import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockDispenseLootEvent
 import org.bukkit.event.world.LootGenerateEvent
@@ -18,7 +18,7 @@ import org.bukkit.event.world.LootGenerateEvent
 /**
  * Loot event listener.
  */
-class LootCaptureListener(services: TracelServices) : TracelListener(services) {
+class LootCaptureListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onGenerate(event: LootGenerateEvent) {
         val inventory = event.inventoryHolder?.inventory ?: return

@@ -32,12 +32,16 @@ import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.cargoTotals
 import com.tracel.platform.paper.bukkit.ledger.holdsAnything
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.capture.MaterialCapture
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.runtime.Warnings
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.Bukkit
 import org.bukkit.World
+import org.bukkit.plugin.Plugin
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -61,7 +65,13 @@ private const val MAX_BATCH = 4_000
  * Only edits by players are logged. Sessions with no actor or a console one are plugins doing
  * their own work (an arena reset, a generator), which are not anybody's history.
  */
-internal class WorldEditHook(private val services: TracelServices) : AutoCloseable {
+internal class WorldEditHook(
+    private val plugin: Plugin,
+    private val logging: LoggingSettings,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
+) : AutoCloseable {
     private val live = ConcurrentHashMap.newKeySet<LoggingExtent>()
     private val tiles = ConcurrentHashMap<BlockType, Boolean>()
     private val fawe = Bukkit.getPluginManager().isPluginEnabled(WorldEditSupport.FAWE)
@@ -73,7 +83,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
     fun register() {
         WorldEdit.getInstance().eventBus.register(this)
         sweeper = Bukkit.getAsyncScheduler().runAtFixedRate(
-            services.plugin,
+            plugin,
             { sweep() },
             SWEEP_MILLIS,
             SWEEP_MILLIS,
@@ -92,10 +102,10 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             if (!actor.isPlayer) return
             val world = event.world ?: return
             val bukkitWorld = Bukkit.getWorld(world.name) ?: return
-            if (services.logging.at(bukkitWorld).let { !it.blocks || !it.worldEdit }) return
+            if (logging.at(bukkitWorld).let { !it.blocks || !it.worldEdit }) return
             val extent = event.extent
             if (fawe && extent !is WeWorld) {
-                FaweLogging.attach(extent, services, WorldId(bukkitWorld.uid), actor.uniqueId)
+                FaweLogging.attach(extent, shape, WorldId(bukkitWorld.uid), actor.uniqueId)
             } else {
                 event.extent = LoggingExtent(extent, bukkitWorld, actor.uniqueId)
             }
@@ -219,7 +229,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             val slots = block.cargoSlots()
             val cargo = if (slots != null && slots.holdsAnything()) {
                 val holder = block.toHolderId()
-                services.capturing.material.captureSlotLayout(holder, slots)
+                material.captureSlotLayout(holder, slots)
                 block.cargoTotals()?.takeIf { it.isNotEmpty() }?.let { Cargo(holder, it) }
             } else {
                 null
@@ -229,7 +239,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
 
         private fun note(x: Int, y: Int, z: Int, before: Before, after: BlockShape) {
             if (before.cargo != null && before.shape.data != after.data) {
-                services.capturing.material.destroyed(
+                material.destroyed(
                     holder = before.cargo.holder,
                     present = before.cargo.totals,
                     at = BlockPos(worldId, x, y, z),
@@ -240,7 +250,7 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             val full: Boolean
             synchronized(lock) {
                 if (buffer.note(x, y, z, before.shape, after)) {
-                    ticket = services.capturing.pendingCaptures.owed()
+                    ticket = pending.owed()
                     since = System.currentTimeMillis()
                     live += this
                 }
@@ -268,10 +278,10 @@ internal class WorldEditHook(private val services: TracelServices) : AutoCloseab
             }
             try {
                 for ([action, edits] in batch) {
-                    services.capturing.shape.edits(action, CauseKind.PLAYER_ACTION, by, worldId, edits, at)
+                    shape.edits(action, CauseKind.PLAYER_ACTION, by, worldId, edits, at)
                 }
             } finally {
-                services.capturing.pendingCaptures.done(owed)
+                pending.done(owed)
             }
         }
     }

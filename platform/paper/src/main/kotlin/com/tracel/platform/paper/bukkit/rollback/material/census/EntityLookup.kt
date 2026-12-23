@@ -28,7 +28,7 @@ internal suspend fun MaterialRestorer.findVanished(
 ): Set<HolderId> {
     val byUuid = holders.filterTo(HashSet()) { it.namedByEntity() }
     if (byUuid.isEmpty()) return emptySet()
-    return withContext(services.schedulers.global) {
+    return withContext(schedulers.global) {
         byUuid.filterTo(HashSet()) { holder ->
             when (holder) {
                 is HolderId.ItemEntity -> !Bukkit.getEntity(holder.uuid).isGroundPile()
@@ -53,7 +53,7 @@ internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<
     val gone = HashSet<HolderId>()
     for (holder in suspects) {
         val uuid = (holder as? HolderId.ItemEntity)?.uuid
-        val hint = uuid?.let { services.listeners.groundWhereabouts.at(it) }
+        val hint = uuid?.let { groundWhereabouts.at(it) }
         if (hint == null) gone += holder else hinted[holder] = hint
     }
     val found = coroutineScope {
@@ -63,7 +63,7 @@ internal suspend fun MaterialRestorer.confirmGone(suspects: Set<HolderId>): Set<
                 val world = worldOf(at.world) ?: return@async emptyList()
                 val chunks = group.mapTo(HashSet()) { (it.value.x shr 4) to (it.value.z shr 4) }
                 chunks.map { [cx, cz] -> async { world.getChunkAtAsync(cx, cz).awaitOrNull() } }.awaitAll()
-                withContext(services.schedulers.region(at)) {
+                withContext(schedulers.region(at)) {
                     for ([cx, cz] in chunks) world.loadEntities(cx, cz)
                     group.filter { [holder, _] -> Bukkit.getEntity((holder as HolderId.ItemEntity).uuid).isGroundPile() }
                         .map { it.key }
@@ -87,7 +87,7 @@ internal suspend fun MaterialRestorer.locateDestinations(
     val wanted: Set<HolderId> =
         deltas.keys.filterTo(HashSet()) { it is HolderId.ItemEntity || it is HolderId.Entity }
     if (wanted.isEmpty()) return EntityCensus.empty
-    return withContext(services.schedulers.global) { census(wanted, deltas, respawning) }
+    return withContext(schedulers.global) { census(wanted, deltas, respawning) }
 }
 
 /**
@@ -114,7 +114,7 @@ internal fun MaterialRestorer.census(
         val entity = Bukkit.getEntity(uuid)
         // Pickup reused the UUID
         if (entity == null || (holder is HolderId.ItemEntity && !entity.isGroundPile())) {
-            val hint = services.listeners.whereabouts.at(uuid)
+            val hint = whereabouts.at(uuid)
             if (hint != null && holder is HolderId.Entity) {
                 // Folia global getEntity is often null two regions away; last chunk still hops cargo
                 at[uuid] = hint

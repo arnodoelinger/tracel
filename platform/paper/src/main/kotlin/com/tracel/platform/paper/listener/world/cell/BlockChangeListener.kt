@@ -15,6 +15,7 @@ import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.WaterPlant
 import com.tracel.platform.paper.cartridges.fluid.fluidOf
@@ -31,7 +32,7 @@ import com.tracel.platform.paper.listener.support.cell.FluidCell
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import io.papermc.paper.event.block.BlockBreakBlockEvent
 import io.papermc.paper.event.block.VaultChangeStateEvent
 import org.bukkit.Material
@@ -55,7 +56,10 @@ import java.util.*
  * World-shape edits listener.
  */
 @Unstable
-class BlockChangeListener(services: TracelServices) : TracelListener(services) {
+class BlockChangeListener(
+    capture: EventCapture,
+    private val redstoneTriggers: RedstoneTrigger,
+) : TracelListener(capture) {
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
         if (event is BlockMultiPlaceEvent) return
@@ -178,7 +182,7 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
         val facing = (event.block.blockData as? Directional)?.facing ?: return
         val target = event.block.getRelative(facing)
         val block = event.block
-        val by = services.listeners.redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
+        val by = redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
             ?: block.toHolderId()
         shape.reread(
             action = ActionKind.BLOCK_CHANGE,
@@ -243,9 +247,9 @@ class BlockChangeListener(services: TracelServices) : TracelListener(services) {
             ?: event.ignitingBlock?.let { FluidCell.ownerOf(it) }
                 .takeIf { event.cause == BlockIgniteEvent.IgniteCause.LAVA }
         val by = player?.let(HolderId::Player)
-            ?: igniter?.let { services.explosionActor(it) }
+            ?: igniter?.let { redstoneTriggers.explosionActor(it) }
             ?: lighter?.let(HolderId::Player)
-            ?: if (explosion) services.listeners.redstoneTriggers.recentExplosionNear(event.block.location) else null
+            ?: if (explosion) redstoneTriggers.recentExplosionNear(event.block.location) else null
         (by as? HolderId.Player)?.let { FireCell.lit(event.block, it.uuid) }
 
         // The spread that follows is logged on its own

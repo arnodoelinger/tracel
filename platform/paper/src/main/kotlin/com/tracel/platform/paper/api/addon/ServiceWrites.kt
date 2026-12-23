@@ -9,7 +9,9 @@ import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
+import com.tracel.engine.rollback.RolledBack
 import com.tracel.engine.rollback.foreign.ForeignReconciler
+import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -19,15 +21,18 @@ import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.api.Owned
+import com.tracel.platform.paper.api.access.Capabilities
 import com.tracel.platform.paper.api.read.ActorHolders
 import com.tracel.platform.paper.api.read.ApiConversions
-import com.tracel.platform.paper.api.write.TracelAttribution
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.paper.capture.MaterialCapture
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.integration.worldedit.EditBuffer
 import com.tracel.platform.paper.rollback.ForeignRestorer
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.runtime.Warnings
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
@@ -43,19 +48,26 @@ private const val MAX_BATCH = 4_000
  * [AddonWrites] over the running plugin's capture.
  */
 internal class ServiceWrites(
-    private val services: TracelServices,
+    private val scope: CoroutineScope,
+    private val rolledBack: RolledBack,
+    private val foreignSteps: ForeignSteps,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
+    private val foreignRestorer: ForeignRestorer,
+    private val capabilities: Capabilities,
     private val extensions: Extensions,
     private val running: () -> Boolean,
 ) : AddonWrites {
     override fun recorder(addon: String, owned: Owned): AddonRecorder = Recorder(owned)
 
     private val reconciler = ForeignReconciler(
-        services.storage.rolledBack::of, services.foreign::ofKind, services.foreign::told, services.scope,
-        ForeignRestorer(services, extensions)::tell,
+        rolledBack::of, foreignSteps::ofKind, foreignSteps::told, scope,
+        foreignRestorer::tell,
     )
 
     override fun reconcile(kind: String) {
-        services.scope.launch { reconciler.reconcileKind(kind) }
+        scope.launch { reconciler.reconcileKind(kind) }
     }
 
     override suspend fun record(
@@ -64,7 +76,7 @@ internal class ServiceWrites(
         text: String,
         by: Actor?,
         at: BlockPlace?,
-    ): Res<Unit, WriteError> = with(TracelAttribution(services, addon, running)) { record(name, by, at, text) }
+    ): Res<Unit, WriteError> = with(capabilities.attribution(addon, running)) { record(name, by, at, text) }
 
     private inline fun booking(what: String, work: () -> Unit) {
         try {
@@ -83,15 +95,15 @@ internal class ServiceWrites(
             }
             val at = player?.toBlockPos() ?: bound.place?.let(ApiConversions::pos)
             booking("read ${holder.kind} before a move.") {
-                bound.read()?.let { services.capturing.material.seedOnOpen(id, it.toItemTotals(), at, baseline = true) }
+                bound.read()?.let { material.seedOnOpen(id, it.toItemTotals(), at, baseline = true) }
             }
             val result = action()
             booking("write down a move in ${holder.kind}") {
                 val after = bound.read()?.toItemTotals().orEmpty()
                 if (player != null) {
-                    services.capturing.material.reconcile(listOf(player.inventory), player, extra = mapOf(id to after))
+                    material.reconcile(listOf(player.inventory), player, extra = mapOf(id to after))
                 } else {
-                    services.capturing.material.reconcile(id, after, CauseKind.PLUGIN, null, at)
+                    material.reconcile(id, after, CauseKind.PLUGIN, null, at)
                 }
             }
             return result
@@ -114,7 +126,7 @@ internal class ServiceWrites(
             val full = synchronized(this) {
                 if (closed) return
                 if (ticket == null) {
-                    ticket = services.capturing.pendingCaptures.owed()
+                    ticket = pending.owed()
                     since = System.currentTimeMillis()
                 }
                 buffers.getOrPut(place.world) { EditBuffer(WorldId(place.world)) }
@@ -137,12 +149,12 @@ internal class ServiceWrites(
             }
             try {
                 for ([world, batch] in drained) {
-                    for ([action, edits] in batch) services.capturing.shape.edits(action, CauseKind.PLUGIN, by, world, edits, at)
+                    for ([action, edits] in batch) shape.edits(action, CauseKind.PLUGIN, by, world, edits, at)
                 }
             } catch (failure: Throwable) {
                 logger.failed("Addon block batch could not be written", failure)
             } finally {
-                services.capturing.pendingCaptures.done(owed)
+                pending.done(owed)
             }
         }
 

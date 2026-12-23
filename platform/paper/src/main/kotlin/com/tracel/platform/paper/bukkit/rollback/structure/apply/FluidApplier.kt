@@ -18,7 +18,6 @@ import com.tracel.platform.paper.bukkit.rollback.structure.fluid.wakeFluids
 import com.tracel.platform.paper.bukkit.rollback.structure.region.claimGroups
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
 import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Throttle
 import org.bukkit.World
 import java.util.concurrent.atomic.AtomicIntegerArray
@@ -75,10 +74,10 @@ internal suspend fun StructureRestorer.settleGroup(
  * on the region that owns it, flag down.
  */
 internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>) =
-    wakeByPlace(cells) { group -> wakeGroup(group.first(), services, group) }
+    wakeByPlace(cells) { group -> wakeGroup(group.first(), group) }
 
 @Throttled
-internal suspend fun wakeGroup(throttle: Throttle, world: World, services: TracelServices, group: List<BlockPos>) {
+internal suspend fun StructureRestorer.wakeGroup(throttle: Throttle, world: World, group: List<BlockPos>) {
     (val x, val z) = group.first()
     if (!world.isChunkLoaded(x shr 4, z shr 4)) return
     for ((val x1 = x, val y, val z1 = z) in group) {

@@ -36,13 +36,13 @@ internal data class Rewear(
 
 internal suspend fun MaterialRestorer.applyWear(ends: List<WearEnd>, leaving: List<LotId>, asOf: Long) {
     if (ends.isEmpty()) return
-    val [rewears, produced] = services.atomically {
+    val [rewears, produced] = unit.atomically {
         val keys = HashMap<LotId, ItemKey>()
         for (lot in ends.map { it.history } + leaving) {
-            val itemKey = services.storage.ledger.itemKeyOf(lot)
+            val itemKey = ledger.itemKeyOf(lot)
             if (WornStacks.wears(itemKey)) keys[lot] = itemKey
         }
-        val marks = services.storage.wear.marksOf(keys.keys)
+        val marks = wear.marksOf(keys.keys)
         val produced = HashMap<ItemKey, MutableSet<Int>>()
         for ([lot, itemKey] in keys) {
             val damages = produced.getOrPut(itemKey) { hashSetOf(0) }
@@ -64,8 +64,8 @@ internal suspend fun MaterialRestorer.applyWear(ends: List<WearEnd>, leaving: Li
     }
     if (done.isEmpty()) return
     val now = System.currentTimeMillis()
-    services.atomically {
-        for ([rewear, before] in done) services.storage.wear.record(WearMark(rewear.lotId, now, before, rewear.target))
+    unit.atomically {
+        for ([rewear, before] in done) wear.record(WearMark(rewear.lotId, now, before, rewear.target))
     }
 }
 
@@ -74,21 +74,21 @@ private suspend fun MaterialRestorer.rewearAt(
     wanted: List<Rewear>,
     produced: Map<ItemKey, Set<Int>>,
 ): List<Pair<Rewear, Int>> = when (holder) {
-    is HolderId.Player -> withContext(services.schedulers.entity(holder.uuid)) {
+    is HolderId.Player -> withContext(schedulers.entity(holder.uuid)) {
         playerOf(holder.uuid)?.let { rewearIn(it.inventory, wanted, produced) }.orEmpty()
     }
 
-    is HolderId.PlayerStash -> withContext(services.schedulers.entity(holder.uuid)) {
+    is HolderId.PlayerStash -> withContext(schedulers.entity(holder.uuid)) {
         playerOf(holder.uuid)?.let { rewearIn(it.enderChest, wanted, produced) }.orEmpty()
     }
 
-    is HolderId.Block -> withContext(services.schedulers.region(holder)) {
+    is HolderId.Block -> withContext(schedulers.region(holder)) {
         val state = worldOf(holder.world)?.getBlockAt(holder.x, holder.y, holder.z)?.getState(false)
         val inventory = (state as? TileStateInventoryHolder)?.inventory ?: (state as? InventoryHolder)?.inventory
         inventory?.let { rewearIn(it, wanted, produced) }.orEmpty()
     }
 
-    is HolderId.Entity -> withContext(services.schedulers.entity(holder.uuid)) {
+    is HolderId.Entity -> withContext(schedulers.entity(holder.uuid)) {
         when (val entity = Bukkit.getEntity(holder.uuid)) {
             is InventoryHolder -> rewearIn(entity.inventory, wanted, produced)
             is ArmorStand -> {

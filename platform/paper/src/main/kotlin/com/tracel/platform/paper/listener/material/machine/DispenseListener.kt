@@ -9,11 +9,13 @@ import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.item.isSpawnEgg
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.DispenseCell
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.Material
 import org.bukkit.block.data.Directional
 import org.bukkit.entity.Player
@@ -24,10 +26,14 @@ import org.bukkit.event.block.BlockDispenseEvent
  * Dispense listener.
  */
 @Unstable
-class DispenseListener(services: TracelServices) : TracelListener(services) {
+class DispenseListener(
+    capture: EventCapture,
+    private val redstoneTriggers: RedstoneTrigger,
+    private val frozen: FreezeGuard,
+) : TracelListener(capture) {
     @Observes(priority = Priority.HIGHEST) // A monitor cannot cancel
     fun holdWhileRestoring(event: BlockDispenseEvent) {
-        services.listeners.frozen.cancelIfFrozen(event.block.toHolderId(), event)
+        frozen.cancelIfFrozen(event.block.toHolderId(), event)
     }
 
     @Observes
@@ -44,10 +50,10 @@ class DispenseListener(services: TracelServices) : TracelListener(services) {
         val itemKey = item.toItemKey()
         val quantity = item.amount.toLong()
 
-        val by = services.listeners.redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
+        val by = redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
         val cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION
         else if (block.type == Material.DROPPER) CauseKind.DROPPER else CauseKind.DISPENSER
-        services.listeners.redstoneTriggers.recordDispense(block.location, by ?: dispenser)
+        redstoneTriggers.recordDispense(block.location, by ?: dispenser)
 
         val facing = (block.blockData as? Directional)?.facing
         if (by != null && facing != null && item.type.isSpawnEgg()) DispenseCell.fired(

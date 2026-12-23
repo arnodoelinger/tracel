@@ -17,6 +17,6 @@ internal suspend fun StructureRestorer.holdChunk(anchor: BlockPos): ChunkHold? {
     if (!runCatching { world.isChunkLoaded(cx, cz) }.getOrDefault(false)) {
         world.getChunkAtAsync(cx, cz).awaitOrNull()
     }
-    if (!runCatching { world.addPluginChunkTicket(cx, cz, services.plugin) }.getOrDefault(false)) return null
-    return ChunkHold { world.releaseTicket(cx, cz, services.plugin) }
+    if (!runCatching { world.addPluginChunkTicket(cx, cz, plugin) }.getOrDefault(false)) return null
+    return ChunkHold { world.releaseTicket(cx, cz, plugin) }
 }

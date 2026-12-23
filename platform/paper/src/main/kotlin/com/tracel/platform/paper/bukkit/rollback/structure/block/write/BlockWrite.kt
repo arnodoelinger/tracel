@@ -111,7 +111,7 @@ internal fun StructureRestorer.applyTile(
         if (step.target.isAirLike) {
             if (!dumpHeldCargo) return Refused("still holds material nobody withdrew")
             held.takeAll()
-            services.listeners.selfManagedSpawns.whileSpawning {
+            selfManagedSpawns.whileSpawning {
                 step.target.applyTo(block, physics = false)
             }
             return Applied(step.copy(expected = standing), differed)
@@ -127,7 +127,7 @@ internal fun StructureRestorer.applyTile(
     }
 
     if (step.target.isAirLike) {
-        services.listeners.selfManagedSpawns.whileSpawning {
+        selfManagedSpawns.whileSpawning {
             step.target.applyTo(block, physics = false)
         }
     } else {

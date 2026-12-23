@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerItemDamageEvent
 import org.bukkit.event.player.PlayerItemMendEvent
@@ -13,7 +13,7 @@ import org.bukkit.inventory.meta.Damageable
 /**
  * Durability the item key does not carry, written down against the tool's lot.
  */
-class WearListener(services: TracelServices) : TracelListener(services) {
+class WearListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onDamage(event: PlayerItemDamageEvent) = worn(event.player, event.item, event.damage)
 

@@ -7,11 +7,14 @@ import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.model.event.EventKind
 import com.tracel.platform.common.failure.attempt
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.api.read.HistoryRows
 import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
 import com.tracel.platform.paper.bukkit.shadow.ChunkShadow
+import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
 import com.tracel.platform.paper.command.action.support.LookupSearch
 import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.action.ActionArgument
@@ -21,8 +24,8 @@ import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.args.scope.*
 import com.tracel.platform.paper.command.presenter.LookupPresenter
 import com.tracel.platform.paper.command.presenter.line.ChangeLinePresenter
+import com.tracel.platform.paper.config.PasteSettings
 import com.tracel.platform.paper.integration.privatebin.PrivateBin
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.concurrent.ClickGate
 import com.tracel.platform.paper.util.text.*
@@ -41,9 +44,15 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Action responsible for executing transaction and world log lookups.
  */
-class LookupAction(private val services: TracelServices) {
+class LookupAction internal constructor(
+    private val scope: CoroutineScope,
+    private val unseen: UnseenChanges?,
+    private val genesis: GenesisAudit?,
+    private val rows: HistoryRows,
+    private val paste: PasteSettings,
+    private val api: CommandApi,
+) {
     private val searches = ConcurrentHashMap<Any, LookupSearch>()
-    private val rows = HistoryRows(services)
     private val answers = ConcurrentHashMap<Any, Job>()
     private val inspections = ClickGate<Any>()
 
@@ -70,7 +79,7 @@ class LookupAction(private val services: TracelServices) {
     fun export(sender: CommandSender) {
         val search = searches[key(sender)] ?: return sender.send("lookup.no_search")
         sender.send("lookup.export.start")
-        services.scope.launch {
+        scope.launch {
             val done = attempt {
                 val taken = when (val read = search.export(MAX_LINES)) {
                     is Res.Ok -> read.value
@@ -80,7 +89,7 @@ class LookupAction(private val services: TracelServices) {
                 val text = ChangeLinePresenter.document(
                     taken.lines, taken.more, search.parsed.command, System.currentTimeMillis(),
                 )
-                (val url, val expire, val burn) = services.paste
+                (val url, val expire, val burn) = paste
                 PrivateBin(URI.create(url), expire, burn).upload(text) to taken.lines.size
             }
             done.onSuccess { sent ->
@@ -116,9 +125,9 @@ class LookupAction(private val services: TracelServices) {
             entity = entity?.uniqueId,
         )
         val extra = Extensions.live.inspect(place)
-        services.capturing.genesis?.request(LookupArea.Chunks(place, INSPECT_AHEAD))
+        genesis?.request(LookupArea.Chunks(place, INSPECT_AHEAD))
         // The click is on this chunk's own thread: its shadow is looked at here, with no hop
-        val looked = services.capturing.unseen?.lookHere(LookupArea.of(place)).orEmpty()
+        val looked = unseen?.lookHere(LookupArea.of(place)).orEmpty()
         inspections.click(key(sender), Inspected(place, entity?.uniqueId)) { done ->
             runLookup(sender, listOf(shown, events), parsed, extra, looked).invokeOnCompletion { done() }
         }
@@ -187,7 +196,7 @@ class LookupAction(private val services: TracelServices) {
 
     private fun answer(sender: CommandSender, block: suspend CoroutineScope.() -> Unit): Job {
         val who = key(sender)
-        val job = services.scope.launch(start = CoroutineStart.LAZY, block = block)
+        val job = scope.launch(start = CoroutineStart.LAZY, block = block)
         answers.put(who, job)?.cancel()
         job.invokeOnCompletion { answers.remove(who, job) }
         job.start()
@@ -220,16 +229,15 @@ class LookupAction(private val services: TracelServices) {
         extra: List<Component> = emptyList(),
         looked: List<ChunkShadow>? = null,
     ): Job = answer(sender) {
-        val genesis = services.capturing.genesis
         val looks = queries.mapNotNull { query -> query.area?.let { genesis?.request(it) } }
         val late = if (looks.isEmpty()) null else async { looks.awaitAll(); Unit }
         // A change no event reported may be a second old; whoever asks about a place sees it all the same
-        services.capturing.unseen?.let { unseen ->
+        unseen?.let { unseen ->
             if (looked != null) unseen.settleSoon(looked)
             else for (query in queries) query.area?.let { unseen.lookNow(it) }
         }
-        val flushed = services.commandApi.reads.settle()
-        val search = LookupSearch(services.commandApi.reads, rows, queries, parsed, flushed, late, services.scope)
+        val flushed = api.reads.settle()
+        val search = LookupSearch(api.reads, rows, queries, parsed, flushed, late, scope)
         searches.put(key(sender), search)?.close()
         render(sender, search, parsed.page, extra)
     }

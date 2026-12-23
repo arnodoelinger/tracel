@@ -1,9 +1,11 @@
 package com.tracel.platform.paper.command.action
 
+import com.tracel.engine.store.StoreAdmin
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescueAll
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.util.text.send
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.bukkit.command.CommandSender
 import java.util.concurrent.atomic.AtomicBoolean
@@ -11,9 +13,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * `/tracel developer`: settling the store, to measure it beside another logger's.
  */
-class DeveloperAction(private val services: TracelServices) {
+class DeveloperAction internal constructor(
+    private val scope: CoroutineScope,
+    private val store: StoreAdmin,
+    private val captures: CaptureQueues,
+) {
     private val busy = AtomicBoolean(false)
-    private val admin get() = services.storage.store
 
     /**
      * Waits for the captures, then merges and presses everything as if today were over.
@@ -48,7 +53,7 @@ class DeveloperAction(private val services: TracelServices) {
             sender.send("developer.busy")
             return
         }
-        services.scope.launch {
+        scope.launch {
             try {
                 rescueAll({ sender.send("developer.failed", "reason" to it.messageOrName()) }) { work() }
             } finally {
@@ -58,9 +63,9 @@ class DeveloperAction(private val services: TracelServices) {
     }
 
     private suspend fun flush() {
-        val _ = services.capturing.flushCapture()
-        admin.capture.awaitApplied(10_000L)
+        val _ = captures.flush()
+        store.capture.awaitApplied(10_000L)
     }
 
-    private fun bench() = admin.workbench ?: error("This store has no workbench.")
+    private fun bench() = store.workbench ?: error("This store has no workbench.")
 }

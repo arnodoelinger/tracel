@@ -5,9 +5,9 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
-import com.tracel.platform.paper.services.TracelServices
 import io.papermc.paper.event.block.CompostItemEvent
 import io.papermc.paper.event.entity.EntityCompostItemEvent
 import org.bukkit.entity.Player
@@ -19,7 +19,7 @@ import org.bukkit.entity.Player
  * - Hopper: burn after [CompostItemEvent]
  * - Player: [EntityCompostItemEvent] then the hand next tick
  */
-class CompostListener(services: TracelServices) : TracelListener(services) {
+class CompostListener(capture: EventCapture) : TracelListener(capture) {
     @Observes(ignoreCancelled = false)
     fun onHopperCompost(event: CompostItemEvent) {
         if (event is EntityCompostItemEvent) return

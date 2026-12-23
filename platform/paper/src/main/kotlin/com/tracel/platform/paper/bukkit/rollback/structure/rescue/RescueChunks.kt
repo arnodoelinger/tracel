@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun <T> StructureRestorer.inChunk(world: World, x: Int, y: Int, z: Int, work: () -> T): T =
     if (ownsChunkAt(world, x, z)) work()
-    else withContext(services.schedulers.region(HolderId.Block(WorldId(world.uid), x, y, z))) { work() }
+    else withContext(schedulers.region(HolderId.Block(WorldId(world.uid), x, y, z))) { work() }
 
 /**
  * Cells by chunk.

@@ -34,7 +34,7 @@ internal fun StructureRestorer.reattachLater(
     attempt: Int = 0,
 ) {
     runCatching {
-        hull.scheduler.runDelayed(services.plugin, {
+        hull.scheduler.runDelayed(plugin, {
             if (!hull.isValid || hull.linkedAsRecorded(shape)) return@runDelayed
             if (attempt + 1 < REATTACH_TRIES) return@runDelayed reattachLater(hull, shape, attempt + 1)
 

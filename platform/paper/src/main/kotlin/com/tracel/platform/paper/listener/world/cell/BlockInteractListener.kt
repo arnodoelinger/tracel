@@ -3,6 +3,7 @@ package com.tracel.platform.paper.listener.world.cell
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.annotations.Unstable
+import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -19,13 +20,13 @@ import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.cargoTotals
 import com.tracel.platform.paper.bukkit.ledger.container
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.cell.DragonEggCell
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SOURCE
 import com.tracel.platform.paper.listener.support.flow.creativeGains
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.tickSet
 import io.papermc.paper.block.TileStateInventoryHolder
 import org.bukkit.GameMode
@@ -53,7 +54,7 @@ private const val PLACED_QUIET_TICKS = 20L
  * Clicks that mutate block state without place / break / grow.
  */
 @Unstable
-class BlockInteractListener(services: TracelServices) : TracelListener(services) {
+class BlockInteractListener(capture: EventCapture, private val differ: SnapshotDiffer) : TracelListener(capture) {
     private val before = ConcurrentHashMap<UUID, Pair<Block, BlockShape>>()
     private val beforeEntity = ConcurrentHashMap<UUID, Pair<Block, BlockShape>>()
     private val discInHand = ConcurrentHashMap<UUID, ItemStack>()
@@ -132,7 +133,7 @@ class BlockInteractListener(services: TracelServices) : TracelListener(services)
                 HolderId.Player(player.uniqueId),
                 at = block.toBlockPos(),
             )
-            later(block.location) { services.capturing.differ.rebaseline(holder, emptyMap()) }
+            later(block.location) { differ.rebaseline(holder, emptyMap()) }
         } else if (cargo) {
             queueCargo(player, block, cargoBeforeClick)
         }
@@ -198,7 +199,7 @@ class BlockInteractListener(services: TracelServices) : TracelListener(services)
                     causedBy,
                     block.toBlockPos(),
                 )
-                services.capturing.differ.rebaseline(holder, after)
+                differ.rebaseline(holder, after)
             }
             material.reconcile(
                 inventories = listOf(player.inventory),

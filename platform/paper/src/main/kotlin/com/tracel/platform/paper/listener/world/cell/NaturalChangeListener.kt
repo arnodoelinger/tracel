@@ -10,6 +10,7 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.cartridges.fluid.makesBubbles
@@ -20,7 +21,6 @@ import com.tracel.platform.paper.listener.support.cell.DragonEggCell
 import com.tracel.platform.paper.listener.support.cell.FireCell
 import com.tracel.platform.paper.listener.support.cell.FluidCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -40,7 +40,7 @@ private val WEATHER_FORMED = setOf(Material.ICE, Material.SNOW, Material.FROSTED
  * World-caused shape edits.
  */
 @Unstable
-class NaturalChangeListener(services: TracelServices) : TracelListener(services) {
+class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onForm(event: BlockFormEvent) {
         if (event is BlockSpreadEvent || event is EntityBlockFormEvent) return

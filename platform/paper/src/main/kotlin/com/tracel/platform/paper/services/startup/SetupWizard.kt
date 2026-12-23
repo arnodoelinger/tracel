@@ -3,15 +3,16 @@ package com.tracel.platform.paper.services.startup
 import com.tracel.annotations.Observes
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.platform.common.failure.orLog
-import com.tracel.platform.paper.TracelPlugin
+import com.tracel.platform.paper.command.action.CoreProtectImportAction
+import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.command.permission.Permission
 import com.tracel.platform.paper.command.permission.has
 import com.tracel.platform.paper.config.AutoPurgeSettings
 import com.tracel.platform.paper.config.ConfigEdit
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.config.ScopeLimits
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
-import com.tracel.platform.paper.services.TracelServices
-import com.tracel.platform.paper.services.maintenance.startAutoPurge
+import com.tracel.platform.paper.services.maintenance.AutoPurge
 import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.text.tr
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
@@ -32,6 +33,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.Plugin
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -56,7 +58,14 @@ private const val SHOW_AFTER_TICKS = 20L
  * offers to bring its history over before saying goodbye.
  */
 @Suppress("UnstableApiUsage")
-internal class SetupWizard(private val services: TracelServices, private val state: SetupState) {
+internal class SetupWizard(
+    private val plugin: Plugin,
+    private val logging: LoggingSettings,
+    private val autoPurge: AutoPurge,
+    private val limits: RollbackLimits,
+    private val coreProtect: CoreProtectImportAction,
+    private val state: SetupState,
+) {
     /**
      * Starts the setup for [player].
      */
@@ -154,7 +163,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
             choices.entityDamage = view.getBoolean("damage") ?: true
             choices.unseen = view.getBoolean("unseen") ?: true
             choices.predates = view.getBoolean("before") ?: true
-            val restart = applyChoices(services, choices)
+            val restart = applyChoices(plugin, limits, autoPurge, logging, choices)
             state.finish()
             if (coreProtectFound()) show(p, migration(p, restart)) else show(p, goodbye(p, restart))
         }),
@@ -164,7 +173,7 @@ internal class SetupWizard(private val services: TracelServices, private val sta
         base(player, "setup.migrate.title", body(player, "setup.migrate.found", "setup.migrate.explain")),
         DialogType.confirmation(
             button(player, "setup.button.confirm") { _, p ->
-                services.coreProtectImport.execute(p)
+                coreProtect.execute(p)
                 show(p, goodbye(p, restart))
             },
             button(player, "setup.button.later") { _, p -> show(p, goodbye(p, restart)) },
@@ -187,12 +196,12 @@ internal class SetupWizard(private val services: TracelServices, private val sta
     )
 
     private fun coreProtectFound(): Boolean {
-        val plugins = services.plugin.dataFolder.toPath().toAbsolutePath().parent
+        val plugins = plugin.dataFolder.toPath().toAbsolutePath().parent
         return runCatching { CoreProtectLocator.find(plugins) != null }.getOrDefault(false)
     }
 
     private fun show(player: Player, dialog: Dialog) {
-        player.scheduler.run(services.plugin, { player.showDialog(dialog) }, null)
+        player.scheduler.run(plugin, { player.showDialog(dialog) }, null)
     }
 
     private fun dialog(base: DialogBase, type: DialogType): Dialog =
@@ -335,8 +344,22 @@ internal class SetupState(dataFolder: Path) {
 /**
  * Shows the welcome setup to an operator who joins while it is still waiting.
  */
-internal class SetupListener(private val services: TracelServices, private val state: SetupState) : Listener {
-    private val wizard = SetupWizard(services, state)
+internal class SetupListener(
+    private val plugin: Plugin,
+    private val logging: LoggingSettings,
+    private val autoPurge: AutoPurge,
+    private val limits: RollbackLimits,
+    private val coreProtect: CoreProtectImportAction,
+    private val state: SetupState,
+) : Listener {
+    private val wizard = SetupWizard(
+        plugin = plugin,
+        logging = logging,
+        autoPurge = autoPurge,
+        limits = limits,
+        coreProtect = coreProtect,
+        state = state,
+    )
 
     /**
      * Shows the welcome setup to an operator who joins while it is still waiting.
@@ -345,7 +368,7 @@ internal class SetupListener(private val services: TracelServices, private val s
     fun onJoin(event: PlayerJoinEvent) {
         val player = event.player
         if (!state.pending || !player.has(Permission.DATA)) return
-        player.scheduler.runDelayed(services.plugin, { if (state.pending) wizard.open(player) }, null, SHOW_AFTER_TICKS)
+        player.scheduler.runDelayed(plugin, { if (state.pending) wizard.open(player) }, null, SHOW_AFTER_TICKS)
     }
 }
 
@@ -355,8 +378,14 @@ internal class SetupListener(private val services: TracelServices, private val s
  *
  * What is logged takes a restart. Says whether it needs one.
  */
-internal fun applyChoices(services: TracelServices, choices: SetupChoices): Boolean {
-    val file = services.plugin.dataFolder.toPath().resolve("config.toml")
+internal fun applyChoices(
+    plugin: Plugin,
+    limits: RollbackLimits,
+    autoPurge: AutoPurge,
+    logging: LoggingSettings,
+    choices: SetupChoices,
+): Boolean {
+    val file = plugin.dataFolder.toPath().resolve("config.toml")
 
     val purging = choices.keepMonths.values.any { it > SetupChoices.FOREVER }
     ConfigEdit.set(file, "purge", "auto-purge", purging.toString())
@@ -377,7 +406,7 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
     ConfigEdit.set(file, "logging", "unseen", choices.unseen.toString())
     ConfigEdit.set(file, "logging", "before-tracel", choices.predates.toString())
 
-    services.entityRestoreLimit = choices.entityLimit ?: Int.MAX_VALUE
+    limits.entities = choices.entityLimit ?: Int.MAX_VALUE
     ScopeLimits.rollbackMaxBlocks = choices.radius
 
     val purge = AutoPurgeSettings(
@@ -385,11 +414,10 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
         intervalMillis = PURGE_EVERY_MILLIS,
         keep = keep.mapValues { [_, days] -> days?.let { it * PURGE_EVERY_MILLIS } },
     )
-    services.purgeSettings = purge
-    services.autoPurge?.cancel()
-    services.autoPurge = startAutoPurge(services.plugin as TracelPlugin, services, purge)
 
-    val logging = services.logging.copy(
+    autoPurge.change(purge)
+
+    val wanted = logging.copy(
         blocks = choices.blocks,
         items = choices.items,
         entities = choices.entities,
@@ -398,5 +426,5 @@ internal fun applyChoices(services: TracelServices, choices: SetupChoices): Bool
         unseen = choices.unseen,
         predates = choices.predates,
     )
-    return logging != services.logging
+    return wanted != logging
 }

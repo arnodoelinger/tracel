@@ -30,7 +30,7 @@ import java.util.logging.Level
  * requeue instead of losing the claim.
  */
 suspend fun MaterialRestorer.applyPending(player: Player): RestorationReport {
-    val queue = services.restoring.deliveries
+    val queue = deliveries
     val items = queue.claim(player.uniqueId)
     if (items.claimed.isEmpty()) return RestorationReport(emptyMap())
 
@@ -46,7 +46,7 @@ suspend fun MaterialRestorer.applyPending(player: Player): RestorationReport {
         logger.log(Level.WARNING, "Queued material for $holder could not be delivered (${failure.messageOrName()}). It was queued again.", failure)
         RestorationReport(mapOf(holder to (failure.messageOrName())))
     }) {
-        withContext(services.schedulers.entity(player.uniqueId)) {
+        withContext(schedulers.entity(player.uniqueId)) {
             // Already claimed
             if (!player.isOnline) {
                 queue.requeue(player.uniqueId, items)
@@ -70,11 +70,11 @@ suspend fun MaterialRestorer.applyPending(player: Player): RestorationReport {
             takeFromGrid(player, moves)
             takeFromMenu(player, moves)
             spillInRegion(holder, moves, at.world, at, sink)
-            services.capturing.differ.rebaseline(holder, player.heldTotals())
+            differ.rebaseline(holder, player.heldTotals())
             if (owed.any { it.stash }) {
                 val ender = HolderId.PlayerStash(player.uniqueId)
                 spillInRegion(ender, enderMoves, at.world, at, sink)
-                services.capturing.differ.rebaseline(ender, player.enderChest.toItemTotals())
+                differ.rebaseline(ender, player.enderChest.toItemTotals())
             }
 
             val reason = listOfNotNull(moves.reason, enderMoves.reason).joinToString("; ").ifEmpty { null }

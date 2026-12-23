@@ -2,10 +2,19 @@ package com.tracel.platform.paper.capture
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.capture.CaptureGate
 import com.tracel.engine.capture.PlacedDeltas
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
+import com.tracel.engine.capture.material.WearCapture
 import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.ledger.Ingredient
+import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.ledger.repository.LotRepository
+import com.tracel.engine.log.ContainerSlotLog
+import com.tracel.engine.log.WearLog
 import com.tracel.model.cause.CauseKind
+import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.bukkit.command.CommandRun
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -27,14 +36,14 @@ import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.*
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
+import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
 import com.tracel.platform.paper.listener.support.drop.CraftDrop
-import com.tracel.platform.paper.listener.support.drop.recordAt
-import com.tracel.platform.paper.listener.support.drop.releaseAsTrackedDrops
+import com.tracel.platform.paper.listener.support.drop.TrackedDrops
 import com.tracel.platform.paper.listener.support.flow.destroyedFlows
 import com.tracel.platform.paper.listener.support.flow.ignoranceIsPermanent
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import com.tracel.platform.paper.listener.support.flow.worldgenMintFlows
-import com.tracel.platform.paper.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
@@ -55,11 +64,40 @@ const val DEATH_READ_QUIET_MILLIS = 1_000L
  * the spatial index
  * - [reconcile] / [positioned] / [direct] carry `at`. Look at what changed
  */
-class MaterialCapture internal constructor(private val services: TracelServices) {
-    private val commits = CommitQueue(services)
-    private val slotLayouts = SlotLayouts(services, commits)
-    private val reads = InventoryReads(services, this)
-    private val automation = AutomationSettle(services, this, commits)
+class MaterialCapture internal constructor(
+    private val scope: CoroutineScope,
+    private val unit: UnitOfWork,
+    private val repo: LotRepository,
+    private val ledger: LotLedger,
+    private val wear: WearLog,
+    private val containerSlots: ContainerSlotLog,
+    private val ignored: Ignored,
+    private val differ: SnapshotDiffer,
+    private val recorder: Recorder,
+    private val wearCapture: WearCapture,
+    private val pending: PendingCaptures,
+    private val gate: CaptureGate,
+    private val blockReleases: BlockReleaseQueue,
+    private val drops: TrackedDrops,
+) {
+    private val commits = CommitQueue(
+        scope = scope,
+        unit = unit,
+        pending = pending,
+    )
+    private val slotLayouts = SlotLayouts(containerSlots, commits)
+    private val reads = InventoryReads(
+        differ = differ,
+        pending = pending,
+        capture = this,
+    )
+    private val automation = AutomationSettle(
+        differ = differ,
+        recorder = recorder,
+        pending = pending,
+        capture = this,
+        commits = commits,
+    )
 
     private fun committing(what: String, work: suspend () -> Unit) = commits.committing(what, work)
 
@@ -116,7 +154,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     /**
      * Whether [holder] already has a snapshot, so [seedOnOpen] has nothing to do: skip reading its contents.
      */
-    fun seeded(holder: HolderId): Boolean = services.capturing.differ.seeded(holder)
+    fun seeded(holder: HolderId): Boolean = differ.seeded(holder)
 
     /**
      * First look inside [holder] this session: what it holds past the ledger is the world's, minted in
@@ -131,17 +169,17 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         cause: CauseKind = CauseKind.NATURAL,
         causedBy: HolderId? = null,
     ) {
-        if (services.capturing.differ.seeded(holder)) return
-        if (baseline) services.capturing.differ.rebaseline(holder, totals)
+        if (differ.seeded(holder)) return
+        if (baseline) differ.rebaseline(holder, totals)
         committing("unseen stock at $holder") {
-            val believed = services.storage.ledger.totalsAt(holder).mapValues { it.value.raw }
+            val believed = ledger.totalsAt(holder).mapValues { it.value.raw }
             val shortfall = LinkedHashMap<ItemKey, Long>()
             for ([itemKey, qty] in totals) {
                 val missing = qty - (believed[itemKey] ?: 0L)
                 if (missing > 0L) shortfall[itemKey] = missing
             }
             if (shortfall.isNotEmpty()) {
-                services.capturing.capture.recordDirect(
+                recorder.recordDirect(
                     worldgenMintFlows(shortfall, holder),
                     System.currentTimeMillis(),
                     cause,
@@ -171,19 +209,19 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     ) {
         if (from is HolderId.ItemEntity) {
             val flow = Flow(itemKey, Quantity(quantity), from, to, FlowKind.MOVE)
-            if (services.blockReleases.afterRelease(flow, cause, causedBy, epochMillis, at)) return
+            if (blockReleases.afterRelease(flow, cause, causedBy, epochMillis, at)) return
         }
         if (at != null) {
             val deltas = listOf(HolderDelta(from, itemKey, -quantity), HolderDelta(to, itemKey, quantity))
-            if (services.gate.parkedDeltas(PlacedDeltas(deltas, epochMillis, cause, causedBy, at))) return
+            if (gate.parkedDeltas(PlacedDeltas(deltas, epochMillis, cause, causedBy, at))) return
             committing("$cause move $from -> $to") {
-                services.capturing.capture.record(deltas, epochMillis, cause, causedBy, at, ::ignoranceIsPermanent)
+                recorder.record(deltas, epochMillis, cause, causedBy, at, ::ignoranceIsPermanent)
             }
             return
         }
-        if (services.gate.move(cause, causedBy, epochMillis, itemKey, from, to, quantity)) return
+        if (gate.move(cause, causedBy, epochMillis, itemKey, from, to, quantity)) return
         committing("$cause move $from -> $to") {
-            services.capturing.capture.record(
+            recorder.record(
                 listOf(HolderDelta(from, itemKey, -quantity), HolderDelta(to, itemKey, quantity)),
                 epochMillis, cause, causedBy, mintShortfall = ::ignoranceIsPermanent,
             )
@@ -197,11 +235,11 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         val at = block.toBlockPos()
         val epochMillis = System.currentTimeMillis()
         committing("shulker packed at $at") {
-            val inside = services.storage.ledger.totalsAt(contents)
+            val inside = ledger.totalsAt(contents)
             if (inside.isEmpty()) return@committing
             val ingredients = inside.map { [key, qty] -> Ingredient(contents, key, qty) } +
-                    services.storage.ledger.totalsAt(placed).map { [key, qty] -> Ingredient(placed, key, qty) }
-            services.capturing.capture.recordKeptCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at, cause)
+                    ledger.totalsAt(placed).map { [key, qty] -> Ingredient(placed, key, qty) }
+            recorder.recordKeptCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at, cause)
         }
     }
 
@@ -217,9 +255,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         delta: Long,
         epochMillis: Long = System.currentTimeMillis(),
     ) {
-        if (services.gate.single(cause, causedBy, epochMillis, itemKey, holder, delta)) return
+        if (gate.single(cause, causedBy, epochMillis, itemKey, holder, delta)) return
         committing("$cause at $holder") {
-            services.capturing.capture.record(
+            recorder.record(
                 listOf(HolderDelta(holder, itemKey, delta)),
                 epochMillis,
                 cause,
@@ -239,9 +277,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         if (deltas.isEmpty()) return
-        if (services.gate.many(cause, causedBy, epochMillis, deltas)) return
+        if (gate.many(cause, causedBy, epochMillis, deltas)) return
         committing("$cause, ${deltas.size} deltas") {
-            services.capturing.capture.record(deltas, epochMillis, cause, causedBy, mintShortfall = ::ignoranceIsPermanent)
+            recorder.record(deltas, epochMillis, cause, causedBy, mintShortfall = ::ignoranceIsPermanent)
         }
     }
 
@@ -256,10 +294,10 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         to: HolderId,
         epochMillis: Long = System.currentTimeMillis(),
     ) {
-        if (services.gate.release(cause, causedBy, epochMillis, from, to)) return
+        if (gate.release(cause, causedBy, epochMillis, from, to)) return
         committing("$cause release $from -> $to") {
-            val flows = services.storage.ledger.releaseFlows(from, to)
-            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(flows, epochMillis, cause, causedBy)
+            val flows = ledger.releaseFlows(from, to)
+            if (flows.isNotEmpty()) recorder.recordDirect(flows, epochMillis, cause, causedBy)
         }
     }
 
@@ -276,7 +314,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         if (releases.isEmpty()) return
-        services.blockReleases.open(releases, cause, causedBy, epochMillis, at)
+        blockReleases.open(releases, cause, causedBy, epochMillis, at)
     }
 
     /**
@@ -292,14 +330,14 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         removed: List<ItemStack>? = null,
         andThen: (suspend () -> Unit)? = null,
     ) {
-        services.releaseAsTrackedDrops(holder, at, cause, causedBy, epochMillis, removed, andThen)
+        drops.release(holder, at, cause, causedBy, epochMillis, removed, andThen)
     }
 
     /**
      * Lots of a broken [holder] now live at [to]. Storage work: call from a coroutine, never the event thread.
      */
     suspend fun relocate(holder: HolderId, to: HolderId) {
-        services.atomically { services.storage.repo.relocate(holder, to) }
+        unit.atomically { repo.relocate(holder, to) }
         forget(to)
     }
 
@@ -347,9 +385,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         val at = player.toBlockPos()
 
         val placed = totalsByHolder.keys.any { it.carriesCoordinates() }
-        if (totalsByHolder.keys.all { services.capturing.differ.seeded(it) }) {
+        if (totalsByHolder.keys.all { differ.seeded(it) }) {
             val deltas = totalsByHolder.entries.flatMap { [holder, totals] ->
-                services.capturing.differ.diffIfSeeded(holder, totals).orEmpty()
+                differ.diffIfSeeded(holder, totals).orEmpty()
             }
             if (deltas.isEmpty()) return
             if (command != null) {
@@ -362,17 +400,17 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             }
             if (placed) many(cause, blamed, deltas, epochMillis)
             else committing("$cause by $causedBy") {
-                services.capturing.capture.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
+                recorder.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
             }
             return
         }
 
         committing("$cause by $causedBy") {
-            val raw = totalsByHolder.flatMap { [holder, totals] -> services.capturing.differ.diff(holder, totals) }
+            val raw = totalsByHolder.flatMap { [holder, totals] -> differ.diff(holder, totals) }
             val deltas = if (anonymous) raw.map { it.copy(fromGap = true) } else raw
             if (deltas.isEmpty()) return@committing
             if (command != null) commanded(deltas, epochMillis, command, at)
-            else services.capturing.capture.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
+            else recorder.record(deltas, epochMillis, cause, blamed, at, ::ignoranceIsPermanent)
         }
     }
 
@@ -387,13 +425,13 @@ class MaterialCapture internal constructor(private val services: TracelServices)
 
     private suspend fun commanded(deltas: List<HolderDelta>, epochMillis: Long, run: CommandRun, at: BlockPos) {
         for ([holder, changes] in deltas.groupBy { it.holder }) {
-            val believed = services.storage.ledger.totalsAt(holder)
+            val believed = ledger.totalsAt(holder)
             val flows = changes.mapNotNull { [_, key, delta] ->
                 if (delta > 0) return@mapNotNull Flow(key, Quantity(delta), COMMAND_SOURCE, holder, FlowKind.MINT)
                 val lost = minOf(-delta, believed[key]?.raw ?: 0L)
                 if (lost > 0) Flow(key, Quantity(lost), holder, COMMAND_SINK, FlowKind.BURN) else null
             }
-            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(flows, epochMillis, run.cause, run.who, at)
+            if (flows.isNotEmpty()) recorder.recordDirect(flows, epochMillis, run.cause, run.who, at)
         }
     }
 
@@ -410,15 +448,15 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         at: BlockPos?,
     ) {
         val epochMillis = System.currentTimeMillis()
-        val fast = services.capturing.differ.diffIfSeeded(holder, totals)
+        val fast = differ.diffIfSeeded(holder, totals)
         if (fast != null) {
             many(cause, causedBy, fast, epochMillis)
             return
         }
         committing("$cause at $holder") {
-            val deltas = services.capturing.differ.diff(holder, totals)
+            val deltas = differ.diff(holder, totals)
             if (deltas.isEmpty()) return@committing
-            services.capturing.capture.record(deltas, epochMillis, cause, causedBy, at)
+            recorder.record(deltas, epochMillis, cause, causedBy, at)
         }
     }
 
@@ -432,7 +470,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         deltas: List<HolderDelta>,
         epochMillis: Long = System.currentTimeMillis(),
         mintShortfallAt: HolderId? = null,
-    ) = services.recordAt(cause, causedBy, epochMillis, at, deltas, mintShortfallAt)
+    ) = drops.recordAt(cause, causedBy, epochMillis, at, deltas, mintShortfallAt)
 
     /**
      * Records a direct material flow transaction into the tracking ledger.
@@ -446,7 +484,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     ) {
         if (flows.isEmpty()) return
         committing("$cause at ${at ?: causedBy}") {
-            services.capturing.capture.recordDirect(flows, epochMillis, cause, causedBy, at)
+            recorder.recordDirect(flows, epochMillis, cause, causedBy, at)
         }
     }
 
@@ -464,9 +502,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     ) {
         if (present.isEmpty()) return
         committing("$cause destroyed $holder") {
-            val believed = services.storage.ledger.totalsAt(holder).mapValues { it.value.raw }
+            val believed = ledger.totalsAt(holder).mapValues { it.value.raw }
             val flows = destroyedFlows(holder, believed, present)
-            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(flows, epochMillis, cause, causedBy, at)
+            if (flows.isNotEmpty()) recorder.recordDirect(flows, epochMillis, cause, causedBy, at)
         }
         forget(holder)
     }
@@ -477,10 +515,10 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     fun worn(player: Player, stack: ItemStack, before: Int, after: Int) {
         val holder = HolderId.Player(player.uniqueId)
         val itemKey = stack.toItemKey()
-        if (services.capturing.ignored.holder(holder) || services.capturing.ignored.item(itemKey)) return
+        if (ignored.holder(holder) || ignored.item(itemKey)) return
         val at = player.toBlockPos()
         val epochMillis = System.currentTimeMillis()
-        committing("wear by $holder") { services.capturing.wearCapture.record(holder, itemKey, before, after, epochMillis, at) }
+        committing("wear by $holder") { wearCapture.record(holder, itemKey, before, after, epochMillis, at) }
     }
 
     /**
@@ -492,7 +530,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         causedBy: HolderId?,
         at: BlockPos?,
         epochMillis: Long = System.currentTimeMillis(),
-    ): Transaction? = services.capturing.capture.recordKeptCraft(ingredients, product, epochMillis, causedBy, at)
+    ): Transaction? = recorder.recordKeptCraft(ingredients, product, epochMillis, causedBy, at)
 
     /**
      * Player craft in one unit of work: pick the gain the recipe made, book [ingredients] into it, and
@@ -514,8 +552,8 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         productDamage: Int?,
         unmatched: (gains: Int) -> Unit,
     ) {
-        services.atomically {
-            val diff = seeded ?: services.capturing.differ.diff(player, totals)
+        unit.atomically {
+            val diff = seeded ?: differ.diff(player, totals)
             val gains = diff.filter { it.delta > 0 }
             val gain = when {
                 gains.size == 1 -> gains.single()
@@ -541,9 +579,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 for ([_, itemKey, quantity1] in ingredients) net.merge(itemKey, quantity1.raw, Long::plus)
                 val transaction =
                     crafted(ingredients, Product(player, productKey, Quantity(quantity)), player, at, epochMillis)
-                if (productDamage != null && transaction != null && !services.capturing.ignored.item(productKey)) {
+                if (productDamage != null && transaction != null && !ignored.item(productKey)) {
                     val output = transaction.lots.last().lotId
-                    services.storage.wear.record(WearMark(output, epochMillis, productDamage, productDamage))
+                    wear.record(WearMark(output, epochMillis, productDamage, productDamage))
                 }
                 for ([pile1, itemKey, quantity1] in dropped) {
                     if (itemKey == productKey) flows += Flow(
@@ -555,7 +593,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                     )
                 }
             }
-            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(
+            if (flows.isNotEmpty()) recorder.recordDirect(
                 flows,
                 epochMillis,
                 CauseKind.PLAYER_ACTION,
@@ -564,7 +602,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 ::ignoranceIsPermanent
             )
             val rest = net.filterValues { it != 0L }.map { [key, delta] -> HolderDelta(player, key, delta) }
-            if (rest.isNotEmpty()) services.capturing.capture.record(
+            if (rest.isNotEmpty()) recorder.record(
                 rest,
                 epochMillis,
                 CauseKind.CRAFT,
@@ -627,7 +665,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     ) {
         committing("$cause move $from -> $to") {
             topUp(from, itemKey, quantity, at, CauseKind.NATURAL, epochMillis - 1)
-            services.capturing.capture.recordDirect(
+            recorder.recordDirect(
                 listOf(Flow(itemKey, Quantity(quantity), from, to, FlowKind.MOVE)),
                 epochMillis, cause, causedBy, at,
             )
@@ -651,8 +689,8 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         committing("$cause release $from -> $to") {
             topUp(from, itemKey, fromActual, at, CauseKind.NATURAL, epochMillis - 1)
             if (to is HolderId.ItemEntity) topUp(to, itemKey, toActual, at, CauseKind.NATURAL, epochMillis - 1)
-            val flows = services.storage.ledger.releaseFlows(from, to)
-            if (flows.isNotEmpty()) services.capturing.capture.recordDirect(flows, epochMillis, cause, causedBy, at)
+            val flows = ledger.releaseFlows(from, to)
+            if (flows.isNotEmpty()) recorder.recordDirect(flows, epochMillis, cause, causedBy, at)
         }
     }
 
@@ -664,10 +702,10 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         cause: CauseKind,
         epochMillis: Long,
     ) {
-        val believed = services.storage.ledger.totalsAt(holder)[itemKey]?.raw ?: 0L
+        val believed = ledger.totalsAt(holder)[itemKey]?.raw ?: 0L
         val missing = actual - believed
         if (missing <= 0L) return
-        services.capturing.capture.recordDirect(
+        recorder.recordDirect(
             worldgenMintFlows(mapOf(itemKey to missing), holder),
             epochMillis,
             cause,
@@ -682,7 +720,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
      * Skip and the next read reports the same movement twice.
      */
     fun adjust(holder: HolderId, itemKey: ItemKey, delta: Long) {
-        services.capturing.differ.adjust(holder, itemKey, delta)
+        differ.adjust(holder, itemKey, delta)
     }
 
     /**
@@ -691,20 +729,20 @@ class MaterialCapture internal constructor(private val services: TracelServices)
      * This ensures future inventory snapshots are compared against the updated baseline.
      */
     fun rebaseline(player: Player) {
-        services.capturing.differ.rebaseline(HolderId.Player(player.uniqueId), player.heldTotals())
+        differ.rebaseline(HolderId.Player(player.uniqueId), player.heldTotals())
     }
 
     /**
      * Forgets the snapshot associated with the specified holder.
      */
     fun forget(holder: HolderId) {
-        services.capturing.differ.forget(holder)
+        differ.forget(holder)
     }
 
     private fun gapped(deltas: List<HolderDelta>, epochMillis: Long, cause: CauseKind, at: BlockPos) {
         val gaps = deltas.map { it.copy(fromGap = true) }
         committing("$cause, a gap") {
-            services.capturing.capture.record(
+            recorder.record(
                 gaps,
                 epochMillis,
                 cause,

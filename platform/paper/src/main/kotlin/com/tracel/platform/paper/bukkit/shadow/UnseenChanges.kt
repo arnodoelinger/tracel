@@ -3,6 +3,7 @@ package com.tracel.platform.paper.bukkit.shadow
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.api.world.LookupArea
+import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.StructureStep
@@ -13,13 +14,18 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
 import com.tracel.model.world.block.BlockEdits
 import com.tracel.platform.common.failure.messageOrName
+import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
+import com.tracel.platform.paper.capture.Ignored
+import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.cartridges.mechanics.leavesSilently
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
 import com.tracel.platform.paper.services.monitoring.TickBudgets
+import com.tracel.platform.paper.services.monitoring.TickGovernor
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
@@ -29,13 +35,21 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Block changes the server never told anyone about.
  */
 internal class UnseenChanges(
-    private val services: TracelServices,
+    private val scope: CoroutineScope,
+    private val unit: UnitOfWork,
+    private val governor: TickGovernor,
+    private val logging: LoggingSettings,
+    private val selfManagedWorld: SelfManagedWorldGuard,
+    private val ignored: Ignored,
+    private val worldCapture: WorldRecorder,
+    private val pending: PendingCaptures,
     private val handles: SectionHandles,
 ) {
     private val shadows = ConcurrentHashMap<UUID, ConcurrentHashMap<Long, ChunkShadow>>()
@@ -45,17 +59,17 @@ internal class UnseenChanges(
 
     init {
         // A rollback writes without events; what it put back is not someone else's doing
-        services.listeners.selfManagedWorld.onWrote = { steps -> explain(steps) }
-        services.listeners.selfManagedWorld.onWroteCells = ::explain
+        selfManagedWorld.onWrote = { steps -> explain(steps) }
+        selfManagedWorld.onWroteCells = ::explain
         // Snow under a flower, the top of a door, a chest's other half: a rollback turn takes whatever it moved
-        services.listeners.selfManagedWorld.onRestore = ::quiet
+        selfManagedWorld.onRestore = ::quiet
         // A developer stop leaves the world running: start compares it with what the shadows saw before
         parked.getAndSet(null)?.let { old ->
             shadows.putAll(old.shadows)
             bytes.set(old.bytes.get())
             quietAt.set(old.quietAt.get())
         }
-        services.scope.coroutineContext[Job]?.invokeOnCompletion { parked.set(this) }
+        scope.coroutineContext[Job]?.invokeOnCompletion { parked.set(this) }
     }
 
     /**
@@ -206,7 +220,7 @@ internal class UnseenChanges(
             looked.map { shadow ->
                 async {
                     val done = CompletableDeferred<Boolean>()
-                    services.governor.whenRoom(world, shadow.x, shadow.z) {
+                    governor.whenRoom(world, shadow.x, shadow.z) {
                         done.complete(runCatching { look(world, shadow); shadow.suspects() }.getOrDefault(false))
                         true
                     }
@@ -223,7 +237,7 @@ internal class UnseenChanges(
      * Looks at chunks nobody stands near, and settles the suspects of the ones unloaded.
      */
     fun start() {
-        services.scope.launch {
+        scope.launch {
             while (isActive) {
                 delay(SWEEP_MILLIS.milliseconds)
                 val now = System.nanoTime()
@@ -237,7 +251,7 @@ internal class UnseenChanges(
                             continue
                         }
                         if (now - shadow.lookedAt < FAR_NANOS) continue
-                        services.governor.whenRoom(world, shadow.x, shadow.z) {
+                        governor.whenRoom(world, shadow.x, shadow.z) {
                             if (shadow.retiredAt == 0L) look(world, shadow)
                             true
                         }
@@ -247,7 +261,7 @@ internal class UnseenChanges(
         }
     }
 
-    private fun watches(world: World): Boolean = services.logging.at(world).let { it.blocks && it.unseen }
+    private fun watches(world: World): Boolean = logging.at(world).let { it.blocks && it.unseen }
 
     private inline fun metered(look: () -> Unit): Boolean {
         val budget = TickBudgets.here()
@@ -260,7 +274,7 @@ internal class UnseenChanges(
 
     private fun look(world: World, shadow: ChunkShadow) {
         // Parked: a look now would take what it found to a closed store
-        if (!services.scope.isActive) return
+        if (!scope.isActive) return
         val live = handles.chunk(world, shadow.x, shadow.z) ?: return
         if (quietAt.get() - shadow.lookedAt > 0) {
             val before = shadow.bytes
@@ -285,11 +299,11 @@ internal class UnseenChanges(
                 else -> ActionKind.BLOCK_CHANGE
             }
             val edit = s.edit(world, shadow.x, shadow.z)
-            if (services.capturing.ignored.edit(edit)) continue
+            if (ignored.edit(edit)) continue
             val by = if (isAir(s.now) && BlockDataCache.of(edit.before.data)?.material?.leavesSilently() == true) TouchCell.lately(edit.at) else null
             alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }
-        services.capturing.pendingCaptures.launch(services.scope) {
+        pending.launch {
             for ([what, edits] in alike) {
                 val [action, millis, by] = what
                 val batch = BlockEdits(
@@ -299,7 +313,7 @@ internal class UnseenChanges(
                     millis,
                     edits,
                 )
-                services.atomically { services.capturing.worldCapture.record(batch) }
+                unit.atomically { worldCapture.record(batch) }
             }
         }
     }
@@ -332,14 +346,14 @@ internal class UnseenChanges(
 
         private val parked = AtomicReference<UnseenChanges?>()
 
-        fun of(services: TracelServices): UnseenChanges? {
+        fun of(logger: Logger, build: (SectionHandles) -> UnseenChanges): UnseenChanges? {
             val handles = SectionHandles.load().getOrElse { failure ->
-                services.plugin.logger.warning(
+                logger.warning(
                     "Unseen changes are off: this server keeps its chunks where Tracel does not look (${failure.messageOrName()}).",
                 )
                 return null
             }
-            return UnseenChanges(services, handles)
+            return build(handles)
         }
     }
 }

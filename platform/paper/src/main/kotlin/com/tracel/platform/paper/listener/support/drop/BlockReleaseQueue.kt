@@ -1,6 +1,9 @@
 package com.tracel.platform.paper.listener.support.drop
 
 import com.tracel.annotations.Unstable
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
+import com.tracel.engine.ledger.LotLedger
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -9,9 +12,9 @@ import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos
 import com.tracel.platform.common.failure.Then
 import com.tracel.platform.common.failure.failed
+import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.listener.support.flow.flowsFor
 import com.tracel.platform.paper.listener.support.flow.worldgenMintFlows
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.platform.paper.util.concurrent.RefCount
 import com.tracel.platform.common.failure.messageOrName
@@ -33,7 +36,13 @@ private val logger = Logger.getLogger("BlockReleaseQueue")
  * Empty drops write nothing.
  */
 @Unstable
-class BlockReleaseQueue(private val services: TracelServices) {
+class BlockReleaseQueue(
+    private val unit: UnitOfWork,
+    private val ledger: LotLedger,
+    private val blockDrops: BlockDrop,
+    private val differ: SnapshotDiffer,
+    private val recorder: Recorder,
+) {
     private val open = ConcurrentLinkedQueue<Batch>()
     private val waitingOn = ConcurrentHashMap<HolderId, Long>()
     private val followUps = ConcurrentHashMap<Long, ConcurrentLinkedQueue<FollowUp>>()
@@ -109,7 +118,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
         if (releases.isEmpty()) return
         val tokens = LongArray(releases.size) { i ->
             (val world, val x, val y, val z) = releases[i]
-            services.listeners.blockDrops.open(world, x, y, z)
+            blockDrops.open(world, x, y, z)
         }
         open += Batch(
             releases,
@@ -158,12 +167,12 @@ class BlockReleaseQueue(private val services: TracelServices) {
     suspend fun pass() {
         val uncredited = open.filter { it.believed == null }
         if (uncredited.isNotEmpty()) {
-            services.atomically {
+            unit.atomically {
                 for (batch in uncredited) {
                     batch.believed = batch.releases.mapIndexed { i, release ->
                         val believed =
-                            release.contents ?: services.storage.ledger.totalsAt(release.holder).mapValues { it.value.raw }
-                        services.listeners.blockDrops.credit(batch.tokens[i], believed)
+                            release.contents ?: ledger.totalsAt(release.holder).mapValues { it.value.raw }
+                        blockDrops.credit(batch.tokens[i], believed)
                         believed
                     }
                 }
@@ -182,7 +191,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
         open.removeAll(closed.toSet())
 
         val finished =
-            closed.map { batch -> batch to batch.releases.indices.map { i -> services.listeners.blockDrops.finish(batch.tokens[i]) } }
+            closed.map { batch -> batch to batch.releases.indices.map { i -> blockDrops.finish(batch.tokens[i]) } }
 
         // What waited on these windows goes right after them, in the same commit
         val tokens = closed.flatMapTo(HashSet()) { it.tokens.asIterable() }
@@ -190,7 +199,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
         for (token in tokens) outstanding.clear(token)
         val after = tokens.flatMap { token -> followUps.remove(token).orEmpty() }
 
-        services.atomically {
+        unit.atomically {
             val work = finished.map { [batch, results] ->
                 val flows = batch.releases.flatMapIndexed { i, release ->
                     val contents = release.contents ?: return@flatMapIndexed flowsFor(
@@ -198,9 +207,9 @@ class BlockReleaseQueue(private val services: TracelServices) {
                         batch.believed?.getOrNull(i).orEmpty(),
                         results[i]
                     )
-                    val ledger = services.storage.ledger.totalsAt(release.holder).mapValues { it.value.raw }
+                    val ledger = ledger.totalsAt(release.holder).mapValues { it.value.raw }
                     val unseen = contents.mapValues { [key, qty] -> qty - (ledger[key] ?: 0L) }.filterValues { it > 0L }
-                    if (unseen.isNotEmpty()) services.capturing.capture.recordDirect(
+                    if (unseen.isNotEmpty()) recorder.recordDirect(
                         worldgenMintFlows(unseen, release.holder),
                         batch.epochMillis - 1,
                         CauseKind.NATURAL,
@@ -214,28 +223,28 @@ class BlockReleaseQueue(private val services: TracelServices) {
             for ([batch, flows] in work) {
                 if (flows.isEmpty()) continue
                 // Savepoint per batch: one unseen-material failure must not unwind the rest of the commit
-                val mark = services.mark()
+                val mark = unit.mark()
                 try {
                     val [mints, rest] = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
-                    if (mints.isNotEmpty()) services.capturing.capture.recordDirect(
+                    if (mints.isNotEmpty()) recorder.recordDirect(
                         mints,
                         batch.epochMillis - 1,
                         CauseKind.NATURAL,
                         null,
                         batch.at
                     )
-                    if (rest.isNotEmpty()) services.capturing.capture.recordDirect(
+                    if (rest.isNotEmpty()) recorder.recordDirect(
                         rest,
                         batch.epochMillis,
                         batch.cause,
                         batch.causedBy,
                         batch.at
                     )
-                    services.release(mark)
+                    unit.release(mark)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: IllegalStateException) {
-                    services.rollbackTo(mark)
+                    unit.rollbackTo(mark)
                     logger.failed(
                         "Block release touched untracked material",
                         e,
@@ -245,20 +254,20 @@ class BlockReleaseQueue(private val services: TracelServices) {
                 }
             }
             for (follow in after) {
-                val mark = services.mark()
+                val mark = unit.mark()
                 try {
-                    services.capturing.capture.recordDirect(
+                    recorder.recordDirect(
                         listOf(follow.flow),
                         follow.epochMillis,
                         follow.cause,
                         follow.causedBy,
                         follow.at
                     )
-                    services.release(mark)
+                    unit.release(mark)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: IllegalStateException) {
-                    services.rollbackTo(mark)
+                    unit.rollbackTo(mark)
                     logger.failed(
                         "Move off a claimed drop found nothing to move",
                         e,
@@ -269,7 +278,7 @@ class BlockReleaseQueue(private val services: TracelServices) {
             }
         }
 
-        for ([batch, _] in finished) batch.releases.forEach { services.capturing.differ.forget(it.holder) }
+        for ([batch, _] in finished) batch.releases.forEach { differ.forget(it.holder) }
     }
 
     companion {

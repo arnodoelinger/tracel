@@ -45,7 +45,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
     asOf: Long? = null,
     worn: WornStacks? = null,
 ): ApplyResult.Failed? {
-    suspend fun fill(): ApplyResult.Failed? = withContext(services.schedulers.region(holder)) {
+    suspend fun fill(): ApplyResult.Failed? = withContext(schedulers.region(holder)) {
         val world = worldOf(holder.world) ?: return@withContext ApplyResult.Failed("world is not loaded")
         val block = world.getBlockAt(holder.x, holder.y, holder.z)
         val state = block.getState(false)
@@ -56,7 +56,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             applyCampfire(state, deltas, forms, moves)
             block.resyncCargo()
             spillInRegion(holder, moves, world, at, sink)
-            services.capturing.differ.rebaseline(holder, Array(state.size) { state.getItem(it) }.toItemTotals())
+            differ.rebaseline(holder, Array(state.size) { state.getItem(it) }.toItemTotals())
             return@withContext moves.failure()
         }
 
@@ -64,7 +64,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             applyJukebox(state, deltas, forms, moves)
             spillInRegion(holder, moves, world, at, sink)
             syncCargoFlags(state)
-            services.capturing.differ.rebaseline(holder, state.inventory.toItemTotals())
+            differ.rebaseline(holder, state.inventory.toItemTotals())
             return@withContext moves.failure()
         }
 
@@ -73,7 +73,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             spillInRegion(holder, moves, world, at, sink)
             syncCargoFlags(state)
             if (openAt != null) runCatching { (block.getState(false) as? Lectern)?.page = openAt }.orLog(Tried.BLOCK)
-            services.capturing.differ.rebaseline(holder, state.inventory.toItemTotals())
+            differ.rebaseline(holder, state.inventory.toItemTotals())
             return@withContext moves.failure()
         }
 
@@ -82,7 +82,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
             applyBookshelf(state, deltas, forms, moves, preferredSlots)
             spillInRegion(holder, moves, world, at, sink)
             runCatching { state.lastInteractedSlot = -1 }.orLog(Tried.ITEMS)
-            services.capturing.differ.rebaseline(holder, state.inventory.toItemTotals())
+            differ.rebaseline(holder, state.inventory.toItemTotals())
             return@withContext moves.failure()
         }
 
@@ -99,7 +99,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
         )
         spillInRegion(holder, moves, world, at, sink)
         syncCargoFlags(state)
-        services.capturing.differ.rebaseline(holder, inventory.toItemTotals())
+        differ.rebaseline(holder, inventory.toItemTotals())
         moves.failure()
     }
 
@@ -107,7 +107,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
     if (first !== NOT_A_CONTAINER_FAILURE) return first
 
     // The block rollback already finished
-    return withContext(services.schedulers.region(holder)) {
+    return withContext(schedulers.region(holder)) {
         val world = worldOf(holder.world) ?: return@withContext first
         val moves = Moves()
         for ([itemKey, delta] in deltas) {
@@ -134,7 +134,7 @@ internal suspend fun MaterialRestorer.applyToContainer(
  */
 internal suspend fun MaterialRestorer.layoutFor(holder: HolderId, asOf: Long): Map<Int, Pair<ItemKey, Long>>? {
     currentCoroutineContext()[Layouts]?.takeIf { it.asOf == asOf && holder in it.byHolder }?.let { return it.byHolder[holder] }
-    return services.storage.containerSlots.layoutAt(holder, asOf) ?: services.storage.containerSlots.layoutAt(holder, Long.MAX_VALUE)
+    return containerSlots.layoutAt(holder, asOf) ?: containerSlots.layoutAt(holder, Long.MAX_VALUE)
 }
 
 /**

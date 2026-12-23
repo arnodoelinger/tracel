@@ -7,6 +7,9 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
+import com.tracel.engine.log.EventLog
+import com.tracel.engine.log.TransactionLog
+import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.WorldRows
@@ -16,8 +19,7 @@ import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.WorldChange
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescue
-import com.tracel.platform.paper.api.addon.withItemLens
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.api.addon.ItemNames
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import kotlinx.coroutines.sync.withLock
 
@@ -79,7 +81,11 @@ internal class RowPage(
  * One reader, so the two never disagree about what a query finds.
  */
 internal class HistoryRows(
-    private val services: TracelServices,
+    private val log: TransactionLog,
+    private val worldLog: WorldLog,
+    private val events: EventLog,
+    private val rolledBack: RolledBack,
+    private val itemNames: ItemNames,
     private val materials: MaterialResolver = MaterialAliases::resolve,
 ) : LeanReads {
     /**
@@ -126,23 +132,23 @@ internal class HistoryRows(
         val millis = from?.millis ?: Long.MAX_VALUE
         val seq = from?.seq ?: Long.MAX_VALUE
         val world = if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
-            services.storage.worldLog.walkRows(filter, millis, seq)
+            worldLog.walkRows(filter, millis, seq)
         } else {
             null
         }
         val rest = RowWalk(others(query, filter, millis, seq))
-        return Res.Ok(Lean(world, rest, filter.materials, services.storage.rolledBack))
+        return Res.Ok(Lean(world, rest, filter.materials, rolledBack))
     }
 
     private suspend fun filterOf(query: HistoryQuery): Res<LookupFilter, HistoryReadError> =
-        Res.Ok(services.withItemLens(ApiConversions.filter(query, materials).getOrElse { return Res.Err(it) }))
+        Res.Ok(itemNames.narrow(ApiConversions.filter(query, materials).getOrElse { return Res.Err(it) }))
 
     private suspend fun walks(query: HistoryQuery, filter: LookupFilter, from: HistoryCursor?): List<HistoryWalk<Row>> {
         val millis = from?.millis ?: Long.MAX_VALUE
         val seq = from?.seq ?: Long.MAX_VALUE
         val walks = ArrayList<HistoryWalk<Row>>(3)
         if (RecordKind.BLOCK in query.kinds || RecordKind.ENTITY in query.kinds) {
-            val walk = services.storage.worldLog.walk(filter, millis, seq)
+            val walk = worldLog.walk(filter, millis, seq)
             walks += HistoryWalk { max -> walk.next(max).map(Row::World) }
         }
         walks += others(query, filter, millis, seq)
@@ -162,22 +168,21 @@ internal class HistoryRows(
         val next = if (rows.size < size) null else rows.last().cursor
         walking.walk = if (next == null) null else walk
         walking.at = next
-        val rolled = services.storage.rolledBack.of(rows.mapNotNull(Row::rollable))
+        val rolled = rolledBack.of(rows.mapNotNull(Row::rollable))
         return Res.Ok(RowPage(rows, next, rolled, filters.firstOrNull() ?: LookupFilter()))
     }
 
     private suspend fun others(query: HistoryQuery, filter: LookupFilter, millis: Long, seq: Long): List<HistoryWalk<Row>> {
-        val storage = services.storage
         val walks = ArrayList<HistoryWalk<Row>>(2)
         if (RecordKind.ITEM in query.kinds) {
-            val walk = storage.log.walk(filter, millis, seq)
+            val walk = log.walk(filter, millis, seq)
             walks += HistoryWalk { max -> walk.next(max).map(Row::Txn) }
         }
-        val events = ApiConversions.events(query)
-        if (events.isNotEmpty()) {
+        val kinds = ApiConversions.events(query)
+        if (kinds.isNotEmpty()) {
             // An event has no cause, so the natural causes hidden by default must not hide it
             val said = filter.copy(excludedCauses = emptySet(), worldCauses = null)
-            val walk = storage.events.walk(said, events, millis, seq)
+            val walk = events.walk(said, kinds, millis, seq)
             walks += HistoryWalk { max -> walk.next(max).map(Row::Event) }
         }
         return walks

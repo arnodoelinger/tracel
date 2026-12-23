@@ -4,7 +4,10 @@ import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.annotations.Unstable
 import com.tracel.api.world.LookupArea
+import com.tracel.engine.capture.world.WorldRecorder
+import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.store.StoreAdmin
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey
@@ -15,16 +18,20 @@ import com.tracel.platform.common.failure.Then
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescueAll
+import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.cartridges.common.AirBlock
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.services.monitoring.TickBudgets
+import com.tracel.platform.paper.services.monitoring.TickGovernor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.World
+import org.bukkit.plugin.Plugin
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
@@ -34,7 +41,15 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Unstable
 internal class GenesisAudit(
-    private val services: TracelServices,
+    private val plugin: Plugin,
+    private val scope: CoroutineScope,
+    private val unit: UnitOfWork,
+    private val governor: TickGovernor,
+    private val logging: LoggingSettings,
+    private val store: StoreAdmin,
+    private val worldLog: WorldLog,
+    private val ignored: Ignored,
+    private val worldCapture: WorldRecorder,
     private val handles: SectionHandles,
     private val genesis: Genesis,
     private val audited: AuditedChunks,
@@ -59,17 +74,17 @@ internal class GenesisAudit(
      */
     @Suppress("DeferredResultUnused")
     fun request(world: World, chunks: Collection<Long>): Deferred<Unit>? {
-        if (services.logging.at(world).let { !it.blocks || !it.predates }) return null
+        if (logging.at(world).let { !it.blocks || !it.predates }) return null
         val uid = world.uid
         val tiles = chunks.filter { uid to it !in audited }.map(::tileOf).toSet()
         if (tiles.isEmpty()) return null
         val looks = tiles.map { tile ->
             running.computeIfAbsent(uid to tile) {
-                services.scope.async(start = CoroutineStart.LAZY) {
+                scope.async(start = CoroutineStart.LAZY) {
                     try {
                         rescueAll({ failure ->
                             Telemetry.error(failure)
-                            services.plugin.logger.failed("Could not look for changes made before Tracel.", failure, Then.SKIPPED)
+                            plugin.logger.failed("Could not look for changes made before Tracel.", failure, Then.SKIPPED)
                         }) {
                             lanes.withPermit { look(world, tile) }
                         }
@@ -79,7 +94,7 @@ internal class GenesisAudit(
                 }
             }.also(Deferred<Unit>::start)
         }
-        return services.scope.async { looks.awaitAll() }
+        return scope.async { looks.awaitAll() }
     }
 
     /**
@@ -95,7 +110,7 @@ internal class GenesisAudit(
      * Writes down, now and then, the chunks the server made while Tracel was here.
      */
     fun start() {
-        services.scope.launch {
+        scope.launch {
             while (isActive) {
                 delay(BORN_EVERY.milliseconds)
                 for ([world, keys] in born) {
@@ -116,7 +131,7 @@ internal class GenesisAudit(
         val made = withContext(Dispatchers.Default) {
             genesis.area(world, keys.minOf(::xOf), keys.minOf(::zOf), keys.maxOf(::xOf), keys.maxOf(::zOf))
         }
-        val millis = (services.storage.store.report().oldestMillis ?: (System.currentTimeMillis() - DAY_MILLIS)) - 1
+        val millis = (store.report().oldestMillis ?: (System.currentTimeMillis() - DAY_MILLIS)) - 1
         val done = keys.filter { audit(world, xOf(it), zOf(it), made.getValue(it), millis) }
         withContext(Dispatchers.IO) { audited.mark(uid, done) }
     }
@@ -131,7 +146,7 @@ internal class GenesisAudit(
         val worldId = WorldId(world.uid)
         val known = HashSet<BlockPos>()
         val region = LookupRegion(worldId, x, x, z, z)
-        for ((val at, val subject) in services.storage.worldLog.query(LookupFilter(region = region, limit = Int.MAX_VALUE))) {
+        for ((val at, val subject) in worldLog.query(LookupFilter(region = region, limit = Int.MAX_VALUE))) {
             if (subject is ChangeSubject.Block) known += at
         }
 
@@ -143,7 +158,7 @@ internal class GenesisAudit(
                 chunk == null -> edits.complete(emptyList())
                 else -> {
                     val pass = Comparison(made)
-                    services.governor.whenRoom(world, x, z) {
+                    governor.whenRoom(world, x, z) {
                         val finished = runCatching { compare(world, worldId, x, z, pass, known) }.getOrElse {
                             edits.complete(null)
                             return@whenRoom true
@@ -155,9 +170,9 @@ internal class GenesisAudit(
             }
         }
         val found = edits.await() ?: return false
-        for ([action, cells] in found.filterNot(services.capturing.ignored::edit).groupBy(::actionOf)) {
+        for ([action, cells] in found.filterNot(ignored::edit).groupBy(::actionOf)) {
             val batch = BlockEdits(action, CauseKind.PREDATES, null, millis, cells)
-            services.atomically { services.capturing.worldCapture.record(batch) }
+            unit.atomically { worldCapture.record(batch) }
         }
         return true
     }
@@ -221,16 +236,16 @@ internal class GenesisAudit(
         private val LANES = Runtime.getRuntime().availableProcessors().let { (it / 2).coerceIn(1, 4) }
         private const val DAY_MILLIS = 86_400_000L
 
-        fun of(services: TracelServices): GenesisAudit? {
+        fun of(plugin: Plugin, build: (SectionHandles, Genesis, AuditedChunks) -> GenesisAudit): GenesisAudit? {
             val handles = SectionHandles.load().getOrNull() ?: return null
             val genesis = Genesis.load().getOrElse { failure ->
-                services.plugin.logger.warning(
+                plugin.logger.warning(
                     "Changes made before Tracel are not looked for: this server makes chunks where Tracel does not look (${failure.messageOrName()}).",
                 )
                 return null
             }
-            val audited = AuditedChunks(services.plugin.dataFolder.toPath().resolve("genesis"))
-            return GenesisAudit(services, handles, genesis, audited)
+            val audited = AuditedChunks(plugin.dataFolder.toPath().resolve("genesis"))
+            return build(handles, genesis, audited)
         }
     }
 }

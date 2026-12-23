@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.engine.log.ContainerSlotLog
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import java.util.concurrent.ConcurrentHashMap
@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Which slot a container's stacks sit in, written down whenever it changes.
  */
-internal class SlotLayouts(private val services: TracelServices, private val commits: CommitQueue) {
+internal class SlotLayouts(private val containerSlots: ContainerSlotLog, private val commits: CommitQueue) {
     private val lastSeenSlots = ConcurrentHashMap<HolderId, Map<Int, Pair<ItemKey, Long>>>()
 
     /**
@@ -39,6 +39,6 @@ internal class SlotLayouts(private val services: TracelServices, private val com
         }
         if (lastSeenSlots.put(holder, slots) == slots) return
         val epochMillis = System.currentTimeMillis()
-        commits.committing("container slots at $holder") { services.storage.containerSlots.record(holder, epochMillis, slots) }
+        commits.committing("container slots at $holder") { containerSlots.record(holder, epochMillis, slots) }
     }
 }

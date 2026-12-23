@@ -2,7 +2,8 @@ package com.tracel.platform.paper.capture
 
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.rescue
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.common.storage.UnitOfWork
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -18,7 +19,11 @@ private const val MAX_COMMIT_BATCH = 256
  *
  * Each one runs under its own mark: a write that fails is rolled back alone and the rest of the batch stands.
  */
-internal class CommitQueue(private val services: TracelServices) {
+internal class CommitQueue(
+    private val scope: CoroutineScope,
+    private val unit: UnitOfWork,
+    private val pending: PendingCaptures,
+) {
     private class Commit(val what: String, val ticket: Long, val work: suspend () -> Unit)
 
     private val commits = Channel<Commit>(Channel.UNLIMITED)
@@ -28,13 +33,13 @@ internal class CommitQueue(private val services: TracelServices) {
      * Queues [work] for the next batch. [what] names it in the log if it fails.
      */
     fun committing(what: String, work: suspend () -> Unit) {
-        val ticket = services.capturing.pendingCaptures.owed()
+        val ticket = pending.owed()
         if (committer.compareAndSet(false, true)) startCommitter()
-        if (commits.trySend(Commit(what, ticket, work)).isFailure) services.capturing.pendingCaptures.done(ticket)
+        if (commits.trySend(Commit(what, ticket, work)).isFailure) pending.done(ticket)
     }
 
     private fun startCommitter() {
-        services.scope.launch {
+        scope.launch {
             val batch = ArrayList<Commit>(MAX_COMMIT_BATCH)
             for (first in commits) {
                 batch += first
@@ -42,28 +47,28 @@ internal class CommitQueue(private val services: TracelServices) {
                 try {
                     commitAll(batch)
                 } finally {
-                    for (commit in batch) services.capturing.pendingCaptures.done(commit.ticket)
+                    for (commit in batch) pending.done(commit.ticket)
                     batch.clear()
                 }
             }
         }.invokeOnCompletion {
-            while (true) services.capturing.pendingCaptures.done(commits.tryReceive().getOrNull()?.ticket ?: break)
+            while (true) pending.done(commits.tryReceive().getOrNull()?.ticket ?: break)
         }
     }
 
     private suspend fun commitAll(batch: List<Commit>) = rescue({ e ->
         logger.failed("Batch of ${batch.size} captures failed to commit", e)
     }) {
-        services.atomically {
+        unit.atomically {
             for (commit in batch) {
-                val mark = services.mark()
+                val mark = unit.mark()
                 rescue({ e ->
-                    services.rollbackTo(mark)
+                    unit.rollbackTo(mark)
                     val level = if (e is IllegalStateException) Level.FINE else Level.WARNING
                     logger.log(level, "Untracked material in ${commit.what}. Not recorded.", e)
                 }) {
                     commit.work()
-                    services.release(mark)
+                    unit.release(mark)
                 }
             }
         }

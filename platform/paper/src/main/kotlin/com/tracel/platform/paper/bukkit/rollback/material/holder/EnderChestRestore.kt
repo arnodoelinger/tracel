@@ -25,11 +25,11 @@ internal suspend fun MaterialRestorer.applyToEnderChest(
     sink: MutableCollection<Spill>,
     worn: WornStacks? = null,
 ): ApplyResult =
-    withContext(services.schedulers.entity(holder.uuid)) {
+    withContext(schedulers.entity(holder.uuid)) {
         val player = playerOf(holder.uuid)
         if (player == null) {
-            services.atomically {
-                services.storage.pendingDeliveries.enqueueAll(
+            unit.atomically {
+                pendingDeliveries.enqueueAll(
                     holder.uuid,
                     deltas,
                     job,
@@ -49,6 +49,6 @@ internal suspend fun MaterialRestorer.applyToEnderChest(
         }
         val at = player.location
         spillInRegion(holder, moves, at.world, at, sink)
-        services.capturing.differ.rebaseline(holder, enderChest.toItemTotals())
+        differ.rebaseline(holder, enderChest.toItemTotals())
         moves.failure() ?: ApplyResult.Ok
     }

@@ -20,6 +20,6 @@ import org.bukkit.Bukkit
  */
 @Unstable
 internal fun CommandDispatcher<CommandSourceStack>.listenToCommands() = observeVanilla { command, context, original ->
-    val services = (Bukkit.getPluginManager().getPlugin("Tracel") as? TracelPlugin)?.services
-    services?.let { CommandCapture(it).around(command, context, original) } ?: original.run(context)
+    val capture = (Bukkit.getPluginManager().getPlugin("Tracel") as? TracelPlugin)?.commandCapture
+    capture?.around(command, context, original) ?: original.run(context)
 }

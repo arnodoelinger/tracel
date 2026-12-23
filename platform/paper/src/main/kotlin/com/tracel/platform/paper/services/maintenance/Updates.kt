@@ -6,10 +6,10 @@ import com.google.gson.JsonParser
 import com.tracel.annotations.Observes
 import com.tracel.platform.paper.command.permission.Permission
 import com.tracel.platform.paper.command.permission.has
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.say
 import com.tracel.platform.paper.util.text.tr
 import com.tracel.platform.paper.util.version.Version
+import kotlinx.coroutines.CoroutineScope
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -124,14 +124,14 @@ private val EVERY = 12.hours
 /**
  * Looks for a newer `Tracel` now and then, and remembers the newest it found.
  */
-internal class UpdateChecker(private val services: TracelServices) {
+internal class UpdateChecker(private val plugin: Plugin, private val scope: CoroutineScope) {
     /**
      * The release to tell operators about, or `null` if this one is the newest known.
      */
     @Volatile
     var available: Release? = null; private set
 
-    val running: String = services.plugin.pluginMeta.version
+    val running: String = plugin.pluginMeta.version
 
     /**
      * Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start.
@@ -139,18 +139,18 @@ internal class UpdateChecker(private val services: TracelServices) {
     fun start() {
         val current = Version.parse(running) ?: return
         if (current.isDevelopment()) return
-        services.scope.launch {
+        scope.launch {
             while (isActive) {
                 try {
                     val found = ReleaseFeed.newerThan(current)
                     if (found != null && found.version != available?.version) {
-                        services.plugin.logger.info(
+                        plugin.logger.info(
                             "Update available: $running -> ${found.version}. Download: ${found.page}"
                         )
                     }
                     available = found
                 } catch (failure: Exception) {
-                    services.plugin.logger.log(Level.FINE, "Could not check for updates ($failure).")
+                    plugin.logger.log(Level.FINE, "Could not check for updates ($failure).")
                 }
                 delay(EVERY)
             }

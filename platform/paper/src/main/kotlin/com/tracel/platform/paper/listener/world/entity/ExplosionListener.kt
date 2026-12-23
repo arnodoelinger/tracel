@@ -17,12 +17,13 @@ import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.takeAll
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.ExplosionResult
 import org.bukkit.Location
 import org.bukkit.Material
@@ -42,13 +43,16 @@ import org.bukkit.event.entity.EntityExplodeEvent
  */
 @Unstable
 @Suppress("UnstableApiUsage")
-class ExplosionListener(services: TracelServices) : TracelListener(services) {
+class ExplosionListener(
+    capture: EventCapture,
+    private val redstoneTriggers: RedstoneTrigger,
+) : TracelListener(capture) {
     @Observes
     fun onEntityExplode(event: EntityExplodeEvent) {
         if (!event.explosionResult.destroys()) return
-        val causedBy = services.explosionActor(event.entity)
+        val causedBy = redstoneTriggers.explosionActor(event.entity)
             ?: (event.entity as? LivingEntity)?.let { HolderId.Entity(it.uniqueId) }
-        if (causedBy != null) services.listeners.redstoneTriggers.recordExplosion(event.location, causedBy)
+        if (causedBy != null) redstoneTriggers.recordExplosion(event.location, causedBy)
         capture(event.blockList(), causedBy, event.location)
     }
 
@@ -58,7 +62,7 @@ class ExplosionListener(services: TracelServices) : TracelListener(services) {
         val exploded = event.explodedBlockState
         val block = exploded.block
         val by = TouchCell.touched(block)?.let(HolderId::Player)
-            ?: services.listeners.redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
+            ?: redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
         val self = explodedCells(exploded)
         if (self.isNotEmpty()) {
             shape.edits(
@@ -69,7 +73,7 @@ class ExplosionListener(services: TracelServices) : TracelListener(services) {
                 edits = self,
             )
         }
-        if (by != null) services.listeners.redstoneTriggers.recordExplosion(exploded.location, by)
+        if (by != null) redstoneTriggers.recordExplosion(exploded.location, by)
         capture(event.blockList(), causedBy = by, from = exploded.location)
     }
 

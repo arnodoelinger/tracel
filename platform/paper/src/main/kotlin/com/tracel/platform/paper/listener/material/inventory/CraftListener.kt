@@ -2,6 +2,8 @@ package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -18,11 +20,12 @@ import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.*
 import com.tracel.platform.paper.bukkit.ledger.container
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.drop.CraftDrop
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import kotlinx.coroutines.CancellationException
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -40,7 +43,12 @@ import java.util.logging.Logger
 /**
  * Craft listener.
  */
-class CraftListener(services: TracelServices) : TracelListener(services) {
+class CraftListener(
+    capture: EventCapture,
+    private val frozen: FreezeGuard,
+    private val differ: SnapshotDiffer,
+    private val recorder: Recorder,
+) : TracelListener(capture) {
     private val logger = Logger.getLogger(CraftListener::class.java.name)
 
     @Observes
@@ -85,7 +93,7 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
      */
     @Observes(priority = Priority.HIGHEST)
     fun holdCrafterWhileRestoring(event: CrafterCraftEvent) {
-        services.listeners.frozen.cancelIfFrozen(event.block.toHolderId(), event)
+        frozen.cancelIfFrozen(event.block.toHolderId(), event)
     }
 
     @Observes
@@ -139,7 +147,7 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
                     )
                     if (into != null) {
                         material.adjust(into, productKey, productQty)
-                        services.capturing.capture.recordDirect(
+                        recorder.recordDirect(
                             flows = listOf(Flow(productKey, Quantity(productQty), holder, into, FlowKind.MOVE)),
                             epochMillis = epochMillis,
                             cause = CauseKind.CRAFT,
@@ -181,7 +189,7 @@ class CraftListener(services: TracelServices) : TracelListener(services) {
         val epochMillis = System.currentTimeMillis()
 
         // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
-        val seeded = services.capturing.differ.diffIfSeeded(playerHolder, totals)
+        val seeded = differ.diffIfSeeded(playerHolder, totals)
 
         owing {
             try {

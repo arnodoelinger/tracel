@@ -68,7 +68,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
     }
     // Census miss: one extra trip, not one per holder
     if (unknown.isNotEmpty()) {
-        val late = withContext(services.schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
+        val late = withContext(schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
         for ([holder, deltas] in unknown) {
             val where = late.at[holder.uuid]
             if (where == null) missing += holder
@@ -94,7 +94,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
                         world.getChunkAtAsync(at.x shr 4, at.z shr 4).await()
                     }
                 }
-                withContext(services.schedulers.region(at)) {
+                withContext(schedulers.region(at)) {
                     val world = worldOf(at.world)
                     if (world != null) world.loadEntities(at.x shr 4, at.z shr 4)
                     group.map { (val holder, val deltas, val at1 = at) ->
@@ -114,7 +114,7 @@ internal suspend fun MaterialRestorer.restoreEntityCargo(
                 }.map { [holder, result] ->
                     if (result !== ELSEWHERE_FAILURE) return@map holder to result
                     (val holder1 = holder, val deltas) = group.first { it.holder == holder }
-                    holder to withContext(services.schedulers.entity(holder.uuid)) {
+                    holder to withContext(schedulers.entity(holder.uuid)) {
                         inRegion { fillEntityCargo(holder1, deltas, forms, sink, asOf, worn) }
                     }
                 }

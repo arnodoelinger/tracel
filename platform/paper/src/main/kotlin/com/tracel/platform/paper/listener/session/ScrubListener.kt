@@ -2,8 +2,9 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.command.scrub.Scrubs
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent
 import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
@@ -17,8 +18,7 @@ import org.bukkit.event.player.*
  * `F` plays it, `Q` ends it, and nothing else the player does reaches
  * the world.
  */
-internal class ScrubListener(services: TracelServices) : TracelListener(services) {
-    private val scrubs get() = services.scrubs
+internal class ScrubListener(capture: EventCapture, private val scrubs: Scrubs) : TracelListener(capture) {
 
     // Keep as inspector
 

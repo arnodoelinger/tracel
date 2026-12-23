@@ -43,9 +43,9 @@ internal suspend fun MaterialRestorer.spillForGoneHull(
     sink: MutableCollection<Spill>,
 ): Boolean {
     if (deltas.values.any { it <= 0L }) return false
-    val here = services.listeners.whereabouts.lastKnown(holder.uuid) ?: return false
+    val here = whereabouts.lastKnown(holder.uuid) ?: return false
     val world = worldOf(here.world) ?: return false
     val at = HolderId.Block(here.world, here.x, here.y, here.z)
-    withContext(services.schedulers.region(at)) { spillGives(holder, deltas, forms, world, at, sink) }
+    withContext(schedulers.region(at)) { spillGives(holder, deltas, forms, world, at, sink) }
     return true
 }

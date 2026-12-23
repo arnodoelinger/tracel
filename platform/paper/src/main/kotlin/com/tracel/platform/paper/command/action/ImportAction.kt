@@ -4,11 +4,12 @@ import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.ImportControl
 import com.tracel.api.admin.TransferSummary
 import com.tracel.api.result.Res
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.action.support.describe
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.formatCount
 import com.tracel.platform.paper.util.units.formatMib
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Loads a `Tracel` database snapshot back from the export directory.
  */
-class ImportAction(private val services: TracelServices) {
+class ImportAction internal constructor(private val scope: CoroutineScope, private val api: CommandApi) {
     private val phase = AtomicInteger(IDLE)
 
     companion {
@@ -34,8 +35,8 @@ class ImportAction(private val services: TracelServices) {
      * Shows what would be replaced, with the buttons that go on or take a backup first.
      */
     fun preview(sender: CommandSender, fileName: String) {
-        services.scope.launch {
-            val snapshot = when (val got = services.commandApi.admin.snapshot(fileName)) {
+        scope.launch {
+            val snapshot = when (val got = api.admin.snapshot(fileName)) {
                 is Res.Ok -> got.value
                 is Res.Err -> return@launch badName(sender, fileName)
             }
@@ -59,14 +60,14 @@ class ImportAction(private val services: TracelServices) {
      * Replaces the database with the snapshot [fileName] and drops every cache that still remembers the old one.
      */
     fun execute(sender: CommandSender, fileName: String) {
-        services.scope.launch {
+        scope.launch {
             val control = object : ImportControl {
                 override fun stopRequested(): Boolean = phase.get() == STOPPING
 
                 override fun commit(): Boolean = phase.compareAndSet(CHECKING, REPLACING)
             }
             val done = try {
-                services.commandApi.admin.importSnapshot(fileName, control) {
+                api.admin.importSnapshot(fileName, control) {
                     phase.set(CHECKING)
                     sender.send("import.start", "file" to fileName)
                 }

@@ -71,7 +71,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         }
     }
     if (unknown.isNotEmpty()) {
-        val late = withContext(services.schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
+        val late = withContext(schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
         for ([holder, deltas] in unknown) {
             val where = late.at[holder.uuid]
             if (where == null) missing += holder else found += Pile(holder, deltas, where)
@@ -80,7 +80,7 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     if (missing.isNotEmpty()) {
         val stillGone = confirmGone(missing.toSet())
         for (holder in missing.filter { it !in stillGone }) {
-            val hint = services.listeners.groundWhereabouts.at(holder.uuid) ?: continue
+            val hint = groundWhereabouts.at(holder.uuid) ?: continue
             found += Pile(holder, live.getValue(holder), hint)
         }
         missing.retainAll(stillGone)
@@ -136,7 +136,7 @@ internal suspend fun MaterialRestorer.pilesInTurns(
     val at = pile.at
     throttle.yieldIfSpent(ENTITY_WEIGHT)
     pile.holder to if (ownsChunkAt(world, at.x, at.z)) inRegion { one(pile) }
-    else throttle.elsewhere(services.schedulers.region(at), at.x shr 4, at.z shr 4) { inRegion { one(pile) } }
+    else throttle.elsewhere(schedulers.region(at), at.x shr 4, at.z shr 4) { inRegion { one(pile) } }
 }
 
 /**
@@ -176,9 +176,9 @@ internal fun MaterialRestorer.takeGroundItem(
     }
 
     // Remember coords: undo must respawn this pile and the log never had a position
-    services.listeners.groundWhereabouts.remember(item)
-    services.listeners.selfManagedSpawns.forget(holder.uuid)
-    services.listeners.selfManagedWorld.whileRestoring { item.remove() }
+    groundWhereabouts.remember(item)
+    selfManagedSpawns.forget(holder.uuid)
+    selfManagedWorld.whileRestoring { item.remove() }
 
     // Short pile: pickup or merge. Silent success left the difference in two places
     return if (remaining == 0L) null else ApplyResult.Failed(
@@ -193,9 +193,9 @@ private fun MaterialRestorer.takeOrb(holder: HolderId.ItemEntity, orb: Experienc
         orb.experience = remaining.toInt()
         return null
     }
-    services.listeners.groundWhereabouts.remember(orb)
-    services.listeners.selfManagedSpawns.forget(holder.uuid)
-    services.listeners.selfManagedWorld.whileRestoring { orb.remove() }
+    groundWhereabouts.remember(orb)
+    selfManagedSpawns.forget(holder.uuid)
+    selfManagedWorld.whileRestoring { orb.remove() }
     return if (remaining == 0L) null else ApplyResult.Failed("short", mapOf(Experience.KEY to -remaining))
 }
 

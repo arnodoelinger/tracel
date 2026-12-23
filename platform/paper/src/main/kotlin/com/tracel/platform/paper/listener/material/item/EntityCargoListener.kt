@@ -14,12 +14,15 @@ import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
 import com.tracel.platform.paper.bukkit.ledger.entity.emptyCargo
 import com.tracel.platform.paper.bukkit.ledger.entity.toCargoHolderId
 import com.tracel.platform.paper.bukkit.ledger.entity.toPlacedEntityId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.dropsSelf
 import com.tracel.platform.paper.cartridges.entity.hullItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.listener.support.drop.BlockDrop
+import com.tracel.platform.paper.listener.support.drop.HullDrop
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.entity.*
 import org.bukkit.event.entity.EntityDeathEvent
@@ -40,7 +43,12 @@ import java.util.*
  * Unstable because of strange tick handling.
  */
 @Unstable
-class EntityCargoListener(services: TracelServices) : TracelListener(services) {
+class EntityCargoListener(
+    capture: EventCapture,
+    private val redstoneTriggers: RedstoneTrigger,
+    private val blockDrops: BlockDrop,
+    private val hullDrops: HullDrop,
+) : TracelListener(capture) {
     private val byPlayer = tickSet<UUID>(RECENT_TICKS)
 
     @Observes
@@ -71,7 +79,7 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
             if (!entity.isValid) return@later
             val at = entity.location
             // Empty claim means no nearby release; minting there doubled a dispensed arrow
-            services.listeners.blockDrops.claim(at.world, at.x, at.y, at.z, itemKey, 1L, holder)
+            blockDrops.claim(at.world, at.x, at.y, at.z, itemKey, 1L, holder)
         }
     }
 
@@ -146,8 +154,8 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
         // HangingBreakByEntityEvent extends HangingBreakEvent; handling both released the painting twice
         val by = (event as? HangingBreakByEntityEvent)?.remover as? Player
         val who = by?.let { HolderId.Player(it.uniqueId) }
-            ?: services.listeners.redstoneTriggers.recentExplosionNear(event.entity.location)
-            ?: services.listeners.redstoneTriggers.recentDispenseNear(event.entity.location)
+            ?: redstoneTriggers.recentExplosionNear(event.entity.location)
+            ?: redstoneTriggers.recentDispenseNear(event.entity.location)
         destroyed(event.entity, who)
     }
 
@@ -159,7 +167,7 @@ class EntityCargoListener(services: TracelServices) : TracelListener(services) {
         val cause = if (causedBy is HolderId.Block) CauseKind.DISPENSER else CauseKind.ENTITY_ACTION
         val hull = if (entity.dropsSelf()) entity.hullItemKey() else null
         if (hull != null) {
-            services.listeners.hullDrops.expect(entity.location, entity.toPlacedEntityId(), hull, causedBy)
+            hullDrops.expect(entity.location, entity.toPlacedEntityId(), hull, causedBy)
         } else {
             material.released(
                 cause = cause,

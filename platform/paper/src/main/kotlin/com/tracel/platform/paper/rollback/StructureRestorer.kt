@@ -19,6 +19,8 @@ import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.collection.CellSet
+import com.tracel.platform.common.scheduler.TracelSchedulers
+import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.rollback.structure.WriteGroup
 import com.tracel.platform.paper.bukkit.rollback.structure.apply.*
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShapes
@@ -31,7 +33,11 @@ import com.tracel.platform.paper.bukkit.rollback.structure.writeGroupOf
 import com.tracel.platform.paper.bukkit.world.preflightWorlds
 import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.cartridges.common.atRest
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
+import com.tracel.platform.paper.listener.support.guard.SpawnGuard
+import com.tracel.platform.paper.services.monitoring.TickGovernor
+import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicIntegerArray
@@ -43,10 +49,17 @@ import java.util.logging.Logger
  *
  * Grouping, claiming and retries are decided in [StructureRestoration].
  */
-class StructureRestorer(internal val services: TracelServices) : StructureWorld<WriteGroup> {
+class StructureRestorer(
+    internal val plugin: TracelPlugin,
+    internal val schedulers: TracelSchedulers,
+    internal val scope: CoroutineScope,
+    internal val governor: TickGovernor,
+    internal val whereabouts: EntityWhereabouts,
+    internal val selfManagedSpawns: SpawnGuard,
+    internal val selfManagedWorld: SelfManagedWorldGuard,
+    override val fluidFreeze: FluidFreeze,
+) : StructureWorld<WriteGroup> {
     internal val logger = Logger.getLogger(StructureRestorer::class.java.name)
-
-    override val fluidFreeze: FluidFreeze get() = services.restoring.fluidFreeze
 
     override fun preflight(steps: List<StructureStep>): PreflightResult {
         val worlds = ArrayList<WorldId>(2)
@@ -74,7 +87,7 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld<
     override fun prepare(steps: List<StructureStep>): WriteGroup = writeGroupOf(rested(steps))
 
     override suspend fun <T> onRegion(anchor: BlockPos, work: suspend () -> T): T =
-        withContext(services.schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) { work() }
+        withContext(schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) { work() }
 
     override fun claim(
         index: Int,
@@ -102,6 +115,11 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld<
         asItStood: LookupRegion?,
         cells: Map<WorldId, CellSet>?,
     ) = settleWritten(written, asItStood, cells)
+
+    /**
+     * Checks a player who logged out inside what a rollback has since written.
+     */
+    suspend fun rescueJoined(player: UUID) = checkJoined(player)
 
     override suspend fun wakeRedstone(positions: Sequence<BlockPos>) = wakeRedstoneAt(positions)
 }

@@ -8,6 +8,8 @@ import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 import com.tracel.api.write.WriteError
+import com.tracel.engine.log.EventLog
+import com.tracel.engine.store.Counters
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
@@ -19,12 +21,17 @@ import com.tracel.model.item.Quantity
 import com.tracel.model.world.ActionKind
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescue
+import com.tracel.platform.common.scheduler.TracelSchedulers
 import com.tracel.platform.paper.api.read.ActorHolders
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.capture.MaterialCapture
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.block.data.BlockData
@@ -37,7 +44,13 @@ import org.bukkit.inventory.ItemStack
  * else is named.
  */
 internal class TracelAttribution(
-    private val services: TracelServices,
+    private val schedulers: TracelSchedulers,
+    private val counters: Counters,
+    private val events: EventLog,
+    private val selfManagedWorld: SelfManagedWorldGuard,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
     private val signer: String,
     private val alive: () -> Boolean,
 ) : Attribution {
@@ -48,17 +61,17 @@ internal class TracelAttribution(
         val wanted = data.clone()
         val at = ApiConversions.pos(this)
         return guarded {
-            withContext(services.schedulers.region(HolderId.Block(at))) {
+            withContext(schedulers.region(HolderId.Block(at))) {
                 val block = world.getBlockAt(x, y, z)
                 val wasAir = block.type.isAir
                 val before = block.toShape()
-                services.listeners.selfManagedWorld.whileRestoring { block.setBlockData(wanted, true) }
+                selfManagedWorld.whileRestoring { block.setBlockData(wanted, true) }
                 val action = when {
                     block.type.isAir -> ActionKind.BLOCK_BREAK
                     wasAir -> ActionKind.BLOCK_PLACE
                     else -> ActionKind.BLOCK_CHANGE
                 }
-                services.capturing.shape.edit(block, before, block.toShape(), action, CauseKind.PLUGIN, causedBy)
+                shape.edit(block, before, block.toShape(), action, CauseKind.PLUGIN, causedBy)
                 Res.Ok(Unit)
             }
         }
@@ -72,7 +85,7 @@ internal class TracelAttribution(
         if (given.isEmpty) return Res.Ok(0)
         val player = this
         return guarded {
-            withContext(services.schedulers.entity(uniqueId)) {
+            withContext(schedulers.entity(uniqueId)) {
                 if (!player.isOnline) return@withContext Res.Err(WriteError.Offline)
                 val key = given.toItemKey()
                 val asked = given.amount
@@ -80,9 +93,9 @@ internal class TracelAttribution(
                 val put = (asked - left).toLong()
                 if (put > 0) {
                     val holder = HolderId.Player(player.uniqueId)
-                    services.capturing.material.adjust(holder, key, put)
+                    material.adjust(holder, key, put)
                     val flow = Flow(key, Quantity(put), HolderId.Source(SourceKind.PLUGIN), holder, FlowKind.MINT)
-                    services.capturing.material.direct(listOf(flow), CauseKind.PLUGIN, causedBy, player.toBlockPos())
+                    material.direct(listOf(flow), CauseKind.PLUGIN, causedBy, player.toBlockPos())
                 }
                 Res.Ok(left)
             }
@@ -99,10 +112,10 @@ internal class TracelAttribution(
         val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
         val millis = System.currentTimeMillis()
         return guarded {
-            services.capturing.pendingCaptures.owe().run {
-                services.storage.events.append(
+            pending.owe().run {
+                events.append(
                     ActorEvent(
-                        services.storage.counters.nextSeq(), EventKind.CUSTOM, causedBy, millis, at?.let(ApiConversions::pos),
+                        counters.nextSeq(), EventKind.CUSTOM, causedBy, millis, at?.let(ApiConversions::pos),
                         ApiConversions.customText(name, text),
                     ),
                 )
@@ -121,13 +134,14 @@ internal class TracelAttribution(
  * [QuietWrites] for one plugin: the same guard a rollback writes behind, so listeners look away.
  */
 internal class TracelQuiet(
-    private val services: TracelServices,
+    private val selfManagedWorld: SelfManagedWorldGuard,
+    private val unseen: UnseenChanges?,
     private val alive: () -> Boolean,
 ) : QuietWrites {
     override fun <T> quietly(action: () -> T): Res<T, WriteError> {
         if (!alive()) return Res.Err(WriteError.Revoked)
-        val done = services.listeners.selfManagedWorld.whileRestoring(action)
-        services.capturing.unseen?.quiet()
+        val done = selfManagedWorld.whileRestoring(action)
+        unseen?.quiet()
         return Res.Ok(done)
     }
 }

@@ -45,11 +45,11 @@ private suspend fun MaterialRestorer.takeProjectile(
     deltas: Map<ItemKey, Long>
 ): String? {
     if (holder.uuid !in LiveProjectile || deltas.values.any { it > 0L }) return null
-    return withContext(services.schedulers.entity(holder.uuid)) {
+    return withContext(schedulers.entity(holder.uuid)) {
         val projectile =
             Bukkit.getEntity(holder.uuid) as? Projectile ?: return@withContext "the projectile is no longer there"
         LiveProjectile.remove(holder.uuid)
-        services.listeners.selfManagedWorld.whileRestoring { projectile.remove() }
+        selfManagedWorld.whileRestoring { projectile.remove() }
         null
     }
 }

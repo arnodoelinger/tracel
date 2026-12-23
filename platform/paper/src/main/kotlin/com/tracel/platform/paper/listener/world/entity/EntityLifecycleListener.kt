@@ -25,19 +25,22 @@ import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.toShape
 import com.tracel.platform.paper.bukkit.command.CommandRun
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.isBlastSource
 import com.tracel.platform.paper.cartridges.entity.isScenery
 import com.tracel.platform.paper.cartridges.entity.logsWorldShape
 import com.tracel.platform.paper.cartridges.item.spawnsAnEntity
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.DispenseCell
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.platform.paper.util.concurrent.tickMap
 import com.tracel.platform.paper.util.concurrent.tickSet
 import com.tracel.platform.paper.util.runtime.Tried
+import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
 import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.NamespacedKey
@@ -58,6 +61,7 @@ import org.bukkit.event.vehicle.VehicleDestroyEvent
 import org.bukkit.event.vehicle.VehicleMoveEvent
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.persistence.PersistentDataType
+import org.bukkit.plugin.Plugin
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
@@ -79,7 +83,13 @@ private const val SWEEP_REACH = 8.0
  * Entity spawn / remove.
  */
 @Unstable
-class EntityLifecycleListener(services: TracelServices) : TracelListener(services) {
+class EntityLifecycleListener(
+    capture: EventCapture,
+    private val plugin: Plugin,
+    private val logging: LoggingSettings,
+    private val redstoneTriggers: RedstoneTrigger,
+    private val whereabouts: EntityWhereabouts,
+) : TracelListener(capture) {
     private val placedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val removedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val recordedSpawn = tickSet<UUID>(RECENT_TICKS)
@@ -89,7 +99,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     private val changing = tickMap<UUID, EntityShape>(CHANGING_TICKS, capacity = DYING_KEPT)
     private val touchedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val transformedBy = tickMap<UUID, Blame>(RECENT_TICKS)
-    private val madeByKey = NamespacedKey(services.plugin, "made_by")
+    private val madeByKey = NamespacedKey(plugin, "made_by")
     private val uses = ConcurrentHashMap<UUID, Use>()
     private val unlogged = ConcurrentHashMap.newKeySet<String>()
 
@@ -191,7 +201,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     fun onAddToWorld(event: EntityAddToWorldEvent) {
         val entity = event.entity
         if (!entity.isScenery()) return
-        services.listeners.whereabouts.remember(entity)
+        whereabouts.remember(entity)
     }
 
     @Observes
@@ -199,7 +209,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val from = event.from
         val to = event.to
         if (from.chunk.x == to.chunk.x && from.chunk.z == to.chunk.z && from.world == to.world) return
-        services.listeners.whereabouts.remember(event.vehicle)
+        whereabouts.remember(event.vehicle)
     }
 
     @Observes
@@ -212,8 +222,8 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         }
         val victim = event.entity
         if (!victim.logsWorldShape()) return
-        val who = services.explosionActor(event.damager)
-            ?: services.listeners.redstoneTriggers.recentExplosionNear(victim.location)
+        val who = redstoneTriggers.explosionActor(event.damager)
+            ?: redstoneTriggers.recentExplosionNear(victim.location)
         removedBy.put(victim.uniqueId, Blame(who, CauseKind.EXPLOSION))
     }
 
@@ -236,11 +246,11 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (restoring) return
         val entity = event.entity
         if (entity is ItemFrame) {
-            hitBy(entity, services.damageBlame(event))
+            hitBy(entity, redstoneTriggers.damageBlame(event))
             return
         }
         if (entity is ArmorStand || entity is EnderCrystal || entity is ExplosiveMinecart) {
-            val hit = services.damageBlame(event)
+            val hit = redstoneTriggers.damageBlame(event)
             val who = hit.who
             if (who != null) {
                 hitBy(entity, hit)
@@ -252,15 +262,15 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
             if (entity !is ArmorStand) return
         }
         if (entity.isScenery() && entity !is LivingEntity) {
-            hitBy(entity, services.damageBlame(event))
+            hitBy(entity, redstoneTriggers.damageBlame(event))
             return
         }
         if (entity !is LivingEntity || entity is Player) return
         if (!entity.logsWorldShape()) return
         if (entity.uniqueId in recordedRemove) return
-        val blame = services.damageBlame(event)
+        val blame = redstoneTriggers.damageBlame(event)
         if (entity.health - event.finalDamage > 0.0) {
-            if (services.logging.at(entity.world).entityDamage) reshaped(entity, blame.who, blame.cause)
+            if (logging.at(entity.world).entityDamage) reshaped(entity, blame.who, blame.cause)
             return
         }
         dying.put(entity.uniqueId, changing[entity.uniqueId] ?: entity.toShape())
@@ -341,19 +351,19 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (known?.who != null) return
         removedBy.put(
             entity.uniqueId,
-            Blame(services.listeners.redstoneTriggers.recentExplosionNear(entity.location), CauseKind.EXPLOSION),
+            Blame(redstoneTriggers.recentExplosionNear(entity.location), CauseKind.EXPLOSION),
         )
     }
 
     @Observes
     fun onVehicleDestroy(event: VehicleDestroyEvent) {
         val attacker = event.attacker
-        val near = services.listeners.redstoneTriggers.recentExplosionNear(event.vehicle.location)
+        val near = redstoneTriggers.recentExplosionNear(event.vehicle.location)
         val explosion = attacker.isBlastSource() || (attacker == null && near != null)
         val shooter = (attacker as? Projectile)?.shooter as? Player
         val who = (attacker as? Player)?.let { HolderId.Player(it.uniqueId) }
             ?: shooter?.let { HolderId.Player(it.uniqueId) }
-            ?: attacker?.let { services.explosionActor(it) }
+            ?: attacker?.let { redstoneTriggers.explosionActor(it) }
             ?: near
         val cause = if (explosion) CauseKind.EXPLOSION else if (shooter != null) CauseKind.PROJECTILE else null
         if (who != null || cause != null) removedBy.put(event.vehicle.uniqueId, Blame(who, cause))
@@ -368,11 +378,11 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val shooter = (byEntity as? Projectile)?.shooter as? Player
         val who: HolderId? = (byEntity as? Player)?.let { HolderId.Player(it.uniqueId) }
             ?: shooter?.let { HolderId.Player(it.uniqueId) }
-            ?: byEntity?.let { services.explosionActor(it) }
-            ?: if (explosion) services.listeners.redstoneTriggers.recentExplosionNear(event.entity.location) else null
+            ?: byEntity?.let { redstoneTriggers.explosionActor(it) }
+            ?: if (explosion) redstoneTriggers.recentExplosionNear(event.entity.location) else null
         val cause = if (explosion) CauseKind.EXPLOSION else if (shooter != null) CauseKind.PROJECTILE else null
         val dispensed = if (who == null && cause == null) {
-            services.listeners.redstoneTriggers.recentDispenseNear(event.entity.location)
+            redstoneTriggers.recentDispenseNear(event.entity.location)
         } else null
         val by = who ?: dispensed
         val why = cause ?: if (dispensed != null) CauseKind.DISPENSER else null
@@ -397,7 +407,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (entity is Item || entity is Player) return
         if (entity.uniqueId in travelling) return
         if (event.cause != EntityRemoveEvent.Cause.UNLOAD && event.cause != EntityRemoveEvent.Cause.PLAYER_QUIT) {
-            services.listeners.whereabouts.forget(entity.uniqueId)
+            whereabouts.forget(entity.uniqueId)
         }
         val blame = removedBy.remove(entity.uniqueId)
             ?: CommandRun.current?.who?.takeIf { event.cause in KILLED_BY_COMMAND }?.let { Blame(it) }
@@ -411,7 +421,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val exploded = blame?.cause == CauseKind.EXPLOSION ||
                 event.cause == EntityRemoveEvent.Cause.EXPLODE
         val who = blame?.who
-            ?: if (exploded) services.listeners.redstoneTriggers.recentExplosionNear(entity.location) else null
+            ?: if (exploded) redstoneTriggers.recentExplosionNear(entity.location) else null
         val shot = !exploded && who != null && blame?.cause == CauseKind.PROJECTILE
 
         bornUnlogged(entity)
@@ -430,7 +440,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val type = entity.type.key.toString()
         if (!unlogged.add(type)) return
         val who = (by as? HolderId.Player)?.uuid
-        services.plugin.logger.info(
+        plugin.logger.info(
             "$type (${entity.javaClass.interfaces.firstOrNull()?.simpleName ?: entity.javaClass.simpleName}) appeared " +
                     "beside $who using an item, and is not a kind the world log keeps."
         )
@@ -482,10 +492,10 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         val blame = removedBy.remove(stand.uniqueId)
         val who = blame?.who
             ?: (by.causingEntity as? Player)?.let { HolderId.Player(it.uniqueId) }
-            ?: by.directEntity?.takeIf { blast }?.let { services.explosionActor(it) }
+            ?: by.directEntity?.takeIf { blast }?.let { redstoneTriggers.explosionActor(it) }
             ?: CommandRun.current?.who
             ?: HitActor.of(stand)
-            ?: if (blast) services.listeners.redstoneTriggers.recentExplosionNear(stand.location) else null
+            ?: if (blast) redstoneTriggers.recentExplosionNear(stand.location) else null
         val shot = who != null && (blame?.cause == CauseKind.PROJECTILE || HitActor.wasShot(stand.uniqueId))
         bornUnlogged(stand)
         record(
@@ -630,7 +640,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (restoring) return
         if (entity.uniqueId in seenFor(after)) return
         if (after) markMadeBy(entity, causedBy)
-        if (after) services.listeners.whereabouts.remember(entity) else services.listeners.whereabouts.forget(entity.uniqueId)
+        if (after) whereabouts.remember(entity) else whereabouts.forget(entity.uniqueId)
         val living = if (after) null else lastSeen(entity.uniqueId)
         record(
             action = action,
@@ -655,12 +665,12 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (restoring) return
         if (!seenFor(after).add(uuid)) return
         if (after) {
-            services.listeners.whereabouts.remember(
+            whereabouts.remember(
                 uuid,
                 HolderId.Block(at.world, at.x, at.y, at.z),
             )
         } else {
-            services.listeners.whereabouts.forget(uuid)
+            whereabouts.forget(uuid)
         }
         val now = System.currentTimeMillis()
         val resolvedCause = cause

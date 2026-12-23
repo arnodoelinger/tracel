@@ -12,8 +12,8 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.common.failure.failed
+import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.runtime.Warnings
 import java.util.*
 import java.util.logging.Level
@@ -39,13 +39,13 @@ internal object FaweLogging {
     /**
      * Adds a processor to [extent], which must be (or sit on top of) `FAWE`'s chunk queue.
      */
-    fun attach(extent: Extent, services: TracelServices, world: WorldId, player: UUID) {
-        extent.addProcessor(ChunkLogger(services, world, HolderId.Player(player)))
+    fun attach(extent: Extent, shape: ShapeCapture, world: WorldId, player: UUID) {
+        extent.addProcessor(ChunkLogger(shape, world, HolderId.Player(player)))
     }
 }
 
 private class ChunkLogger(
-    private val services: TracelServices,
+    private val shape: ShapeCapture,
     private val world: WorldId,
     private val by: HolderId.Player,
 ) : IBatchProcessor {
@@ -91,7 +91,7 @@ private class ChunkLogger(
     private fun send(buffer: EditBuffer, epochMillis: Long) {
         for ([action, edits] in buffer.drain()) {
             for (slice in edits.chunked(BATCH)) {
-                services.capturing.shape.edits(action, CauseKind.PLAYER_ACTION, by, world, slice, epochMillis)
+                shape.edits(action, CauseKind.PLAYER_ACTION, by, world, slice, epochMillis)
             }
         }
     }

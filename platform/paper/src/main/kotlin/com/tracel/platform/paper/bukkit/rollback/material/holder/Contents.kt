@@ -34,8 +34,8 @@ internal suspend fun MaterialRestorer.contentsOf(holders: Set<HolderId>): Map<Ho
         async {
             val held = when (holder) {
                 is HolderId.Block -> insideOf(holder)
-                is HolderId.ItemEntity -> insideOf(holder.uuid, services.listeners.groundWhereabouts.at(holder.uuid))
-                is HolderId.Entity -> insideOf(holder.uuid, services.listeners.whereabouts.at(holder.uuid))
+                is HolderId.ItemEntity -> insideOf(holder.uuid, groundWhereabouts.at(holder.uuid))
+                is HolderId.Entity -> insideOf(holder.uuid, whereabouts.at(holder.uuid))
                 else -> null
             }
             held?.let { holder to it }
@@ -48,7 +48,7 @@ internal suspend fun MaterialRestorer.contentsOf(holders: Set<HolderId>): Map<Ho
  * leaves only looking for it, around the blocks its items came from.
  */
 private suspend fun MaterialRestorer.lookForPiles(holders: Set<HolderId>) {
-    val whereabouts = services.listeners.groundWhereabouts
+    val whereabouts = groundWhereabouts
     val lost = holders.filterIsInstance<HolderId.ItemEntity>().filter { whereabouts.at(it.uuid) == null }.mapTo(HashSet()) { it.uuid }
     if (lost.isEmpty()) return
     val chunks = HashSet<Triple<WorldId, Int, Int>>()
@@ -59,7 +59,7 @@ private suspend fun MaterialRestorer.lookForPiles(holders: Set<HolderId>) {
     for ([id, cx, cz] in chunks) {
         val world = worldOf(id) ?: continue
         world.getChunkAtAsync(cx, cz).awaitOrNull()
-        withContext(services.schedulers.region(HolderId.Block(id, cx shl 4, 0, cz shl 4))) {
+        withContext(schedulers.region(HolderId.Block(id, cx shl 4, 0, cz shl 4))) {
             world.loadEntities(cx, cz)
             for (entity in world.getChunkAt(cx, cz).entities) if (entity.uniqueId in lost) whereabouts.remember(entity)
         }
@@ -67,7 +67,7 @@ private suspend fun MaterialRestorer.lookForPiles(holders: Set<HolderId>) {
 }
 
 private suspend fun MaterialRestorer.insideOf(holder: HolderId.Block): Map<ItemKey, Long>? =
-    withContext(services.schedulers.region(holder)) {
+    withContext(schedulers.region(holder)) {
         val state = worldOf(holder.world)?.getBlockAt(holder.x, holder.y, holder.z)?.getState(false) as? TileState
         ((state as? Chest)?.blockInventory ?: (state as? InventoryHolder)?.inventory)?.toItemTotals()
     }
@@ -76,7 +76,7 @@ private suspend fun MaterialRestorer.insideOf(uuid: UUID, at: HolderId.Block?): 
     if (at == null) return null
     val world = worldOf(at.world) ?: return null
     world.getChunkAtAsync(at.x shr 4, at.z shr 4).awaitOrNull()
-    return withContext(services.schedulers.region(at)) {
+    return withContext(schedulers.region(at)) {
         world.loadEntities(at.x shr 4, at.z shr 4)
         when (val entity = Bukkit.getEntity(uuid)) {
             null -> null

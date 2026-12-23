@@ -40,14 +40,14 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
     when (entity) {
         is ArmorStand -> {
             applyArmorStand(entity, deltas, forms, moves, worn)
-            entity.resyncCargoViewers(services.plugin)
-            services.capturing.differ.forget(holder)
+            entity.resyncCargoViewers(plugin)
+            differ.forget(holder)
         }
 
         is ItemFrame -> {
             applyItemFrame(entity, deltas, forms, moves, worn)
-            entity.resyncCargoViewers(services.plugin)
-            services.capturing.differ.forget(holder)
+            entity.resyncCargoViewers(plugin)
+            differ.forget(holder)
         }
 
         is InventoryHolder -> {
@@ -93,14 +93,14 @@ internal suspend fun MaterialRestorer.fillEntityCargo(
             }
 
             // Chest flag is metadata the client often misses
-            if (attach || detach) entity.resyncCargoViewers(services.plugin)
+            if (attach || detach) entity.resyncCargoViewers(plugin)
 
-            services.capturing.differ.rebaseline(holder, entity.cargoStacks().toItemTotals())
+            differ.rebaseline(holder, entity.cargoStacks().toItemTotals())
         }
         // What a mob holds or wears it picked up or was given: take it out of the slot, give it back into one
         is Mob -> {
             applyMobEquipment(entity, deltas, forms, moves)
-            services.capturing.differ.forget(holder)
+            differ.forget(holder)
         }
         // Mint-through mob (egg via chicken): no inventory. Spill under the animal rather than vanish
         else -> {

@@ -3,8 +3,9 @@ package com.tracel.platform.paper.listener.world.chronicle
 import com.tracel.annotations.Observes
 import com.tracel.engine.world.Chronicle
 import com.tracel.model.world.WorldId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.bukkit.event.world.ChunkLoadEvent
 import org.bukkit.event.world.ChunkUnloadEvent
@@ -17,20 +18,24 @@ import org.bukkit.event.world.WorldUnloadEvent
  *
  * Neither waits on the event thread.
  */
-internal class ChronicleListener(services: TracelServices, private val chronicle: Chronicle) : TracelListener(services) {
+internal class ChronicleListener(
+    capture: EventCapture,
+    private val scope: CoroutineScope,
+    private val chronicle: Chronicle,
+) : TracelListener(capture) {
     @Observes
     fun onUnload(event: ChunkUnloadEvent) {
         val world = WorldId(event.world.uid)
         val chunk = event.chunk
         val x = chunk.x
         val z = chunk.z
-        services.scope.launch { chronicle.quiet(world, x, z) }
+        scope.launch { chronicle.quiet(world, x, z) }
     }
 
     @Observes
     fun onWorldUnload(event: WorldUnloadEvent) {
         val world = WorldId(event.world.uid)
-        services.scope.launch { chronicle.retire(world) }
+        scope.launch { chronicle.retire(world) }
     }
 
     @Observes
@@ -40,6 +45,6 @@ internal class ChronicleListener(services: TracelServices, private val chronicle
         val chunk = event.chunk
         val x = chunk.x
         val z = chunk.z
-        services.scope.launch { chronicle.warm(world, x, z) }
+        scope.launch { chronicle.warm(world, x, z) }
     }
 }

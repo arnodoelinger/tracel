@@ -5,13 +5,15 @@ import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.RecordKind
 import com.tracel.api.result.TracelException
 import com.tracel.api.result.getOrElse
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.rollback.FilterResult
 import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.scrub.ScrubTimelineBuilder
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.command.scrub.Scrubs
 import com.tracel.platform.paper.util.text.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import net.kyori.adventure.audience.Audience
@@ -22,7 +24,7 @@ import org.bukkit.entity.Player
 /**
  * `/tracel scrub`: the mouse wheel as a time machine for the blocks around you.
  */
-internal class ScrubAction(private val services: TracelServices) {
+internal class ScrubAction(private val scope: CoroutineScope, private val scrubs: Scrubs, private val api: CommandApi) {
     /**
      * Reads the blocks the flags name and puts [sender] into the scrub of them.
      */
@@ -33,9 +35,9 @@ internal class ScrubAction(private val services: TracelServices) {
         when (val filter = RollbackArgument.build(sender, parsed, wholeWorld = true)) {
             is FilterResult.Rejected -> refuse(sender, filter.reasons.asReason())
             is FilterResult.Ok -> {
-                val job = services.scope.launch(start = CoroutineStart.LAZY) { scrub(sender, filter) }
-                services.scrubs.reading(sender, job)
-                job.invokeOnCompletion { services.scrubs.read(sender, job) }
+                val job = scope.launch(start = CoroutineStart.LAZY) { scrub(sender, filter) }
+                scrubs.reading(sender, job)
+                job.invokeOnCompletion { scrubs.read(sender, job) }
                 job.start()
             }
         }
@@ -46,18 +48,18 @@ internal class ScrubAction(private val services: TracelServices) {
      */
     fun stop(sender: CommandSender) {
         if (sender !is Player) return sender.send("scrub.players_only")
-        if (services.scrubs.cancelRead(sender)) return sender.send("scrub.stopped")
-        if (services.scrubs.of(sender) == null) {
+        if (scrubs.cancelRead(sender)) return sender.send("scrub.stopped")
+        if (scrubs.of(sender) == null) {
             return sender.failed("scrub.failed", tr("scrub.reason.none"), tr("scrub.hint.none"))
         }
-        services.scrubs.end(sender)
+        scrubs.end(sender)
         sender.send("scrub.stopped")
     }
 
     private suspend fun scrub(player: Player, filter: FilterResult.Ok) {
         val query = filter.query.copy(kinds = setOf(RecordKind.BLOCK))
         val world = query.area?.world ?: return refuse(player, tr("common.reason.need_scope"))
-        val reads = services.commandApi.reads
+        val reads = api.reads
         reads.settle()
 
         val builder = ScrubTimelineBuilder(world)
@@ -82,7 +84,7 @@ internal class ScrubAction(private val services: TracelServices) {
                 timeline.close()
                 return player.failed("scrub.failed", tr("scrub.reason.nothing"), tr("scrub.hint.nothing"))
             }
-            services.scrubs.begin(player, timeline)
+            scrubs.begin(player, timeline)
             player.report(
                 tr("scrub.started"),
                 Component.empty(),

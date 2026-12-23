@@ -6,16 +6,14 @@ import com.tracel.engine.store.ImportInterrupted
 import com.tracel.engine.store.StoreFormatException
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.paper.api.TracelBackend
-import com.tracel.platform.paper.bukkit.item.PendingItemForms
 import com.tracel.platform.paper.bukkit.server.killServer
 import com.tracel.platform.paper.bukkit.server.serverIsStopping
+import com.tracel.platform.paper.capture.CommandCapture
+import com.tracel.platform.paper.command.tree.ActionSet
 import com.tracel.platform.paper.command.tree.CommandActions
 import com.tracel.platform.paper.command.tree.TracelCommand
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.CriticalDiskSpace
 import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.paper.services.monitoring.TracelMetrics
 import com.tracel.platform.paper.services.startup.DeveloperFlagMissing
 import com.tracel.platform.paper.services.startup.TracelRuntime
 import com.tracel.platform.paper.services.startup.enableTracel
@@ -23,7 +21,10 @@ import com.tracel.platform.paper.util.runtime.stopping
 import com.tracel.platform.paper.util.text.Messages
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
@@ -35,12 +36,12 @@ import java.util.logging.Level
 class TracelPlugin : JavaPlugin() {
     @Volatile
     private var runtime: TracelRuntime? = null
-    private var api: TracelBackend? = null
 
     @Volatile
     private var stoppedOnPurpose: Boolean = false
 
-    internal val services: TracelServices? get() = runtime?.services
+    internal val actions: ActionSet? get() = runtime?.actions
+    internal val commandCapture: CommandCapture? get() = runtime?.commandCapture
 
     override fun onEnable() {
         try {
@@ -95,32 +96,17 @@ class TracelPlugin : JavaPlugin() {
     }
 
     private fun open() {
-        val enabled = enableTracel(this)
-        runtime = enabled
-        api = TracelBackend(this, enabled.services).also { it.open() }
+        val run = enableTracel(this)
+        runtime = run
+        run.front.start()
     }
 
     private fun close() {
-        stopping(logger, "addons") { api?.close() }
-        api = null
-        stopping(logger, "metrics") { TracelMetrics.stop() }
-        val run = runtime
-        stopping(logger, "scrubs") { run?.services?.scrubs?.dropAll() }
+        val run = runtime ?: return
+        // Nothing in front waits for anything, so this is over before the next line
+        CoroutineScope(Dispatchers.Unconfined).launch { run.front.stop() }
         stopping(logger, "storage") {
-            val live = run ?: return@stopping
-            val clean = live.store.closeAfter(5_000L) {
-                stopping(logger, "the WorldEdit hook") { live.services.worldEdit?.close() }
-                stopping(logger, "the LuckPerms hook") { live.services.luckPerms?.close() }
-                stopping(logger, "the last captures") { live.lastCaptures() }
-                live.drain.cancel()
-                live.entityDrain.cancel()
-                live.formDrain.cancel()
-                live.releaseDrain.cancel()
-                live.services.scope.coroutineContext[Job]?.let {
-                    it.cancel()
-                    it.join()
-                }
-            }
+            val clean = run.store.closeAfter(5_000L) { run.back.stop() }
             if (!clean) logger.warning("Stopped waiting for the last writes after 5 s. Shutdown goes on.")
         }
         runtime = null
@@ -143,20 +129,6 @@ class TracelPlugin : JavaPlugin() {
             if (failure == null) return@invokeOnCompletion
             logger.log(Level.SEVERE, "Tracel's $what died (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
             killServer(this)
-        }
-    }
-
-    /**
-     * Item form writer.
-     */
-    internal suspend fun writeItemForms(services: TracelServices) {
-        val batch = PendingItemForms.drain()
-        if (batch.isEmpty()) return
-        try {
-            services.storage.itemForms.putAll(batch)
-        } catch (failure: Throwable) {
-            PendingItemForms.requeue(batch)
-            throw failure
         }
     }
 }

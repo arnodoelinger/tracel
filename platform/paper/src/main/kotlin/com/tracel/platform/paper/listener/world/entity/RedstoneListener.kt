@@ -3,8 +3,9 @@ package com.tracel.platform.paper.listener.world.entity
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.cartridges.mechanics.blastsWhenUsed
 import com.tracel.platform.paper.cartridges.mechanics.canPrimeTnt
 import com.tracel.platform.paper.cartridges.mechanics.isButtonOrLever
@@ -28,13 +29,13 @@ import org.bukkit.event.player.PlayerInteractEvent
  * A bed or an anchor clicked in the wrong world goes off as a press does.
  */
 @Unstable
-class RedstoneListener(services: TracelServices) : TracelListener(services) {
+class RedstoneListener(capture: EventCapture, private val redstoneTriggers: RedstoneTrigger) : TracelListener(capture) {
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
         if (event is BlockMultiPlaceEvent) return
         if (!event.block.type.canPrimeTnt()) return
         val block = event.block
-        services.listeners.redstoneTriggers.recordPress(
+        redstoneTriggers.recordPress(
             block.world, block.x, block.y, block.z,
             HolderId.Player(event.player.uniqueId),
         )
@@ -49,7 +50,7 @@ class RedstoneListener(services: TracelServices) : TracelListener(services) {
             else -> false
         }
         if (!isPress) return
-        services.listeners.redstoneTriggers.recordPress(
+        redstoneTriggers.recordPress(
             block.world,
             block.x,
             block.y,
@@ -63,7 +64,7 @@ class RedstoneListener(services: TracelServices) : TracelListener(services) {
         if (event.entity is Player) return
         if (!event.block.type.isPressurePlate()) return
         val block = event.block
-        services.listeners.redstoneTriggers.recordPress(
+        redstoneTriggers.recordPress(
             block.world,
             block.x,
             block.y,
@@ -92,6 +93,6 @@ class RedstoneListener(services: TracelServices) : TracelListener(services) {
         val creeper = event.rightClicked as? Creeper ?: return
         val item = event.player.inventory.getItem(event.hand)
         if (!item.type.ignitesCreepers()) return
-        services.listeners.redstoneTriggers.recordCreeperIgnition(creeper.uniqueId, HolderId.Player(event.player.uniqueId))
+        redstoneTriggers.recordCreeperIgnition(creeper.uniqueId, HolderId.Player(event.player.uniqueId))
     }
 }

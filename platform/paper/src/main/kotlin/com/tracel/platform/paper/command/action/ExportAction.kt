@@ -3,11 +3,12 @@ package com.tracel.platform.paper.command.action
 import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.TransferSummary
 import com.tracel.api.result.Res
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.action.support.describe
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.text.*
 import com.tracel.platform.paper.util.units.formatCount
 import com.tracel.platform.paper.util.units.formatMib
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
@@ -26,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Writes `Tracel` database snapshots to the export directory.
  */
-class ExportAction(private val services: TracelServices) {
+class ExportAction internal constructor(private val scope: CoroutineScope, private val api: CommandApi) {
     private val running = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
 
@@ -35,8 +36,8 @@ class ExportAction(private val services: TracelServices) {
      */
     fun confirmExport(sender: CommandSender) {
         val locale = localeOf(sender)
-        val size = services.commandApi.admin.storeBytes
-        val free = freeSpace(services.commandApi.admin.exportDirectory)
+        val size = api.admin.storeBytes
+        val free = freeSpace(api.admin.exportDirectory)
         val args = arrayOf("size" to formatMib(locale, size), "free" to formatMib(locale, free))
         sender.say(
             Component.join(
@@ -58,9 +59,9 @@ class ExportAction(private val services: TracelServices) {
         stopping.set(false)
         sender.send("export.start")
 
-        services.scope.launch {
+        scope.launch {
             val done = try {
-                services.commandApi.admin.export(stopping::get)
+                api.admin.export(stopping::get)
             } finally {
                 running.set(false)
             }

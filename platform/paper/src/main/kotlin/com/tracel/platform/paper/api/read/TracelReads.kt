@@ -10,9 +10,11 @@ import com.tracel.api.result.andThen
 import com.tracel.api.result.getOrElse
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.place
+import com.tracel.engine.actor.ActorFacts as StoredActors
+import com.tracel.engine.ledger.ItemForms
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.capture.CaptureQueues
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -32,13 +34,15 @@ private const val AHEAD_FROM = 4096
  * [HistoryReads] over the world, transaction and event logs.
  */
 internal class TracelReads(
-    private val services: TracelServices,
-    private val rows: HistoryRows = HistoryRows(services),
+    private val itemForms: ItemForms,
+    private val actors: StoredActors,
+    private val captures: CaptureQueues,
+    private val rows: HistoryRows,
     private val open: () -> Boolean = { true },
 ) : HistoryReads {
     override fun history(query: HistoryQuery): History = read(query)
 
-    override fun actorFacts(): ActorFacts = Actors(services.storage.actors)
+    override fun actorFacts(): ActorFacts = Actors(actors)
 
     override fun Block.history(build: HistoryQuery.Builder.() -> Unit): History =
         read(HistoryQuery(area = LookupArea.of(place)).with(build))
@@ -85,7 +89,7 @@ internal class TracelReads(
         return Res.Ok(took.values.sortedByDescending { it.amount })
     }
 
-    override suspend fun settle(): Boolean = services.capturing.flushCapture()
+    override suspend fun settle(): Boolean = captures.flush()
 
     override fun watch(build: HistoryQuery.Builder.() -> Unit): Flow<HistoryRecord> {
         val query = HistoryQuery().with(build)
@@ -123,7 +127,7 @@ internal class TracelReads(
 
     private suspend fun learnItemNames(rows: List<Row>) {
         val keys = rows.filterIsInstance<Row.Txn>().flatMapTo(HashSet()) { row -> row.transaction.flows.map { it.itemKey } }
-        if (keys.isNotEmpty()) Extensions.live.learnItemNames(keys) { services.storage.itemForms.get(it) }
+        if (keys.isNotEmpty()) Extensions.live.learnItemNames(keys) { itemForms.get(it) }
     }
 
     private inner class LogHistory(override val query: HistoryQuery) : History {

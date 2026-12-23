@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray
  */
 internal fun StructureRestorer.dispatchAt(step: StructureStep): BlockPos {
     if (step is StructureStep.RemoveEntity) {
-        val here = services.listeners.whereabouts.at(step.entity) ?: return step.at
+        val here = whereabouts.at(step.entity) ?: return step.at
         return BlockPos(here.world, here.x, here.y, here.z)
     }
     return step.at

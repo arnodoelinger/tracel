@@ -1,7 +1,14 @@
 package com.tracel.platform.paper.integration.worldedit
 
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.common.lifecycle.Part
+import com.tracel.platform.paper.capture.MaterialCapture
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.config.LoggingSettings
+import com.tracel.platform.paper.listener.registerObserved
 import org.bukkit.Bukkit
+import org.bukkit.event.Listener
+import org.bukkit.plugin.Plugin
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -10,6 +17,7 @@ private val logger = Logger.getLogger("WorldEditSupport")
 private val PLUGINS = listOf(WorldEditSupport.FAWE, "WorldEdit")
 
 private const val EXTENT_PACKAGE = "com.tracel.platform.paper"
+private const val EXTENT_CLASS = $$"com.tracel.platform.paper.integration.worldedit.worldedithook$loggingextent"
 
 /**
  * Starts logging `WorldEdit` / `FAWE` edits when one of them is on the server.
@@ -17,26 +25,42 @@ private const val EXTENT_PACKAGE = "com.tracel.platform.paper"
  * Nothing here touches a `WorldEdit` class: they are only loaded by [WorldEditHook], and only once a
  * `WorldEdit` plugin is known to be enabled, so a server without one never sees a missing class.
  */
-internal object WorldEditSupport {
-    const val FAWE = "FastAsyncWorldEdit"
+internal class WorldEditSupport(
+    private val plugin: Plugin,
+    private val logging: LoggingSettings,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
+) : Part, Listener {
+    @Volatile
+    private var hook: AutoCloseable? = null
 
-    /**
-     * Attaches the hook if it can and should be. Safe to call again.
-     *
-     * @return `true` if a hook is attached afterwards.
-     */
+    val attached: Boolean get() = hook != null
+
+    override fun start() {
+        if (!logging.anywhere { (val blocks, val worldEdit) -> blocks && worldEdit }) return
+        attach()
+        registerObserved(this, plugin)
+    }
+
+    override suspend fun stop() = detach()
+
     @Synchronized
-    fun attach(services: TracelServices): Boolean {
-        if (services.worldEdit != null) return true
-        if (!services.logging.anywhere { it.blocks && it.worldEdit }) return false
-        val found = PLUGINS.firstOrNull { Bukkit.getPluginManager().isPluginEnabled(it) } ?: return false
+    private fun attach() {
+        if (attached) return
+        val found = PLUGINS.firstOrNull { Bukkit.getPluginManager().isPluginEnabled(it) } ?: return
         if (found == FAWE) allowExtents()
-        return try {
-            val hook = WorldEditHook(services)
+        try {
+            val hook = WorldEditHook(
+                plugin = plugin,
+                logging = logging,
+                pending = pending,
+                shape = shape,
+                material = material,
+            )
             hook.register()
-            services.worldEdit = hook
+            this.hook = hook
             logger.info("Logging edits made with $found.")
-            true
         } catch (failure: Throwable) {
             val why = if (failure is LinkageError) {
                 "its API is not the one Tracel was built against (${failure.message})"
@@ -44,14 +68,15 @@ internal object WorldEditSupport {
                 failure.toString()
             }
             logger.log(Level.WARNING, "Edits made with $found will not be logged ($why).", failure)
-            false
         }
     }
 
-    /**
-     * `FAWE` drops an extent a plugin wraps around it, unless the extent's class is named in `extent.allowed-plugins`.
-     * `Tracel` wraps one where `FAWE` writes block by block, so it adds itself to that list, in memory.
-     */
+    @Synchronized
+    private fun detach() {
+        hook?.close()
+        hook = null
+    }
+
     private fun allowExtents() {
         try {
             val loader = Bukkit.getPluginManager().getPlugin(FAWE)?.javaClass?.classLoader ?: return
@@ -76,10 +101,7 @@ internal object WorldEditSupport {
         }
     }
 
-    /**
-     * Whether [name] is one of the plugins [attach] looks for.
-     */
-    fun isWorldEdit(name: String): Boolean = name in PLUGINS
+    companion {
+        const val FAWE = "FastAsyncWorldEdit"
+    }
 }
-
-private const val EXTENT_CLASS = "com.tracel.platform.paper.integration.worldedit.worldedithook\$loggingextent"

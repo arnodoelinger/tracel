@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.command.scrub
 
+import com.tracel.platform.common.lifecycle.Part
 import kotlinx.coroutines.Job
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -10,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
  * The players who are scrubbing right now, one [Scrub] each,
  * and those still waiting for history to be read.
  */
-internal class Scrubs(private val plugin: Plugin) {
+internal class Scrubs(private val plugin: Plugin) : Part {
     private val sessions = ConcurrentHashMap<UUID, Scrub>()
     private val reads = ConcurrentHashMap<UUID, Job>()
 
@@ -72,7 +73,5 @@ internal class Scrubs(private val plugin: Plugin) {
     /**
      * Forgets every scrub, at shutdown.
      */
-    fun dropAll() {
-        (sessions.keys + reads.keys).toList().forEach(::drop)
-    }
+    override suspend fun stop() = (sessions.keys + reads.keys).toList().forEach(::drop)
 }

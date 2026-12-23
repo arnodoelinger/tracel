@@ -3,8 +3,10 @@ package com.tracel.platform.paper.listener.session
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.annotations.Unstable
+import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.command.action.LookupAction
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.session.specifics.InspectorState
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
 import org.bukkit.event.block.Action
@@ -19,7 +21,11 @@ import org.bukkit.inventory.EquipmentSlot
  * The inspector.
  */
 @Unstable
-class InspectListener(services: TracelServices) : TracelListener(services) {
+class InspectListener(
+    capture: EventCapture,
+    private val inspectors: InspectorState,
+    private val lookup: LookupAction,
+) : TracelListener(capture) {
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onInteract(event: PlayerInteractEvent) {
         if (event.action == Action.PHYSICAL) return
@@ -33,7 +39,7 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
         val block = event.clickedBlock ?: return
         if (event.hand != EquipmentSlot.HAND) return
 
-        services.lookup.inspect(player, block)
+        lookup.inspect(player, block)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -42,7 +48,7 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
         event.isCancelled = true
         if (event.hand != EquipmentSlot.HAND) return
         val entity = event.rightClicked
-        services.lookup.inspect(event.player, entity.location.block, entity)
+        lookup.inspect(event.player, entity.location.block, entity)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -60,7 +66,7 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
         val player = event.damager as? Player ?: return
         if (!player.inspecting()) return
         event.isCancelled = true
-        services.lookup.inspect(player, event.entity.location.block, event.entity)
+        lookup.inspect(player, event.entity.location.block, event.entity)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -96,11 +102,11 @@ class InspectListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onQuit(event: PlayerQuitEvent) {
-        services.listeners.inspectors.clear(event.player.uniqueId)
-        services.lookup.forget(event.player.uniqueId)
+        inspectors.clear(event.player.uniqueId)
+        lookup.forget(event.player.uniqueId)
     }
 
-    private fun Player.inspecting(): Boolean = services.listeners.inspectors.isActive(uniqueId)
+    private fun Player.inspecting(): Boolean = inspectors.isActive(uniqueId)
 
     private fun Cancellable.cancel(player: Player) {
         if (player.inspecting()) isCancelled = true

@@ -34,7 +34,7 @@ internal suspend fun MaterialRestorer.applyToPlayer(
     sink: MutableCollection<Spill>,
     worn: WornStacks? = null,
 ): ApplyResult =
-    withContext(services.schedulers.entity(holder.uuid)) {
+    withContext(schedulers.entity(holder.uuid)) {
         val player = playerOf(holder.uuid)
         if (player != null && player.isDead && deltas.values.all { it < 0L }) {
             return@withContext ApplyResult.Failed("player is dead: what they carried is on the ground, so nothing was taken")
@@ -52,9 +52,9 @@ internal suspend fun MaterialRestorer.applyToPlayer(
                     }
                 }
             }
-            services.atomically {
-                services.storage.pendingWear.keepAll(holder.uuid, kept)
-                services.storage.pendingDeliveries.enqueueAll(holder.uuid, deltas, job, System.currentTimeMillis())
+            unit.atomically {
+                pendingWear.keepAll(holder.uuid, kept)
+                pendingDeliveries.enqueueAll(holder.uuid, deltas, job, System.currentTimeMillis())
             }
             deliverIfBack(holder.uuid)
             return@withContext ApplyResult.Queued("player is offline - ${deltas.size} item key(s) queued for delivery on next login")
@@ -70,12 +70,12 @@ internal suspend fun MaterialRestorer.applyToPlayer(
         wearGiven(player, deltas)
         val at = player.location
         spillInRegion(holder, moves, at.world, at, sink)
-        services.capturing.differ.rebaseline(holder, player.heldTotals())
+        differ.rebaseline(holder, player.heldTotals())
         moves.failure() ?: ApplyResult.Ok
     }
 
 internal fun MaterialRestorer.deliverIfBack(uuid: UUID) {
     val player = Bukkit.getPlayer(uuid) ?: return
     if (!player.isOnline || player.isDead) return
-    services.scope.launch { applyPending(player) }
+    scope.launch { applyPending(player) }
 }

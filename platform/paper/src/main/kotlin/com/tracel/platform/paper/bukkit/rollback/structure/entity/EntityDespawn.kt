@@ -33,7 +33,7 @@ internal fun StructureRestorer.despawn(
     ledgerCargoFor: Set<UUID>,
     ledgerHeldBy: Set<UUID>,
 ): Despawn {
-    val here = services.listeners.whereabouts.at(step.entity)
+    val here = whereabouts.at(step.entity)
     val loc = if (here != null && here.world == WorldId(world.uid)) {
         Location(world, here.x + 0.5, here.y.toDouble(), here.z + 0.5)
     } else {

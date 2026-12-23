@@ -318,7 +318,7 @@ class ArchitectureTest {
             .files
             .filter { "/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/rollback/" !in it.path }
             .filterNot { "/com/tracel/platform/paper/bukkit/rollback/" in it.path }
-            .filterNot { it.name in setOf("TracelServices", "RestoreServices") }
+            .filterNot { it.name == "TracelStartup" }
             .assertFalse(testName = "rollback internals leak out") { importsRollback(it.text, "structure", "planning") }
     }
 
@@ -337,6 +337,16 @@ class ArchitectureTest {
             .filter { "/platform/paper/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/services/startup/" !in it.path }
             .assertFalse(testName = "plugin code outside services/startup imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
+            }
+    }
+
+    @Test
+    fun `nobody hands the whole plugin around`() {
+        // A class says in its constructor what it needs; one object that has everything hides it.
+        Konsist.scopeFromModule("platform/paper").classes()
+            .filter { "/platform/paper/src/main/kotlin/" in it.path }
+            .assertFalse(testName = "a class named like a bag of everything") {
+                it.name.endsWith("Services") || it.name.endsWith("Service")
             }
     }
 
@@ -363,11 +373,11 @@ class ArchitectureTest {
         "GroundWhereabouts.kt", "Hotspot.kt", "ImportTally.kt", "ItemAction.kt", "LegacyCatType.kt",
         "LegacyFrogVariant.kt", "LegacyVillagerProfession.kt", "LegacyVillagerType.kt", "LineKey.kt",
         "LineStack.kt", "LookupFeed.kt", "LookupScope.kt", "LookupSuggestContext.kt", "MaterialDeltas.kt",
-        "Outline.kt", "Owned.kt", "Packed.kt", "PendingCaptures.kt", "Preset.kt", "Presets.kt",
+        "Outline.kt", "Owned.kt", "Packed.kt", "CommitQueue.kt", "Preset.kt", "Presets.kt",
         "PrivateBin.kt", "PseudoUsers.kt", "PurgeGate.kt", "RefCount.kt", "RegionKeys.kt", "RowWalk.kt",
         "ScopeArgument.kt", "ScopeValue.kt", "SessionAction.kt", "Shelf.kt", "Shutdown.kt", "SignAction.kt",
         "SignGlow.kt", "Skipped.kt", "SourceRow.kt", "SourceTable.kt", "StackGhosts.kt", "Stackable.kt",
-        "Standing.kt", "StepLog.kt", "StorageService.kt", "Taken.kt", "TimeExpr.kt", "UndoHulls.kt",
+        "Standing.kt", "StepLog.kt", "Taken.kt", "TimeExpr.kt", "UndoHulls.kt",
         "Version.kt",
         )
         val server = Regex("""^import (org\.bukkit|io\.papermc|com\.destroystokyo|net\.kyori|com\.sk89q|com\.fastasyncworldedit|net\.luckperms|org\.spigotmc|com\.mojang|net\.minecraft|org\.bstats|com\.tracel\.platform\.paper)""", RegexOption.MULTILINE)

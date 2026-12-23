@@ -23,7 +23,6 @@ internal fun LiteralArgumentBuilder<CommandSourceStack>.dataBranch(actions: Comm
     val import by actions::import
     val coreProtect by actions::coreProtect
     val purge by actions::purge
-    val services by actions::services
     literal("data", tr("command.data")) {
         requiresPermission(Permission.DATA)
         executesCommand { ctx -> ctx.source.sender.usage("data") }
@@ -44,7 +43,7 @@ internal fun LiteralArgumentBuilder<CommandSourceStack>.dataBranch(actions: Comm
                 executesCommand { ctx -> import.stop(ctx.source.sender) }
             }
             argument("file", StringArgumentType.string()) {
-                suggests(ExportSuggest.suggesting(services.exportDirectory))
+                suggests(ExportSuggest.suggesting(actions.exportDirectory))
                 executesCommand { ctx ->
                     import.preview(
                         ctx.source.sender,

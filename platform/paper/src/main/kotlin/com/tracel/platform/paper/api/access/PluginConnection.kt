@@ -9,13 +9,18 @@ import com.tracel.api.result.Res
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
-import com.tracel.platform.paper.api.admin.TracelAdmin
-import com.tracel.platform.paper.api.rollback.Borrows
-import com.tracel.platform.paper.api.rollback.TracelRollbacks
-import com.tracel.platform.paper.api.write.TracelAttribution
-import com.tracel.platform.paper.api.write.TracelQuiet
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.config.ApiSettings
 import org.bukkit.plugin.Plugin
+
+/**
+ * How each capability is made for the plugin that asks for it: signed with its name, and alive as long as it is.
+ */
+internal class Capabilities(
+    val rollbacks: (signer: String, alive: () -> Boolean) -> Rollbacks,
+    val attribution: (signer: String, alive: () -> Boolean) -> Attribution,
+    val admin: (signer: String, alive: () -> Boolean) -> Admin,
+    val quiet: (alive: () -> Boolean) -> QuietWrites,
+)
 
 /**
  * One plugin's [TracelConnection].
@@ -26,9 +31,9 @@ import org.bukkit.plugin.Plugin
  * cut off without anyone telling it.
  */
 internal class PluginConnection(
+    private val access: ApiSettings,
+    private val capabilities: Capabilities,
     private val owner: Plugin,
-    private val services: TracelServices,
-    borrows: Borrows,
     override val reads: HistoryReads,
     private val running: () -> Boolean,
     private val closed: (PluginConnection) -> Unit,
@@ -36,19 +41,19 @@ internal class PluginConnection(
     @Volatile
     private var ended = false
     private val alive = { isOpen }
-    private val rollbacking by lazy { TracelRollbacks(services, plugin, alive, borrows) }
-    private val attributing by lazy { TracelAttribution(services, plugin, alive) }
-    private val administering by lazy { TracelAdmin(services, plugin, alive) }
-    private val quieting by lazy { TracelQuiet(services, alive) }
+    private val rollbacking by lazy { capabilities.rollbacks(plugin, alive) }
+    private val attributing by lazy { capabilities.attribution(plugin, alive) }
+    private val administering by lazy { capabilities.admin(plugin, alive) }
+    private val quieting by lazy { capabilities.quiet(alive) }
 
     override val plugin: String = owner.name
-    override val grants: Set<Grant> = services.api.grantsOf(owner.name)
+    override val grants: Set<Grant> = access.grantsOf(owner.name)
     override val isOpen: Boolean get() = !ended && owner.isEnabled && running()
     override val rollbacks: Res<Rollbacks, AccessError> get() = granted(Grant.ROLLBACK) { rollbacking }
     override val attribution: Res<Attribution, AccessError> get() = granted(Grant.ATTRIBUTE) { attributing }
     override val admin: Res<Admin, AccessError> get() = when {
         !isOpen -> Res.Err(AccessError.Revoked)
-        !services.api.allowDestructive -> Res.Err(AccessError.DestructiveNotAllowed)
+        !access.allowDestructive -> Res.Err(AccessError.DestructiveNotAllowed)
         Grant.ADMIN !in grants -> Res.Err(AccessError.NotGranted(Grant.ADMIN))
         else -> Res.Ok(administering)
     }

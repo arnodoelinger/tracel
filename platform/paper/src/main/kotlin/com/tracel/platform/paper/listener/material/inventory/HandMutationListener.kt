@@ -6,12 +6,13 @@ import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.item.isSpawnEgg
 import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.player.*
@@ -21,10 +22,10 @@ import org.bukkit.inventory.InventoryHolder
  * Hand mutations listener.
  */
 @Unstable
-class HandMutationListener(services: TracelServices) : TracelListener(services) {
+class HandMutationListener(capture: EventCapture, private val logging: LoggingSettings) : TracelListener(capture) {
     @Observes
     fun onReturn(event: PlayerChangedWorldEvent) {
-        if (!services.logging.at(event.from).items) material.scheduleRebaseline(event.player)
+        if (!logging.at(event.from).items) material.scheduleRebaseline(event.player)
     }
 
     @Observes

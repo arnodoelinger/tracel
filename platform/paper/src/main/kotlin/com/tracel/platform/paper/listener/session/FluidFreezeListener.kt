@@ -2,9 +2,10 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.model.world.WorldId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.event.Cancellable
@@ -14,7 +15,7 @@ import org.bukkit.event.block.*
  * Keeps fluids and fire out of the cells a running rollback or undo holds: no flow into, out of or inside them, nothing
  * formed, faded or burned there, no sponge drinking from them.
  */
-class FluidFreezeListener(services: TracelServices) : TracelListener(services) {
+class FluidFreezeListener(capture: EventCapture, private val fluidFreeze: FluidFreeze) : TracelListener(capture) {
     @Observes(priority = Priority.LOWEST)
     fun holdFlow(event: BlockFromToEvent) {
         if (event.block.type == Material.DRAGON_EGG) return
@@ -66,10 +67,10 @@ class FluidFreezeListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun held(block: Block): Boolean =
-        services.restoring.fluidFreeze.holds(WorldId(block.world.uid), block.x, block.y, block.z)
+        fluidFreeze.holds(WorldId(block.world.uid), block.x, block.y, block.z)
 
     private fun stop(event: Cancellable, moving: Block) {
         event.isCancelled = true
-        services.restoring.fluidFreeze.stir(WorldId(moving.world.uid), moving.x, moving.y, moving.z)
+        fluidFreeze.stir(WorldId(moving.world.uid), moving.x, moving.y, moving.z)
     }
 }

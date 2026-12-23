@@ -4,8 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.item.toHolderId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.ItemMergeEvent
@@ -19,7 +20,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent
  * Holds players and piles a rollback is moving, for the moment between the ledger committing and the
  * items physically leaving.
  */
-class FreezeGuardListener(services: TracelServices) : TracelListener(services) {
+class FreezeGuardListener(capture: EventCapture, private val frozen: FreezeGuard) : TracelListener(capture) {
     @Observes(priority = Priority.HIGHEST)
     fun holdClick(event: InventoryClickEvent) = holdInventory(event)
 
@@ -54,5 +55,5 @@ class FreezeGuardListener(services: TracelServices) : TracelListener(services) {
 
     private fun frozenPlayer(player: Player?): Boolean = player != null && frozen(HolderId.Player(player.uniqueId))
 
-    private fun frozen(holder: HolderId?): Boolean = holder != null && services.listeners.frozen isFrozen holder
+    private fun frozen(holder: HolderId?): Boolean = holder != null && frozen isFrozen holder
 }

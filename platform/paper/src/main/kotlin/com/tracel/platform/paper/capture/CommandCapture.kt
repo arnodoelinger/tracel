@@ -26,7 +26,8 @@ import com.tracel.platform.paper.bukkit.command.world
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.config.LoggingSettings
+import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.World
@@ -43,16 +44,20 @@ import org.bukkit.util.BoundingBox
  * What vanilla commands do without an event, read around the command itself.
  */
 @Unstable
-internal class CommandCapture(private val services: TracelServices) {
-    private val shape get() = services.capturing.shape
-    private val material get() = services.capturing.material
+internal class CommandCapture(
+    private val logging: LoggingSettings,
+    private val selfManagedWorld: SelfManagedWorldGuard,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
+) {
 
     fun around(
         command: VanillaCommand,
         context: CommandContext<CommandSourceStack>,
         original: Command<CommandSourceStack>,
     ): Int {
-        if (services.listeners.selfManagedWorld.isRestoring) return original.run(context)
+        if (selfManagedWorld.isRestoring) return original.run(context)
         val run = CommandRun.of(context.source.sender)
         val after = runCatching { before(command, context, run) }.onFailure(Telemetry::error).getOrDefault(emptyList())
         val result = CommandRun.during(run) { original.run(context) }
@@ -129,7 +134,7 @@ internal class CommandCapture(private val services: TracelServices) {
     }
 
     private fun region(world: World, box: BoundingBox, run: CommandRun): ((Int) -> Unit)? {
-        if (!services.logging.at(world).blocks) return null
+        if (!logging.at(world).blocks) return null
         val blocks = ArrayList<Block>()
         for (x in box.xBlocks()) for (z in box.zBlocks()) {
             if (!world.isChunkLoaded(x shr 4, z shr 4) || !ownsChunkAt(world, x, z)) continue
@@ -149,7 +154,7 @@ internal class CommandCapture(private val services: TracelServices) {
 
     private fun stock(context: CommandContext<CommandSourceStack>, run: CommandRun, vararg names: String): ((Int) -> Unit)? {
         val world = context.source.location.world
-        if (!services.logging.at(world).items) return null
+        if (!logging.at(world).items) return null
         val pos = context.blockPos(*names) ?: return null
         if (!world.isChunkLoaded(pos.blockX shr 4, pos.blockZ shr 4) || !ownsChunkAt(world, pos.blockX, pos.blockZ)) return null
         val block = world.getBlockAt(pos.blockX, pos.blockY, pos.blockZ)
@@ -169,7 +174,7 @@ internal class CommandCapture(private val services: TracelServices) {
     ): ((Int) -> Unit)? {
         val targets = context.entities(*names)
             ?: listOfNotNull(context.source.executor.takeIf { context.nodes.size == 1 })
-        val players = targets.filterIsInstance<Player>().filter { services.logging.at(it.world).items }.ifEmpty { return null }
+        val players = targets.filterIsInstance<Player>().filter { logging.at(it.world).items }.ifEmpty { return null }
         // Whatever drifted before is not this command's doing
         for (player in players) {
             if (ownsChunkAt(player.toBlockPos())) {
@@ -179,7 +184,7 @@ internal class CommandCapture(private val services: TracelServices) {
         return { _ ->
             for (player in players) {
                 val read = { material.reconcile(listOf(player.inventory), player, command = run) }
-                if (ownsChunkAt(player.toBlockPos())) read() else services.capturing.later(player, work = read)
+                if (ownsChunkAt(player.toBlockPos())) read() else pending.later(player, work = read)
             }
         }
     }
@@ -196,14 +201,14 @@ internal class CommandCapture(private val services: TracelServices) {
             .filter { it !is Player && ownsChunkAt(it.toBlockPos()) }
             .ifEmpty { return null }
         val epochMillis = System.currentTimeMillis()
-        val shapes = mobs.map { if (services.logging.at(it.world).entities && it.logsWorldShape()) it.toShape() else null }
+        val shapes = mobs.map { if (logging.at(it.world).entities && it.logsWorldShape()) it.toShape() else null }
         for (mob in mobs) {
-            if (!services.logging.at(mob.world).items) continue
+            if (!logging.at(mob.world).items) continue
             material.seedOnOpen(mob.toCargoHolderId(), mob.cargoStacks().toItemTotals(), mob.toBlockPos())
         }
         return { _ ->
             mobs.forEachIndexed { i, mob ->
-                if (services.logging.at(mob.world).items) {
+                if (logging.at(mob.world).items) {
                     val carried = mob.cargoStacks().toItemTotals()
                     material.reconcile(mob.toCargoHolderId(), carried, run.cause, run.who, mob.toBlockPos())
                 }
@@ -226,7 +231,7 @@ internal class CommandCapture(private val services: TracelServices) {
      */
     private fun placed(context: CommandContext<CommandSourceStack>, run: CommandRun): ((Int) -> Unit)? {
         val at = context.source.location
-        if (!services.logging.at(at.world).blocks) return null
+        if (!logging.at(at.world).blocks) return null
         val pos = context.blockPos("pos", "position") ?: BlockVector(at.blockX, at.blockY, at.blockZ)
         // Chunks a feature, a template and a whole structure can reach
         val radius = when {
@@ -247,7 +252,7 @@ internal class CommandCapture(private val services: TracelServices) {
         val epochMillis = System.currentTimeMillis()
         for (target in targets) {
             if (target is LivingEntity || target !is InventoryHolder || !ownsChunkAt(target.toBlockPos())) continue
-            if (!services.logging.at(target.world).entities) continue
+            if (!logging.at(target.world).entities) continue
             val removed = target.cargoStacks()
             target.emptyCargo()
             material.dropping(

@@ -11,9 +11,9 @@ import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
-import com.tracel.platform.paper.services.TracelServices
 import io.papermc.paper.event.block.PlayerShearBlockEvent
 import org.bukkit.World
 import org.bukkit.event.block.BlockShearEntityEvent
@@ -24,7 +24,7 @@ import org.bukkit.inventory.ItemStack
 /**
  * Harvest listener.
  */
-class HarvestListener(services: TracelServices) : TracelListener(services) {
+class HarvestListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onHarvest(event: PlayerHarvestBlockEvent) {
         val totals = mutableMapOf<ItemKey, Long>()

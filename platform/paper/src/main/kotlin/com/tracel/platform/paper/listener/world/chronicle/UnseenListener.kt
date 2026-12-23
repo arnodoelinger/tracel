@@ -2,8 +2,9 @@ package com.tracel.platform.paper.listener.world.chronicle
 
 import com.tracel.annotations.Observes
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -11,12 +12,18 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.world.ChunkLoadEvent
 import org.bukkit.event.world.ChunkUnloadEvent
 import org.bukkit.event.world.WorldUnloadEvent
+import org.bukkit.plugin.Plugin
 
 /**
  * Feeds [UnseenChanges]: a chunk is shadowed as it loads and looked at once more as it unloads, and every player
  * has the chunks around them looked at each second, on their own region thread.
  */
-internal class UnseenListener(services: TracelServices, private val unseen: UnseenChanges) : TracelListener(services) {
+internal class UnseenListener(
+    capture: EventCapture,
+    private val plugin: Plugin,
+    private val scope: CoroutineScope,
+    private val unseen: UnseenChanges,
+) : TracelListener(capture) {
     init {
         unseen.start()
         for (player in Bukkit.getOnlinePlayers()) follow(player)
@@ -34,10 +41,10 @@ internal class UnseenListener(services: TracelServices, private val unseen: Unse
     @Observes
     fun onJoin(event: PlayerJoinEvent) = follow(event.player)
 
-    // The task dies with the player's entity, or with these services when a developer stops Tracel
+    // The task dies with the player's entity, or with everything else when a developer stops Tracel
     private fun follow(player: Player) {
-        player.scheduler.runAtFixedRate(services.plugin, { task ->
-            if (services.scope.isActive) unseen.around(player) else task.cancel()
+        player.scheduler.runAtFixedRate(plugin, { task ->
+            if (scope.isActive) unseen.around(player) else task.cancel()
         }, null, EVERY_TICKS, EVERY_TICKS)
     }
 

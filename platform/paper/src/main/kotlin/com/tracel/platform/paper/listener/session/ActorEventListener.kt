@@ -2,6 +2,8 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
+import com.tracel.engine.log.EventLog
+import com.tracel.engine.store.Counters
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 import com.tracel.model.holder.HolderId
@@ -10,8 +12,10 @@ import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
+import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.Ignored
+import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.tickSet
 import io.papermc.paper.event.player.AsyncChatEvent
 import io.papermc.paper.event.player.PlayerTradeEvent
@@ -45,7 +49,13 @@ private class BeaconSession(val block: Block, val before: Pair<String?, String?>
  *
  * Nothing here is ever rolled back.
  */
-class ActorEventListener(services: TracelServices) : TracelListener(services) {
+class ActorEventListener internal constructor(
+    capture: EventCapture,
+    private val logging: LoggingSettings,
+    private val counters: Counters,
+    private val events: EventLog,
+    private val ignored: Ignored,
+) : TracelListener(capture) {
     private val beaconBefore = ConcurrentHashMap<UUID, BeaconSession>()
 
     private val pushed = tickSet<Pair<UUID, UUID>>(PUSH_QUIET_TICKS, 4_096)
@@ -96,7 +106,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
             return
         }
         val attacker = shooter ?: (damager as? Player)?.takeIf { victim is LivingEntity } ?: return
-        if (victim !is Player && !services.logging.at(victim.world).entityDamage) return
+        if (victim !is Player && !logging.at(victim.world).entityDamage) return
         val victimName = (victim as? Player)?.let { "@${it.name}" } ?: victim.type.key.key
         val how = if (shooter != null) " with ${damager.type.key.key}" else ""
         val hp = "%.1f".format(Locale.ROOT, event.finalDamage)
@@ -235,13 +245,13 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun record(kind: EventKind, player: Player, text: String?, where: BlockPos? = null, about: Entity? = null) {
-        if (services.capturing.ignored.player(player.uniqueId)) return
+        if (ignored.player(player.uniqueId)) return
         val at = where ?: runCatching { player.toBlockPos() }.getOrNull()
         val millis = System.currentTimeMillis()
         owing {
-            services.storage.events.append(
+            events.append(
                 ActorEvent(
-                    services.storage.counters.nextSeq(),
+                    counters.nextSeq(),
                     kind,
                     HolderId.Player(player.uniqueId),
                     millis,

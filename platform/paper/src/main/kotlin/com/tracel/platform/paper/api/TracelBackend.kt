@@ -9,16 +9,29 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.internal.ApiBackend
 import com.tracel.api.internal.ApiHolder
 import com.tracel.api.result.Res
+import com.tracel.engine.actor.ActorFacts as StoredActors
+import com.tracel.engine.ledger.ItemForms
+import com.tracel.engine.rollback.RolledBack
+import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.platform.common.failure.Then
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.rescue
+import com.tracel.platform.common.lifecycle.Part
+import com.tracel.platform.paper.api.access.Capabilities
 import com.tracel.platform.paper.api.access.PluginConnection
 import com.tracel.platform.paper.api.addon.AddonManager
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.api.addon.HandlerBinder
 import com.tracel.platform.paper.api.addon.ServiceWrites
+import com.tracel.platform.paper.api.read.HistoryRows
 import com.tracel.platform.paper.api.read.TracelReads
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.capture.CaptureQueues
+import com.tracel.platform.paper.capture.MaterialCapture
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.config.ApiSettings
+import com.tracel.platform.paper.rollback.ForeignRestorer
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -32,25 +45,51 @@ private const val FEED_RETRY_MILLIS = 5_000L
  * What stands behind `Tracel`'s public API while the plugin runs.
  */
 internal class TracelBackend(
+    private val scope: CoroutineScope,
+    private val itemForms: ItemForms,
+    private val actors: StoredActors,
+    private val rolledBack: RolledBack,
+    private val foreignSteps: ForeignSteps,
+    private val pending: PendingCaptures,
+    private val shape: ShapeCapture,
+    private val material: MaterialCapture,
+    private val captures: CaptureQueues,
+    private val rows: HistoryRows,
+    private val access: ApiSettings,
+    private val foreignRestorer: ForeignRestorer,
+    private val capabilities: Capabilities,
     private val plugin: Plugin,
-    private val services: TracelServices,
-) : ApiBackend, AutoCloseable {
+) : ApiBackend, Part {
     @Volatile
     private var running = false
-    private val borrows = services.borrows
     private val connections: MutableSet<PluginConnection> = ConcurrentHashMap.newKeySet()
 
     private val addons = AddonManager(
         plugin.logger,
         isPluginEnabled = { name -> plugin.server.pluginManager.isPluginEnabled(name) },
         extensions = Extensions.live,
-        writes = ServiceWrites(services, Extensions.live) { running },
+        writes = ServiceWrites(
+            scope = scope,
+            rolledBack = rolledBack,
+            foreignSteps = foreignSteps,
+            pending = pending,
+            shape = shape,
+            material = material,
+            foreignRestorer = foreignRestorer,
+            capabilities = capabilities,
+            extensions = Extensions.live,
+        ) { running },
         binders = listOf(HandlerBinder(Extensions.live, ::feed, plugin.logger)),
         connect = { addon -> connection(ownerOf(addon)) },
-        excused = services.api::excuses,
+        excused = access::excuses,
     )
 
-    override val reads: HistoryReads = TracelReads(services, open = { running })
+    override val reads: HistoryReads = TracelReads(
+        itemForms = itemForms,
+        actors = actors,
+        captures = captures,
+        rows = rows,
+    ) { running }
 
     private fun ownerOf(addon: Any): Plugin {
         val loader = addon.javaClass.classLoader
@@ -58,12 +97,19 @@ internal class TracelBackend(
     }
 
     private fun connection(owner: Plugin): PluginConnection =
-        PluginConnection(owner, services, borrows, reads, { running }, connections::remove).also { connections += it }
+        PluginConnection(
+            access = access,
+            capabilities = capabilities,
+            owner = owner,
+            reads = reads,
+            running = { running },
+            closed = connections::remove,
+        ).also { connections += it }
 
     /**
      * Publishes the API and enables the addons that registered early.
      */
-    fun open() {
+    override fun start() {
         running = true
         addons.start()
         ApiHolder.attach(this)
@@ -72,7 +118,7 @@ internal class TracelBackend(
     /**
      * Disables every addon, then withdraws the API.
      */
-    override fun close() {
+    override suspend fun stop() {
         ApiHolder.detach()
         running = false
         connections.toList().forEach(PluginConnection::close)
@@ -87,7 +133,7 @@ internal class TracelBackend(
     override fun registerAddon(addon: Any) = addons.register(addon)
 
     private fun feed(only: Set<RecordKind>, sink: (HistoryRecord) -> Unit): AutoCloseable {
-        val job = services.scope.launch {
+        val job = scope.launch {
             while (isActive) {
                 rescue({ failure ->
                     plugin.logger.failed("Addon record feed failed", failure, Then.RETRYING)

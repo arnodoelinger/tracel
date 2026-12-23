@@ -30,7 +30,7 @@ public class ThrottledProcessorProvider : SymbolProcessorProvider {
  * Writes, for each `@Throttled` job taking `(throttle, world, ...)`, the twin taking `(at, ...)` that
  * puts it on the region and the tick budget; `@Restoring` also raises the self-write flag.
  *
- * `services` comes from the receiver or a parameter.
+ * `schedulers`, `governor` and `selfManagedWorld` are the receiver's.
  */
 public class ThrottledProcessor(
     private val codeGenerator: CodeGenerator,
@@ -70,13 +70,13 @@ public class ThrottledProcessor(
         val unit = result.declaration.qualifiedName?.asString() == "kotlin.Unit"
         if (!unit) twin.returns(result.toTypeName().copy(nullable = true))
         val guard = if (job.annotations.any { it.annotationType.resolve().declaration.qualifiedName?.asString() == RESTORING }) {
-            ", services.listeners.selfManagedWorld"
+            ", selfManagedWorld"
         } else ""
         val gone = if (unit) "return" else "return null"
         val go = if (unit) "" else "return "
         twin.addStatement("val world = %M(at.world) ?: $gone", WORLD_OF)
-            .beginControlFlow("${go}%M(services.schedulers.region(%T.Block(at.world, at.x, at.y, at.z)))", WITH_CONTEXT, HOLDER_ID)
-            .beginControlFlow("services.governor.%M(world, at.x shr 4, at.z shr 4$guard) { throttle ->", THROTTLED_CALL)
+            .beginControlFlow("${go}%M(schedulers.region(%T.Block(at.world, at.x, at.y, at.z)))", WITH_CONTEXT, HOLDER_ID)
+            .beginControlFlow("governor.%M(world, at.x shr 4, at.z shr 4$guard) { throttle ->", THROTTLED_CALL)
             .addStatement("%L(%L)", name, args)
             .endControlFlow()
             .endControlFlow()

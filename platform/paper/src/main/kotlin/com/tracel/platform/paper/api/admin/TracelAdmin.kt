@@ -2,29 +2,39 @@ package com.tracel.platform.paper.api.admin
 
 import com.tracel.api.admin.*
 import com.tracel.api.result.Res
+import com.tracel.engine.capture.material.SnapshotDiffer
+import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
+import com.tracel.engine.rollback.RollbackGenius
 import com.tracel.engine.store.PurgeFilter
 import com.tracel.engine.store.PurgeSpec
 import com.tracel.engine.store.StoppedByRequest
+import com.tracel.engine.store.StoreAdmin
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescue
+import com.tracel.platform.paper.capture.CaptureQueues
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.command.action.support.PurgeGate
 import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.lectern.LecternPages
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.services.maintenance.AutoPurge
 import com.tracel.platform.paper.services.monitoring.LAG_PROBE_MILLIS
 import com.tracel.platform.paper.services.monitoring.Telemetry
+import com.tracel.platform.paper.services.monitoring.WriteRate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 import java.nio.file.*
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import com.tracel.api.admin.PurgeCategory as ApiCategory
 import com.tracel.api.admin.PurgeTally as ApiTally
@@ -42,21 +52,40 @@ private const val SNAPSHOT_SUFFIX = ".tracel"
  * What it destroys is written to the server log with [signer]'s name.
  */
 internal class TracelAdmin(
-    private val services: TracelServices,
+    private val plugin: Plugin,
+    private val store: StoreAdmin,
+    private val foreign: ForeignHistory,
+    private val differ: SnapshotDiffer,
+    private val pending: PendingCaptures,
+    private val captures: CaptureQueues,
+    private val rollbacks: RollbackGenius,
+    private val purgeGate: PurgeGate,
+    private val purging: AtomicBoolean,
+    private val autoPurge: AutoPurge,
+    private val writeRate: WriteRate,
+    override val exportDirectory: Path,
+    private val forwardCompatible: Boolean,
     private val signer: String,
     private val alive: () -> Boolean = { true },
 ) : Admin {
-    override val exportDirectory: Path get() = services.exportDirectory
 
-    override val storeBytes: Long get() = services.storage.store.liveBytes
+    override val storeBytes: Long get() = store.liveBytes
 
-    override val migration: Migration by lazy { CoreProtectMigration(services, signer, alive, ::claim, ::release) }
+    override val migration: Migration by lazy { CoreProtectMigration(
+        plugin = plugin,
+        foreign = foreign,
+        purgeGate = purgeGate,
+        signer = signer,
+        alive = alive,
+        claim = ::claim,
+        release = ::release,
+    ) }
 
     override suspend fun status(): Res<StoreStatus, AdminError> = guarded { Res.Ok(read()) }
 
     override suspend fun previewPurge(request: PurgeRequest): Res<PurgeReport, AdminError> = guarded {
-        val _ = services.capturing.flushCapture()
-        Res.Ok(shown(services.storage.store.previewPurge(specOf(request))))
+        val _ = captures.flush()
+        Res.Ok(shown(store.previewPurge(specOf(request))))
     }
 
     override suspend fun purge(
@@ -65,35 +94,35 @@ internal class TracelAdmin(
         onWait: () -> Unit,
     ): Res<PurgeReport, AdminError> = exclusive {
         onStart()
-        services.plugin.logger.info("$signer purges ${request.categories.joinToString { it.name.lowercase() }}.")
-        services.purgeGate.awaitIdle(onWait)
-        val _ = services.capturing.flushCapture()
-        val report = services.storage.store.purgeSome(specOf(request)) { slice -> services.purgeGate.slice(slice = slice) }
+        plugin.logger.info("$signer purges ${request.categories.joinToString { it.name.lowercase() }}.")
+        purgeGate.awaitIdle(onWait)
+        val _ = captures.flush()
+        val report = store.purgeSome(specOf(request)) { slice -> purgeGate.slice(slice = slice) }
         Res.Ok(shown(report))
     }
 
     override suspend fun purgeEverything(onWait: () -> Unit): Res<PurgeSummary, AdminError> = exclusive {
-        services.plugin.logger.info("$signer purges all history.")
+        plugin.logger.info("$signer purges all history.")
         var told = false
-        while (!services.restoring.composite.claimGate()) {
+        while (!rollbacks.claimGate()) {
             if (!told) onWait()
             told = true
             delay(GATE_POLL_MILLIS.milliseconds)
         }
         try {
-            (val rows, val bytes, val oldest, val newest) = services.storage.store.purgeAll()
-            services.capturing.differ.forgetAll()
+            (val rows, val bytes, val oldest, val newest) = store.purgeAll()
+            differ.forgetAll()
             LecternPages.forgetAll()
             LiveProjectile.forgetAll()
             Res.Ok(PurgeSummary(rows, bytes, instant(oldest), instant(newest)))
         } finally {
-            services.restoring.composite.releaseGate()
+            rollbacks.releaseGate()
         }
     }
 
     override suspend fun export(stopped: () -> Boolean): Res<TransferSummary, AdminError> = guarded {
         val name = "database-%s.tracel".format(LocalDateTime.now().format(STAMP))
-        transfer { services.storage.store.exportTo(services.exportDirectory.resolve(name), stopped) }
+        transfer { store.exportTo(exportDirectory.resolve(name), stopped) }
     }
 
     @Suppress("BlockingMethodInNonBlockingContext")
@@ -110,25 +139,25 @@ internal class TracelAdmin(
         if (!alive()) return Res.Err(AdminError.Revoked)
         val file = snapshotFile(name) ?: return Res.Err(AdminError.BadName(name))
         if (!claim()) return Res.Err(AdminError.Busy)
-        if (!services.restoring.composite.claimGate()) {
+        if (!rollbacks.claimGate()) {
             release()
             return Res.Err(AdminError.Busy)
         }
         try {
             onStart()
-            services.plugin.logger.info("$signer replaces the history with $name.")
-            val done = transfer { services.storage.store.importFrom(file, control::stopRequested, control::commit) }
-            if (done is Res.Ok) services.capturing.differ.forgetAll()
+            plugin.logger.info("$signer replaces the history with $name.")
+            val done = transfer { store.importFrom(file, control::stopRequested, control::commit) }
+            if (done is Res.Ok) differ.forgetAll()
             return done
         } finally {
-            services.restoring.composite.releaseGate()
+            rollbacks.releaseGate()
             release()
         }
     }
 
-    private fun claim(): Boolean = services.purging.compareAndSet(false, true)
+    private fun claim(): Boolean = purging.compareAndSet(false, true)
 
-    private fun release() = services.purging.set(false)
+    private fun release() = purging.set(false)
 
     private suspend fun <T> exclusive(work: suspend () -> Res<T, AdminError>): Res<T, AdminError> {
         if (!alive()) return Res.Err(AdminError.Revoked)
@@ -154,13 +183,13 @@ internal class TracelAdmin(
 
     private fun errorOf(failure: Exception): AdminError = when (failure) {
         is StoppedByRequest -> AdminError.Stopped
-        is AccessDeniedException, is ReadOnlyFileSystemException -> AdminError.Denied(services.exportDirectory)
+        is AccessDeniedException, is ReadOnlyFileSystemException -> AdminError.Denied(exportDirectory)
         is NoSuchFileException -> AdminError.NoSuchFile(failure.file.substringAfterLast('/'))
         is FileSystemException if failure.reason?.contains("No space left") == true -> AdminError.NoSpace
         is NoRoomForImport -> AdminError.NoRoom
         else -> {
             Telemetry.error(failure)
-            services.plugin.logger.failed("Admin call by $signer failed", failure)
+            plugin.logger.failed("Admin call by $signer failed", failure)
             AdminError.Failed(failure.messageOrName())
         }
     }
@@ -168,8 +197,8 @@ internal class TracelAdmin(
     private fun snapshotFile(name: String): Path? {
         if (name.isBlank() || !name.endsWith(SNAPSHOT_SUFFIX)) return null
         if (name.contains('/') || name.contains('\\') || name.contains("..")) return null
-        val candidate = services.exportDirectory.resolve(name).normalize()
-        if (candidate.parent != services.exportDirectory.normalize()) return null
+        val candidate = exportDirectory.resolve(name).normalize()
+        if (candidate.parent != exportDirectory.normalize()) return null
         return candidate.takeIf { Files.isRegularFile(it) }
     }
 
@@ -187,24 +216,24 @@ internal class TracelAdmin(
     )
 
     private suspend fun read(): StoreStatus {
-        (val blockRows, val itemRows, val eventRows, val oldestMillis, val liveBytes) = withContext(Dispatchers.IO) { services.storage.store.report() }
-        val database = services.plugin.dataFolder.resolve("database")
+        (val blockRows, val itemRows, val eventRows, val oldestMillis, val liveBytes) = withContext(Dispatchers.IO) { store.report() }
+        val database = plugin.dataFolder.resolve("database")
 
         // What waits right now, before the wait below changes it
         val queued =
-            services.capturing.pendingCaptures.owedNow() + services.storage.store.capture.backlog.coerceAtMost(Int.MAX_VALUE.toLong())
+            pending.owedNow() + store.capture.backlog.coerceAtMost(Int.MAX_VALUE.toLong())
                 .toInt()
 
         // How late the queue is how long it takes to empty
         val started = System.nanoTime()
-        val applied = withTimeoutOrNull(LAG_PROBE_MILLIS.milliseconds) { services.storage.store.capture.awaitApplied(LAG_PROBE_MILLIS) } == true
+        val applied = withTimeoutOrNull(LAG_PROBE_MILLIS.milliseconds) { store.capture.awaitApplied(LAG_PROBE_MILLIS) } == true
         val left = (LAG_PROBE_MILLIS - (System.nanoTime() - started) / 1_000_000).coerceAtLeast(1)
-        val settled = withTimeoutOrNull(left.milliseconds) { services.capturing.pendingCaptures.await(left) } == true
+        val settled = withTimeoutOrNull(left.milliseconds) { pending.await(left) } == true
         val took = (System.nanoTime() - started) / 1_000_000
         val beyond = !applied || !settled
         val lag = if (beyond) LAG_PROBE_MILLIS else took
 
-        (val enabled, val intervalMillis, val keep1 = keep) = services.purgeSettings
+        (val enabled, val intervalMillis, val keep1 = keep) = autoPurge.settings
         return StoreStatus(
             at = Instant.now(),
             blockRows = blockRows,
@@ -215,22 +244,22 @@ internal class TracelAdmin(
             diskFree = database.usableSpace,
             diskTotal = database.totalSpace,
             queued = queued,
-            writesPerSecond = services.writeRate.perSecond(),
-            rollbacks = services.restoring.composite.activeRollbacks,
+            writesPerSecond = writeRate.perSecond(),
+            rollbacks = rollbacks.activeRollbacks,
             autoPurge = AutoPurgeStatus(
                 enabled,
                 Duration.ofMillis(intervalMillis),
                 keep1.entries.associate { [category, keep] ->
                     ApiCategory.valueOf(category.name) to keep?.let(Duration::ofMillis)
                 },
-                instant(services.lastPurgeMillis),
+                instant(autoPurge.lastMillis),
             ),
             lagMillis = lag,
             lagBeyondProbe = beyond,
             mspt = runCatching { Bukkit.getAverageTickTime() }.getOrNull(),
-            forwardCompatible = services.forwardCompatible,
-            format = services.storage.store.formatVersion,
-            writesStopped = instant(services.storage.store.writesStopped?.since),
+            forwardCompatible = forwardCompatible,
+            format = store.formatVersion,
+            writesStopped = instant(store.writesStopped?.since),
         )
     }
 

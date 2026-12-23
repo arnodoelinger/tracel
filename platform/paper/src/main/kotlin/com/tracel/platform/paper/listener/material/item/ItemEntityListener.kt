@@ -19,18 +19,25 @@ import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.item.totalsOf
 import com.tracel.platform.paper.bukkit.ledger.entity.toCargoHolderId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.dropsManagedCargo
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.listener.support.drop.BlockDrop
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
+import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
 import com.tracel.platform.paper.listener.support.drop.ContainerDrop
 import com.tracel.platform.paper.listener.support.drop.CraftDrop
+import com.tracel.platform.paper.listener.support.drop.HullDrop
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SINK
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SOURCE
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
+import com.tracel.platform.paper.listener.support.guard.SpawnGuard
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.util.concurrent.tickMap
 import com.tracel.platform.paper.util.concurrent.tickSet
+import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.entity.FallingBlock
@@ -51,7 +58,16 @@ import java.util.concurrent.atomic.AtomicLong
  * Ground item entity listener: spawn, pickup, merge, despawn, and removals with no dedicated event
  * (blast, lava, cactus, void, `/kill`).
  */
-class ItemEntityListener(services: TracelServices) : TracelListener(services) {
+class ItemEntityListener(
+    capture: EventCapture,
+    private val redstoneTriggers: RedstoneTrigger,
+    private val groundWhereabouts: GroundWhereabouts,
+    private val selfManagedSpawns: SpawnGuard,
+    private val frozen: FreezeGuard,
+    private val blockDrops: BlockDrop,
+    private val hullDrops: HullDrop,
+    private val blockReleases: BlockReleaseQueue,
+) : TracelListener(capture) {
     private val pendingDrops = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
     private val dropBlame = tickMap<UUID, HolderId>(PENDING_DROP_TICKS)
     private val sheared = tickSet<UUID>(SHEAR_DROP_TICKS)
@@ -86,7 +102,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onSpawn(event: ItemSpawnEvent) {
-        if (services.listeners.selfManagedSpawns.isSelfManagedSpawn) return
+        if (selfManagedSpawns.isSelfManagedSpawn) return
         // Restore emptying a container dumps stacks as spawns; minting them dupes the ledger move
         if (restoring) return
         val item = event.entity
@@ -112,11 +128,11 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     @Observes
     fun onPickup(event: EntityPickupItemEvent) {
         val item = event.item
-        val tracked = services.listeners.selfManagedSpawns isTracked item.uniqueId
-        if (event.remaining <= 0) services.listeners.selfManagedSpawns.forget(item.uniqueId)
+        val tracked = selfManagedSpawns isTracked item.uniqueId
+        if (event.remaining <= 0) selfManagedSpawns.forget(item.uniqueId)
 
         // Undo of pickup needs the floor coordinate
-        services.listeners.groundWhereabouts.remember(item)
+        groundWhereabouts.remember(item)
         val player = event.entity as? Player
         if (player == null) {
             // Mob pickup
@@ -166,10 +182,10 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onDespawn(event: ItemDespawnEvent) {
-        services.listeners.selfManagedSpawns.forget(event.entity.uniqueId)
+        selfManagedSpawns.forget(event.entity.uniqueId)
 
         // Coordinate only needed when the pile is gone; dying is rarer than spawn
-        services.listeners.groundWhereabouts.remember(event.entity)
+        groundWhereabouts.remember(event.entity)
         material.released(
             cause = CauseKind.NATURAL,
             causedBy = null,
@@ -180,8 +196,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     @Observes(priority = Priority.HIGH)
     fun onMergeCancel(event: ItemMergeEvent) {
-        if (services.listeners.selfManagedSpawns isTracked event.entity.uniqueId ||
-            services.listeners.selfManagedSpawns isTracked event.target.uniqueId
+        if (selfManagedSpawns isTracked event.entity.uniqueId ||
+            selfManagedSpawns isTracked event.target.uniqueId
         ) {
             event.isCancelled = true
         }
@@ -189,8 +205,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
 
     @Observes
     fun onMerge(event: ItemMergeEvent) {
-        services.listeners.selfManagedSpawns.forget(event.entity.uniqueId)
-        services.listeners.groundWhereabouts.remember(event.entity)
+        selfManagedSpawns.forget(event.entity.uniqueId)
+        groundWhereabouts.remember(event.entity)
         material.released(
             cause = CauseKind.NATURAL,
             causedBy = null,
@@ -202,8 +218,8 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     @Observes(priority = Priority.HIGHEST)
     fun holdPickupWhileRestoring(event: InventoryPickupItemEvent) {
         val destination = event.inventory.toHolderId() ?: return
-        if (services.listeners.frozen isFrozen destination ||
-            services.listeners.frozen.isFrozen(HolderId.ItemEntity(event.item.uniqueId))
+        if (frozen isFrozen destination ||
+            frozen.isFrozen(HolderId.ItemEntity(event.item.uniqueId))
         ) {
             event.isCancelled = true
         }
@@ -213,7 +229,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     fun onHopperPickup(event: InventoryPickupItemEvent) {
         val destination = event.inventory.toHolderId() ?: return
         val item = event.item
-        services.listeners.groundWhereabouts.remember(item)
+        groundWhereabouts.remember(item)
         val stack = item.itemStack.clone()
         val before = stack.amount.toLong()
         val at = event.inventory.location ?: item.location
@@ -254,7 +270,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         val world = frame.world.uid
         framePops.put(
             nextPop.incrementAndGet(),
-            FramePop(world, frame.location, frame.toCargoHolderId(), stack.toItemKey(), services.damageBlame(event).who)
+            FramePop(world, frame.location, frame.toCargoHolderId(), stack.toItemKey(), redstoneTriggers.damageBlame(event).who)
         )
     }
 
@@ -303,7 +319,7 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
         val item = event.entity as? Item ?: return
 
         // Gone, merged, picked up by a hopper or unloaded: the tracked set only ever grew
-        if (event.cause != EntityRemoveEvent.Cause.UNLOAD) services.listeners.selfManagedSpawns.forget(item.uniqueId)
+        if (event.cause != EntityRemoveEvent.Cause.UNLOAD) selfManagedSpawns.forget(item.uniqueId)
         if (restoring) return
         val sink = sinkFor(event.cause) ?: return
         material.released(
@@ -345,9 +361,9 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun hullDrop(spawn: Spawned): Boolean {
-        (val holder, val by) = services.listeners.hullDrops.take(spawn.item.location, spawn.itemKey) ?: return false
+        (val holder, val by) = hullDrops.take(spawn.item.location, spawn.itemKey) ?: return false
         // Same PlacedEntity lot
-        services.listeners.selfManagedSpawns.track(spawn.item.uniqueId)
+        selfManagedSpawns.track(spawn.item.uniqueId)
         moveToGround(
             spawn,
             from = holder,
@@ -364,10 +380,10 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     private fun blockDrop(spawn: Spawned): Boolean {
         if (spawn.item.thrower != null) return false
         val loc = spawn.item.location
-        val window = services.listeners.blockDrops.nearestToken(loc.world, loc.x, loc.y, loc.z) ?: return false
+        val window = blockDrops.nearestToken(loc.world, loc.x, loc.y, loc.z) ?: return false
         // Track before the 4-tick claim. Merge in that window kills the correlator UUID
-        services.listeners.selfManagedSpawns.track(spawn.item.uniqueId)
-        services.blockReleases.hold(spawn.ground, window)
+        selfManagedSpawns.track(spawn.item.uniqueId)
+        blockReleases.hold(spawn.ground, window)
         deferToDropClaim(loc.clone(), spawn.itemKey, spawn.qty, spawn.ground, spawn.epochMillis, window)
         return true
     }
@@ -436,11 +452,11 @@ class ItemEntityListener(services: TracelServices) : TracelListener(services) {
     ) {
         later(spawnedAt, DROP_CLAIM_DELAY_TICKS) {
             try {
-                val claimed = services.listeners.blockDrops.claim(spawnedAt.world, spawnedAt.x, spawnedAt.y, spawnedAt.z, itemKey, qty, groundHolder)
+                val claimed = blockDrops.claim(spawnedAt.world, spawnedAt.x, spawnedAt.y, spawnedAt.z, itemKey, qty, groundHolder)
                 val unclaimed = qty - claimed
                 if (unclaimed > 0) material.single(CauseKind.NATURAL, null, itemKey, groundHolder, unclaimed, epochMillis)
             } finally {
-                services.blockReleases.claimed(window)
+                blockReleases.claimed(window)
             }
         }
     }

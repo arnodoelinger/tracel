@@ -3,7 +3,7 @@ package com.tracel.platform.paper.bukkit.bridge.entity
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.listener.support.cell.TouchCell
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
@@ -25,7 +25,7 @@ private val ENVIRONMENTAL = setOf(
 
 internal data class DamageBlame(val who: HolderId?, val cause: CauseKind)
 
-internal fun TracelServices.damageBlame(event: EntityDamageEvent): DamageBlame {
+internal fun RedstoneTrigger.damageBlame(event: EntityDamageEvent): DamageBlame {
     val blast = event.cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION ||
             event.cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
     if (event is EntityDamageByEntityEvent) {
@@ -37,7 +37,7 @@ internal fun TracelServices.damageBlame(event: EntityDamageEvent): DamageBlame {
             else -> CauseKind.ENTITY_ACTION
         }
         // Chain dry: proximity detonations (TNT nobody lit by hand) still live on the trigger tracker
-        val fallback = if (blast && who == null) listeners.redstoneTriggers.recentExplosionNear(event.entity.location) else null
+        val fallback = if (blast && who == null) recentExplosionNear(event.entity.location) else null
         return DamageBlame(who ?: fallback, cause)
     }
     if (event is EntityDamageByBlockEvent) {
@@ -52,7 +52,7 @@ internal fun TracelServices.damageBlame(event: EntityDamageEvent): DamageBlame {
     return DamageBlame(who, causeFor(who))
 }
 
-private fun TracelServices.attackerOf(damager: Entity?): HolderId? = when (damager) {
+private fun RedstoneTrigger.attackerOf(damager: Entity?): HolderId? = when (damager) {
     null -> null
     is Player -> HolderId.Player(damager.uniqueId)
     is Projectile -> when (val shooter = damager.shooter) {

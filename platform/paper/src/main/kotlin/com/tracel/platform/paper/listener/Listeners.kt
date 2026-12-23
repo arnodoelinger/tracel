@@ -1,5 +1,22 @@
 package com.tracel.platform.paper.listener
 
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
+import com.tracel.engine.ledger.repository.LotRepository
+import com.tracel.engine.log.EventLog
+import com.tracel.engine.rollback.RollbackGenius
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.engine.store.Counters
+import com.tracel.engine.world.Chronicle
+import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.bukkit.world.world
+import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.Ignored
+import com.tracel.platform.paper.capture.PendingCaptures
+import com.tracel.platform.paper.command.action.LookupAction
+import com.tracel.platform.paper.command.scrub.Scrubs
 import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.command.listenToCommands
 import com.tracel.platform.paper.listener.material.inventory.CraftListener
@@ -14,6 +31,13 @@ import com.tracel.platform.paper.listener.material.place.HarvestListener
 import com.tracel.platform.paper.listener.material.recipe.CauldronListener
 import com.tracel.platform.paper.listener.material.recipe.CompostListener
 import com.tracel.platform.paper.listener.session.*
+import com.tracel.platform.paper.listener.session.specifics.InspectorState
+import com.tracel.platform.paper.listener.support.drop.BlockDrop
+import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
+import com.tracel.platform.paper.listener.support.drop.HullDrop
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
+import com.tracel.platform.paper.listener.support.guard.SpawnGuard
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.listener.world.cell.*
 import com.tracel.platform.paper.listener.world.chronicle.ChronicleListener
 import com.tracel.platform.paper.listener.world.chronicle.GenesisListener
@@ -21,7 +45,12 @@ import com.tracel.platform.paper.listener.world.chronicle.UnseenListener
 import com.tracel.platform.paper.listener.world.entity.EntityLifecycleListener
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
 import com.tracel.platform.paper.listener.world.entity.RedstoneListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
+import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
+import kotlinx.coroutines.CoroutineScope
+import org.bukkit.plugin.Plugin
 
 /**
  * What has to be logged in a world for a listener to hear of what happens there.
@@ -33,88 +62,222 @@ internal typealias Logs = (LoggingSettings) -> Boolean
  *
  * Vanilla commands are not here, see [listenToCommands].
  */
-internal fun listenersOf(services: TracelServices): List<Pair<TracelListener, Logs?>> = buildList {
-    fun hear(logs: Logs, listeners: () -> List<TracelListener>) {
-        if (services.logging.anywhere(logs)) for (listener in listeners()) add(listener to logs)
+internal class Listeners(
+    private val plugin: Plugin,
+    private val scope: CoroutineScope,
+    private val unit: UnitOfWork,
+    private val logging: LoggingSettings,
+    private val counters: Counters,
+    private val repo: LotRepository,
+    private val events: EventLog,
+    private val chronicle: Chronicle,
+    private val redstoneTriggers: RedstoneTrigger,
+    private val whereabouts: EntityWhereabouts,
+    private val groundWhereabouts: GroundWhereabouts,
+    private val selfManagedSpawns: SpawnGuard,
+    private val frozen: FreezeGuard,
+    private val blockDrops: BlockDrop,
+    private val hullDrops: HullDrop,
+    private val inspectors: InspectorState,
+    private val ignored: Ignored,
+    private val unseen: UnseenChanges?,
+    private val genesis: GenesisAudit?,
+    private val differ: SnapshotDiffer,
+    private val recorder: Recorder,
+    private val pending: PendingCaptures,
+    private val blockReleases: BlockReleaseQueue,
+    private val fluidFreeze: FluidFreeze,
+    private val structureRestorer: StructureRestorer,
+    private val rollbacks: RollbackGenius,
+    private val scrubs: Scrubs,
+    private val lookup: LookupAction,
+    private val restorer: MaterialRestorer,
+    private val capture: EventCapture,
+) {
+    /**
+     * Registers every listener the config leaves on; each hears only of worlds that log its kind.
+     */
+    fun register() {
+        for ([listener, logs] in all()) {
+            val handlers = registerObserved(listener, plugin) { event ->
+                logs == null || logging.worlds.isEmpty() || event.world()?.let { logs(logging.at(it)) } != false
+            }
+            check(handlers > 0) {
+                "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it."
+            }
+        }
     }
 
-    fun always(listener: TracelListener) = add(listener to null)
+    private fun all(): List<Pair<TracelListener, Logs?>> = buildList {
+        fun hear(logs: Logs, listeners: () -> List<TracelListener>) {
+            if (logging.anywhere(logs)) for (listener in listeners()) add(listener to logs)
+        }
 
-    hear(LoggingSettings::blocks) { blockListeners(services) }
-    if (services.logging.anywhere { it.blocks }) always(ChronicleListener(services, services.storage.chronicle))
-    services.capturing.unseen?.let { always(UnseenListener(services, it)) }
-    services.capturing.genesis?.let { always(GenesisListener(services, it)) }
-    hear(LoggingSettings::entities) { entityListeners(services) }
-    hear(LoggingSettings::items) { itemListeners(services) }
-    hear(LoggingSettings::events) { listOf(ActorEventListener(services)) }
-    sessionListeners(services).forEach(::always)
+        fun always(listener: TracelListener) = add(listener to null)
+
+        hear(LoggingSettings::blocks) { blockListeners() }
+        if (logging.anywhere { it.blocks }) {
+            always(
+                ChronicleListener(
+                    capture = capture,
+                    scope = scope,
+                    chronicle = chronicle,
+                )
+            )
+        }
+        unseen?.let {
+            always(
+                UnseenListener(
+                    capture = capture,
+                    plugin = plugin,
+                    scope = scope,
+                    unseen = it,
+                )
+            )
+        }
+        genesis?.let { always(GenesisListener(capture, it)) }
+        hear(LoggingSettings::entities) { entityListeners() }
+        hear(LoggingSettings::items) { itemListeners() }
+        hear(LoggingSettings::events) { listOf(actorListener()) }
+        sessionListeners().forEach(::always)
+    }
+
+    private fun actorListener(): TracelListener =
+        ActorEventListener(
+            capture = capture,
+            logging = logging,
+            counters = counters,
+            events = events,
+            ignored = ignored,
+        )
+
+    /**
+     * Cells, and the items that go with placing and breaking them.
+     */
+    private fun blockListeners(): List<TracelListener> = listOf(
+        BlockChangeListener(capture, redstoneTriggers),
+        NaturalChangeListener(capture),
+        BlockInteractListener(capture, differ),
+        PistonListener(
+            capture = capture,
+            unit = unit,
+            repo = repo,
+            redstoneTriggers = redstoneTriggers,
+        ),
+        ExplosionListener(capture, redstoneTriggers),
+        RedstoneListener(capture, redstoneTriggers),
+        BlockListener(capture),
+        ContainerListener(capture),
+        HarvestListener(capture),
+    )
+
+    /**
+     * Entity lifecycles, and what mobs carry and drop.
+     */
+    private fun entityListeners(): List<TracelListener> = listOf(
+        EntityLifecycleListener(
+            capture = capture,
+            plugin = plugin,
+            logging = logging,
+            redstoneTriggers = redstoneTriggers,
+            whereabouts = whereabouts,
+        ),
+        EntityCargoListener(
+            capture = capture,
+            redstoneTriggers = redstoneTriggers,
+            blockDrops = blockDrops,
+            hullDrops = hullDrops,
+        ),
+        DeathListener(capture),
+    )
+
+    /**
+     * Lots moving between holders, apart from the blocks and mobs above.
+     */
+    private fun itemListeners(): List<TracelListener> = listOf(
+        // Inventories
+        InventoryClickListener(capture),
+        HandMutationListener(capture, logging),
+        CraftListener(
+            capture = capture,
+            frozen = frozen,
+            differ = differ,
+            recorder = recorder,
+        ),
+        WearListener(capture),
+
+        // Machines
+        HopperListener(capture, frozen),
+        DispenseListener(
+            capture = capture,
+            redstoneTriggers = redstoneTriggers,
+            frozen = frozen,
+        ),
+        CopperGolemListener(capture),
+        JukeboxPlaylistListener(capture),
+        SmeltListener(capture, frozen),
+
+        // Items
+        ItemEntityListener(
+            capture = capture,
+            redstoneTriggers = redstoneTriggers,
+            groundWhereabouts = groundWhereabouts,
+            selfManagedSpawns = selfManagedSpawns,
+            frozen = frozen,
+            blockDrops = blockDrops,
+            hullDrops = hullDrops,
+            blockReleases = blockReleases,
+        ),
+        ExperienceListener(
+            capture = capture,
+            groundWhereabouts = groundWhereabouts,
+            selfManagedSpawns = selfManagedSpawns,
+            frozen = frozen,
+        ),
+        ProjectileListener(
+            capture = capture,
+            groundWhereabouts = groundWhereabouts,
+            blockDrops = blockDrops,
+        ),
+        LootCaptureListener(capture),
+
+        // Recipes
+        CauldronListener(capture),
+        CompostListener(capture),
+    )
+
+    /**
+     * The inspect wand, the scrub wheel, offline rollback
+     * deliveries, snapshot eviction.
+     *
+     * Always on.
+     */
+    private fun sessionListeners(): List<TracelListener> = listOf(
+        InspectListener(
+            capture = capture,
+            inspectors = inspectors,
+            lookup = lookup,
+        ),
+        ScrubListener(capture, scrubs),
+        PendingDeliveryListener(
+            capture = capture,
+            scope = scope,
+            structureRestorer = structureRestorer,
+            restorer = restorer,
+        ),
+        SnapshotEvictionListener(
+            capture = capture,
+            scope = scope,
+            differ = differ,
+            pending = pending,
+        ),
+        TickBoundaryListener(capture),
+        FreezeGuardListener(capture, frozen),
+        FluidFreezeListener(capture, fluidFreeze),
+        WorldSaveListener(
+            capture = capture,
+            scope = scope,
+            rollbacks = rollbacks,
+        ),
+    )
 }
-
-/**
- * Cells, and the items that go with placing and breaking them.
- */
-private fun blockListeners(services: TracelServices): List<TracelListener> = listOf(
-    BlockChangeListener(services),
-    NaturalChangeListener(services),
-    BlockInteractListener(services),
-    PistonListener(services),
-    ExplosionListener(services),
-    RedstoneListener(services),
-    BlockListener(services),
-    ContainerListener(services),
-    HarvestListener(services),
-)
-
-/**
- * Entity lifecycles, and what mobs carry and drop.
- */
-private fun entityListeners(services: TracelServices): List<TracelListener> = listOf(
-    EntityLifecycleListener(services),
-    EntityCargoListener(services),
-    DeathListener(services),
-)
-
-/**
- * Lots moving between holders, apart from the blocks and mobs above.
- */
-private fun itemListeners(services: TracelServices): List<TracelListener> = listOf(
-    // Inventories
-    InventoryClickListener(services),
-    HandMutationListener(services),
-    CraftListener(services),
-    WearListener(services),
-
-    // Machines
-    HopperListener(services),
-    DispenseListener(services),
-    CopperGolemListener(services),
-    JukeboxPlaylistListener(services),
-    SmeltListener(services),
-
-    // Items
-    ItemEntityListener(services),
-    ExperienceListener(services),
-    ProjectileListener(services),
-    LootCaptureListener(services),
-
-    // Recipes
-    CauldronListener(services),
-    CompostListener(services),
-)
-
-/**
- * The inspect wand, the scrub wheel, offline rollback
- * deliveries, snapshot eviction.
- *
- * Always on.
- */
-private fun sessionListeners(services: TracelServices): List<TracelListener> = listOf(
-    InspectListener(services),
-    ScrubListener(services),
-    PendingDeliveryListener(services),
-    SnapshotEvictionListener(services),
-    TickBoundaryListener(services),
-    FreezeGuardListener(services),
-    FluidFreezeListener(services),
-    WorldSaveListener(services),
-)

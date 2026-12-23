@@ -1,11 +1,14 @@
 package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
+import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.world.ChunkUnloadEvent
@@ -17,7 +20,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Drops inventory snapshots of holders that left memory. Without it the differ keeps one per
  * chest and player ever seen; the next look at a returning holder starts from the ledger instead.
  */
-class SnapshotEvictionListener(services: TracelServices) : TracelListener(services) {
+class SnapshotEvictionListener(
+    capture: EventCapture,
+    private val scope: CoroutineScope,
+    private val differ: SnapshotDiffer,
+    private val pending: PendingCaptures,
+) : TracelListener(capture) {
     private val queued = ConcurrentLinkedQueue<HolderId>()
     private val draining = AtomicBoolean()
 
@@ -49,13 +57,13 @@ class SnapshotEvictionListener(services: TracelServices) : TracelListener(servic
     private fun forgetLater(holders: List<HolderId>) {
         queued += holders
         if (!draining.compareAndSet(false, true)) return
-        services.scope.launch {
+        scope.launch {
             try {
                 while (queued.isNotEmpty()) {
                     val batch = ArrayList<HolderId>()
                     while (true) batch += queued.poll() ?: break
-                    services.capturing.pendingCaptures.await()
-                    for (holder in batch) services.capturing.differ.forget(holder)
+                    pending.await()
+                    for (holder in batch) differ.forget(holder)
                 }
             } finally {
                 draining.set(false)

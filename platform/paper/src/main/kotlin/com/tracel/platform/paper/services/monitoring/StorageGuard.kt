@@ -1,9 +1,11 @@
 package com.tracel.platform.paper.services.monitoring
 
+import com.tracel.engine.capture.world.EntityCaptureQueue
+import com.tracel.engine.store.StoreAdmin
 import com.tracel.engine.store.WritesStop
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.server.killServer
-import com.tracel.platform.paper.services.TracelServices
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -18,9 +20,7 @@ const val WRITES_STOPPED_GRACE_MILLIS = 30_000L
  * Stops the server when something went wrong and `Tracel` cannot write history anymore.
  */
 internal object StorageGuard {
-    fun start(plugin: TracelPlugin, services: TracelServices): Job = services.scope.launch {
-        val store = services.storage.store
-        val entities = services.capturing.entityCapture
+    fun start(plugin: TracelPlugin, scope: CoroutineScope, store: StoreAdmin, entities: EntityCaptureQueue): Job = scope.launch {
         fun lost() = store.capture.dropped + entities.overflowed
         val lostBefore = lost()
         while (isActive) {

@@ -9,8 +9,8 @@ import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.item.addTo
 import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.concurrent.tickMap
 import org.bukkit.Bukkit
 import org.bukkit.GameEvent
@@ -24,7 +24,7 @@ import java.util.*
  * Copper golems moving items in and out of chests.
  */
 @Unstable
-class CopperGolemListener(services: TracelServices) : TracelListener(services) {
+class CopperGolemListener(capture: EventCapture) : TracelListener(capture) {
     private class Visit(val golem: UUID, val chest: Map<ItemKey, Long>, val hand: Map<ItemKey, Long>)
 
     private val visits = tickMap<HolderId.Block, Visit>(VISIT_TICKS)

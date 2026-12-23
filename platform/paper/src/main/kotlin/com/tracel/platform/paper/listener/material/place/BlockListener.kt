@@ -5,6 +5,7 @@ import com.tracel.annotations.Observes
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
 import com.tracel.platform.paper.cartridges.nature.isMeltingIcicle
 import com.tracel.platform.paper.bukkit.ledger.snapshot
@@ -22,7 +23,6 @@ import com.tracel.platform.paper.listener.support.flow.CREATIVE_SINK
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SOURCE
 import com.tracel.platform.paper.listener.support.flow.causeOr
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
 import io.papermc.paper.event.block.BlockBreakBlockEvent
 import org.bukkit.block.Block
 import org.bukkit.block.ShulkerBox
@@ -34,7 +34,7 @@ import java.util.UUID
 /**
  * Block changes listener.
  */
-class BlockListener(services: TracelServices) : TracelListener(services) {
+class BlockListener(capture: EventCapture) : TracelListener(capture) {
     /**
      * Block place.
      */

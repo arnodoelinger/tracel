@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.model.holder.HolderId
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.entity.*
 import org.bukkit.entity.minecart.ExplosiveMinecart
 import org.bukkit.event.entity.EntityExplodeEvent
@@ -21,7 +21,7 @@ private sealed interface Blame {
  * to an entity it already passed has no one behind it, and the blast
  * goes unattributed.
  */
-fun TracelServices.explosionActor(entity: Entity): HolderId? {
+fun RedstoneTrigger.explosionActor(entity: Entity): HolderId? {
     val passed = HashSet<UUID>()
     var at = entity
     while (passed.add(at.uniqueId)) {
@@ -33,17 +33,17 @@ fun TracelServices.explosionActor(entity: Entity): HolderId? {
     return null
 }
 
-private fun TracelServices.blameStep(entity: Entity): Blame = when (entity) {
+private fun RedstoneTrigger.blameStep(entity: Entity): Blame = when (entity) {
     is TNTPrimed -> when (val source = entity.source) {
         null -> Blame.Found(
-            listeners.redstoneTriggers.recentPressNear(
+            recentPressNear(
                 entity.world,
                 entity.location.blockX,
                 entity.location.blockY,
                 entity.location.blockZ
             )
                 ?: HitActor.builderOf(entity)
-                ?: listeners.redstoneTriggers.recentExplosionNear(entity.location)
+                ?: recentExplosionNear(entity.location)
         )
 
         is Player -> Blame.Found(HolderId.Player(source.uniqueId))
@@ -51,7 +51,7 @@ private fun TracelServices.blameStep(entity: Entity): Blame = when (entity) {
     }
 
     // Unlit creepers are absent from the tracker; only flint ignitions are recorded
-    is Creeper -> Blame.Found(listeners.redstoneTriggers.creeperIgnitedBy(entity.uniqueId))
+    is Creeper -> Blame.Found(creeperIgnitedBy(entity.uniqueId))
     is Fireball -> when (val shooter = entity.shooter) {
         is Player -> Blame.Found(HolderId.Player(shooter.uniqueId))
         is Entity -> Blame.Via(shooter)
@@ -60,7 +60,7 @@ private fun TracelServices.blameStep(entity: Entity): Blame = when (entity) {
 
     is Player -> Blame.Found(HolderId.Player(entity.uniqueId))
     is EnderCrystal, is ExplosiveMinecart -> Blame.Found(
-        HitActor.of(entity) ?: listeners.redstoneTriggers.recentExplosionNear(entity.location)
+        HitActor.of(entity) ?: recentExplosionNear(entity.location)
     )
 
     is Wither -> Blame.Found(HitActor.builderOf(entity))

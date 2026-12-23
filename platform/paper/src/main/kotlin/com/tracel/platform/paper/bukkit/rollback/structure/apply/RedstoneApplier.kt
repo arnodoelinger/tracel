@@ -56,7 +56,7 @@ internal suspend fun StructureRestorer.wakeRedstoneGroup(throttle: Throttle, wor
             wake(world, pos, done)
         } else {
             throttle.elsewhere(
-                services.schedulers.region(HolderId.Block(pos.world, pos.x, pos.y, pos.z)),
+                schedulers.region(HolderId.Block(pos.world, pos.x, pos.y, pos.z)),
                 pos.x shr 4,
                 pos.z shr 4,
             ) { wake(world, pos, done) }

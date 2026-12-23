@@ -2,8 +2,8 @@ package com.tracel.platform.paper.services.monitoring
 
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.server.killServer
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.util.units.toGib
+import kotlinx.coroutines.CoroutineScope
 import java.io.File
 import java.util.*
 import kotlin.time.Duration.Companion.milliseconds
@@ -109,7 +109,7 @@ internal object DiskGuard {
     /**
      * Looks at the disk every few seconds, and stops the server when it falls below the line.
      */
-    fun start(plugin: TracelPlugin, services: TracelServices, database: File): Job = services.scope.launch {
+    fun start(plugin: TracelPlugin, scope: CoroutineScope, database: File): Job = scope.launch {
         while (isActive) {
             delay(CHECK_MILLIS.milliseconds)
             val [free, total] = spaceOf(database)

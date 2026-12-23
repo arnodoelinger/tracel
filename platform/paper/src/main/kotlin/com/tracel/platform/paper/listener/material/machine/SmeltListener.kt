@@ -7,8 +7,9 @@ import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.ledger.cargoTotals
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import org.bukkit.block.Block
 import org.bukkit.event.Cancellable
 import org.bukkit.event.block.BlockCookEvent
@@ -19,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Smelt event listener.
  */
-class SmeltListener(services: TracelServices) : TracelListener(services) {
+class SmeltListener(capture: EventCapture, private val frozen: FreezeGuard) : TracelListener(capture) {
     private val queued = ConcurrentHashMap.newKeySet<HolderId>()
 
     @Observes(priority = Priority.HIGHEST)
@@ -32,7 +33,7 @@ class SmeltListener(services: TracelServices) : TracelListener(services) {
     fun holdBrewWhileRestoring(event: BrewEvent) = holdWhileRestoring(event.block, event)
 
     private fun holdWhileRestoring(block: Block, event: Cancellable) {
-        services.listeners.frozen.cancelIfFrozen(block.toHolderId(), event)
+        frozen.cancelIfFrozen(block.toHolderId(), event)
     }
 
     @Observes

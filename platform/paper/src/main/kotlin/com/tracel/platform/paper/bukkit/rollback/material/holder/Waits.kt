@@ -10,7 +10,7 @@ import kotlin.coroutines.resume
  */
 internal suspend fun MaterialRestorer.awaitTicks(ticks: Long) {
     suspendCancellableCoroutine { cont ->
-        Bukkit.getGlobalRegionScheduler().runDelayed(services.plugin, {
+        Bukkit.getGlobalRegionScheduler().runDelayed(plugin, {
             if (cont.isActive) cont.resume(Unit)
         }, ticks)
     }

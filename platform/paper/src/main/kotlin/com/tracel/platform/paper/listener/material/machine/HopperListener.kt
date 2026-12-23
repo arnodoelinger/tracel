@@ -10,8 +10,9 @@ import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import org.bukkit.block.Crafter
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
@@ -20,14 +21,14 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Hopper transfer listener.
  */
-class HopperListener(services: TracelServices) : TracelListener(services) {
+class HopperListener(capture: EventCapture, private val frozen: FreezeGuard) : TracelListener(capture) {
     private val seeding = ConcurrentHashMap.newKeySet<HolderId>()
 
     @Observes(priority = Priority.HIGHEST) // A monitor cannot cancel
     fun holdWhileRestoring(event: InventoryMoveItemEvent) {
         val source = event.source.toHolderId()
         val destination = event.destination.toHolderId()
-        if (source != null && services.listeners.frozen isFrozen source || destination != null && services.listeners.frozen.isFrozen(
+        if (source != null && frozen isFrozen source || destination != null && frozen.isFrozen(
                 destination
             )
         ) {

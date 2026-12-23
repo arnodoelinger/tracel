@@ -1,9 +1,10 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.inventory.Inventory
@@ -12,7 +13,9 @@ import org.bukkit.inventory.Inventory
  * What hoppers and droppers did, read a tick after the fact and booked together for one region.
  */
 internal class AutomationSettle(
-    private val services: TracelServices,
+    private val differ: SnapshotDiffer,
+    private val recorder: Recorder,
+    private val pending: PendingCaptures,
     private val capture: MaterialCapture,
     private val commits: CommitQueue,
 ) {
@@ -44,7 +47,7 @@ internal class AutomationSettle(
         val batch = SettleBatch(at.clone(), HashMap(inventories))
         open += batch
         val scheduled = runCatching {
-            services.capturing.later(at) {
+            pending.later(at) {
                 val holders = synchronized(batch) {
                     batch.closed = true
                     HashMap(batch.holders)
@@ -58,14 +61,14 @@ internal class AutomationSettle(
     private fun settle(batch: Map<HolderId, Inventory>, cause: CauseKind) {
         val totals = batch.mapValues { [_, inventory] -> inventory.toItemTotals() }
         val epochMillis = System.currentTimeMillis()
-        if (totals.keys.all { services.capturing.differ.seeded(it) }) {
-            val deltas = totals.entries.flatMap { [holder, now] -> services.capturing.differ.diffIfSeeded(holder, now).orEmpty() }
+        if (totals.keys.all { differ.seeded(it) }) {
+            val deltas = totals.entries.flatMap { [holder, now] -> differ.diffIfSeeded(holder, now).orEmpty() }
             capture.many(cause, null, deltas, epochMillis)
             return
         }
         commits.committing("$cause settle of ${totals.size} holders") {
-            val deltas = totals.entries.flatMap { [holder, now] -> services.capturing.differ.diff(holder, now) }
-            if (deltas.isNotEmpty()) services.capturing.capture.record(deltas, epochMillis, cause, null)
+            val deltas = totals.entries.flatMap { [holder, now] -> differ.diff(holder, now) }
+            if (deltas.isNotEmpty()) recorder.record(deltas, epochMillis, cause, null)
         }
     }
 }

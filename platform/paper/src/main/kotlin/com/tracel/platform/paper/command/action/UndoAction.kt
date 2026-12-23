@@ -4,15 +4,16 @@ import com.tracel.api.item.ItemHolder
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackJobId
+import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.action.support.NothingWeCanDo
+import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.command.action.support.actor
-import com.tracel.platform.paper.command.action.support.askedToConfirm
 import com.tracel.platform.paper.command.presenter.RollbackPresenter
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.text.said
 import com.tracel.platform.paper.util.text.send
 import com.tracel.platform.paper.util.text.tr
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
@@ -21,16 +22,21 @@ import java.util.*
 /**
  * Action responsible for taking back the most recent rollback.
  */
-class UndoAction internal constructor(private val services: TracelServices, private val nothing: NothingWeCanDo) {
+class UndoAction internal constructor(
+    private val scope: CoroutineScope,
+    private val limits: RollbackLimits,
+    private val api: CommandApi,
+    private val nothing: NothingWeCanDo,
+) {
     /**
      * Undoes rollback.
      */
     fun execute(sender: CommandSender, confirmed: Boolean = false, job: Long? = null) {
-        services.scope.launch { runUndo(sender, confirmed, job?.let(::RollbackJobId)) }
+        scope.launch { runUndo(sender, confirmed, job?.let(::RollbackJobId)) }
     }
 
     private suspend fun runUndo(sender: CommandSender, confirmed: Boolean, requested: RollbackJobId?) {
-        val rollbacks = services.commandApi.rollbacks(sender.actor(), confirmed)
+        val rollbacks = api.rollbacks(sender.actor(), confirmed)
         val job = requested ?: rollbacks.latest()
         if (job == null) {
             RollbackPresenter.refusedUndo(sender, tr("undo.reason.nothing"), tr("undo.hint.nothing"))
@@ -41,7 +47,7 @@ class UndoAction internal constructor(private val services: TracelServices, priv
                 is Res.Ok -> read.value
                 is Res.Err -> return refuse(sender, read.error)
             }
-            if (services.askedToConfirm(sender, false, preview.blocks) { preview.entityTypes }) return
+            if (limits.askedToConfirm(sender, false, preview.blocks) { preview.entityTypes }) return
         }
 
         val started = System.nanoTime()

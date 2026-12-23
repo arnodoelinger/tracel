@@ -7,17 +7,18 @@ import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackReady
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.engine.rollback.composer.FULL_FLUSH_SECONDS
+import com.tracel.platform.paper.api.CommandApi
+import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.command.action.support.actor
-import com.tracel.platform.paper.command.action.support.askedToConfirm
 import com.tracel.platform.paper.command.args.action.ActionFilter
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.rollback.FilterResult
 import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.highlight.Highlights
 import com.tracel.platform.paper.command.presenter.RollbackPresenter
-import com.tracel.platform.paper.services.TracelServices
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.text.*
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
@@ -34,7 +35,9 @@ private const val NOW_SLACK_MILLIS = 1_000L
  * Action responsible for orchestrating rollback operations, retries, and previews.
  */
 class RollbackAction internal constructor(
-    private val services: TracelServices,
+    private val scope: CoroutineScope,
+    private val limits: RollbackLimits,
+    private val api: CommandApi,
     private val highlights: Highlights? = null,
 ) {
     companion {
@@ -75,11 +78,11 @@ class RollbackAction internal constructor(
                 )
             }
 
-            is FilterResult.Ok -> services.scope.launch {
+            is FilterResult.Ok -> scope.launch {
                 val upToNow = filter.query.until?.isAfter(asked.minusMillis(NOW_SLACK_MILLIS)) == true
                 Telemetry.flags(Telemetry.ROLLBACK_FLAGS, parsed)
                 if (!parsed.preview) Telemetry.rollbackReach(parsed)
-                val rollbacks = services.commandApi.rollbacks(sender.actor(), parsed.confirmed)
+                val rollbacks = api.rollbacks(sender.actor(), parsed.confirmed)
                 val held = rollbacks.hold(filter.query.area) {
                     val query = if (upToNow) filter.query.copy(until = Instant.now()) else filter.query
                     rollbackFiltered(sender, parsed, filter.copy(query = query), rollbacks)
@@ -109,7 +112,7 @@ class RollbackAction internal constructor(
         }
 
         val started = System.nanoTime()
-        val notice = services.scope.launch {
+        val notice = scope.launch {
             delay(PLANNING_NOTICE_MILLIS.milliseconds)
             sender.say(tr("rollback.planning"))
         }
@@ -136,9 +139,9 @@ class RollbackAction internal constructor(
                 highlights.ghost(sender, planned.blockChanges, GHOST_SECONDS)
             } else 0
             RollbackPresenter.preview(sender, planned, halves, ghosts, GHOST_SECONDS)
-            services.scope.launch { planned.warm() }
+            scope.launch { planned.warm() }
         } else {
-            val asked = services.askedToConfirm(sender, parsed.confirmed, planned.blocks) { planned.entityTypes }
+            val asked = limits.askedToConfirm(sender, parsed.confirmed, planned.blocks) { planned.entityTypes }
             if (!asked) runRollback(sender, planned, halves)
         }
     }

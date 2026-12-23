@@ -1,12 +1,12 @@
 package com.tracel.platform.paper.command.action.support
 
-import com.tracel.platform.paper.services.TracelServices
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickCallback
 import net.kyori.adventure.text.event.ClickEvent
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.pow
@@ -21,7 +21,7 @@ import org.bukkit.Sound as BukkitSound
  * Picked out by ear at the piano and some notes from the Internet. I'm not a good arranger, but I like
  * the way it sounds. Never thought I'd be writing a piano roll for Minecraft plugin, but here we are.
  */
-internal class NothingWeCanDo(private val services: TracelServices) {
+internal class NothingWeCanDo(private val plugin: Plugin) {
     /**
      * [word] made clickable.
      */
@@ -44,7 +44,7 @@ internal class NothingWeCanDo(private val services: TracelServices) {
         }
         if (!started) return
         for (note in score) {
-            player.scheduler.runDelayed(services.plugin, { player.playSound(note.sound()) }, null, note.tick)
+            player.scheduler.runDelayed(plugin, { player.playSound(note.sound()) }, null, note.tick)
         }
     }
 

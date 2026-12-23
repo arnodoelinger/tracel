@@ -8,15 +8,17 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.ledger.entity.toPlacedEntityId
+import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.isReclaimable
 import com.tracel.platform.paper.cartridges.entity.projectileItemKey
 import com.tracel.platform.paper.cartridges.entity.shouldLogProjectile
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.listener.support.drop.BlockDrop
 import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SINK
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
+import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
@@ -33,7 +35,11 @@ import org.bukkit.projectiles.BlockProjectileSource
  * Unstable.
  */
 @Unstable
-class ProjectileListener(services: TracelServices) : TracelListener(services) {
+class ProjectileListener(
+    capture: EventCapture,
+    private val groundWhereabouts: GroundWhereabouts,
+    private val blockDrops: BlockDrop,
+) : TracelListener(capture) {
     @Observes
     fun onLaunch(event: ProjectileLaunchEvent) {
         if (restoring) return
@@ -41,7 +47,7 @@ class ProjectileListener(services: TracelServices) : TracelListener(services) {
         if (!projectile.shouldLogProjectile()) return
         val itemKey = projectile.projectileItemKey() ?: return
         val holder = projectile.toPlacedEntityId()
-        services.listeners.groundWhereabouts.remember(projectile)
+        groundWhereabouts.remember(projectile)
 
         when (val shooter = projectile.shooter) {
             is Player -> fromPlayer(shooter, projectile, itemKey, holder)
@@ -75,7 +81,7 @@ class ProjectileListener(services: TracelServices) : TracelListener(services) {
 
     private fun fromBlock(projectile: Projectile, itemKey: ItemKey, holder: HolderId.PlacedEntity) {
         val loc = projectile.location
-        val claimed = services.listeners.blockDrops.claim(loc.world, loc.x, loc.y, loc.z, itemKey, 1L, holder)
+        val claimed = blockDrops.claim(loc.world, loc.x, loc.y, loc.z, itemKey, 1L, holder)
         if (claimed > 0L) LiveProjectile.add(projectile.uniqueId)
     }
 
@@ -90,7 +96,7 @@ class ProjectileListener(services: TracelServices) : TracelListener(services) {
         val player = event.player
         val playerHolder = HolderId.Player(player.uniqueId)
         val holder = arrow.toPlacedEntityId()
-        services.listeners.groundWhereabouts.remember(arrow)
+        groundWhereabouts.remember(arrow)
 
         if (!player.isLedgeredHolder()) {
             material.moved(
@@ -133,7 +139,7 @@ class ProjectileListener(services: TracelServices) : TracelListener(services) {
             else -> Unit
         }
         LiveProjectile.remove(projectile.uniqueId)
-        services.listeners.groundWhereabouts.remember(projectile)
+        groundWhereabouts.remember(projectile)
         material.released(
             cause = CauseKind.NATURAL,
             causedBy = null,

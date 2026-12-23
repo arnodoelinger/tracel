@@ -11,7 +11,6 @@ import com.tracel.model.world.WorldId
 import com.tracel.platform.common.failure.attempt
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.rollback.material.item.Moves
-import com.tracel.platform.paper.listener.support.drop.dropTracked
 import com.tracel.platform.paper.rollback.MaterialRestorer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -37,7 +36,7 @@ internal fun MaterialRestorer.spillInRegion(
     if (moves.overflow.isEmpty()) return
     val where = BlockPos(WorldId(world.uid), at.blockX, at.blockY, at.blockZ)
     val spilled =
-        moves.overflow.map { [itemKey, stack] -> Spill(holder, services.dropTracked(stack, itemKey, world, at), where) }
+        moves.overflow.map { [itemKey, stack] -> Spill(holder, drops.drop(stack, itemKey, world, at), where) }
     sink += spilled
     recordSpilled(holder, where, spilled)
 }
@@ -52,12 +51,12 @@ internal fun MaterialRestorer.spillInRegion(
 internal fun MaterialRestorer.recordSpilled(holder: HolderId, where: BlockPos, spilled: List<Spill>) {
     if (spilled.isEmpty()) return
     val piles = spilled.map { it.delta.holder }
-    services.listeners.frozen.freeze(piles)
-    val recording = services.scope.launch {
+    frozen.freeze(piles)
+    val recording = scope.launch {
         try {
             recordSpillGroup(holder, where, spilled)
         } finally {
-            services.listeners.frozen.thaw(piles)
+            frozen.thaw(piles)
         }
     }
     spillRecords += recording
@@ -75,8 +74,8 @@ internal suspend fun recordSpills(sink: Collection<Spill>) {
 private suspend fun MaterialRestorer.recordSpillGroup(holder: HolderId, at: BlockPos, spills: List<Spill>) {
     val flows = spills.map { Flow(it.delta.itemKey, Quantity(it.delta.delta), holder, it.delta.holder, FlowKind.MOVE) }
     attempt {
-        services.atomically {
-            services.capturing.capture.recordDirect(
+        unit.atomically {
+            recorder.recordDirect(
                 flows,
                 System.currentTimeMillis(),
                 CauseKind.ROLLBACK,

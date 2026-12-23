@@ -1,11 +1,11 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.inventory.Inventory
 import java.util.*
@@ -19,7 +19,11 @@ private const val CRAFT_OWED_MILLIS = 1_000L
  *
  * A read waits while a craft is still owed, and is dropped for a player who just died.
  */
-internal class InventoryReads(private val services: TracelServices, private val capture: MaterialCapture) {
+internal class InventoryReads(
+    private val differ: SnapshotDiffer,
+    private val pending: PendingCaptures,
+    private val capture: MaterialCapture,
+) {
     private val inventoryQueued = ConcurrentHashMap.newKeySet<UUID>()
     private val pendingInventories = ConcurrentHashMap<UUID, ConcurrentLinkedQueue<Inventory>>()
     private val pendingReconcileCause = ConcurrentHashMap<UUID, CauseKind>()
@@ -90,7 +94,7 @@ internal class InventoryReads(private val services: TracelServices, private val 
 
     private fun armInventoryRead(player: Player) {
         if (!inventoryQueued.add(player.uniqueId)) return
-        services.capturing.later(player, gone = { inventoryQueued.remove(player.uniqueId) }) { flushInventoryRead(player) }
+        pending.later(player, gone = { inventoryQueued.remove(player.uniqueId) }) { flushInventoryRead(player) }
     }
 
     private fun flushInventoryRead(player: Player) {
@@ -120,6 +124,6 @@ internal class InventoryReads(private val services: TracelServices, private val 
         val top = player.openInventory.topInventory
         val holder = top.toHolderId() ?: return
         if (holder is HolderId.Player) return
-        services.capturing.differ.rebaseline(holder, top.toItemTotals())
+        differ.rebaseline(holder, top.toItemTotals())
     }
 }

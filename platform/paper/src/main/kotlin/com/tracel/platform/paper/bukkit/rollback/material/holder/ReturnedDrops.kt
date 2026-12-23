@@ -10,8 +10,6 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.stackFor
 import com.tracel.platform.paper.bukkit.rollback.material.item.stacksOf
 import com.tracel.platform.paper.bukkit.rollback.material.spill.recordSpilled
 import com.tracel.platform.paper.bukkit.world.worldOf
-import com.tracel.platform.paper.listener.support.drop.dropTracked
-import com.tracel.platform.paper.listener.support.drop.dropTrackedOrb
 import com.tracel.platform.paper.rollback.MaterialRestorer
 import com.tracel.platform.paper.util.whereabouts.Spot
 import org.bukkit.Location
@@ -37,7 +35,7 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
     val placed = ArrayList<Pile>(work.size)
     for ([holder, deltas] in work) {
         // Where it lay, and only if nobody knows, where its items come from
-        val where = services.listeners.groundWhereabouts.at(holder.uuid) ?: respawnAt[holder]?.toBlockHolder()
+        val where = groundWhereabouts.at(holder.uuid) ?: respawnAt[holder]?.toBlockHolder()
         if (where == null) out += holder to ApplyResult.Failed("nowhere to put the drop back")
         else placed += Pile(holder, deltas, where)
     }
@@ -65,7 +63,7 @@ internal fun MaterialRestorer.spawnReturnedDrop(
     sink: MutableCollection<Spill>,
 ): String? {
     val world = worldOf(at.world) ?: return "world is not loaded"
-    val spot = services.listeners.groundWhereabouts.spotOf(vanished.uuid)
+    val spot = groundWhereabouts.spotOf(vanished.uuid)
         ?.takeIf { floor(it.x).toInt() == at.x && floor(it.y).toInt() == at.y && floor(it.z).toInt() == at.z }
         ?: Spot(at.x + 0.5, at.y.toDouble(), at.z + 0.5)
     val lift = (0..HIGHEST_LIFT).firstOrNull { world.getBlockAt(at.x, at.y + it, at.z).isPassable } ?: 0
@@ -76,12 +74,12 @@ internal fun MaterialRestorer.spawnReturnedDrop(
         for ([itemKey, qty] in deltas) {
             if (qty <= 0L) continue
             if (Experience.isExperience(itemKey)) {
-                spilled += Spill(vanished, services.dropTrackedOrb(qty, itemKey, world, loc), where)
+                spilled += Spill(vanished, drops.dropOrb(qty, itemKey, world, loc), where)
                 continue
             }
             val template = stackFor(itemKey, 1, forms[itemKey]) ?: return "unknown material ${itemKey.material}"
             for (stack in stacksOf(qty, template)) {
-                spilled += Spill(vanished, services.dropTracked(stack, itemKey, world, loc, still = true), where)
+                spilled += Spill(vanished, drops.drop(stack, itemKey, world, loc, still = true), where)
             }
         }
     } finally {

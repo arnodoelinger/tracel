@@ -39,7 +39,7 @@ internal fun StructureRestorer.rescuePlayers(applied: List<StructureStep>) {
     val online = Bukkit.getOnlinePlayers().map { it.uniqueId }
     if (online.isEmpty()) return
 
-    services.scope.launch {
+    scope.launch {
         val loose = applied.loose().filterIsInstance<StructureStep.SetBlock>()
         val tiles = applied.packed() + groupByTile(loose) { it.at }.map(PackedBlocks::of)
         sweep(online, tiles)
@@ -56,9 +56,10 @@ internal fun StructureRestorer.rescuePlayers(applied: List<StructureStep>) {
  * Nothing says what was written while they were away, so only the plain dangers are checked: buried,
  * or standing in something that hurts. A hole under them is left to vanilla.
  */
-internal suspend fun StructureRestorer.rescueJoined(player: Player) {
+internal suspend fun StructureRestorer.checkJoined(uuid: UUID) {
     try {
-        withContext(services.schedulers.entity(player.uniqueId)) {
+        withContext(schedulers.entity(uuid)) {
+            val player = Bukkit.getPlayer(uuid) ?: return@withContext
             if (!player.isOnline || player.isDead || player.gameMode == GameMode.SPECTATOR) return@withContext
             val here = player.location
             if (!endangered(here.world, player.boundingBox, flying = true, underfoot = false)) return@withContext
@@ -75,7 +76,7 @@ private suspend fun StructureRestorer.sweep(online: List<UUID>, tiles: List<Pack
         online.map { uuid ->
             async {
                 try {
-                    withContext(services.schedulers.entity(uuid)) {
+                    withContext(schedulers.entity(uuid)) {
                         val player = Bukkit.getPlayer(uuid) ?: return@withContext
                         rescue(player, tiles)
                     }

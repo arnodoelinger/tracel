@@ -33,8 +33,8 @@ internal suspend fun MaterialRestorer.applyToCustom(
     val bound = Extensions.live.holder(holder)
         ?: return ApplyResult.Failed("${holder.kind} ${holder.id} is not known any more: its addon is gone.")
     val place = bound.place
-    val thread = place?.let { services.schedulers.region(HolderId.Block(ApiConversions.pos(it))) }
-        ?: services.schedulers.global
+    val thread = place?.let { schedulers.region(HolderId.Block(ApiConversions.pos(it))) }
+        ?: schedulers.global
     return withContext(thread) {
         val before = bound.read() ?: return@withContext ApplyResult.Failed("${holder.kind} ${holder.id} is gone.")
         val slots = before.map { it?.clone() }.toMutableList()
@@ -62,7 +62,7 @@ internal suspend fun MaterialRestorer.applyToCustom(
             moves.overflow.clear()
             moves.problem("no room for $lost, and it has no place to drop them.")
         }
-        services.capturing.differ.rebaseline(holder, (bound.read() ?: slots).toItemTotals())
+        differ.rebaseline(holder, (bound.read() ?: slots).toItemTotals())
         moves.failure() ?: ApplyResult.Ok
     }
 }
