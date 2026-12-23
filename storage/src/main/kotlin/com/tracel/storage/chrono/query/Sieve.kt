@@ -14,9 +14,19 @@ fun interface IdTest {
     fun admits(id: Int): Boolean
 
     companion {
-        val ANY: IdTest = IdTest { true }
+        val any: IdTest = IdTest { true }
+
+        /**
+         * [test] for the IDs below [size], asked once for each.
+         */
+        inline fun table(size: Int, test: (id: Int) -> Boolean): IdTest {
+            val answers = BooleanArray(size) { test(it) }
+            return IdTest { it in answers.indices && answers[it] }
+        }
 
         fun of(ids: Collection<Int>): IdTest {
+            val only = ids.singleOrNull()
+            if (only != null) return IdTest { it == only }
             val sorted = ids.toIntArray().also { it.sort() }
             return IdTest { sorted.binarySearch(it) >= 0 }
         }
@@ -25,6 +35,33 @@ fun interface IdTest {
             val sorted = ids.toIntArray().also { it.sort() }
             return IdTest { sorted.binarySearch(it) < 0 }
         }
+    }
+}
+
+/**
+ * [decide], asked once for each ID and one at a time. IDs are counted up from zero.
+ */
+class RememberedTest(private val decide: (id: Int) -> Boolean) : IdTest {
+    @Volatile
+    private var answers = ByteArray(256)
+
+    override fun admits(id: Int): Boolean {
+        val known = answers
+        val answer = if (id < known.size) known[id] else UNKNOWN
+        return if (answer == UNKNOWN) find(id) else answer == YES
+    }
+
+    @Synchronized
+    private fun find(id: Int): Boolean {
+        if (id >= answers.size) answers = answers.copyOf(maxOf(id + 1, answers.size * 2))
+        if (answers[id] == UNKNOWN) answers[id] = if (decide(id)) YES else NO
+        return answers[id] == YES
+    }
+
+    private companion object {
+        const val UNKNOWN: Byte = 0
+        const val YES: Byte = 1
+        const val NO: Byte = 2
     }
 }
 
@@ -51,8 +88,8 @@ fun Box.coversColumns(tile: Tile): Boolean =
 class Sieve(
     val since: Long = Long.MIN_VALUE,
     val until: Long = Long.MAX_VALUE,
-    val actors: IdTest = IdTest.ANY,
-    val kinds: IdTest = IdTest.ANY,
+    val actors: IdTest = IdTest.any,
+    val kinds: IdTest = IdTest.any,
     val states: IdTest? = null,
     val box: Box = Box.box,
 ) {

@@ -13,6 +13,11 @@ internal enum class ServerField(val id: String) {
     HEIGHTMAPS("heightmaps"),
     CAPTURE_BLOCK_STATES("captureBlockStates"),
     CAPTURE_TREE_GENERATION("captureTreeGeneration"),
+    CONTAINER_DATA("data"),
+    NON_EMPTY_BLOCK_COUNT("nonEmptyBlockCount"),
     LAVA("LAVA"),
+    RECORDS("records"),
+    BY_TYPE("byType"),
+    SET_DIRTY("setDirty"),
     DOWNSTREAM_NODES("downstreamNodes"),
 }

@@ -3,6 +3,7 @@ package com.tracel.storage.chrono.lith
 import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.hash.IntIndex
 import java.lang.foreign.MemorySegment
+import java.lang.foreign.ValueLayout
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -54,6 +55,8 @@ internal object LithCodec {
     private const val RAY_GRID = 64.0
     private const val RAY_STEP = 0.3
     private const val RAY_REACH = 400.0
+    private const val KEPT_ROWS = 1 shl 14
+    private const val LAST_STAMP = 1 shl 30
 
     private val RAYS: Array<DoubleArray> = buildList {
         for (i in 0..15) for (j in 0..15) for (k in 0..15) {
@@ -80,7 +83,7 @@ internal object LithCodec {
     fun encode(
         rows: Rows, yFloor: Int, ySpan: Int, rays: Boolean = false, hints: RayHints? = null, voids: Voids = Voids.NONE,
     ): ByteArray {
-        val coder = Encoder(SLOTS)
+        val coder = Encoder(scratch.get().models.forget())
         val n = rows.size
         val keys = IntArray(n) { rows.cell[it] - (yFloor shl 8) }
         Walk(coder, ySpan, n, rows.seq[0], rows.millis[0], rays, hints, yFloor, voids).run(rows, keys)
@@ -91,12 +94,17 @@ internal object LithCodec {
         seg: MemorySegment, at: Long, end: Long, n: Int, yFloor: Int, ySpan: Int, firstSeq: Long, firstMillis: Long,
         rays: Boolean = false,
         voids: Voids = Voids.NONE,
+        passing: Boolean = false,
     ): Rows {
-        val out = Rows(n, LongArray(n), LongArray(n), IntArray(n), IntArray(n), IntArray(n), IntArray(n), IntArray(n))
-        Walk(Decoder(SLOTS, seg, at, end), ySpan, n, firstSeq, firstMillis, rays, null, yFloor, voids).run(out, null)
+        val room = scratch.get()
+        val out = if (passing) room.columns(n) else columns(n, n)
+        Walk(Decoder(room.models.forget(), room.input(seg, at, end), (end - at).toInt()), ySpan, n, firstSeq, firstMillis, rays, null, yFloor, voids).run(out, null)
         for (i in 0 until n) out.cell[i] += yFloor shl 8
         return out
     }
+
+    private fun columns(n: Int, room: Int) =
+        Rows(n, LongArray(room), LongArray(room), IntArray(room), IntArray(room), IntArray(room), IntArray(room), IntArray(room))
 
     /**
      * Where the encoder looks for points: [bursts] by moment, and where the tile sits in the world.
@@ -116,17 +124,45 @@ internal object LithCodec {
         var outAfter = IntArray(0)
         var probe = IntArray(0)
         var probeStamp = 0
+        var stamp = 0
+        var keys = LongArray(0)
+        var empty = LongArray(0)
+        val models = Models(SLOTS)
+
+        private var input = ByteArray(0)
+        private var columns = columns(0, 0)
 
         fun fit(cells: Int) {
             if (cur.size < cells) {
                 cur = IntArray(cells); mark = IntArray(cells); visited = IntArray(cells)
                 rowAt = IntArray(cells); outBefore = IntArray(cells); outAfter = IntArray(cells); probe = IntArray(cells)
+                keys = LongArray((cells + 63) ushr 6)
+                empty = LongArray((cells + 63) ushr 6)
             }
             cur.fill(-1, 0, cells)
-            mark.fill(0, 0, cells)
-            visited.fill(0, 0, cells)
-            probe.fill(0, 0, cells)
-            probeStamp = 0
+            keys.fill(0L)
+            empty.fill(0L)
+            if (stamp > LAST_STAMP || probeStamp > LAST_STAMP) {
+                mark.fill(0)
+                visited.fill(0)
+                probe.fill(0)
+                stamp = 0
+                probeStamp = 0
+            }
+        }
+
+        fun input(seg: MemorySegment, at: Long, end: Long): ByteArray {
+            val size = (end - at).toInt()
+            if (input.size < size) input = ByteArray(maxOf(size, input.size * 2))
+            MemorySegment.copy(seg, ValueLayout.JAVA_BYTE, at, input, 0, size)
+            return input
+        }
+
+        fun columns(n: Int): Rows {
+            if (n > KEPT_ROWS) return columns(n, n)
+            if (columns.seq.size < n) columns = columns(n, minOf(maxOf(n, columns.seq.size * 2), KEPT_ROWS))
+            val c = columns
+            return Rows(n, c.seq, c.millis, c.cell, c.actor, c.kind, c.before, c.after)
         }
     }
 
@@ -161,17 +197,22 @@ internal object LithCodec {
         private var states = IntArray(64)
         private var stateCount = 0
         private val stateIndex = IntIndex(64)
-        private val turnKeys = IntIndex(64)
-        private var turnTo = IntArray(64)
+        private val turnTo = ArrayList<IntArray>()
         private var prevBefore = 64
         private var prevBSame = 0
         private var lastKey = 0
-        private var stamp = 0
+        private var stamp = s.stamp
         private var trav = IntArray(64)
         private var sorted = IntArray(64)
         private var lastPoint = LongArray(3)
         private var hadPoint = false
         private var emptyState = BooleanArray(64)
+
+        init {
+            for (key in 0 until if (voids.isEmpty) 0 else ySpan shl 8) {
+                if (voids.empty(yFloor + (key shr 8), (key shr 4) and 15, key and 15)) setEmpty(key, true)
+            }
+        }
 
         fun run(rows: Rows, keys: IntArray?) {
             val decoding = keys == null
@@ -207,7 +248,7 @@ internal object LithCodec {
                     trav = IntArray(len * 2)
                     sorted = IntArray(len * 2)
                 }
-                stamp++
+                s.stamp = ++stamp
                 if (!decoding) {
                     for (j in 0 until len) {
                         val key = keys[i + j]
@@ -222,7 +263,7 @@ internal object LithCodec {
 
                 if (decoding) {
                     trav.copyInto(sorted, 0, 0, len)
-                    sorted.sort(0, len)
+                    sortKeys(len)
                     for (r in 0 until len) {
                         val key = sorted[r]
                         val row = i + r
@@ -238,6 +279,26 @@ internal object LithCodec {
                 lastKey = trav[len - 1]
                 actorLastKey[actorIndex.indexOf(actor)] = lastKey
                 i += len
+            }
+        }
+
+        private fun sortKeys(len: Int) {
+            var lo = Int.MAX_VALUE
+            var hi = 0
+            for (r in 0 until len) {
+                lo = minOf(lo, sorted[r])
+                hi = maxOf(hi, sorted[r])
+            }
+            if (len < 8 || (hi - lo) ushr 6 > len * 4) return sorted.sort(0, len)
+            for (r in 0 until len) s.keys[sorted[r] ushr 6] = s.keys[sorted[r] ushr 6] or (1L shl sorted[r])
+            var r = 0
+            for (w in (lo ushr 6)..(hi ushr 6)) {
+                var left = s.keys[w]
+                s.keys[w] = 0L
+                while (left != 0L) {
+                    sorted[r++] = (w shl 6) or left.countTrailingZeroBits()
+                    left = left and (left - 1)
+                }
             }
         }
 
@@ -352,15 +413,19 @@ internal object LithCodec {
             return dx * dx + dz * dz <= RAY_REACH * RAY_REACH
         }
 
+        // A state found out to be empty makes every cell that holds it empty, too
         private fun learnEmpty(idx: Int) {
             if (idx >= emptyState.size) emptyState = emptyState.copyOf(maxOf(idx + 1, emptyState.size * 2))
+            if (emptyState[idx]) return
             emptyState[idx] = true
+            for (key in 0 until (ySpan shl 8)) if (s.cur[key] == idx) setEmpty(key, true)
         }
 
-        private fun emptyBefore(key: Int): Boolean {
-            val held = s.cur[key]
-            if (held >= 0) return held < emptyState.size && emptyState[held]
-            return voids.empty(yFloor + (key shr 8), (key shr 4) and 15, key and 15)
+        private fun emptyBefore(key: Int): Boolean = s.empty[key ushr 6] and (1L shl key) != 0L
+
+        private fun setEmpty(key: Int, empty: Boolean) {
+            val w = key ushr 6
+            s.empty[w] = if (empty) s.empty[w] or (1L shl key) else s.empty[w] and (1L shl key).inv()
         }
 
         private fun rays(len: Int, p: LongArray) {
@@ -437,6 +502,9 @@ internal object LithCodec {
             val oz = p[2] / RAY_GRID
             val hy = ySpan.toDouble()
             for ([r, d] in RAYS.withIndex()) {
+                val dx = d[0]
+                val dy = d[1]
+                val dz = d[2]
                 var lo = 0.0
                 var hi = Double.MAX_VALUE
                 for (axis in 0..2) {
@@ -456,16 +524,16 @@ internal object LithCodec {
                     hi = minOf(hi, maxOf(t1, t2))
                 }
                 if (hi < lo) continue
-                val first = maxOf(0L, floor(lo / RAY_STEP).toLong())
-                val last = ceil(hi / RAY_STEP).toLong()
+                val first = maxOf(0, floor(lo / RAY_STEP).toInt())
+                val last = ceil(hi / RAY_STEP).toInt()
                 var previous = -1
                 for (k in first..last) {
                     val t = k * RAY_STEP
-                    val x = floor(ox + d[0] * t).toInt()
-                    val y = floor(oy + d[1] * t).toInt()
-                    val z = floor(oz + d[2] * t).toInt()
-                    if (x !in 0..15 || z < 0 || z > 15 || y < 0 || y >= ySpan) continue
-                    val key = (y shl 8) or (z shl 4) or x
+                    val x = ox + dx * t
+                    val y = oy + dy * t
+                    val z = oz + dz * t
+                    if (x < 0.0 || x >= 16.0 || z < 0.0 || z >= 16.0 || y < 0.0 || y >= hy) continue
+                    val key = (y.toInt() shl 8) or (z.toInt() shl 4) or x.toInt()
                     if (key == previous) continue
                     previous = key
                     if (!visit(key, r)) return
@@ -543,6 +611,8 @@ internal object LithCodec {
         }
 
         private fun states(len: Int, kindIdx: Int, rows: Rows, decoding: Boolean, burst: Boolean) {
+            while (turnTo.size <= kindIdx) turnTo += IntArray(16) { -1 }
+            var turns = turnTo[kindIdx]
             for (t in 0 until len) {
                 val key = trav[t]
                 val row = if (decoding) 0 else s.rowAt[key]
@@ -565,8 +635,7 @@ internal object LithCodec {
                     prevBefore = minOf(bIdx, 63)
                 }
 
-                val turn = turnKeys.indexOf((kindIdx shl 20) or bIdx)
-                val predicted = if (turn < 0) -1 else turnTo[turn]
+                val predicted = turns.getOrElse(bIdx) { -1 }
                 val wantIdx = if (decoding) 0 else stateIndex.indexOf(wantA)
                 val hit = if (predicted < 0) 0 else c.bit(A_HIT + minOf(kindIdx, 15), if (predicted == wantIdx) 1 else 0)
                 val aIdx: Int
@@ -576,13 +645,18 @@ internal object LithCodec {
                     aIdx = state(A_NEW, wantIdx, wantA) { idx ->
                         if (stateCount <= TREE_STATES) c.tree(A_TREE, 9, idx) else c.gamma(A_IDX, idx.toLong()).toInt()
                     }
-                    val slot = turnKeys.add((kindIdx shl 20) or bIdx)
-                    if (slot >= turnTo.size) turnTo = turnTo.copyOf(turnTo.size * 2)
-                    turnTo[slot] = aIdx
+                    if (bIdx >= turns.size) {
+                        val had = turns.size
+                        turns = turns.copyOf(maxOf(bIdx + 1, had * 2))
+                        turns.fill(-1, had)
+                        turnTo[kindIdx] = turns
+                    }
+                    turns[bIdx] = aIdx
                 }
                 if (!voids.isEmpty) {
-                    if (held < 0 && voids.empty(yFloor + (key shr 8), (key shr 4) and 15, key and 15)) learnEmpty(bIdx)
+                    if (held < 0 && emptyBefore(key)) learnEmpty(bIdx)
                     if (burst) learnEmpty(aIdx)
+                    setEmpty(key, aIdx < emptyState.size && emptyState[aIdx])
                 }
                 s.cur[key] = aIdx
                 if (decoding) {

@@ -23,6 +23,11 @@ import org.bukkit.inventory.InventoryHolder
 @Unstable
 class HandMutationListener(services: TracelServices) : TracelListener(services) {
     @Observes
+    fun onReturn(event: PlayerChangedWorldEvent) {
+        if (!services.logging.at(event.from).items) material.scheduleRebaseline(event.player)
+    }
+
+    @Observes
     fun onConsume(event: PlayerItemConsumeEvent) = afterTick(event.player)
 
     @Observes(ignoreCancelled = false)

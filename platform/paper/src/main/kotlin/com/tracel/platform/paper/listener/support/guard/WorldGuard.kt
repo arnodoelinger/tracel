@@ -1,8 +1,9 @@
 package com.tracel.platform.paper.listener.support.guard
 
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachPlace
+import com.tracel.model.rollback.eachCell
 import com.tracel.model.world.BlockPos
+import com.tracel.model.world.WorldId
 import com.tracel.model.world.packCell
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.platform.paper.util.concurrent.ThreadFlag
@@ -36,6 +37,9 @@ class SelfManagedWorldGuard {
 
     @Volatile
     var onWrote: ((List<StructureStep>) -> Unit)? = null
+
+    @Volatile
+    var onWroteCells: ((world: WorldId, x: Int, y: Int, z: Int, cells: LongArray) -> Unit)? = null
 
     @Volatile
     var onRestore: (() -> Unit)? = null
@@ -74,6 +78,14 @@ class SelfManagedWorldGuard {
         onWrote?.invoke(steps)
     }
 
+    /**
+     * [wrote] for [cells] of the chunk section at [x], [y], [z], a bit each.
+     */
+    fun wrote(world: WorldId, x: Int, y: Int, z: Int, cells: LongArray, tick: Long = GameClock.now()) {
+        written.put(world, x, y, z, cells, tick)
+        onWroteCells?.invoke(world, x, y, z, cells)
+    }
+
     fun wroteSince(cell: BlockPos, readTick: Long): Boolean =
         written.wroteSince(cell, readTick)
 }
@@ -92,22 +104,29 @@ private class WrittenPositions(
 
         if (kept.get() >= capacity) sweepFull(now)
 
-        var world: UUID? = null
-        var key = Long.MIN_VALUE
         var section: WrittenSection? = null
-        steps.eachPlace { id, x, y, z ->
-            val uuid = id.uuid
-            val at = sectionKey(x, y, z)
-            if (at != key || uuid != world) {
+        steps.eachCell(
+            open = { world, x, y, z ->
                 section?.unlock(timestamp)
-                section = lockedSection(uuid, at, timestamp)
-                world = uuid
-                key = at
-            }
-            if (section!!.put(cellIndex(x, y, z), timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
+                section = lockedSection(world.uuid, packCell(x, y, z), timestamp)
+            },
+        ) { cell ->
+            if (section!!.put(cell, timestamp, room = kept.get() < capacity)) kept.incrementAndGet()
         }
         section?.unlock(timestamp)
 
+        sweep(now)
+    }
+
+    fun put(world: WorldId, x: Int, y: Int, z: Int, cells: LongArray, timestamp: Long) {
+        val now = GameClock.now()
+        if (kept.get() >= capacity) sweepFull(now)
+        val section = lockedSection(world.uuid, packCell(x, y, z), timestamp)
+        try {
+            kept.addAndGet(section.put(cells, timestamp, room = kept.get() < capacity))
+        } finally {
+            section.unlock(timestamp)
+        }
         sweep(now)
     }
 
@@ -153,6 +172,10 @@ private class WrittenPositions(
     }
 }
 
+private class Mask(val cells: LongArray, val timestamp: Long) {
+    operator fun contains(cell: Int): Boolean = cells[cell shr 6] ushr cell and 1L != 0L
+}
+
 private class WrittenSection(private val base: Long) {
     private val guard = ReentrantLock()
     private var newest = base
@@ -160,6 +183,7 @@ private class WrittenSection(private val base: Long) {
     private var cells = ShortArray(SPARSE_START) { FREE }
     private var stamps = IntArray(SPARSE_START)
     private var dense: IntArray? = null
+    private val masks = ArrayList<Mask>(1)
 
     fun lock() = guard.lock()
 
@@ -191,11 +215,19 @@ private class WrittenSection(private val base: Long) {
         return true
     }
 
+    fun put(cells: LongArray, timestamp: Long, room: Boolean): Int {
+        if (!room) return 0
+        masks += Mask(cells, timestamp)
+        return cells.size
+    }
+
     fun at(cell: Int): Long? {
         guard.lock()
         try {
             val stamp = dense?.get(cell) ?: sparseAt(cell)
-            return if (stamp == 0) null else base + stamp - STAMP_OFFSET
+            val single = if (stamp == 0) null else base + stamp - STAMP_OFFSET
+            val whole = masks.lastOrNull { cell in it }?.timestamp ?: return single
+            return if (single == null) whole else maxOf(single, whole)
         } finally {
             guard.unlock()
         }
@@ -205,7 +237,7 @@ private class WrittenSection(private val base: Long) {
         guard.lock()
         try {
             if (now - newest <= ttl) return null
-            return dense?.count { it != 0 } ?: size
+            return (dense?.count { it != 0 } ?: size) + masks.sumOf { it.cells.size }
         } finally {
             guard.unlock()
         }

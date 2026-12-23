@@ -383,8 +383,10 @@ object Section {
     ): ByteArray {
         require(count > 0) { "A packed section with no positions says nothing." }
         val palette = IntIndex()
+        val slots = IntArray(count * 2)
         for (i in 0 until count) {
-            palette.add(before[i]); palette.add(after[i])
+            slots[i] = if (i > 0 && before[i] == before[i - 1]) slots[i - 1] else palette.add(before[i])
+            slots[count + i] = if (i > 0 && after[i] == after[i - 1]) slots[count + i - 1] else palette.add(after[i])
         }
         val wide = palette.size > 256
         val bitmap = count >= BITMAP_FROM
@@ -412,14 +414,10 @@ object Section {
         }
         for (i in 0 until palette.size) v.putI32(paletteAt + i * 4L, palette[i])
 
-        for (i in 0 until count) {
-            val b = palette.indexOf(before[i])
-            val a = palette.indexOf(after[i])
-            if (wide) {
-                v.putI16(indicesAt + i * 2L, b.toShort()); v.putI16(indicesAt + (count + i) * 2L, a.toShort())
-            } else {
-                v.putI8(indicesAt + i, b.toByte()); v.putI8(indicesAt + count + i, a.toByte())
-            }
+        if (wide) {
+            for (i in slots.indices) v.putI16(indicesAt + i * 2L, slots[i].toShort())
+        } else {
+            for (i in slots.indices) out[(indicesAt + i).toInt()] = slots[i].toByte()
         }
 
         v.putI32(extrasAt, extras.size)

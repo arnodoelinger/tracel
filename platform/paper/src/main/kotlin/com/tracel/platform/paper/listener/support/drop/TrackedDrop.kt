@@ -24,6 +24,7 @@ import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.entity.ExperienceOrb
 import org.bukkit.inventory.ItemStack
+import org.bukkit.util.Vector
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.coroutines.resume
@@ -41,8 +42,12 @@ internal fun TracelServices.dropTracked(
     itemKey: ItemKey,
     world: World,
     location: Location,
+    still: Boolean = false,
 ): HolderDelta {
-    val item = listeners.selfManagedSpawns.whileSpawning { world.dropItemNaturally(location, stack) }
+    val item = listeners.selfManagedSpawns.whileSpawning {
+        if (still) world.dropItem(location, stack) { it.velocity = Vector() }
+        else world.dropItemNaturally(location, stack)
+    }
 
     // Track until pickup / rollback: blast merge swaps UUID, ledger names the dead one, diamonds stay
     listeners.selfManagedSpawns.track(item.uniqueId)

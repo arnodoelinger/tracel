@@ -137,7 +137,8 @@ public fun MutableMap<LotId, HolderId>.inheritMintedBurns(
         while (seen.add(id)) {
             val origin = this[id]
             if (origin is HolderId.Source) {
-                this[lot] = origin
+                val seenLate = origin.kind == SourceKind.WORLDGEN && this[lot] !is HolderId.ItemEntity
+                if (!seenLate) this[lot] = origin
                 break
             }
             id = parentOf[id] ?: break

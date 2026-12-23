@@ -106,6 +106,13 @@ public class RollbackJobCoordinator(
     }
 
     /**
+     * Whether [apply] moved the books for [job].
+     *
+     * It does all of [plan] at once, or none of it.
+     */
+    public suspend fun applied(job: RollbackJobId, plan: RollbackPlan): Boolean = journalExecutor.finished(job, plan)
+
+    /**
      * Gives back what [reserve] leased when [apply] never ran: a structure pass failing first left
      * the lots leased till restart.
      */

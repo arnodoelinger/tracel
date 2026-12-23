@@ -8,7 +8,6 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.leashHolder
 import com.tracel.model.world.entity.vehicle
-import java.util.UUID
 
 private enum class Place { STANDALONE, CLEARED, GRAVITY, ATTACHED }
 
@@ -74,14 +73,28 @@ public class GroupLayout(
 }
 
 /**
- * Sorts [steps] into a [GroupLayout]; [pace] gives the tick back when it is spent.
+ * These layouts as one: the blocks of all that stand alone, then those of all
+ * to clear, and so on.
  */
-public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace: suspend () -> Unit): GroupLayout {
+public fun List<GroupLayout>.joined(): GroupLayout = singleOrNull() ?: GroupLayout(
+    blocks = Joined.of(map { it.blocks }),
+    standalone = Joined.of(map { it.standalone }),
+    cleared = Joined.of(map { it.cleared }),
+    gravity = Joined.of(map { it.gravity }),
+    attached = Joined.of(map { it.attached }),
+    removals = flatMap { it.removals },
+    spawns = flatMap { it.spawns },
+    anyGravity = any { it.anyGravity },
+    anySolid = any { it.anySolid },
+    anySnow = any { it.anySnow },
+)
+
+/**
+ * Sorts [steps] into a [GroupLayout].
+ */
+public fun layoutOf(steps: List<StructureStep>, facts: BlockFacts): GroupLayout {
     val blocks = ArrayList<List<StructureStep.SetBlock>>()
-    val standalone = ArrayList<List<StructureStep.SetBlock>>()
-    val cleared = ArrayList<List<StructureStep.SetBlock>>()
-    val gravity = ArrayList<List<StructureStep.SetBlock>>()
-    val attached = ArrayList<List<StructureStep.SetBlock>>()
+    val placed = Array(Place.entries.size) { ArrayList<List<StructureStep.SetBlock>>() }
     val removals = ArrayList<StructureStep.RemoveEntity>()
     val spawns = ArrayList<StructureStep.SpawnEntity>()
     var anyGravity = false
@@ -90,22 +103,21 @@ public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace:
 
     for (part in steps.parts()) {
         if (part is PackedBlocks) {
-            pace()
             blocks += part
-            val either = part.targetShapes() + part.expectedShapes()
+            val targets = part.targetShapes()
+            val either = targets + part.expectedShapes()
             if (either.any(facts::hasGravity)) anyGravity = true
-            if (part.targetShapes().any(facts::isSolid)) anySolid = true
+            if (targets.any(facts::isSolid)) anySolid = true
             if (either.any(facts::isSnow)) anySnow = true
-            standalone += part.where { placeOf(it, facts) == Place.STANDALONE }
-            cleared += part.where { placeOf(it, facts) == Place.CLEARED }
-            gravity += part.where { placeOf(it, facts) == Place.GRAVITY }
-            attached += part.where { placeOf(it, facts) == Place.ATTACHED }
+            val places = targets.mapTo(HashSet()) { placeOf(it, facts) }
+            for (place in places) {
+                placed[place.ordinal] += if (places.size == 1) part else part.where { placeOf(it, facts) == place }
+            }
             continue
         }
         val sorted = Array(Place.entries.size) { ArrayList<StructureStep.SetBlock>() }
         val here = ArrayList<StructureStep.SetBlock>(part.size)
         for (step in part) {
-            pace()
             when (step) {
                 is StructureStep.SetBlock -> {
                     here += step
@@ -119,17 +131,14 @@ public suspend fun layoutOf(steps: List<StructureStep>, facts: BlockFacts, pace:
             }
         }
         blocks += here
-        standalone += sorted[Place.STANDALONE.ordinal]
-        cleared += sorted[Place.CLEARED.ordinal]
-        gravity += sorted[Place.GRAVITY.ordinal]
-        attached += sorted[Place.ATTACHED.ordinal]
+        for (place in Place.entries) placed[place.ordinal] += sorted[place.ordinal]
     }
     return GroupLayout(
         blocks = Joined.of(blocks),
-        standalone = Joined.of(standalone),
-        cleared = Joined.of(cleared),
-        gravity = Joined.of(gravity),
-        attached = Joined.of(attached),
+        standalone = Joined.of(placed[Place.STANDALONE.ordinal]),
+        cleared = Joined.of(placed[Place.CLEARED.ordinal]),
+        gravity = Joined.of(placed[Place.GRAVITY.ordinal]),
+        attached = Joined.of(placed[Place.ATTACHED.ordinal]),
         removals = removals,
         spawns = spawns,
         anyGravity = anyGravity,
@@ -146,13 +155,23 @@ public suspend fun spawnOrder(
     spawns: List<StructureStep.SpawnEntity>,
     pace: suspend () -> Unit,
 ): List<StructureStep.SpawnEntity> {
-    val anchors = HashSet<UUID>()
+    if (spawns.none { it.shape.extras.leashHolder != null || it.shape.extras.vehicle != null }) return spawns
+    val byId = spawns.associateBy { it.entity }
+    val ordered = LinkedHashSet<StructureStep.SpawnEntity>()
     for (step in spawns) {
         pace()
-        step.shape.extras.leashHolder?.let(anchors::add)
-        step.shape.extras.vehicle?.let(anchors::add)
+        val chain = ArrayDeque(listOf(step))
+        val seen = hashSetOf(step.entity)
+        var i = 0
+        while (i < chain.size) {
+            val extras = chain[i++].shape.extras
+            for (anchor in listOfNotNull(extras.leashHolder, extras.vehicle)) {
+                if (seen.add(anchor)) byId[anchor]?.let(chain::add)
+            }
+        }
+        ordered.addAll(chain.asReversed())
     }
-    return if (anchors.isEmpty()) spawns else spawns.sortedBy { if (it.entity in anchors) 0 else 1 }
+    return ordered.toList()
 }
 
 private fun placeOf(target: BlockShape, facts: BlockFacts): Place = when {

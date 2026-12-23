@@ -2,6 +2,7 @@ package com.tracel.storage.chrono.capsule
 
 import com.tracel.storage.chrono.Cell
 import com.tracel.storage.chrono.Lane
+import com.tracel.storage.chrono.RowVisitor
 import com.tracel.storage.chrono.Rows
 import com.tracel.storage.chrono.Tile
 import com.tracel.storage.chrono.bits.ByteWriter
@@ -78,12 +79,24 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
     }
 
     private val decoded: Rows by lazy {
-        DecodedRows.of(bytes, firstSeq, lastSeq) {
-            val rows = LithCodec.decode(
-                bytes, bodyAt, bodyEnd, rowCount, yFloor, ySpan, firstSeq, firstMillis, flags and FLAG_RAYS != 0, voids,
-            )
-            if (flags and FLAG_EXTRAS == 0) rows else withExtras(rows)
-        }
+        DecodedRows.of(bytes, firstSeq, lastSeq) { decode(passing = false) }
+    }
+
+    private fun decode(passing: Boolean): Rows {
+        val rows = LithCodec.decode(
+            seg = bytes,
+            at = bodyAt,
+            end = bodyEnd,
+            n = rowCount,
+            yFloor = yFloor,
+            ySpan = ySpan,
+            firstSeq = firstSeq,
+            firstMillis = firstMillis,
+            rays = flags and FLAG_RAYS != 0,
+            voids = voids,
+            passing = passing,
+        )
+        return if (flags and FLAG_EXTRAS == 0) rows else withExtras(rows)
     }
 
     override val cells: IntArray by lazy {
@@ -102,6 +115,11 @@ class LithCapsule(override val bytes: MemorySegment) : CapsuleView {
     override fun millis(): LongArray = decoded.millis.copyOf()
 
     override fun rows(): Rows = decoded
+
+    override fun eachRow(visit: RowVisitor) {
+        val rows = DecodedRows.known(bytes, firstSeq, lastSeq) ?: decode(passing = true)
+        rows.each(visit)
+    }
 
     private fun withExtras(rows: Rows): Rows {
         val c = SegmentReader(bytes, bodyEnd)

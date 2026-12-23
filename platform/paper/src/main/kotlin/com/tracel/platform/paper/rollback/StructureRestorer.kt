@@ -1,10 +1,5 @@
 package com.tracel.platform.paper.rollback
 
-import com.tracel.platform.paper.cartridges.common.atRest
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.common.collection.CellSet
-import java.util.UUID
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.engine.rollback.structure.StructureRestoration
@@ -21,16 +16,24 @@ import com.tracel.model.rollback.parts
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.WorldId
+import com.tracel.model.world.block.BlockDataKey
+import com.tracel.model.world.block.BlockShape
+import com.tracel.platform.common.collection.CellSet
+import com.tracel.platform.paper.bukkit.rollback.structure.WriteGroup
 import com.tracel.platform.paper.bukkit.rollback.structure.apply.*
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
+import com.tracel.platform.paper.bukkit.rollback.structure.joined
 import com.tracel.platform.paper.bukkit.rollback.structure.region.claimGroups
 import com.tracel.platform.paper.bukkit.rollback.structure.region.dispatchAt
 import com.tracel.platform.paper.bukkit.rollback.structure.region.holdChunk
+import com.tracel.platform.paper.bukkit.rollback.structure.writeGroupOf
 import com.tracel.platform.paper.bukkit.world.preflightWorlds
 import com.tracel.platform.paper.bukkit.world.worldOf
+import com.tracel.platform.paper.cartridges.common.atRest
 import com.tracel.platform.paper.services.TracelServices
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.logging.Logger
 
@@ -40,7 +43,7 @@ import java.util.logging.Logger
  *
  * Grouping, claiming and retries are decided in [StructureRestoration].
  */
-class StructureRestorer(internal val services: TracelServices) : StructureWorld {
+class StructureRestorer(internal val services: TracelServices) : StructureWorld<WriteGroup> {
     internal val logger = Logger.getLogger(StructureRestorer::class.java.name)
 
     override val fluidFreeze: FluidFreeze get() = services.restoring.fluidFreeze
@@ -68,6 +71,8 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
 
     override suspend fun hold(anchor: BlockPos): ChunkHold? = holdChunk(anchor)
 
+    override fun prepare(steps: List<StructureStep>): WriteGroup = writeGroupOf(rested(steps))
+
     override suspend fun <T> onRegion(anchor: BlockPos, work: suspend () -> T): T =
         withContext(services.schedulers.region(HolderId.Block(anchor.world, anchor.x, anchor.y, anchor.z))) { work() }
 
@@ -76,15 +81,15 @@ class StructureRestorer(internal val services: TracelServices) : StructureWorld 
         groups: List<List<StructureStep>>,
         claimed: AtomicIntegerArray,
         ready: AtomicIntegerArray,
-    ): List<StructureStep> = claimGroups(index, groups, claimed, ready)
+    ): List<Int> = claimGroups(index, groups, claimed, ready)
 
     override suspend fun write(
         anchor: BlockPos,
-        steps: List<StructureStep>,
+        groups: List<WriteGroup>,
         pass: StructurePass,
         deferred: SharedSink<StructureStep>,
     ): StructureReport? = applyGroup(
-        anchor, rested(steps), pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
+        anchor, groups.joined(), pass.force, pass.keepCargoFor, pass.ledgerCargoFor, pass.ledgerHeldBy,
         pass.dumpHeldCargo, pass.driftOnly, deferred,
     )
 

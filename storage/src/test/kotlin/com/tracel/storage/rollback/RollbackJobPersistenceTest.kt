@@ -256,7 +256,8 @@ class RollbackJobPersistenceTest {
             val many = blocks(0, 700)
             val gone = blocks(10_000, 600)
             val record = RollbackJobRecord(RollbackJobId(5), plan, RollbackTarget.Uniform(player(1)), many, gone)
-            stack.jobs.finish(stack.jobs.begin(record), gone)
+            stack.jobs.begin(record)
+            stack.jobs.finish(record, many, gone)
 
             val read = stack.jobs.find(RollbackJobId(5))!!
             assertEquals(many, read.create)
@@ -265,7 +266,7 @@ class RollbackJobPersistenceTest {
     }
 
     @Test
-    fun `a save that never finished can still be undone, minus what it had yet to destroy`(@TempDir dir: Path) =
+    fun `a job that never finished is found again, whole, and is not on the undo stack`(@TempDir dir: Path) =
         runTest {
             Stack(dir).use { stack ->
                 val record =
@@ -274,8 +275,9 @@ class RollbackJobPersistenceTest {
 
                 val read = stack.jobs.find(RollbackJobId(6))!!
                 assertEquals(create, read.create)
-                assertTrue(read.destroy.isEmpty())
-                assertTrue(stack.jobs.isUndoable(RollbackJobId(6)))
+                assertEquals(destroy, read.destroy)
+                assertFalse(stack.jobs.isUndoable(RollbackJobId(6)))
+                assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().map { it.id })
             }
         }
 

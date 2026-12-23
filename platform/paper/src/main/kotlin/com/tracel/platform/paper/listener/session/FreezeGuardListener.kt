@@ -8,6 +8,7 @@ import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.services.TracelServices
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.EntityPickupItemEvent
+import org.bukkit.event.entity.ItemMergeEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryInteractEvent
@@ -40,6 +41,11 @@ class FreezeGuardListener(services: TracelServices) : TracelListener(services) {
         val taker = event.entity
         val takerFrozen = if (taker is Player) frozenPlayer(taker) else frozen(HolderId.Entity(taker.uniqueId))
         if (takerFrozen || frozen(HolderId.ItemEntity(event.item.uniqueId))) event.isCancelled = true
+    }
+
+    @Observes(priority = Priority.HIGHEST)
+    fun holdMerge(event: ItemMergeEvent) {
+        if (frozen(HolderId.ItemEntity(event.entity.uniqueId)) || frozen(HolderId.ItemEntity(event.target.uniqueId))) event.isCancelled = true
     }
 
     private fun holdInventory(event: InventoryInteractEvent) {

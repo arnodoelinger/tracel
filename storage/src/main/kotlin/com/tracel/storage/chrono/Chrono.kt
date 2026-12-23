@@ -48,6 +48,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     )
 
     private val mergeLock = Mutex()
+    private val newest = LongArray(Lane.entries.size)
 
     internal val fragmentTiles = FragmentTiles()
     internal val listings = SpotListings()
@@ -61,7 +62,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         unit.participant(writerKeys[lane.id]) {
             ChronoWriter(
                 lane, settings.windowMillis, { tile, l, bytes -> diagenesis.note(tile, l, bytes, settings.clock()) },
-                fragmentTiles::staged, listings::added,
+                fragmentTiles::staged, listings::added, { seq -> newest[lane.id] = maxOf(newest[lane.id], seq) },
             )
         }
 
@@ -116,7 +117,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         mergeAll()
         val window = settings.windowMillis
         val closed = (Math.floorDiv(settings.clock(), window) + 1) * window
-        while (diagenesis.sweeping(closed)) mergeLock.withLock { storage.write { diagenesis.sweep(this, closed) } }
+        while (diagenesis.sweeping(closed)) mergeLock.withLock { storage.write { diagenesis.sweep(this, closed, pressAll = true) } }
         mergeAll()
     }
 
@@ -204,11 +205,9 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
 
     /**
      * Whether [tile]'s history on [lane] already has sequence [seq].
-     *
-     * Walks newest first and stops at the first capsule that ends below it,
-     * so a fresh sequence — every live append's — costs one look at the newest.
      */
     internal fun holds(unit: StorageUnit, tile: Tile, lane: Lane, seq: Long): Boolean {
+        if (seq > newest[lane.id]) return false
         var held = false
         StoredCapsules(unit, fragmentTiles = fragmentTiles).tile(tile, lane) { view ->
             when {
@@ -282,11 +281,15 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         StorageUnit.open(storage.engine).use {
             diagenesis.discover(it, settings.clock())
             fragmentTiles.learn(it)
+            learnNewest(it)
         }
         storage.afterReplace {
             fragmentTiles.forget()
             listings.forget()
-            StorageUnit.open(storage.engine).use(fragmentTiles::learn)
+            StorageUnit.open(storage.engine).use {
+                fragmentTiles.learn(it)
+                learnNewest(it)
+            }
         }
         scope.launch {
             while (isActive) {
@@ -303,10 +306,29 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         storage.whenClosing { scope.cancel() }
     }
 
+    private fun learnNewest(unit: StorageUnit) {
+        newest.fill(Long.MIN_VALUE)
+        unit.scan(Tag.CHRONO_TIME.prefix).use { cursor ->
+            while (cursor.next()) {
+                if (Lane.of(Tag.CHRONO_TIME.u8(cursor, 4)) in CLOCKED) continue
+                newest.fill(Tag.CHRONO_TIME.long(cursor, 0))
+                break
+            }
+        }
+        unit.scan(Tag.CHRONO_FRAGMENT.prefix).use { cursor ->
+            while (cursor.next()) {
+                val lane = Tag.CHRONO_FRAGMENT.u8(cursor, 3)
+                newest[lane] = maxOf(newest[lane], Tag.CHRONO_FRAGMENT.long(cursor, 4))
+            }
+        }
+    }
+
     companion {
-        private const val WARM_CAPSULES = 4
+        private val CLOCKED = EnumSet.of(Lane.VISITS, Lane.MODES)
         private val writerKeys = Array(Lane.entries.size) { Any() }
         private val all = WeakHashMap<TracelStorage, Chrono>()
+
+        private const val WARM_CAPSULES = 4
 
         const val CAPSULE_ROWS: Int = 16_384
 

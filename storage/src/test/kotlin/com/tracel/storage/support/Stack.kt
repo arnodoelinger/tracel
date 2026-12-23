@@ -53,7 +53,7 @@ class Stack(
     val journal: StoredJournal = StoredJournal.forRollback(storage)
     val involutionJournal: StoredJournal = StoredJournal.forInvolution(storage)
     val pending: StoredPendingDeliveryRepository = StoredPendingDeliveryRepository(storage, counters)
-    val capture: Recorder = Recorder(ledger, log, counters::nextTxnId, counters::nextSeq)
+    val capture: Recorder = Recorder(ledger, log, counters::nextTxnId) { counters.nextSeq() }
     val gate: CaptureGate = CaptureGate(storage.ring)
 
     val drainer: CaptureDrainer = CaptureDrainer(

@@ -24,6 +24,7 @@ public class Recorder(
     private val ledger: LotLedger,
     private val log: TransactionLog,
     private val nextTxnId: suspend () -> TxnId,
+    private val leftOut: LeftOut = LeftOut.nothing,
     private val nextSeq: suspend () -> Seq,
 ) {
     /**
@@ -43,6 +44,43 @@ public class Recorder(
         mintShortfall: ((HolderId) -> Boolean)? = null,
     ): Transaction? =
         recordDirect(deltas.toFlows(), epochMillis, cause, causedBy, at, mintShortfall)
+
+    /**
+     * [recordCraft] without what is left out. A product left out leaves only its
+     * ingredients, used up.
+     *
+     * @return `null` when there was nothing left to record. The product's lot is the last one otherwise.
+     */
+    public suspend fun recordKeptCraft(
+        ingredients: List<Ingredient>,
+        product: Product,
+        epochMillis: Long,
+        causedBy: HolderId?,
+        at: BlockPos? = null,
+        cause: CauseKind = CauseKind.CRAFT,
+    ): Transaction? {
+        val kept = ingredients.filterNot { leftOut.item(it.itemKey) || leftOut.holder(it.holder) }
+        if (!leftOut.item(product.itemKey) && !leftOut.holder(product.holder)) {
+            return recordCraft(
+                ingredients = kept,
+                product = product,
+                epochMillis = epochMillis,
+                causedBy = causedBy?.takeUnless(leftOut::holder),
+                at = at,
+                cause = cause,
+            )
+        }
+        val used = kept.map { (val holder, val itemKey, val quantity) ->
+            Flow(
+                itemKey = itemKey,
+                quantity = quantity,
+                source = holder,
+                destination = HolderId.Sink(SinkKind.CRAFT_CONSUME),
+                kind = FlowKind.BURN,
+            )
+        }
+        return recordDirect(used, epochMillis, cause, causedBy, at)
+    }
 
     /**
      * Crafts through the ledger. Ingredients are already resolved, so
@@ -77,8 +115,8 @@ public class Recorder(
         }
 
     /**
-     * Logs [flows] as-is. Use when the caller already knows the moves and balancing would
-     * get them wrong.
+     * Logs [flows] as-is, but for what is left out. Use when the caller already knows the moves and
+     * balancing would get them wrong.
      */
     public suspend fun recordDirect(
         flows: List<Flow>,
@@ -87,6 +125,25 @@ public class Recorder(
         causedBy: HolderId?,
         at: BlockPos? = null,
         mintShortfall: ((HolderId) -> Boolean)? = null,
+    ): Transaction? {
+        if (cause.isBookkeeping) return append(flows, epochMillis, cause, causedBy, at, mintShortfall)
+        return append(
+            flows = flows.mapNotNull(leftOut::trim),
+            epochMillis = epochMillis,
+            cause = cause,
+            causedBy = causedBy?.takeUnless(leftOut::holder),
+            at = at,
+            mintShortfall = mintShortfall,
+        )
+    }
+
+    private suspend fun append(
+        flows: List<Flow>,
+        epochMillis: Long,
+        cause: CauseKind,
+        causedBy: HolderId?,
+        at: BlockPos?,
+        mintShortfall: ((HolderId) -> Boolean)?,
     ): Transaction? =
         if (flows.isEmpty()) null else ledger.atomically {
             // Prepended: the mint has to land before the withdrawal that needs it,

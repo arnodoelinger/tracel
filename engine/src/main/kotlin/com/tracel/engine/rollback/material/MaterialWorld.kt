@@ -39,6 +39,11 @@ public interface MaterialWorld {
     public suspend fun locate(deltas: Map<HolderId, Map<ItemKey, Long>>, respawning: Set<UUID>): EntityCensus
 
     /**
+     * What each of [holders] has right now, for the containers and piles among them that are there.
+     */
+    public suspend fun contents(holders: Set<HolderId>): Map<HolderId, Map<ItemKey, Long>>
+
+    /**
      * The item forms [deltas] mention, as bytes.
      */
     public suspend fun forms(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray>

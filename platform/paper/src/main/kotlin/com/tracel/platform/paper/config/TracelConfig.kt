@@ -4,10 +4,13 @@ import com.tracel.api.access.Grant
 import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.store.PurgeCategory
 import com.tracel.engine.store.StoreSettings
+import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.integration.privatebin.PrivateBin
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
 import com.tracel.platform.paper.util.units.MILLIS_PER_MINUTE
+import org.bukkit.Bukkit
+import org.bukkit.World
 
 private val PASTE_SPAN = Regex("""(\d+)([mhdw])""")
 
@@ -20,7 +23,6 @@ const val DEFAULT_ROLLBACK_MAX_RADIUS = 256
 const val DEFAULT_BLOCK_CONFIRM_LIMIT = 128_000
 const val DEFAULT_NEAR_RADIUS = 16
 const val MAX_UNDO_DEPTH = 1000
-const val DEFAULT_LOG_ENTITY_DAMAGE = true
 const val DEFAULT_PASTE_URL = "https://privatebin.net"
 const val DEFAULT_PASTE_EXPIRE = "3d"
 
@@ -35,7 +37,6 @@ internal data class Settings(
     val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
     val undoDepth: Int = RollbackJobRepository.UNDO_DEPTH,
     val nearRadius: Int = DEFAULT_NEAR_RADIUS,
-    val logEntityDamage: Boolean = DEFAULT_LOG_ENTITY_DAMAGE,
     val rollbackMaxRadius: Int? = DEFAULT_ROLLBACK_MAX_RADIUS,
     val logging: LoggingSettings = LoggingSettings(),
     val governor: GovernorSettings = GovernorSettings(),
@@ -82,11 +83,31 @@ data class LoggingSettings(
     val items: Boolean = true,
     val entities: Boolean = true,
     val events: Boolean = true,
+    val entityDamage: Boolean = true,
     val worldEdit: Boolean = true,
     val unseen: Boolean = true,
-    val unseenIgnoredWorlds: Set<String> = emptySet(),
     val predates: Boolean = true,
-)
+    val ignoredBlocks: Set<String> = emptySet(),
+    val ignoredItems: Set<String> = emptySet(),
+    val ignoredPlayers: Set<String> = emptySet(),
+    val worlds: Map<String, LoggingSettings> = emptyMap(),
+) {
+    /**
+     * What is logged in [world].
+     */
+    fun at(world: World): LoggingSettings = if (worlds.isEmpty()) this else worlds[world.name] ?: this
+
+    /**
+     * What is logged in [world], if it exists.
+     */
+    fun at(world: WorldId): LoggingSettings =
+        if (worlds.isEmpty()) this else Bukkit.getWorld(world.uuid)?.let(::at) ?: this
+
+    /**
+     * Whether [logs] holds for some world.
+     */
+    fun anywhere(logs: (LoggingSettings) -> Boolean): Boolean = logs(this) || worlds.values.any(logs)
+}
 
 /**
  * Where a lookup export goes.

@@ -13,12 +13,11 @@ import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.listener.support.drop.dropTracked
 import com.tracel.platform.paper.listener.support.drop.dropTrackedOrb
 import com.tracel.platform.paper.rollback.MaterialRestorer
-import com.tracel.platform.paper.util.geometry.regionKey
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
+import com.tracel.platform.paper.util.whereabouts.Spot
 import org.bukkit.Location
+import kotlin.math.floor
+
+private const val HIGHEST_LIFT = 2
 
 /**
  * Respawn a consumed drop.
@@ -28,40 +27,30 @@ internal suspend fun MaterialRestorer.spawnReturnedDrops(
     respawnAt: Map<HolderId.ItemEntity, HolderId>,
     forms: Map<ItemKey, ByteArray>,
     sink: MutableCollection<Spill>,
-): List<Pair<HolderId, ApplyResult>> = coroutineScope {
+): List<Pair<HolderId, ApplyResult>> {
     val out = ArrayList<Pair<HolderId, ApplyResult>>()
 
     // Resolve coords before grouping. Two throws share origin-of-nowhere (UNATTRIBUTED /
     // a UUID with no BlockPos). Group by that shared nothing and Folia sends both to one
     // region thread while they actually lay a thousand blocks apart — wrong region, missed
     // spawn, ledger holding a ghost pile. Each drop's last remembered cell is the group key.
-    val placed = LinkedHashMap<HolderId.ItemEntity, HolderId.Block>()
-    for (holder in work.keys) {
-        // RAM for recent; disk for piles that died before restart
-        val where = respawnAt[holder]?.toBlockHolder() ?: services.listeners.groundWhereabouts.at(holder.uuid)
+    val placed = ArrayList<Pile>(work.size)
+    for ([holder, deltas] in work) {
+        // Where it lay, and only if nobody knows, where its items come from
+        val where = services.listeners.groundWhereabouts.at(holder.uuid) ?: respawnAt[holder]?.toBlockHolder()
         if (where == null) out += holder to ApplyResult.Failed("nowhere to put the drop back")
-        else placed[holder] = where
+        else placed += Pile(holder, deltas, where)
     }
-    if (placed.isEmpty()) return@coroutineScope out
-
-    out += placed.entries.groupBy { it.value.regionKey() }.values.map { group ->
-        async {
-            withContext(services.schedulers.region(group.first().value)) {
-                group.map { [holder, at] ->
-                    holder to inRegion {
-                        spawnReturnedDrop(
-                            holder,
-                            work.getValue(holder),
-                            at,
-                            forms,
-                            sink
-                        )?.let { ApplyResult.Failed(it) }
-                    }
-                }
-            }
-        }
-    }.awaitAll().flatten()
-    out
+    out += eachPile(placed) { pile ->
+        spawnReturnedDrop(
+            vanished = pile.holder,
+            deltas = pile.deltas,
+            at = pile.at,
+            forms = forms,
+            sink = sink,
+        )?.let { ApplyResult.Failed(it) }
+    }
+    return out
 }
 
 /**
@@ -76,7 +65,11 @@ internal fun MaterialRestorer.spawnReturnedDrop(
     sink: MutableCollection<Spill>,
 ): String? {
     val world = worldOf(at.world) ?: return "world is not loaded"
-    val loc = Location(world, at.x + 0.5, at.y + 0.5, at.z + 0.5)
+    val spot = services.listeners.groundWhereabouts.spotOf(vanished.uuid)
+        ?.takeIf { floor(it.x).toInt() == at.x && floor(it.y).toInt() == at.y && floor(it.z).toInt() == at.z }
+        ?: Spot(at.x + 0.5, at.y.toDouble(), at.z + 0.5)
+    val lift = (0..HIGHEST_LIFT).firstOrNull { world.getBlockAt(at.x, at.y + it, at.z).isPassable } ?: 0
+    val loc = Location(world, spot.x, if (lift == 0) spot.y else at.y + lift.toDouble(), spot.z)
     val where = BlockPos(at.world, at.x, at.y, at.z)
     val spilled = ArrayList<Spill>()
     try {
@@ -88,7 +81,7 @@ internal fun MaterialRestorer.spawnReturnedDrop(
             }
             val template = stackFor(itemKey, 1, forms[itemKey]) ?: return "unknown material ${itemKey.material}"
             for (stack in stacksOf(qty, template)) {
-                spilled += Spill(vanished, services.dropTracked(stack, itemKey, world, loc), where)
+                spilled += Spill(vanished, services.dropTracked(stack, itemKey, world, loc, still = true), where)
             }
         }
     } finally {

@@ -25,6 +25,11 @@ final class Lookups {
         return erase(lookup.findGetter(owner, name, type));
     }
 
+    static MethodHandle setter(MethodHandles.Lookup lookup, Class<?> owner, String name, Class<?> type)
+            throws ReflectiveOperationException {
+        return erase(lookup.findSetter(owner, name, type));
+    }
+
     static MethodHandle constructor(MethodHandles.Lookup lookup, Class<?> owner, Class<?>... parameters)
             throws ReflectiveOperationException {
         return erase(lookup.findConstructor(owner, MethodType.methodType(void.class, parameters)));

@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import com.tracel.platform.paper.cartridges.nature.LEAF_MAX_DISTANCE
 import com.tracel.platform.paper.cartridges.nature.isLog
@@ -15,6 +16,19 @@ private val LEAF_FACES = arrayOf(
     BlockFace.EAST,
     BlockFace.WEST
 )
+
+internal fun PalettePaste.leavesSettled(x: Int, y: Int, z: Int): Boolean {
+    val state = read(x, y, z) ?: return false
+    val own = logDistance(state)
+    if (own < 0 || persistentLeaves(state)) return true
+    for (face in LEAF_FACES) {
+        val near = read(x + face.modX, y + face.modY, z + face.modZ) ?: return false
+        val distance = logDistance(near)
+        if (distance < 0) continue
+        if (distance + 1 < own || own + 1 < distance && !persistentLeaves(near)) return false
+    }
+    return true
+}
 
 internal fun Block.settleLeaves() {
     val start = distanceOf(this) ?: return

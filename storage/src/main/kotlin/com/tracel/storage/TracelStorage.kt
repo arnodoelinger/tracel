@@ -224,8 +224,14 @@ class TracelStorage private constructor(
         const val DEFAULT_RING_SLOTS = StoreSettings.DEFAULT_RING_SLOTS
         const val MAX_READERS = 16
 
-        fun open(path: Path, settings: StoreSettings): TracelStorage =
-            open(path, ringSlots = settings.ringSlots, lsm = settings.toLsmOptions())
+        fun open(path: Path, settings: StoreSettings): TracelStorage {
+            val guarded = GuardedDirectory(path, settings.locks)
+            return open(
+                path = path,
+                ringSlots = settings.ringSlots,
+                engineFactory = { guarded.open(History.configured(settings.toLsmOptions())) },
+            )
+        }
 
         fun open(
             path: Path,

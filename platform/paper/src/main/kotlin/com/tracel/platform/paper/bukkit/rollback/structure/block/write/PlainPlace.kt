@@ -6,6 +6,7 @@ import com.tracel.model.rollback.BlockOutcome.Applied
 import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused
 import com.tracel.model.rollback.BlockOutcome.Unchanged
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
@@ -103,13 +104,22 @@ internal fun PalettePaste.placePlain(x: Int, y: Int, z: Int, target: BlockShape,
     return done
 }
 
+/**
+ * The states of [tile]'s shapes for [PalettePaste.placeRun];
+ * `null` for one that has more to it than a write.
+ */
+internal fun PalettePaste.runStates(tile: PackedBlocks): Array<Any?> = Array(tile.shapes.size) { slot ->
+    val shape = tile.shapes[slot]
+    val paste = PasteShapes.of(shape)
+    if (shape.extras != null || paste.movingPiston || paste.bubbly) null
+    else paste.stateIn(this)?.takeIf(::sectionOnly)
+}
+
 private fun PalettePaste.wakeIfNeeded(x: Int, y: Int, z: Int, target: PasteShape) {
     val live = lastRead
     val bubblesWere = live != null && wakesBubbles(material(live))
-    if (!target.leafy && !target.bubbly && !bubblesWere) return
-    val block = world.getBlockAt(x, y, z)
-    if (target.bubbly || bubblesWere) block.wakeBubbles()
-    if (target.leafy) runCatching { block.settleLeaves() }.orLog(Tried.BLOCK)
+    if ((target.bubbly || bubblesWere) && !bubblesSettled(x, y, z)) world.getBlockAt(x, y, z).wakeBubbles()
+    if (target.leafy && !leavesSettled(x, y, z)) runCatching { world.getBlockAt(x, y, z).settleLeaves() }.orLog(Tried.BLOCK)
 }
 
 private fun PalettePaste.plan(step: StructureStep.SetBlock, force: Boolean, driftOnly: Boolean): Plan? {

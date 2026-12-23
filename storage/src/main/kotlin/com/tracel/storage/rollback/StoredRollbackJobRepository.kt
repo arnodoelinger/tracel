@@ -4,25 +4,30 @@ import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.holder.HolderId
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.CutShort
+import com.tracel.model.rollback.JobStage
 import com.tracel.model.rollback.Joined
+import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackJobRecord
 import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.rollback.RollbackStep
 import com.tracel.model.rollback.RollbackTarget
-import com.tracel.model.rollback.SaveHandle
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.destinationFor
-import com.tracel.model.rollback.eachBlock
 import com.tracel.model.rollback.loose
 import com.tracel.model.rollback.packed
+import com.tracel.model.rollback.sameAs
 import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.model.world.block.BlockShape
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.*
 import com.tracel.storage.util.eachRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withContext
 import java.lang.foreign.MemorySegment
 
 /**
@@ -33,16 +38,17 @@ class StoredRollbackJobRepository(
     override val depth: Int = RollbackJobRepository.UNDO_DEPTH,
 ) : RollbackJobRepository {
     companion {
+        private val ENCODING = Dispatchers.Default.limitedParallelism(maxOf(1, Runtime.getRuntime().availableProcessors() / 3))
+
         private const val CONSOLE = 0
         private const val UNOWNED = -1
         private const val STEPS_PER_RECORD = 512
         private const val BYTES_PER_RECORD = 1 shl 16
-
+        private const val TILES_AT_ONCE = 8
+        private const val STAGE_BITS = 3
+        private const val STAGE = (1 shl STAGE_BITS) - 1
         private const val SECTION_FROM = 2
-
-        private const val SECTION_AT = 40
-        private const val PLACE_AT = 28
-        private const val STEP = (1L shl PLACE_AT) - 1
+        private const val SECTION_SHIFT = 12
 
         /**
          * Writes [parts] in runs of at most [STEPS_PER_RECORD] and [BYTES_PER_RECORD], calling [write] for each run.
@@ -65,11 +71,13 @@ class StoredRollbackJobRepository(
     }
 
     override suspend fun save(record: RollbackJobRecord) {
-        finish(begin(record), record.destroy)
+        begin(record)
+        finish(record, record.create, record.destroy)
     }
 
-    override suspend fun begin(record: RollbackJobRecord): SaveHandle {
-        var runsWritten = 0
+    override suspend fun begin(record: RollbackJobRecord) {
+        val create = encoded(record.create)
+        val destroy = encoded(record.destroy)
         storage.write {
             val target = record.target
             if (target is RollbackTarget.PerRoot) {
@@ -97,32 +105,57 @@ class StoredRollbackJobRepository(
             }) { index, packed ->
                 put(Tag.RB_STEP[record.id.raw, index], packed)
             }
-
-            // Create first, destroy after, one contiguous run — the header's counts are the
-            // boundary, so reading them back is a single prefix scan and a split.
-            runs(structureRuns(this, record.create)) { index, packed ->
-                put(Tag.RB_STRUCT[record.id.raw, index], packed)
-                runsWritten = index + 1
-            }
-
-            // The ledger already moved: a crash before finish must still leave something to undo,
-            // even if it cannot put back what the contested pass had yet to remove.
-            putHeader(record, destroyCount = 0)
-            put(Tag.RB_RECENT[record.id.raw], ownerValue(record.by))
-            evictPastDepth(ownerValue(record.by))
+            putStructure(record.id, create, destroy)
+            putHeader(record)
+            put(Tag.RB_OPEN[record.id.raw], opened(JobStage.BEGUN, ownerOf(record.by)))
         }
-        return SaveHandle(record, runsWritten)
     }
 
-    override suspend fun finish(handle: SaveHandle, destroy: List<StructureStep>) {
-        val record = handle.record
+    override suspend fun rehearse(steps: List<StructureStep>) {
+        encoded(steps)
+    }
+
+    override suspend fun ready(id: RollbackJobId) = storage.write { moveTo(id, JobStage.READY) }
+
+    override suspend fun finish(planned: RollbackJobRecord, create: List<StructureStep>, destroy: List<StructureStep>) {
+        val asPlanned = create.sameAs(planned.create) && destroy.sameAs(planned.destroy)
+        val done = if (asPlanned) null else encoded(create) to encoded(destroy)
+        val id = planned.id
         storage.write {
-            if (!exists(Tag.RB_JOB[record.id.raw])) return@write
-            runs(structureRuns(this, destroy)) { index, packed ->
-                put(Tag.RB_STRUCT[record.id.raw, handle.fromRun + index], packed)
+            if (!exists(Tag.RB_JOB[id.raw])) return@write
+            if (done != null) {
+                deleteUnder(Tag.RB_STRUCT[id.raw])
+                putStructure(id, done.first, done.second)
+                putHeader(planned.copy(create = create, destroy = destroy))
             }
-            putHeader(record, destroyCount = destroy.size)
+            put(Tag.RB_RECENT[id.raw], ownerValue(planned.by))
+            evictPastDepth(ownerValue(planned.by))
+            put(Tag.RB_OPEN[id.raw], opened(JobStage.DONE, ownerOf(planned.by)))
         }
+    }
+
+    override suspend fun undoing(id: RollbackJobId) = storage.write { moveTo(id, JobStage.UNDOING) }
+
+    override suspend fun stays(id: RollbackJobId) = storage.write { moveTo(id, JobStage.DONE) }
+
+    override suspend fun undone(id: RollbackJobId) = storage.write {
+        moveTo(id, JobStage.UNDONE)
+        delete(Tag.RB_RECENT[id.raw])
+    }
+
+    override suspend fun settled(job: CutShort) {
+        storage.write {
+            if (get(Tag.RB_OPEN[job.id.raw])?.let(::stageIn) != job.stage) return@write
+            if (job.stage == JobStage.UNDONE) forget(job.id) else delete(Tag.RB_OPEN[job.id.raw])
+        }
+    }
+
+    override suspend fun cutShort(): List<CutShort> = storage.read {
+        val out = ArrayList<CutShort>()
+        eachRow(Tag.RB_OPEN.prefix) { cursor ->
+            out += CutShort(RollbackJobId(cursor.keyU64(1)), stageIn(cursor.value()))
+        }
+        out
     }
 
     override suspend fun undoable(limit: Int): List<RollbackJobId> = storage.read {
@@ -183,7 +216,9 @@ class StoredRollbackJobRepository(
             Scalar.forEachPacked(cursor.value(), structure::read)
         }
         val [create, destroy] = structure.all()
-        val by = get(Tag.RB_RECENT[id.raw])?.let(::ownerOf)?.takeIf { it > CONSOLE }
+        val owner = get(Tag.RB_RECENT[id.raw])?.let(::ownerOf)
+            ?: get(Tag.RB_OPEN[id.raw])?.let(::ownerIn)
+        val by = owner?.takeIf { it > CONSOLE }
             ?.let { storage.interning.resolveHolder(this, it) }
 
         RollbackJobRecord(
@@ -198,7 +233,24 @@ class StoredRollbackJobRepository(
         )
     }
 
-    private fun StorageUnit.putHeader(record: RollbackJobRecord, destroyCount: Int) {
+    private fun StorageUnit.moveTo(id: RollbackJobId, stage: JobStage) {
+        val owner = get(Tag.RB_OPEN[id.raw])?.let(::ownerIn)
+            ?: get(Tag.RB_RECENT[id.raw])?.let(::ownerOf)?.coerceAtLeast(CONSOLE)
+            ?: CONSOLE
+        put(Tag.RB_OPEN[id.raw], opened(stage, owner))
+    }
+
+    private fun StorageUnit.putStructure(id: RollbackJobId, create: Encoded, destroy: Encoded) {
+        runs(create.rows(this) + destroy.rows(this)) { index, packed -> put(Tag.RB_STRUCT[id.raw, index], packed) }
+    }
+
+    private fun opened(stage: JobStage, owner: Int): ByteArray = Scalar.int((owner shl STAGE_BITS) or stage.ordinal)
+
+    private fun stageIn(open: MemorySegment): JobStage = JobStage.entries[Scalar.asInt(open) and STAGE]
+
+    private fun ownerIn(open: MemorySegment): Int = Scalar.asInt(open) ushr STAGE_BITS
+
+    private fun StorageUnit.putHeader(record: RollbackJobRecord) {
         val uniformHolder = when (val target = record.target) {
             is RollbackTarget.Uniform -> storage.interning.internHolder(this, target.holder)
             is RollbackTarget.PerRoot -> 0
@@ -206,90 +258,156 @@ class StoredRollbackJobRepository(
         put(
             Tag.RB_JOB[record.id.raw],
             RbJob.of(
-                uniformHolder, record.plan.steps.size, record.create.size, destroyCount,
+                uniformHolder, record.plan.steps.size, record.create.size, record.destroy.size,
                 record.targetTimeMillis ?: 0L, record.targetTimeMillis != null, record.executedAtMillis,
             ),
         )
     }
 
-    private fun structureRuns(unit: StorageUnit, steps: List<StructureStep>): List<ByteArray> {
-        val worldOf = { world: WorldId -> storage.interning.internWorld(unit, world) }
-        val typeOf = { type: EntityTypeKey -> storage.interning.internEntityType(unit, type) }
-        val ids = HashMap<String, Int>()
-        val dataOf = { data: BlockDataKey -> ids.getOrPut(data.value) { storage.interning.internBlockData(unit, data) } }
+    private fun StorageUnit.names(steps: List<StructureStep>): Names {
+        val names = Names()
+        fun add(shape: BlockShape) {
+            val data = shape.data.value
+            if (data !in names.data) names.data[data] = storage.interning.internBlockData(this, shape.data)
+        }
 
+        fun add(world: WorldId) {
+            if (world !in names.worlds) names.worlds[world] = storage.interning.internWorld(this, world)
+        }
+        for (tile in steps.packed()) {
+            add(tile.world)
+            tile.shapes.forEach(::add)
+        }
+        for (step in steps.loose()) {
+            add(step.at.world)
+            if (step !is StructureStep.SetBlock) continue
+            add(step.target)
+            add(step.expected)
+        }
+        return names
+    }
+
+    private suspend fun encoded(steps: List<StructureStep>): Encoded {
+        val names = storage.write { names(steps) }
         val [blocks, others] = steps.loose().partition { it is StructureStep.SetBlock }
         val tiles = groupByTile(Joined.of(steps.packed() + listOf(blocks))) { it.at }
-        val most = tiles.maxOfOrNull { it.size } ?: 0
-        val order = LongArray(most)
-        val targets = IntArray(most)
-        val expecteds = IntArray(most)
-        val dressed = BooleanArray(most)
-        val positions = IntArray(minOf(most, Section.POSITIONS))
-        val target = IntArray(positions.size)
-        val expected = IntArray(positions.size)
+        val rows = withContext(ENCODING) {
+            tiles.chunked(TILES_AT_ONCE).map { some -> async { rowsOf(some, names) } }.awaitAll().flatten()
+        }
+        return Encoded(steps, names, tiles, others, rows)
+    }
+
+    private class Names {
+        val data = HashMap<String, Int>()
+        val worlds = HashMap<WorldId, Int>()
+
+        fun same(other: Names): Boolean = data == other.data && worlds == other.worlds
+    }
+
+    private inner class Encoded(
+        private val steps: List<StructureStep>,
+        private val names: Names,
+        private val tiles: List<List<StructureStep>>,
+        private val others: List<StructureStep>,
+        private val rows: List<ByteArray>,
+    ) {
+        fun rows(unit: StorageUnit): List<ByteArray> {
+            val now = unit.names(steps)
+            // A store replaced in between has numbered everything anew
+            val blocks = if (now.same(names)) rows else rowsOf(tiles, now)
+            return blocks + others.map { step ->
+                Rollback.structureStep(
+                    step,
+                    { storage.interning.internWorld(unit, it) },
+                    { storage.interning.internBlockData(unit, it) },
+                    { storage.interning.internEntityType(unit, it) },
+                )
+            }
+        }
+    }
+
+    private fun rowsOf(tiles: List<List<StructureStep>>, names: Names): List<ByteArray> {
+        val positions = IntArray(Section.POSITIONS)
+        val target = IntArray(Section.POSITIONS)
+        val expected = IntArray(Section.POSITIONS)
 
         val out = ArrayList<ByteArray>()
         for (tile in tiles) {
-            var n = 0
-            tile.eachBlock { _, x, y, z, (val data, val extras), (val data1 = data, val extras1 = extras) ->
-                order[n] = ((y shr 4).toLong() shl SECTION_AT) or (Section.position(x, y, z).toLong() shl PLACE_AT) or n.toLong()
-                targets[n] = dataOf(data)
-                expecteds[n] = dataOf(data1)
-                dressed[n] = extras != null || extras1 != null
-                n++
-            }
-            order.sort(0, n)
+            val blocks = tile as? PackedBlocks ?: PackedBlocks.of(tile.filterIsInstance<StructureStep.SetBlock>())
+            val world = names.worlds.getValue(blocks.world)
+            val ids = IntArray(blocks.shapes.size) { names.data.getValue(blocks.shapes[it].data.value) }
+            val dressed = BooleanArray(ids.size) { blocks.shapes[it].extras != null }
 
-            (val world, val x, val z) = tile.first().at
             var from = 0
-            while (from < n) {
+            while (from < blocks.size) {
+                val height = blocks.cell(from) shr SECTION_SHIFT
                 val extras = ArrayList<SectionExtras>(0)
                 var count = 0
-                while (from + count < n && order[from + count] shr SECTION_AT == order[from] shr SECTION_AT) {
-                    val place = (order[from + count] ushr PLACE_AT).toInt() and (Section.POSITIONS - 1)
-                    if (count > 0 && positions[count - 1] == place) break
-                    val i = (order[from + count] and STEP).toInt()
-                    positions[count] = place
-                    target[count] = targets[i]
-                    expected[count] = expecteds[i]
-                    if (dressed[i]) {
-                        (val was = target, val now = expected) = tile[i] as StructureStep.SetBlock
-                        extras += SectionExtras(count, Extras.block(was.extras), Extras.block(now.extras))
+                while (from + count < blocks.size) {
+                    val i = from + count
+                    val cell = blocks.cell(i)
+                    if (cell shr SECTION_SHIFT != height || count > 0 && cell == blocks.cell(i - 1)) break
+                    val becomes = blocks.targetSlot(i)
+                    val was = blocks.expectedSlot(i)
+                    positions[count] = cell and (Section.POSITIONS - 1)
+                    target[count] = ids[becomes]
+                    expected[count] = ids[was]
+                    if (dressed[becomes] || dressed[was]) {
+                        extras += SectionExtras(
+                            index = count,
+                            before = Extras.block(blocks.shapes[becomes].extras),
+                            after = Extras.block(blocks.shapes[was].extras),
+                        )
                     }
                     count++
                 }
                 out += if (count < SECTION_FROM) {
-                    Rollback.structureStep(tile[(order[from] and STEP).toInt()], worldOf, dataOf, typeOf)
+                    Rollback.structureStep(
+                        step = blocks[from],
+                        worldId = { world },
+                        blockDataId = { names.data.getValue(it.value) },
+                        entityTypeId = { error("$it is no block") },
+                    )
                 } else Section.structure(
-                    worldOf(world), x shr 4, (order[from] shr SECTION_AT).toInt(), z shr 4,
-                    positions, count, target, expected, extras,
+                    world = world,
+                    sectionX = blocks.tileX,
+                    sectionY = height,
+                    sectionZ = blocks.tileZ,
+                    positions = positions,
+                    count = count,
+                    target = target,
+                    expected = expected,
+                    extras = extras,
                 )
                 from += count
             }
         }
-        for (step in others) out += Rollback.structureStep(step, worldOf, dataOf, typeOf)
         return out
     }
 
-    private fun StorageUnit.ownerValue(by: HolderId?): ByteArray =
-        Scalar.int(if (by == null) CONSOLE else storage.interning.internHolder(this, by))
+    private fun StorageUnit.ownerOf(by: HolderId?): Int =
+        if (by == null) CONSOLE else storage.interning.internHolder(this, by)
+
+    private fun StorageUnit.ownerValue(by: HolderId?): ByteArray = Scalar.int(ownerOf(by))
 
     private fun ownerOf(value: MemorySegment): Int =
         if (value.byteSize() < Int.SIZE_BYTES) UNOWNED else Scalar.asInt(value)
 
     private fun StorageUnit.forget(id: RollbackJobId) {
-        val doomed = ArrayList<ByteArray>()
         val prefixes = listOf(
             Tag.RB_STEP[id.raw], Tag.RB_STRUCT[id.raw], Tag.RB_TARGET[id.raw],
             Tag.APPLIED[Keys.PROGRESS_ROLLBACK, id.raw], Tag.APPLIED[Keys.PROGRESS_INVOLUTION, id.raw],
         )
-        for (prefix in prefixes) {
-            eachRow(prefix) { cursor -> doomed += cursor.key() }
-        }
-        doomed.forEach(::delete)
+        prefixes.forEach { deleteUnder(it) }
         delete(Tag.RB_JOB[id.raw])
         delete(Tag.RB_RECENT[id.raw])
+        delete(Tag.RB_OPEN[id.raw])
+    }
+
+    private fun StorageUnit.deleteUnder(prefix: ByteArray) {
+        val doomed = ArrayList<ByteArray>()
+        eachRow(prefix) { cursor -> doomed += cursor.key() }
+        doomed.forEach(::delete)
     }
 
     private fun StorageUnit.evictPastDepth(owner: ByteArray) {

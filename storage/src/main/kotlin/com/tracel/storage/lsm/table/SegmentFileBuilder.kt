@@ -6,7 +6,9 @@ import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.io.VarintCodec
 import com.tracel.storage.lsm.iter.InternalKeys
+import com.tracel.storage.lsm.seal.Seal
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.VarHandle
@@ -27,10 +29,15 @@ class SegmentFileBuilder(
     expectedEntries: Int,
     private val zstdLevel: Int = SegmentFileFormat.FLUSH_ZSTD_LEVEL,
     private val blockTarget: Int = SegmentFileFormat.BLOCK_TARGET,
+    private val seal: Seal? = null,
     private val version: Int = SegmentFileFormat.VERSION,
     private val pointRead: (keyTag: Int) -> Boolean = { true },
     private val disk: Disk = LocalDisk,
 ) : AutoCloseable {
+    init {
+        require(seal == null || version >= SegmentFileFormat.FLAGS_SINCE) { "A segment v$version cannot be sealed." }
+    }
+
     private val tabled = version >= SegmentFileFormat.RESTARTS_SINCE
     private val summed = version >= SegmentFileFormat.CHECKSUMS_SINCE
     private val planed = version >= SegmentFileFormat.PLANES_SINCE
@@ -112,15 +119,23 @@ class SegmentFileBuilder(
         val indexOffset = dataBytes
         val indexBytes = indexUsed.toLong()
         val tables = CheckedOutputStream(out, CRC32C())
-        tables.write(index, 0, indexUsed)
-
         val bloomOffset = indexOffset + indexBytes
-        val bloomBytes = bloom.writeTo(tables)
+        val bloomBytes = if (seal == null) {
+            tables.write(index, 0, indexUsed)
+            bloom.writeTo(tables)
+        } else {
+            val plain = ByteArrayOutputStream(indexUsed)
+            plain.write(index, 0, indexUsed)
+            val bytes = bloom.writeTo(plain)
+            tables.write(seal.close(indexOffset, plain.toByteArray()))
+            bytes
+        }
 
         val checked = version >= SegmentFileFormat.TABLE_CHECKSUMS_SINCE
-        val size = if (checked) SegmentFileFormat.CHECKED_FOOTER_BYTES else SegmentFileFormat.FOOTER_BYTES
+        val size = SegmentFileFormat.footerBytes(version)
         val footer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
         if (checked) footer.putInt(0).putInt(tables.checksum.value.toInt())
+        if (version >= SegmentFileFormat.FLAGS_SINCE) footer.putInt(if (seal == null) 0 else SegmentFileFormat.FLAG_SEALED)
         footer.putLong(indexOffset)
         footer.putInt(indexBytes.toInt())
         footer.putLong(bloomOffset)
@@ -189,6 +204,10 @@ class SegmentFileBuilder(
             inputLength = length
             body = raw.copyOf(length)
             flags = 0
+        }
+        if (seal != null) {
+            body = seal.close(dataBytes, body)
+            flags = flags or SegmentFileFormat.FLAG_SEALED
         }
         val payload = body.size
         flags = flags or payload

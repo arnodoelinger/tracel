@@ -54,7 +54,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         val sieve = Sieve(
             since = filter.since ?: Long.MIN_VALUE,
             until = filter.until ?: Long.MAX_VALUE,
-            actors = if (excluded.isEmpty()) IdTest.ANY else IdTest.none(excluded),
+            actors = if (excluded.isEmpty()) IdTest.any else IdTest.none(excluded),
             kinds = IdTest.of(kindIds),
         )
         val found = ArrayList<Found>()
@@ -126,7 +126,7 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         val entity = filter.entity
         val world = (filter.region?.world ?: filter.world)?.takeIf { entity == null }
         val worldId = world?.let { interning.findWorldId(unit, it) ?: return null }
-        var actors = if (excluded.isEmpty()) IdTest.ANY else IdTest.none(excluded)
+        var actors = if (excluded.isEmpty()) IdTest.any else IdTest.none(excluded)
         if (holderIds.isNotEmpty()) actors = actors and IdTest.of(holderIds)
         val region = filter.region
         val box = if (worldId != null && region != null) {

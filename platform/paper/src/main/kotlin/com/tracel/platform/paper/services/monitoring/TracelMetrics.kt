@@ -80,7 +80,7 @@ internal object TracelMetrics {
                 if (!logging.entities) add("entities")
                 if (!logging.events) add("events")
                 if (!logging.worldEdit) add("worldedit")
-                if (!settings.logEntityDamage) add("entity-damage")
+                if (!logging.entityDamage) add("entity-damage")
             }
             off.ifEmpty { listOf("nothing") }.associateWith { 1 }
         }

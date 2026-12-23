@@ -31,6 +31,11 @@ public interface StructureHalf {
     ): StructureReport
 
     /**
+     * Gets [steps] ready to write, and stops there.
+     */
+    public suspend fun rehearse(steps: List<StructureStep>)
+
+    /**
      * Holds still every cell [steps] write, see [FluidFreeze], until [work] returns.
      */
     public suspend fun <T> holdingFluids(

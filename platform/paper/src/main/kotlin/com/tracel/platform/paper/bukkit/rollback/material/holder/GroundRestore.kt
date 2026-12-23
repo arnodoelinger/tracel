@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
+import com.tracel.annotations.Throttled
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.blockPos
 import com.tracel.model.item.ItemKey
@@ -8,6 +9,7 @@ import com.tracel.model.rollback.ENTITY_GONE_AFTER_RESTORE
 import com.tracel.model.rollback.ENTITY_GONE_AT_PLAN
 import com.tracel.model.rollback.EntityCensus
 import com.tracel.model.rollback.Spill
+import com.tracel.model.world.BlockPos
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescueAll
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
@@ -15,13 +17,22 @@ import com.tracel.platform.paper.bukkit.item.Experience
 import com.tracel.platform.paper.bukkit.rollback.material.census.census
 import com.tracel.platform.paper.bukkit.rollback.material.census.confirmGone
 import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
+import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
+import com.tracel.platform.paper.services.monitoring.Throttle
 import com.tracel.platform.paper.util.geometry.regionKey
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.Item
+
+/**
+ * A pile or an orb, what to change about it, and where it lies or lay.
+ */
+internal class Pile(val holder: HolderId.ItemEntity, val deltas: Map<ItemKey, Long>, val at: HolderId.Block)
 
 /**
  * Restore ground items.
@@ -48,15 +59,13 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
     }
     if (live.isEmpty() && respawn.isEmpty()) return out
 
-    data class Located(val holder: HolderId.ItemEntity, val deltas: Map<ItemKey, Long>, val at: HolderId.Block)
-
-    val found = ArrayList<Located>(live.size)
+    val found = ArrayList<Pile>(live.size)
     val missing = ArrayList<HolderId.ItemEntity>()
     val unknown = LinkedHashMap<HolderId.ItemEntity, Map<ItemKey, Long>>()
     for ([holder, deltas] in live) {
         val where = census.at[holder.uuid]
         when {
-            where != null -> found += Located(holder, deltas, where)
+            where != null -> found += Pile(holder, deltas, where)
             holder.uuid in census.missing -> missing += holder
             else -> unknown[holder] = deltas
         }
@@ -65,14 +74,14 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         val late = withContext(services.schedulers.global) { census(HashSet<HolderId>(unknown.keys), unknown) }
         for ([holder, deltas] in unknown) {
             val where = late.at[holder.uuid]
-            if (where == null) missing += holder else found += Located(holder, deltas, where)
+            if (where == null) missing += holder else found += Pile(holder, deltas, where)
         }
     }
     if (missing.isNotEmpty()) {
         val stillGone = confirmGone(missing.toSet())
         for (holder in missing.filter { it !in stillGone }) {
             val hint = services.listeners.groundWhereabouts.at(holder.uuid) ?: continue
-            found += Located(holder, live.getValue(holder), hint)
+            found += Pile(holder, live.getValue(holder), hint)
         }
         missing.retainAll(stillGone)
     }
@@ -94,21 +103,40 @@ internal suspend fun MaterialRestorer.restoreGroundItems(
         for (holder in respawn.keys) out += holder to ENTITY_GONE_AFTER_RESTORE
     }
 
-    val grouped = first.groupBy { it.at.regionKey() }
-    val applied = coroutineScope {
-        grouped.values.map { group ->
-            async {
-                val at = group.first().at
-                withContext(services.schedulers.region(at)) {
-                    group.map { (val holder, val deltas) ->
-                        holder to inRegion { takeGroundItem(holder, deltas, worn) }
-                    }
-                }
-            }
-        }.awaitAll().flatten()
-    }
-    out += applied
+    out += eachPile(first) { takeGroundItem(it.holder, it.deltas, worn) }
     return out
+}
+
+/**
+ * Does [one] for each of [piles], every region at once.
+ */
+internal suspend fun MaterialRestorer.eachPile(
+    piles: List<Pile>,
+    one: (Pile) -> ApplyResult.Failed?,
+): List<Pair<HolderId, ApplyResult>> = coroutineScope {
+    piles.groupBy { it.at.regionKey() }.values.map { group ->
+        async {
+            val at = group.first().at
+            pilesInTurns(BlockPos(at.world, at.x, at.y, at.z), group, one)
+                ?: group.map { it.holder to inRegion { one(it) } }
+        }
+    }.awaitAll().flatten()
+}
+
+/**
+ * One region's piles, a turn at a time; the ones in another region go there for a turn of their own.
+ */
+@Throttled
+internal suspend fun MaterialRestorer.pilesInTurns(
+    throttle: Throttle,
+    world: World,
+    piles: List<Pile>,
+    one: (Pile) -> ApplyResult.Failed?,
+): List<Pair<HolderId, ApplyResult>> = piles.map { pile ->
+    val at = pile.at
+    throttle.yieldIfSpent(ENTITY_WEIGHT)
+    pile.holder to if (ownsChunkAt(world, at.x, at.z)) inRegion { one(pile) }
+    else throttle.elsewhere(services.schedulers.region(at), at.x shr 4, at.z shr 4) { inRegion { one(pile) } }
 }
 
 /**

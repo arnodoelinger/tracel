@@ -41,13 +41,13 @@ internal suspend fun RollbackComposer.planTiles(
     window: LookupFilter,
     trail: LookupFilter?,
 ): List<PlannedTile> {
-    val tiles = host.worldLog.tiles(listOfNotNull(window, trail), planner.whole) { planner.plan(it) }
+    val tiles = host.worldLog.tiles(listOfNotNull(window, trail), planner.whole, planner)
     val cutOff = planner.cutOff.toSet()
     if (cutOff.isEmpty()) return tiles
 
     val around = cutOff.groupBy { (val world, val x, val z) -> Triple(world, x shr TILE_SHIFT, z shr TILE_SHIFT) }
         .values.map(::regionAround).flatMap { region -> listOfNotNull(window, trail).map { it.copy(region = region) } }
-    val halves = host.worldLog.tiles(around, planner.whole) { planner.plan(it, cutOff) }
+    val halves = host.worldLog.tiles(around, planner.whole, planner.only(cutOff))
 
     val all = tiles.map { it.without(cutOff) } + halves
     val worlds = all.map { it.create.world }.distinct()

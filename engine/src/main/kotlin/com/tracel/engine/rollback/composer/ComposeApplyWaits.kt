@@ -6,7 +6,6 @@ import com.tracel.model.rollback.EntityCensus
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.Reservation
 import com.tracel.model.rollback.RestorationReport
-import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackJobRecord
 import com.tracel.model.rollback.RollbackOutcome
 import com.tracel.model.rollback.SkippedStep
@@ -36,6 +35,7 @@ public suspend fun RollbackComposer.ledgerAndStructure(
     deltas: Map<HolderId, Map<ItemKey, Long>>,
     layout: ApplyLayout,
     reservation: Reservation?,
+    record: RollbackJobRecord,
 ): FirstWait {
     var outcome: RollbackOutcome? = null
     val created: StructureReport
@@ -43,10 +43,19 @@ public suspend fun RollbackComposer.ledgerAndStructure(
     val census: Deferred<EntityCensus>
     var ledgerFailure: Throwable? = null
     coroutineScope {
-        val ledger = if (reservation !is Reservation.Granted) null else async {
+        // The books move only once the job is on disk
+        val ledger = async {
             // A thrown async cancels the scope before inverse-restore can run
             attempt {
-                host.rollback.apply(reservation, planned.target, recordsOwnJob = false)
+                try {
+                    writeDown(record, planned)
+                } catch (failure: Throwable) {
+                    if (reservation is Reservation.Granted) withContext(NonCancellable) { host.rollback.cancel(reservation) }
+                    throw failure
+                }
+                if (reservation is Reservation.Granted) {
+                    host.rollback.apply(reservation, planned.target, recordsOwnJob = false)
+                } else null
             }
         }
         val blocks = async {
@@ -61,7 +70,7 @@ public suspend fun RollbackComposer.ledgerAndStructure(
         val gone = async { structureHalf.restore(layout.prompt, layout.removalPass(strict)) }
         created = blocks.await()
         destroyedPrompt = gone.await()
-        ledger?.await()?.fold({ outcome = it }, { ledgerFailure = it })
+        ledger.await().fold({ outcome = it }, { ledgerFailure = it })
     }
     return FirstWait(outcome, created, destroyedPrompt, census, ledgerFailure)
 }
@@ -79,8 +88,7 @@ public suspend fun RollbackComposer.materialAndContested(
     strict: Boolean,
     deltas: Map<HolderId, Map<ItemKey, Long>>,
     layout: ApplyLayout,
-    job: RollbackJobId,
-    startedAtMillis: Long,
+    record: RollbackJobRecord,
     first: FirstWait,
 ): MaterialWait {
     val composite = planned.composite
@@ -91,25 +99,10 @@ public suspend fun RollbackComposer.materialAndContested(
     val early = layout.entityDestroy.none { (it as StructureStep.RemoveEntity).entity in groundGoing }
 
     val contestedReport = coroutineScope {
-        val saving = async {
-            withContext(NonCancellable) {
-                host.jobs.begin(
-                    RollbackJobRecord(
-                        id = job,
-                        plan = composite.material,
-                        target = planned.target,
-                        create = first.created.applied,
-                        targetTimeMillis = planned.targetTimeMillis,
-                        executedAtMillis = startedAtMillis,
-                        by = planned.by,
-                    )
-                )
-            }
-        }
         val settled = CompletableDeferred<Set<HolderId>>()
         val items = if (first.outcome !is RollbackOutcome.Applied) null else async {
             materialHalf.restore(
-                deltas, job,
+                deltas, record.id,
                 knownGone = planned.vanished,
                 census = first.census.await(),
                 settled = if (early) settled else null,
@@ -120,7 +113,7 @@ public suspend fun RollbackComposer.materialAndContested(
                 if (asOf != null && tools) materialHalf.rewear(
                     plan = composite.material,
                     target = planned.target,
-                    job = job,
+                    job = record.id,
                     asOf = asOf
                 )
             }
@@ -138,7 +131,7 @@ public suspend fun RollbackComposer.materialAndContested(
         val extra = removing?.await() ?: StructureReport.empty
         val allDestroyed = first.destroyedPrompt + extra
         withContext(NonCancellable) {
-            host.jobs.finish(saving.await(), allDestroyed.applied)
+            host.jobs.finish(record, first.created.applied, allDestroyed.applied)
         }
         extra
     }
@@ -146,15 +139,21 @@ public suspend fun RollbackComposer.materialAndContested(
 }
 
 // Forward: un-ledgered cargo in a container is real; refuse, and don't dump
-private fun forwardPass(strict: Boolean): StructurePass =
+internal fun forwardPass(strict: Boolean): StructurePass =
     StructurePass(
         force = !strict,
         dumpHeldCargo = false,
         driftOnly = true
     )
 
-private fun ApplyLayout.removalPass(strict: Boolean): StructurePass =
+internal fun ApplyLayout.removalPass(strict: Boolean): StructurePass =
     forwardPass(strict).copy(ledgerCargoFor = ledgerCargoFor, ledgerHeldBy = ledgerHeldBy)
+
+private suspend fun RollbackComposer.writeDown(record: RollbackJobRecord, planned: Planned) {
+    host.jobs.begin(record)
+    host.rolledBack.mark(record.id.raw, planned.taken, System.currentTimeMillis())
+    host.jobs.ready(record.id)
+}
 
 private fun RollbackComposer.cargoHolderIn(step: StructureStep, failed: Set<HolderId>): Boolean = failed.isNotEmpty() && when (step) {
     is StructureStep.RemoveEntity -> HolderId.Entity(step.entity) in failed

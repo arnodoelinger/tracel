@@ -3,6 +3,7 @@ package com.tracel.platform.paper.config
 import com.tracel.api.access.Grant
 import com.tracel.engine.rollback.job.RollbackJobRepository
 import com.tracel.engine.store.PurgeCategory
+import com.tracel.engine.store.StoreLocks
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
@@ -11,14 +12,14 @@ import com.tracel.platform.paper.util.units.parseDuration
 import org.tomlj.TomlArray
 import org.tomlj.TomlTable
 import java.net.URI
+import java.util.TreeMap
 
 private val FOREVER = setOf("forever", "never", "off")
-
 private val UNLIMITED = setOf("unlimited", "none", "off")
+private val LOG_KINDS = listOf("blocks", "items", "events", "entities", "entity-damage", "worldedit", "unseen", "before-tracel")
 
-
+private const val ENABLED = "enabled"
 private const val NANOS_PER_MILLI = 1_000_000L
-
 private const val TICK_MILLIS = 50L
 
 /**
@@ -51,6 +52,10 @@ internal fun readSettings(
         (it as? Number)?.toInt()?.takeIf { n -> n >= MIN_RING_SLOTS && n.countOneBits() == 1 }
     }
 
+    val encrypted = advanced.setting("advanced", "encryption", false, complain) { it as? Boolean }
+    val keyFile = advanced.setting("advanced", "key-file", "", complain) { (it as? String)?.trim() }
+    val mirror = advanced.setting("advanced", "mirror", "", complain) { (it as? String)?.trim() }
+
     val entityRestoreLimit = rollback.setting(
         "rollback", "entity-restore-limit", DEFAULT_ENTITY_RESTORE_LIMIT, complain,
     ) {
@@ -79,23 +84,6 @@ internal fun readSettings(
         if (it.toString().trim().lowercase() in UNLIMITED) Int.MAX_VALUE
         else (it as? Number)?.toInt()?.takeIf { radius -> radius > 0 }
     }.takeIf { it != Int.MAX_VALUE }
-
-    val logEntityDamage = logging.setting(
-        "logging", "entity-damage", DEFAULT_LOG_ENTITY_DAMAGE, complain,
-    ) {
-        it as? Boolean
-    }
-
-    val logBlocks = logging.setting("logging", "blocks", true, complain) { it as? Boolean }
-    val logItems = logging.setting("logging", "items", true, complain) { it as? Boolean }
-    val logEntities = logging.setting("logging", "entities", true, complain) { it as? Boolean }
-    val logEvents = logging.setting("logging", "events", true, complain) { it as? Boolean }
-    val logWorldEdit = logging.setting("logging", "worldedit", true, complain) { it as? Boolean }
-    val logUnseen = logging.setting("logging", "unseen", true, complain) { it as? Boolean }
-    val logPredates = logging.setting("logging", "before-tracel", true, complain) { it as? Boolean }
-    val unseenIgnored = logging.setting("logging", "unseen-ignored-worlds", emptySet(), complain) { raw ->
-        (raw as? TomlArray)?.toList()?.map { it.toString().trim().lowercase() }?.filter(String::isNotEmpty)?.toSet()
-    }
 
     val governorDefaults = GovernorSettings()
     val minTickTime = rollback.setting(
@@ -145,14 +133,14 @@ internal fun readSettings(
             maxFrozenMemtables = pending,
             sync = sync,
             ringSlots = slots,
+            locks = StoreLocks(encrypted, keyFile.ifEmpty { null }, mirror.ifEmpty { null }),
         ),
         entityRestoreLimit = entityRestoreLimit,
         blockConfirmLimit = blockConfirmLimit,
         undoDepth = undoDepth,
         nearRadius = nearRadius,
-        logEntityDamage = logEntityDamage,
         rollbackMaxRadius = maxRadius,
-        logging = LoggingSettings(logBlocks, logItems, logEntities, logEvents, logWorldEdit, logUnseen, unseenIgnored, logPredates),
+        logging = readLogging(logging, complain),
         governor = GovernorSettings(minNanos = minTickTime * NANOS_PER_MILLI, maxNanos = maxTickTime * NANOS_PER_MILLI),
         paste = PasteSettings(pasteUrl, checkNotNull(pasteExpireName(pasteExpire)), pasteBurn),
         updates = UpdateSettings(checkUpdates),
@@ -164,6 +152,63 @@ internal fun readSettings(
         ),
     )
 }
+
+private fun readLogging(logging: TomlTable?, complain: (String) -> Unit): LoggingSettings {
+    val everywhere = readKinds("logging", logging, LoggingSettings(), complain)
+    val byWorld = TreeMap<String, LoggingSettings>(String.CASE_INSENSITIVE_ORDER)
+    for (name in logging?.keySet().orEmpty()) {
+        val section = "logging.$name"
+        val world = logging?.get(listOf(name)) as? TomlTable ?: continue
+        for (key in world.keySet()) if (key != ENABLED && key !in LOG_KINDS) {
+            complain("$section.$key is not a setting Tracel knows. Known: $ENABLED, ${LOG_KINDS.joinToString()}.")
+        }
+        val enabled = world.setting(section, ENABLED, true, complain) { it as? Boolean }
+        byWorld[name] = if (enabled) readKinds(section, world, everywhere, complain) else NOTHING_LOGGED
+    }
+    return everywhere.copy(
+        ignoredBlocks = logging.names("ignored-blocks", complain).mapTo(HashSet(), ::namespaced),
+        ignoredItems = logging.names("ignored-items", complain).mapTo(HashSet(), ::namespaced),
+        ignoredPlayers = logging.names("ignored-players", complain),
+        worlds = byWorld,
+    )
+}
+
+private val NOTHING_LOGGED = LoggingSettings(
+    blocks = false,
+    items = false,
+    entities = false,
+    events = false,
+    entityDamage = false,
+    worldEdit = false,
+    unseen = false,
+    predates = false,
+)
+
+private fun readKinds(
+    section: String,
+    table: TomlTable?,
+    base: LoggingSettings,
+    complain: (String) -> Unit,
+): LoggingSettings {
+    fun kind(key: String, default: Boolean) = table.setting(section, key, default, complain) { it as? Boolean }
+    return LoggingSettings(
+        blocks = kind("blocks", base.blocks),
+        items = kind("items", base.items),
+        entities = kind("entities", base.entities),
+        events = kind("events", base.events),
+        entityDamage = kind("entity-damage", base.entityDamage),
+        worldEdit = kind("worldedit", base.worldEdit),
+        unseen = kind("unseen", base.unseen),
+        predates = kind("before-tracel", base.predates),
+    )
+}
+
+private fun TomlTable?.names(key: String, complain: (String) -> Unit): Set<String> =
+    setting("logging", key, emptySet(), complain) { raw ->
+        (raw as? TomlArray)?.toList()?.map { it.toString().trim().lowercase() }?.filter(String::isNotEmpty)?.toSet()
+    }
+
+private fun namespaced(id: String): String = if (':' in id) id else "minecraft:$id"
 
 private fun readSlowpokes(api: TomlTable?, complain: (String) -> Unit): Set<String> {
     val raw = api?.get("excuse-slowpokes") ?: return emptySet()

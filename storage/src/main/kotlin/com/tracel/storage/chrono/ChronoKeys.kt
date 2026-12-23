@@ -67,9 +67,13 @@ internal object ChronoKeys {
 internal object ChronoKinds {
     private const val ACTION_BITS = 4
 
+    val COUNT: Int = CauseKind.entries.size shl ACTION_BITS
+
     init {
         check(ActionKind.entries.size <= 1 shl ACTION_BITS) { "${ActionKind.entries.size} actions outgrew $ACTION_BITS bits." }
     }
+
+    fun exists(kind: Int): Boolean = kind in 0..<COUNT && kind and ((1 shl ACTION_BITS) - 1) < ActionKind.entries.size
 
     fun of(cause: CauseKind, action: ActionKind): Int = (cause.ordinal shl ACTION_BITS) or action.ordinal
 

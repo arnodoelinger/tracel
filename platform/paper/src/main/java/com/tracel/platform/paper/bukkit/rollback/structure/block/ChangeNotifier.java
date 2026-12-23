@@ -1,24 +1,30 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
+import com.tracel.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
+
+import org.bukkit.World;
 
 import java.util.Arrays;
 import java.util.List;
 
 /**
  * Tells the clients watching a chunk which of its blocks a paste changed,
- * in one go instead of per write.
+ * in one go instead of per write. A chunk with {@link #MANY} of them is sent whole.
  */
 final class ChangeNotifier {
+    private static final int MANY = 4096;
     private static final byte WATCH_UNKNOWN = 0;
     private static final byte WATCH_SENT = 1;
     private static final byte WATCH_SKIP = -1;
 
+    private final World world;
     private final Object chunkSource;
     private final Object cursor;
     private final List<PasteChunk> dirty;
 
-    ChangeNotifier(Object chunkSource, Object cursor, List<PasteChunk> dirty) {
+    ChangeNotifier(World world, Object chunkSource, Object cursor, List<PasteChunk> dirty) {
+        this.world = world;
         this.chunkSource = chunkSource;
         this.cursor = cursor;
         this.dirty = dirty;
@@ -37,6 +43,7 @@ final class ChangeNotifier {
         if (chunk.watch == WATCH_SKIP) return;
 
         int count = chunk.changeCount;
+        if (count == MANY) return;
         int[] changes = chunk.changes;
         if (changes == null) {
             changes = chunk.changes = new int[64];
@@ -46,6 +53,17 @@ final class ChangeNotifier {
 
         changes[count] = (y << 8) | ((localZ & 15) << 4) | (localX & 15);
         chunk.changeCount = count + 1;
+    }
+
+    /**
+     * {@link #queue} for blocks {@code from}..{@code until} of {@code tile}.
+     */
+    void queue(PasteChunk chunk, PackedBlocks tile, int from, int until) throws Throwable {
+        for (int i = from; i < until; i++) {
+            int cell = tile.cell(i);
+            queue(chunk, cell & 15, cell >> 4 & 15, cell >> 8);
+            if (chunk.holder == null || chunk.watch == WATCH_SKIP || chunk.changeCount == MANY) return;
+        }
     }
 
     /**
@@ -67,6 +85,10 @@ final class ChangeNotifier {
 
     private void send(PasteChunk chunk) throws Throwable {
         int count = chunk.changeCount;
+        if (count == MANY) {
+            world.refreshChunk(chunk.cx, chunk.cz);
+            return;
+        }
         int[] changes = chunk.changes;
         int baseX = chunk.cx << 4;
         int baseZ = chunk.cz << 4;

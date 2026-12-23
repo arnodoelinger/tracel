@@ -199,7 +199,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
             if (inside.isEmpty()) return@committing
             val ingredients = inside.map { [key, qty] -> Ingredient(contents, key, qty) } +
                     services.storage.ledger.totalsAt(placed).map { [key, qty] -> Ingredient(placed, key, qty) }
-            services.capturing.capture.recordCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at, cause)
+            services.capturing.capture.recordKeptCraft(ingredients, Product(placed, product, Quantity(1)), epochMillis, causedBy, at, cause)
         }
     }
 
@@ -474,6 +474,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     fun worn(player: Player, stack: ItemStack, before: Int, after: Int) {
         val holder = HolderId.Player(player.uniqueId)
         val itemKey = stack.toItemKey()
+        if (services.capturing.ignored.holder(holder) || services.capturing.ignored.item(itemKey)) return
         val at = player.toBlockPos()
         val epochMillis = System.currentTimeMillis()
         committing("wear by $holder") { services.capturing.wearCapture.record(holder, itemKey, before, after, epochMillis, at) }
@@ -488,7 +489,7 @@ class MaterialCapture internal constructor(private val services: TracelServices)
         causedBy: HolderId?,
         at: BlockPos?,
         epochMillis: Long = System.currentTimeMillis(),
-    ): Transaction = services.capturing.capture.recordCraft(ingredients, product, epochMillis, causedBy, at)
+    ): Transaction? = services.capturing.capture.recordKeptCraft(ingredients, product, epochMillis, causedBy, at)
 
     /**
      * Player craft in one unit of work: pick the gain the recipe made, book [ingredients] into it, and
@@ -537,8 +538,8 @@ class MaterialCapture internal constructor(private val services: TracelServices)
                 for ([_, itemKey, quantity1] in ingredients) net.merge(itemKey, quantity1.raw, Long::plus)
                 val transaction =
                     crafted(ingredients, Product(player, productKey, Quantity(quantity)), player, at, epochMillis)
-                if (productDamage != null) {
-                    val output = transaction.lots.last { it.flowIndex == ingredients.size }.lotId
+                if (productDamage != null && transaction != null && !services.capturing.ignored.item(productKey)) {
+                    val output = transaction.lots.last().lotId
                     services.storage.wear.record(WearMark(output, epochMillis, productDamage, productDamage))
                 }
                 for ([pile1, itemKey, quantity1] in dropped) {

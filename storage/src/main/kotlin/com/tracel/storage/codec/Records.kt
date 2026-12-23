@@ -146,6 +146,18 @@ object PackSum : Record() {
     fun of(pack: Long, total: Long) = build { packId(pack); sum(total) }
 }
 
+object AccountRecord : Record() {
+    val total = i64()
+    private val oldest = i64()
+    private val widest = i64()
+
+    fun of(sum: Long, first: Long, span: Long) = build { total(sum); oldest(first); widest(span) }
+
+    fun oldest(v: MemorySegment): Long = if (v.byteSize() < size) 0L else oldest[v]
+
+    fun widest(v: MemorySegment): Long = if (v.byteSize() < size) Long.MAX_VALUE else widest[v]
+}
+
 object EdgeRecord : Record() {
     const val SPLIT: Byte = 0
     const val TRANSFORM: Byte = 1

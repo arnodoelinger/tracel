@@ -11,6 +11,8 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.entity.EntityChange
 import com.tracel.model.world.entity.EntityShape
+import com.tracel.model.world.entity.riding
+import com.tracel.model.world.entity.vehicle
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.paper.bukkit.bridge.entity.DamageBlame
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
@@ -39,6 +41,8 @@ import com.tracel.platform.paper.util.runtime.Tried
 import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.NamespacedKey
+import org.bukkit.damage.DamageSource
+import org.bukkit.damage.DamageType
 import org.bukkit.entity.*
 import org.bukkit.entity.minecart.ExplosiveMinecart
 import org.bukkit.event.block.Action
@@ -58,26 +62,18 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
 
-private const val RECENT_TICKS = 100L
-
-
-private const val USE_TICKS = 30L
-
-private const val USES_KEPT = 256
-
-private const val USE_RADIUS_SQUARED = 9.0
-
-private const val MILLIS_PER_TICK = 50L
-
-private const val DYING_KEPT = 4_096
-
-private const val SUMMON_FRESH_TICKS = 5
-
-private const val SPAWN_REACH = 2
-
-private const val SWEEP_REACH = 8.0
-
 private val KILLED_BY_COMMAND = setOf(EntityRemoveEvent.Cause.DEATH, EntityRemoveEvent.Cause.DISCARD)
+
+private const val RECENT_TICKS = 100L
+private const val USE_TICKS = 30L
+private const val USES_KEPT = 256
+private const val USE_RADIUS_SQUARED = 9.0
+private const val MILLIS_PER_TICK = 50L
+private const val DYING_KEPT = 4_096
+private const val CHANGING_TICKS = 2L
+private const val SUMMON_FRESH_TICKS = 5
+private const val SPAWN_REACH = 2
+private const val SWEEP_REACH = 8.0
 
 /**
  * Entity spawn / remove.
@@ -90,13 +86,16 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     private val recordedRemove = tickSet<UUID>(RECENT_TICKS)
     private val travelling = tickSet<UUID>(RECENT_TICKS)
     private val dying = tickMap<UUID, EntityShape>(RECENT_TICKS, capacity = DYING_KEPT)
+    private val changing = tickMap<UUID, EntityShape>(CHANGING_TICKS, capacity = DYING_KEPT)
     private val touchedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val transformedBy = tickMap<UUID, Blame>(RECENT_TICKS)
     private val madeByKey = NamespacedKey(services.plugin, "made_by")
+    private val uses = ConcurrentHashMap<UUID, Use>()
+    private val unlogged = ConcurrentHashMap.newKeySet<String>()
 
     private class Use(val world: UUID, val x: Double, val y: Double, val z: Double, val at: Long)
 
-    private val uses = ConcurrentHashMap<UUID, Use>()
+    private data class Blame(val who: HolderId?, val cause: CauseKind? = null)
 
     @Observes
     fun onUse(event: PlayerInteractEvent) {
@@ -106,47 +105,6 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (uses.size > USES_KEPT) uses.values.removeIf { now - it.at > USE_TICKS }
         uses[event.player.uniqueId] = Use(block.world.uid, block.x + 0.5, block.y + 0.5, block.z + 0.5, now)
     }
-
-    private val unlogged = ConcurrentHashMap.newKeySet<String>()
-
-    private fun noteUnlogged(entity: Entity) {
-        val by = usedNear(entity.location) ?: return
-        val type = entity.type.key.toString()
-        if (!unlogged.add(type)) return
-        val who = (by as? HolderId.Player)?.uuid
-        services.plugin.logger.info(
-            "$type (${entity.javaClass.interfaces.firstOrNull()?.simpleName ?: entity.javaClass.simpleName}) appeared " +
-                    "beside $who using an item, and is not a kind the world log keeps."
-        )
-    }
-
-    private fun usedNear(at: org.bukkit.Location): HolderId? {
-        val world = at.world?.uid ?: return null
-        val now = GameClock.now()
-        return uses.entries
-            .filter { [_, use] -> use.world == world && now - use.at <= USE_TICKS }
-            .map { [player, use] ->
-                val dx = use.x - at.x
-                val dy = use.y - at.y
-                val dz = use.z - at.z
-                player to dx * dx + dy * dy + dz * dz
-            }
-            .filter { [_, distance] -> distance <= USE_RADIUS_SQUARED }
-            .minByOrNull { [_, distance] -> distance }
-            ?.let { [player, _] -> HolderId.Player(player) }
-    }
-
-    private fun markMadeBy(entity: Entity, by: HolderId?) {
-        val player = by as? HolderId.Player ?: return
-        runCatching {
-            entity.persistentDataContainer.set(madeByKey, PersistentDataType.STRING, player.uuid.toString())
-        }.orLog(Tried.ENTITY)
-    }
-
-    private fun madeBy(entity: Entity): HolderId? = runCatching {
-        entity.persistentDataContainer.get(madeByKey, PersistentDataType.STRING)
-            ?.let { HolderId.Player(UUID.fromString(it)) }
-    }.getOrNull()
 
     @Observes
     fun onPlace(event: EntityPlaceEvent) {
@@ -224,6 +182,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
                 ?: commander
                 ?: touched
                 ?: usedNear(loc)
+            if (by == null && entity is LeashHitch) return@later
             record(ActionKind.ENTITY_SPAWN, uuid, spawned, at, by, after = true)
         }
     }
@@ -301,10 +260,10 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (entity.uniqueId in recordedRemove) return
         val blame = services.damageBlame(event)
         if (entity.health - event.finalDamage > 0.0) {
-            if (services.logEntityDamage) reshaped(entity, blame.who, blame.cause)
+            if (services.logging.at(entity.world).entityDamage) reshaped(entity, blame.who, blame.cause)
             return
         }
-        dying.put(entity.uniqueId, entity.toShape())
+        dying.put(entity.uniqueId, changing[entity.uniqueId] ?: entity.toShape())
         if (blame.who == null || removedBy[entity.uniqueId]?.who != null) return
         removedBy.put(
             entity.uniqueId,
@@ -342,19 +301,6 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         sweepForFreshSpawns(player, HolderId.Player(player.uniqueId))
     }
 
-    private fun sweepForFreshSpawns(player: Player, by: HolderId) {
-        later(player, ticks = 1L) {
-            for (nearby in player.getNearbyEntities(SWEEP_REACH, SWEEP_REACH, SWEEP_REACH)) {
-                if (nearby.uniqueId in recordedSpawn) continue
-                if (!nearby.logsWorldShape()) continue
-
-                // Age guard
-                if (runCatching { nearby.ticksLived }.getOrDefault(Int.MAX_VALUE) > SUMMON_FRESH_TICKS) continue
-                record(ActionKind.ENTITY_SPAWN, nearby, by, after = true)
-            }
-        }
-    }
-
     @Observes
     fun onShear(event: PlayerShearEntityEvent) {
         touchedBy.put(event.entity.uniqueId, Blame(HolderId.Player(event.player.uniqueId)))
@@ -380,6 +326,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
     fun onDeath(event: EntityDeathEvent) {
         val entity = event.entity
         if (!entity.logsWorldShape()) return
+        if (entity is ArmorStand) return standFell(entity, event.damageSource)
         val killer = entity.killer
         if (killer != null) {
             val shot = (entity.lastDamageCause as? EntityDamageByEntityEvent)?.damager is Projectile
@@ -478,10 +425,84 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         )
     }
 
+    private fun noteUnlogged(entity: Entity) {
+        val by = usedNear(entity.location) ?: return
+        val type = entity.type.key.toString()
+        if (!unlogged.add(type)) return
+        val who = (by as? HolderId.Player)?.uuid
+        services.plugin.logger.info(
+            "$type (${entity.javaClass.interfaces.firstOrNull()?.simpleName ?: entity.javaClass.simpleName}) appeared " +
+                    "beside $who using an item, and is not a kind the world log keeps."
+        )
+    }
+
+    private fun usedNear(at: org.bukkit.Location): HolderId? {
+        val world = at.world?.uid ?: return null
+        val now = GameClock.now()
+        return uses.entries
+            .filter { [_, use] -> use.world == world && now - use.at <= USE_TICKS }
+            .map { [player, use] ->
+                val dx = use.x - at.x
+                val dy = use.y - at.y
+                val dz = use.z - at.z
+                player to dx * dx + dy * dy + dz * dz
+            }
+            .filter { [_, distance] -> distance <= USE_RADIUS_SQUARED }
+            .minByOrNull { [_, distance] -> distance }
+            ?.let { [player, _] -> HolderId.Player(player) }
+    }
+
+    private fun markMadeBy(entity: Entity, by: HolderId?) {
+        val player = by as? HolderId.Player ?: return
+        runCatching {
+            entity.persistentDataContainer.set(madeByKey, PersistentDataType.STRING, player.uuid.toString())
+        }.orLog(Tried.ENTITY)
+    }
+
+    private fun madeBy(entity: Entity): HolderId? = runCatching {
+        entity.persistentDataContainer.get(madeByKey, PersistentDataType.STRING)
+            ?.let { HolderId.Player(UUID.fromString(it)) }
+    }.getOrNull()
+
+    private fun sweepForFreshSpawns(player: Player, by: HolderId) {
+        later(player, ticks = 1L) {
+            for (nearby in player.getNearbyEntities(SWEEP_REACH, SWEEP_REACH, SWEEP_REACH)) {
+                if (nearby.uniqueId in recordedSpawn) continue
+                if (!nearby.logsWorldShape()) continue
+
+                // Age guard
+                if (runCatching { nearby.ticksLived }.getOrDefault(Int.MAX_VALUE) > SUMMON_FRESH_TICKS) continue
+                record(ActionKind.ENTITY_SPAWN, nearby, by, after = true)
+            }
+        }
+    }
+
+    private fun standFell(stand: ArmorStand, by: DamageSource) {
+        val blast = by.damageType == DamageType.EXPLOSION || by.damageType == DamageType.PLAYER_EXPLOSION
+        val blame = removedBy.remove(stand.uniqueId)
+        val who = blame?.who
+            ?: (by.causingEntity as? Player)?.let { HolderId.Player(it.uniqueId) }
+            ?: by.directEntity?.takeIf { blast }?.let { services.explosionActor(it) }
+            ?: CommandRun.current?.who
+            ?: HitActor.of(stand)
+            ?: if (blast) services.listeners.redstoneTriggers.recentExplosionNear(stand.location) else null
+        val shot = who != null && (blame?.cause == CauseKind.PROJECTILE || HitActor.wasShot(stand.uniqueId))
+        bornUnlogged(stand)
+        record(
+            action = ActionKind.ENTITY_REMOVE,
+            entity = stand,
+            causedBy = who,
+            after = false,
+            cause = if (blast) CauseKind.EXPLOSION else if (shot) CauseKind.PROJECTILE else null,
+        )
+    }
+
+    private fun lastSeen(uuid: UUID): EntityShape? = dying.remove(uuid) ?: changing[uuid]
+
     private fun removedByLateHit(entity: Entity) {
         if (restoring || entity.uniqueId in recordedRemove) return
         val uuid = entity.uniqueId
-        val living = dying.remove(uuid)
+        val living = lastSeen(uuid)
         val looks = living ?: entity.toShape()
         val at = living?.blockPos(entity.world.uid) ?: entity.toBlockPos()
         later(entity.location) {
@@ -527,8 +548,10 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
 
     @Observes
     fun onDismount(event: EntityDismountEvent) {
-        if (SelfManagedLink.isOurs) return
-        reshaped(event.entity, null)
+        if (SelfManagedLink.isOurs || restoring || !event.entity.logsWorldShape()) return
+        val now = event.entity.toShape()
+        val seated = if (now.extras.vehicle != null) now else now.copy(extras = riding(now.extras, event.dismounted.uniqueId))
+        reshaped(event.entity, null, was = seated)
     }
 
     @Observes
@@ -566,14 +589,22 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         )
     }
 
-    private fun reshaped(entity: Entity, by: HolderId?, why: CauseKind? = null) {
+    private fun reshaped(
+        entity: Entity,
+        by: HolderId?,
+        why: CauseKind? = null,
+        was: EntityShape? = null,
+    ) {
         if (restoring) return
         if (!entity.logsWorldShape()) return
-        val before = entity.toShape()
+        val before = was ?: entity.toShape()
         val at = entity.toBlockPos()
         val epochMillis = System.currentTimeMillis()
         val cause = why ?: causeOr(by, CauseKind.NATURAL)
+        if (changing[entity.uniqueId] == null) changing.put(entity.uniqueId, before)
         later(entity) {
+            changing.remove(entity.uniqueId)
+            if (entity.uniqueId in recordedRemove) return@later
             val after = entity.toShape()
             if (before == after) return@later
             shape.entity(
@@ -600,7 +631,7 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
         if (entity.uniqueId in seenFor(after)) return
         if (after) markMadeBy(entity, causedBy)
         if (after) services.listeners.whereabouts.remember(entity) else services.listeners.whereabouts.forget(entity.uniqueId)
-        val living = if (after) null else dying.remove(entity.uniqueId)
+        val living = if (after) null else lastSeen(entity.uniqueId)
         record(
             action = action,
             uuid = entity.uniqueId,
@@ -652,5 +683,3 @@ class EntityLifecycleListener(services: TracelServices) : TracelListener(service
 
 private fun EntityShape.blockPos(world: UUID): BlockPos =
     BlockPos(WorldId(world), floor(x).toInt(), floor(y).toInt(), floor(z).toInt())
-
-private data class Blame(val who: HolderId?, val cause: CauseKind? = null)

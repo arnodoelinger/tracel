@@ -2,20 +2,17 @@ package com.tracel.engine.rollback.structure
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.log.TileRows
+import com.tracel.engine.log.TileReader
+import com.tracel.engine.log.TileReaders
 import com.tracel.model.log.SeqSet
 import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.TILE_SHIFT
+import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.packInTile
-
-private val rooms = ThreadLocal.withInitial { Room(0) }
-
-private const val NOWHERE = Int.MIN_VALUE
-private const val KEPT_ROWS = 1 shl 18
-private const val TAKEN = 128
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * What to do in one tile.
@@ -45,6 +42,9 @@ public class PlannedTile(
 /**
  * Plans blocks a tile at a time, on as many threads as there are;
  * what the tiles have in common adds up here.
+ *
+ * Changes are not kept: each one moves its cell on as it is read,
+ * and the last one leaves the plan.
  */
 @RunsOn(ThreadContext.ASYNC)
 public class TilePlanner(
@@ -54,7 +54,8 @@ public class TilePlanner(
     private val importedBelow: Long = 0L,
     private val region: LookupRegion? = null,
     private val partnerOf: (BlockPos, BlockShape) -> BlockPos? = { _, _ -> null },
-) {
+) : TileReaders<PlannedTile> {
+    private val rooms = ConcurrentLinkedQueue<PlanRoom>()
     private val halves = LinkedHashSet<BlockPos>()
     private var foreign = 0
 
@@ -62,80 +63,136 @@ public class TilePlanner(
     public val cutOff: Set<BlockPos> get() = halves
     public val imported: Int get() = foreign
 
+    override fun open(world: WorldId, tileX: Int, tileZ: Int, shapes: List<BlockShape>): TileReader<PlannedTile> =
+        OneTile(world, tileX, tileZ, shapes, only = null)
+
     /**
-     * Plans the picked changes of [rows], or of them only those in the cells [only] names.
+     * This planner, but only for the picked changes in [cells].
      */
-    public fun plan(rows: TileRows, only: Set<BlockPos>? = null): PlannedTile {
-        var room = rooms.get()
-        if (rows.size > room.order.size) {
-            room = Room(maxOf(rows.size, room.order.size * 2))
-            rooms.set(room)
-        }
-        val planned = OneTile(rows, only, room).plan()
-        // One tile of redstone must not stay with the thread forever
-        if (rows.size > KEPT_ROWS) rooms.remove()
-        return planned
+    internal fun only(cells: Set<BlockPos>): TileReaders<PlannedTile> = TileReaders { world, tileX, tileZ, shapes ->
+        val here = cells.filter { it.world == world && it.x shr TILE_SHIFT == tileX && it.z shr TILE_SHIFT == tileZ }
+        OneTile(world, tileX, tileZ, shapes, only = here.mapTo(HashSet()) { packInTile(it.x, it.y, it.z) })
     }
 
-    private inner class OneTile(private val rows: TileRows, only: Set<BlockPos>?, private val room: Room) {
-        private val shapes = rows.shapes
-        private val empty = BooleanArray(shapes.size) { rules.isEmpty(shapes[it]) }
-        private val paired = region?.let { BooleanArray(shapes.size) { partnerOf(at(0), shapes[it]) != null } }
-        private val only = only?.filter { it.world == rows.world && it.x shr TILE_SHIFT == rows.tileX && it.z shr TILE_SHIFT == rows.tileZ }
-            ?.mapTo(HashSet()) { packInTile(it.x, it.y, it.z) }
+    private inner class OneTile(
+        private val world: WorldId,
+        private val tileX: Int,
+        private val tileZ: Int,
+        private val shapes: List<BlockShape>,
+        private val only: Set<Int>?,
+    ) : TileReader<PlannedTile> {
+        private val room = rooms.poll() ?: PlanRoom(whole)
+        private val empty by lazy { BooleanArray(shapes.size) { rules.isEmpty(shapes[it]) } }
+        private val paired by lazy { region?.let { BooleanArray(shapes.size) { partnerOf(at(0), shapes[it]) != null } } }
         private val emptied = ArrayList<BlockPos>()
         private val cut = ArrayList<BlockPos>()
         private var steps = 0
         private var creates = 0
+        private var old = 0
 
-        fun plan(): PlannedTile {
-            room.clearedY.fill(NOWHERE)
-            var old = 0
-            var n = 0
-            for (r in 0 until rows.size) {
-                if (rows.seqs[r] < importedBelow) {
-                    if (only == null && marked(r, TileRows.PICKED)) old++
-                } else if (!marked(r, TileRows.CLICK)) {
-                    room.order[n++] = (rows.cells[r].toLong() shl 32) or r.toLong()
-                }
+        override fun row(seq: Long, cell: Int, before: Int, after: Int, marks: Int) {
+            val picked = marks and TileReader.PICKED != 0
+            if (seq < importedBelow) {
+                if (picked && only == null) old++
+                return
             }
-            room.order.sort(0, n)
+            if (marks and TileReader.CLICK != 0) return
 
-            var end = n
-            while (end > 0) {
-                var start = end - 1
-                while (start > 0 && cellOf(start - 1) == cellOf(end - 1)) start--
-                planCell(start, end)
-                end = start
+            val section = room.section(cell)
+            val mine = picked && (only == null || cell in only)
+            if (mine) {
+                room.take(seq)
+                pick(section, cell, before, after)
             }
+            if (whole) {
+                val byWorld = marks and TileReader.BY_WORLD != 0
+                if (byWorld && !mine) room.remember(seq, cell)
+                walk(
+                    section = section,
+                    cell = cell,
+                    seq = seq,
+                    before = before,
+                    after = after,
+                    picked = picked,
+                    byWorld = byWorld,
+                )
+            }
+            section.seen.set(cell)
+        }
 
+        private fun pick(section: PlanSection, cell: Int, before: Int, after: Int) {
+            val c = section.cells
+            val i = (cell and CELL_MASK) * PlanSection.CELL
+            val goesOn = section.picked.has(cell) && (follows(c[i + EXPECTED], before) || sameState(c[i + LAST_BEFORE], before))
+            if (!goesOn) {
+                c[i + TARGET] = before
+                c[i + FIRST_AFTER] = after
+            }
+            c[i + EXPECTED] = after
+            c[i + LAST_BEFORE] = before
+            section.picked.set(cell)
+        }
+
+        private fun walk(
+            section: PlanSection,
+            cell: Int,
+            seq: Long,
+            before: Int,
+            after: Int,
+            picked: Boolean,
+            byWorld: Boolean,
+        ) {
+            val c = section.chains
+            val s = section.seqs
+            val i = (cell and CELL_MASK) * PlanSection.CHAIN
+            val q = (cell and CELL_MASK) * PlanSection.SEQS
+            val last = if (section.seen.has(cell)) c[i + LINK] else 0
+            val sameThing = last and LINKS != 0 && (picked || byWorld) && sameState(c[i + LATEST_AFTER], before)
+            val goesOn = sameThing || last and LINKS != 0 && (picked || byWorld) &&
+                    (picked && last and BY_PICK != 0 && follows(c[i + LATEST_AFTER], before) || sameState(c[i + LATEST_BEFORE], before))
+
+            if (!goesOn) c[i + RUN_TARGET] = NONE
+            if (picked && c[i + RUN_TARGET] == NONE) {
+                c[i + RUN_TARGET] = before
+                s[q + RUN_FIRST] = seq
+            }
+            val follows = picked || last and OPEN != 0 && byWorld && sameThing
+            if (picked) {
+                c[i + CHAIN_TARGET] = c[i + RUN_TARGET]
+                s[q + CHAIN_FIRST] = s[q + RUN_FIRST]
+            }
+            if (follows) {
+                c[i + CHAIN_EXPECTED] = after
+                s[q + CHAIN_LAST] = seq
+            }
+            c[i + LINK] = (if (picked) BY_PICK else 0) or (if (byWorld) BY_NOBODY else 0) or (if (follows) OPEN else 0)
+            c[i + LATEST_BEFORE] = before
+            c[i + LATEST_AFTER] = after
+            s[q + LATEST] = seq
+        }
+
+        override fun done(): PlannedTile {
+            room.eachCellDown { section, cell ->
+                if (section.picked.has(cell)) planCell(section, cell) else uncover(section, cell)
+            }
             synchronized(this@TilePlanner) {
-                for (r in 0 until rows.size) if (marked(r, TAKEN)) taken += rows.seqs[r]
+                room.takenInto(taken)
                 halves += cut
                 foreign += old
             }
-            return PlannedTile(
+            val planned = PlannedTile(
                 create = packed(destroying = false),
                 destroy = packed(destroying = true),
                 emptied = emptied,
             )
+            room.clear()
+            rooms += room
+            return planned
         }
 
-        private fun planCell(start: Int, end: Int) {
-            val cell = cellOf(start)
-            var last = -1
-            if (only == null || cell in only) for (i in start until end) if (picked(i)) {
-                take(i)
-                last = i
-            }
-            if (last < 0) return uncover(cell, end - 1)
-
-            var first = last
-            for (i in last - 1 downTo start) {
-                if (!picked(i)) continue
-                if (!follows(i, first) && !twice(i, first)) break
-                first = i
-            }
+        private fun planCell(section: PlanSection, cell: Int) {
+            val c = section.cells
+            val i = (cell and CELL_MASK) * PlanSection.CELL
 
             // The result of a productive discussion with Apehum about how "t:"
             // should behave around explosions.
@@ -172,59 +229,55 @@ public class TilePlanner(
             // Changing this to "restore everything destroyed by an explosion" changes the meaning of
             // time and can make rollbacks recreate objects that never existed at the beginning of the
             // selected window.
-            val target = before(first)
-            val expected = after(last)
+            val target = c[i + TARGET]
+            val expected = c[i + EXPECTED]
             if (empty[target] && empty[expected]) emptied += at(cell)
             if (paired != null) {
                 noteHalf(cell, target)
-                noteHalf(cell, after(first))
-                noteHalf(cell, before(last))
+                noteHalf(cell, c[i + FIRST_AFTER])
+                noteHalf(cell, c[i + LAST_BEFORE])
                 noteHalf(cell, expected)
             }
             when {
-                target == expected -> uncover(cell, end - 1)
-                whole -> follow(cell, start, last, end)
+                target == expected -> uncover(section, cell)
+                whole -> follow(section, cell)
                 else -> step(cell, target, expected)
             }
         }
 
-        private fun follow(cell: Int, start: Int, last: Int, end: Int) {
-            var first = last
-            for (i in last - 1 downTo start) {
-                if (!picked(i) && !byWorld(i)) break
-                val goesOn = sameState(after(i), before(i + 1)) || picked(i) && picked(i + 1) && follows(i, i + 1)
-                if (!goesOn && !twice(i, i + 1)) break
-                if (picked(i)) first = i
-            }
-            var newest = last
-            while (newest + 1 < end && byWorld(newest + 1) && sameState(after(newest), before(newest + 1))) newest++
-
-            val target = before(first)
-            val expected = after(newest)
+        private fun follow(section: PlanSection, cell: Int) {
+            val i = (cell and CELL_MASK) * PlanSection.CHAIN
+            val target = section.chains[i + CHAIN_TARGET]
+            val expected = section.chains[i + CHAIN_EXPECTED]
             if (hung(cell, target)) return
-            for (i in first..newest) if (!picked(i)) take(i)
+            section.walked.set(cell)
             if (empty[target] && !empty[expected]) {
                 room.clearedY[cell and 255] = cell shr 8
-                room.clearedSince[cell and 255] = seqOf(first)
+                room.clearedSince[cell and 255] = section.seqs[(cell and CELL_MASK) * PlanSection.SEQS + CHAIN_FIRST]
             }
             if (target != expected) step(cell, target, expected)
         }
 
         // The block right above goes, and with it what it did to this one: grass under a block turns to dirt
-        private fun uncover(cell: Int, latest: Int) {
+        private fun uncover(section: PlanSection, cell: Int) {
             if (!whole || room.clearedY[cell and 255] != (cell shr 8) + 1) return
-            if (seqOf(latest) < room.clearedSince[cell and 255] || !byWorld(latest)) return
-            if (hung(cell, before(latest)) || !rules.smothers(shapes[before(latest)], shapes[after(latest)])) return
-            take(latest)
-            step(cell, before(latest), after(latest))
+            val c = section.chains
+            val i = (cell and CELL_MASK) * PlanSection.CHAIN
+            val q = (cell and CELL_MASK) * PlanSection.SEQS
+            val latest = section.seqs[q + LATEST]
+            if (latest < room.clearedSince[cell and 255] || c[i + LINK] and BY_NOBODY == 0) return
+            val before = c[i + LATEST_BEFORE]
+            val after = c[i + LATEST_AFTER]
+            if (hung(cell, before) || !rules.smothers(shapes[before], shapes[after])) return
+            section.seqs[q + CHAIN_FIRST] = latest
+            section.seqs[q + CHAIN_LAST] = latest
+            section.walked.set(cell)
+            step(cell, before, after)
         }
 
         private fun step(cell: Int, target: Int, expected: Int) {
             if (hung(cell, target)) return
-            room.cells[steps] = cell
-            room.targets[steps] = target
-            room.expecteds[steps] = expected
-            steps++
+            room.step(steps++, cell, target, expected)
             if (!empty[target]) creates++
         }
 
@@ -232,7 +285,7 @@ public class TilePlanner(
         private fun hung(cell: Int, target: Int) = hangingIn.isNotEmpty() && !empty[target] && at(cell) in hangingIn
 
         private fun noteHalf(cell: Int, slot: Int) {
-            if (paired == null || !paired[slot]) return
+            if (paired?.get(slot) != true) return
             val half = partnerOf(at(cell), shapes[slot]) ?: return
             if (region?.contains(half) == false) cut += half
         }
@@ -245,16 +298,16 @@ public class TilePlanner(
             val targets = IntArray(n)
             val expecteds = IntArray(n)
             for (i in 0 until steps) {
-                if (empty[room.targets[i]] != destroying) continue
+                if (empty[room.target(i)] != destroying) continue
                 n--
-                cells[n] = room.cells[i]
-                targets[n] = room.targets[i]
-                expecteds[n] = room.expecteds[i]
+                cells[n] = room.cell(i)
+                targets[n] = room.target(i)
+                expecteds[n] = room.expected(i)
             }
             return PackedBlocks(
-                world = rows.world,
-                tileX = rows.tileX,
-                tileZ = rows.tileZ,
+                world = world,
+                tileX = tileX,
+                tileZ = tileZ,
                 shapes = shapes,
                 cells = cells,
                 targets = targets,
@@ -264,37 +317,10 @@ public class TilePlanner(
 
         private fun sameState(a: Int, b: Int) = a == b || rules.sameState(shapes[a], shapes[b])
 
-        private fun follows(earlier: Int, later: Int) =
-            after(earlier) == before(later) || rules.follows(shapes[after(earlier)], shapes[before(later)])
-
-        // Two reports of one change. The later one was read before the earlier one was written
-        private fun twice(earlier: Int, later: Int) = sameState(before(earlier), before(later))
-
-        private fun take(i: Int) {
-            val row = room.order[i].toInt()
-            rows.marks[row] = (rows.marks[row].toInt() or TAKEN).toByte()
-        }
-
-        private fun marked(row: Int, mark: Int) = rows.marks[row].toInt() and mark != 0
-
-        private fun picked(i: Int) = marked(room.order[i].toInt(), TileRows.PICKED)
-        private fun byWorld(i: Int) = marked(room.order[i].toInt(), TileRows.BY_WORLD)
-        private fun cellOf(i: Int) = (room.order[i] shr 32).toInt()
-        private fun seqOf(i: Int) = rows.seqs[room.order[i].toInt()]
-        private fun before(i: Int) = rows.befores[room.order[i].toInt()]
-        private fun after(i: Int) = rows.afters[room.order[i].toInt()]
+        private fun follows(after: Int, before: Int) = after == before || rules.follows(shapes[after], shapes[before])
 
         private fun at(cell: Int) = BlockPos(
-            rows.world, (rows.tileX shl TILE_SHIFT) or (cell and 15), cell shr 8, (rows.tileZ shl TILE_SHIFT) or (cell ushr 4 and 15),
+            world, (tileX shl TILE_SHIFT) or (cell and 15), cell shr 8, (tileZ shl TILE_SHIFT) or (cell ushr 4 and 15),
         )
     }
-}
-
-private class Room(rows: Int) {
-    val order = LongArray(rows)
-    val cells = IntArray(rows)
-    val targets = IntArray(rows)
-    val expecteds = IntArray(rows)
-    val clearedY = IntArray(256)
-    val clearedSince = LongArray(256)
 }

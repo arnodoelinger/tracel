@@ -1,9 +1,11 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
+import com.tracel.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.LevelHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.PasteBridge;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.SectionHandles;
 
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -30,6 +32,7 @@ import java.util.logging.Logger;
 public final class PalettePaste {
     private static final Logger LOG = Logger.getLogger("Tracel");
     private static final ThreadLocal<PalettePaste> CURRENT = new ThreadLocal<>();
+    private static final int DRAFT_LEAST = 128; // Fewer are written faster than a section is copied
 
     public final World world;
     private final Object level;
@@ -43,6 +46,8 @@ public final class PalettePaste {
     private final List<PasteChunk> dirty = new ArrayList<>();
     private final StateTraits traits = new StateTraits(fuse);
     private final HeightmapSettler heightmaps = new HeightmapSettler(traits, dirty);
+    private final SectionPaste runs = new SectionPaste(traits);
+    private final PoiPaste villages;
 
     private byte capture; // 0 unknown, 1 capturing, -1 not. Read once per paste
 
@@ -275,6 +280,20 @@ public final class PalettePaste {
     }
 
     /**
+     * How far {@code state} says the log is: 0 for a log itself, -1 for what is no part of a tree.
+     */
+    public int logDistance(Object state) {
+        return traits.logDistance(state);
+    }
+
+    /**
+     * Whether {@code state} is leaves that stay without a log.
+     */
+    public boolean persistentLeaves(Object state) {
+        return traits.persistentLeaves(state);
+    }
+
+    /**
      * String representation of {@code state}'s block data.
      */
     public String asString(Object state) {
@@ -366,13 +385,137 @@ public final class PalettePaste {
         }
     }
 
+    /**
+     * Whether {@code state} can be written as one of a run.
+     */
+    public boolean sectionOnly(Object state) {
+        return traits.sectionOnly(state);
+    }
+
+    /**
+     * Writes blocks of {@code tile} from {@code from} on: those of one section that stand exactly as expected.
+     * {@code states} are the tile's shapes, {@code null} for one that has to go on its own.
+     *
+     * @return where it stopped, {@code from} if it wrote nothing
+     */
+    public int placeRun(PackedBlocks tile, Object[] states, int from) {
+        if (fuse.dead) return from;
+        int end = from;
+        try {
+            PasteChunk chunk = chunks.get(tile.getTileX(), tile.getTileZ());
+            if (chunk == null) return from;
+            Object section = chunk.section(tile.y(from));
+            if (section == null) return from;
+            try {
+                runs.write(section, tile, states, from);
+            } finally {
+                end = runs.end;
+            }
+            for (int i = from; i < end; i++) noteRun(chunk, tile, states, i);
+            if (runs.villages) villages.note(tile, states, from, end);
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+        }
+        written += end - from;
+        return end;
+    }
+
+    /**
+     * Builds what it can of {@code tile} beside the live sections, lowest first.
+     *
+     * <p>Any thread: the chunk has to stay loaded, and this paste must write
+     * nothing itself.
+     *
+     * <p>Tiles of one chunk build on each other, so they have to be put in,
+     * by {@link #swap}, in the same order.
+     */
+    public List<SectionDraft> draft(PackedBlocks tile, Object[] states) {
+        List<SectionDraft> drafts = new ArrayList<>();
+        if (fuse.dead || !SectionHandles.READY) return drafts;
+        try {
+            PasteChunk chunk = chunks.get(tile.getTileX(), tile.getTileZ());
+            if (chunk == null) return drafts;
+            for (int from = 0, next; from < tile.size(); from = next) {
+                next = tile.sectionEnd(from);
+                if (next - from < DRAFT_LEAST) continue;
+                int index = sectionIndex(tile.y(from), chunk.minSection);
+                if (index < 0 || index >= chunk.sections.length) continue;
+                SectionDraft draft = SectionDraft.of(chunk, index, runs, tile, states, from, DRAFT_LEAST);
+                if (draft == null) continue;
+                draft.lightEdges = lightEdges(tile, states, draft);
+                drafts.add(draft);
+            }
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+        }
+        return drafts;
+    }
+
+    /**
+     * Puts {@code draft} of {@code tile} in the world.
+     *
+     * @return {@code false} when the section is no longer what it was made of;
+     * nothing is written then.
+     */
+    public boolean swap(PackedBlocks tile, SectionDraft draft) {
+        if (fuse.dead) return false;
+        boolean in = false;
+        try {
+            PasteChunk chunk = chunks.get(tile.getTileX(), tile.getTileZ());
+            if (chunk == null) return false;
+            Object section = chunk.section(tile.y(draft.from));
+            if (section == null || !draft.swapInto(section)) return false;
+            in = true;
+            written += draft.until - draft.from;
+            heightmaps.note(chunk, draft);
+            chunk.lightEdges |= draft.lightEdges;
+            markUnsaved(chunk);
+            notifier.queue(chunk, tile, draft.from, draft.until);
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+        }
+        return in;
+    }
+
+    private int lightEdges(PackedBlocks tile, Object[] states, SectionDraft draft) throws Throwable {
+        int edges = 0;
+        for (int i = draft.from; i < draft.until && !RelightQueue.done(edges); i++) {
+            Object before = states[tile.expectedSlot(i)];
+            Object next = states[tile.targetSlot(i)];
+            if (RelightQueue.affects(before, traits.of(before), next, traits.of(next))) {
+                edges |= RelightQueue.reach(tile.cell(i) & 15, tile.cell(i) >> 4 & 15);
+            }
+        }
+        return edges;
+    }
+
+    private static void markUnsaved(PasteChunk chunk) throws Throwable {
+        if (chunk.unsaved) return;
+        ChunkHandles.MARK_UNSAVED.invokeExact(chunk.nms);
+        chunk.unsaved = true;
+    }
+
+    private void noteRun(PasteChunk chunk, PackedBlocks tile, Object[] states, int index) throws Throwable {
+        int cell = tile.cell(index);
+        int localX = cell & 15;
+        int localZ = cell >> 4 & 15;
+        heightmaps.note(chunk, localX, cell >> 8, localZ);
+        notifier.queue(chunk, localX, localZ, cell >> 8);
+        markUnsaved(chunk);
+        if (RelightQueue.done(chunk.lightEdges)) return;
+        Object before = states[tile.expectedSlot(index)];
+        Object next = states[tile.targetSlot(index)];
+        relight.note(chunk, localX, localZ, before, traits.of(before), next, traits.of(next));
+    }
+
     private PalettePaste(World world, Object level, Object chunkSource, Object chunkMap, Object light, Object cursor) {
         this.world = world;
         this.level = level;
         this.chunks = new ChunkCache(level, chunkMap);
         this.fire = new FireProbe(fuse, chunks, traits);
-        this.notifier = new ChangeNotifier(chunkSource, cursor, dirty);
+        this.notifier = new ChangeNotifier(world, chunkSource, cursor, dirty);
         this.relight = new RelightQueue(level, light, dirty);
+        this.villages = new PoiPaste(level, traits);
         this.finisher = new PasteFinisher(dirty, notifier, relight, heightmaps);
     }
 
@@ -420,10 +563,7 @@ public final class PalettePaste {
             beforeTraits = traits.of(before);
         }
         heightmaps.note(chunk, localX, y, localZ);
-        if (!chunk.unsaved) {
-            ChunkHandles.MARK_UNSAVED.invokeExact(chunk.nms);
-            chunk.unsaved = true;
-        }
+        markUnsaved(chunk);
         notifier.queue(chunk, localX, localZ, y);
         if (((beforeTraits | nextTraits) & StateTraits.POI) != 0) {
             Object pos = LevelHandles.NEW_POS.invokeExact(x, y, z);

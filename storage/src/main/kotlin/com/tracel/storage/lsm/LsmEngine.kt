@@ -129,12 +129,10 @@ class LsmEngine(
         disk.createDirectories(directory)
         disk.createDirectories(Manifest.segmentsDirectory(directory))
         Manifest.requireNotLost(directory, disk)
-        val manifest = Manifest.read(directory, disk)
+        val manifest = Manifest.read(directory, disk, config.vault)
         Manifest.sweep(directory, disk, manifest)
 
-        val onDisk = manifest.segments.map { meta ->
-            SegmentFileFormat.open(Manifest.segmentPath(directory, meta.id), meta, blocks, disk)
-        }
+        val onDisk = manifest.segments.map(::openOrMend)
         val recovered = replayWals(directory, disk, manifest, config, segmentWriter)
         recovered.damaged?.let { [path, damage] ->
             logger.severe(
@@ -150,7 +148,7 @@ class LsmEngine(
         nextFileId = recovered.nextFileId
 
         recovered.active.walId = nextFileId++
-        logs = WalSegmentSet(directory, disk, config.sync, recovered.active.walId) { syncFault?.invoke() }
+        logs = WalSegmentSet(directory, disk, config.sync, recovered.active.walId, config.vault) { syncFault?.invoke() }
         version = VersionSnapshot(
             recovered.active,
             emptyList(),
@@ -163,6 +161,8 @@ class LsmEngine(
         // Replay can leave more level-0 segments than the fanout allows. Nothing has been written
         // since, so nothing else will notice until it does.
         if (recovered.sealed.isNotEmpty()) compactor.execute { compactWhileNeeded() }
+        if (onDisk.any(::isOutdated)) compactor.execute { resealAll() }
+        syncer.scheduleWithFixedDelay(::verifySoon, VERIFY_AFTER_MINUTES, VERIFY_EVERY_MINUTES, TimeUnit.MINUTES)
         // An interval policy only synced inside a later write: one write and then silence stayed unsynced
         (config.sync as? WalSyncPolicy.Interval)?.let { policy ->
             syncer.scheduleWithFixedDelay(
@@ -565,6 +565,24 @@ class LsmEngine(
         }
     }
 
+    private fun isOutdated(segment: SegmentFileReader): Boolean = segment.sealed != (config.vault?.writes == true)
+
+    private fun resealAll() {
+        val total = version.segments.count(::isOutdated)
+        val what = if (config.vault?.writes == true) "Encrypting" else "Decrypting"
+        logger.info("$what the history written before: $total files, in the background.")
+        try {
+            while (!closed) {
+                val old = version.segments.firstOrNull(::isOutdated) ?: break
+                val [done] = replace(old, old.meta.entries) { id -> writeAgain(old, id) }
+                if (!done || !mergeWhileNeeded()) return
+            }
+            if (!closed) logger.info("$what is done.")
+        } catch (e: Throwable) {
+            logger.log(Level.SEVERE, "$what stopped (${e.reason()}). It goes on after the next start.", e)
+        }
+    }
+
     private fun rewrite(dead: DeadRows) {
         val old = dead.segment
         if (lock.withLock { closed || version.segments.none { it === old } }) return
@@ -621,9 +639,77 @@ class LsmEngine(
             // Nothing was published, so the previous manifest is still in force and the inputs are
             // all still live. The orphaned output gets swept on the next publish or restart.
             logger.log(Level.SEVERE, "Compaction failed (${e.reason()}). Nothing changed on disk. Retrying later.", e)
+            if (!closed) plan.inputs.forEach(::mendIfBad)
             return false
         }
     }
+
+    // endregion
+
+    // region Bad files
+
+    /**
+     * Verify all files.
+     */
+    internal fun verifyNow() {
+        verifySoon()
+        quiesce()
+    }
+
+    private fun openOrMend(meta: SegmentMetadata): SegmentFileReader {
+        val path = Manifest.segmentPath(directory, meta.id)
+        return try {
+            SegmentFileFormat.open(path, meta, blocks, disk, config.vault)
+        } catch (e: Exception) {
+            if (!runCatching { disk.mend(path) }.getOrDefault(false)) throw e
+            SegmentFileFormat.open(path, meta, blocks, disk, config.vault).also {
+                logger.warning("${path.fileName} was missing or damaged (${e.reason()}). It is back from the copy.")
+            }
+        }
+    }
+
+    private fun verifySoon() {
+        for (segment in version.segments) try {
+            compactor.execute { if (!closed && version.segments.any { it === segment }) mendIfBad(segment) }
+        } catch (_: RejectedExecutionException) {
+            return
+        }
+    }
+
+    private fun mendIfBad(old: SegmentFileReader) {
+        val name = old.path.fileName
+        try {
+            val at = old.firstBadBlock { !closed }
+            if (at < 0) return
+            val spare = old.path.resolveSibling("$name.mend")
+            try {
+                if (!disk.mend(old.path, spare)) {
+                    logger.severe("$name is damaged at byte $at: the disk is failing, or something wrote over it. " +
+                            "What is in that part of the history cannot be read, and there is no copy to take it from.")
+                    return
+                }
+                SegmentFileFormat.open(spare, old.meta, BlockCache(), disk, config.vault).use { good ->
+                    check(good.firstBadBlock { !closed } < 0) { "The copy is damaged too." }
+                    val [done] = replace(old, old.meta.entries) { id -> writeAgain(good, id) }
+                    if (done) logger.warning("$name was damaged at byte $at. It is back from the copy, nothing is lost. Check the disk.")
+                }
+            } finally {
+                disk.delete(spare)
+            }
+        } catch (e: Throwable) {
+            logger.log(Level.SEVERE, "$name is damaged and could not be brought back (${e.reason()}).", e)
+        }
+    }
+
+    private fun writeAgain(from: SegmentFileReader, id: Long): SegmentFileReader = segmentWriter.write(
+        runs = arrayOf(SegmentRun(from)),
+        id = id,
+        level = from.meta.level,
+        expectedEntries = from.meta.entries,
+        horizon = retirement.horizon(),
+        category = from.meta.category,
+        window = from.meta.window,
+    )
 
     private fun reserveSegmentId(): Long = lock.withLock { nextFileId++.also { writing += it } }
 
@@ -756,7 +842,7 @@ class LsmEngine(
             walIds = logs.ids,
             segments = current.segments.map { it.meta },
         )
-        manifest.write(directory, disk)
+        manifest.write(directory, disk, config.vault)
         published = current.generation
         return manifest
     }
@@ -848,6 +934,8 @@ class LsmEngine(
         private const val FLUSH_WAIT_MILLIS = 2000L
         private const val HEAL_MAX_MILLIS = 30_000L
         private const val FLUSH_POLL_MILLIS = 25
+        private const val VERIFY_AFTER_MINUTES = 15L
+        private const val VERIFY_EVERY_MINUTES = 24L * 60
         private const val SHUTDOWN_WAIT_SECONDS = 30L
     }
 }

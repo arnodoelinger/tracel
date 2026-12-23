@@ -58,6 +58,7 @@ internal class GenesisAudit(
      */
     @Suppress("DeferredResultUnused")
     fun request(world: World, chunks: Collection<Long>): Deferred<Unit>? {
+        if (services.logging.at(world).let { !it.blocks || !it.predates }) return null
         val uid = world.uid
         val tiles = chunks.filter { uid to it !in audited }.map(::tileOf).toSet()
         if (tiles.isEmpty()) return null
@@ -153,7 +154,7 @@ internal class GenesisAudit(
             }
         }
         val found = edits.await() ?: return false
-        for ([action, cells] in found.groupBy(::actionOf)) {
+        for ([action, cells] in found.filterNot(services.capturing.ignored::edit).groupBy(::actionOf)) {
             val batch = BlockEdits(action, CauseKind.PREDATES, null, millis, cells)
             services.atomically { services.capturing.worldCapture.record(batch) }
         }

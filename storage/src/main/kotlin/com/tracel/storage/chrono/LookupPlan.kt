@@ -42,6 +42,9 @@ internal class LookupPlan private constructor(
     private val picky: Boolean get() = oneEntity || banned != null || bannedTypes != null || match != null
 
     val since: Long get() = sieve.since
+    val anywhere: Boolean get() = !oneEntity && tiles == null && actors == null
+
+    fun admits(tile: Tile): Boolean = world == null || tile.world == world
 
     fun run(reader: ChronoReader, ends: Boolean, dropped: Dropped? = null, only: Lane? = null): List<Pair<Lane, Found>> {
         val out = ArrayList<Pair<Lane, Found>>()
@@ -176,42 +179,28 @@ internal class LookupPlan private constructor(
             (val holders, val excluded, val world, val matchesNothing) = interning.idsFor(unit, filter)
             if (matchesNothing) return null
             val causes = filter.worldCauses ?: filter.causes
-            val kinds = IdTest { kind ->
+            val kinds = IdTest.table(ChronoKinds.COUNT) { kind ->
                 val cause = ChronoKinds.cause(kind)
-                !cause.isBookkeeping &&
+                ChronoKinds.exists(kind) && !cause.isBookkeeping &&
                         filter.admitsCause(cause, causes) &&
                         (filter.actions.isEmpty() || ChronoKinds.action(kind) in filter.actions) &&
                         ChronoKinds.action(kind) !in filter.excludedActions
             }
-            var actors = if (holders.isNotEmpty()) IdTest.of(holders) else IdTest.ANY
+            var actors = if (holders.isNotEmpty()) IdTest.of(holders) else IdTest.any
             if (excluded.isNotEmpty()) actors = actors and IdTest.none(excluded)
             val materials = filter.materials
-            val states = if (materials.isEmpty()) null else {
-                val memo = HashMap<Int, Boolean>()
-                IdTest { id ->
-                    synchronized(memo) {
-                        memo.getOrPut(id) {
-                            val data = interning.resolveBlockData(unit, id).value
-                            materials.any { WorldFilter.matches(data, it, filter.blockMaterials) }
-                        }
-                    }
-                }
+            val states = if (materials.isEmpty()) null else RememberedTest { id ->
+                val data = interning.resolveBlockData(unit, id).value
+                materials.any { WorldFilter.matches(data, it, filter.blockMaterials) }
             }
             val types = if (filter.entityTypes.isEmpty()) null else IntOpenHashSet().apply {
                 for (type in filter.entityTypes) interning.findEntityTypeId(unit, EntityTypeKey(type))?.let { add(it) }
                 if (isEmpty()) return null
             }
             val excludedNames = filter.excludedMaterials
-            val banned = if (excludedNames.isEmpty()) null else {
-                val memo = HashMap<Int, Boolean>()
-                IdTest { id ->
-                    synchronized(memo) {
-                        memo.getOrPut(id) {
-                            val data = interning.resolveBlockData(unit, id).value
-                            excludedNames.any { WorldFilter.matches(data, it, filter.excludedBlockMaterials) }
-                        }
-                    }
-                }
+            val banned = if (excludedNames.isEmpty()) null else RememberedTest { id ->
+                val data = interning.resolveBlockData(unit, id).value
+                excludedNames.any { WorldFilter.matches(data, it, filter.excludedBlockMaterials) }
             }
             val bannedTypes = if (filter.excludedEntityTypes.isEmpty()) null else IntOpenHashSet().apply {
                 for (type in filter.excludedEntityTypes) interning.findEntityTypeId(unit, EntityTypeKey(type))?.let { add(it) }

@@ -13,8 +13,13 @@ public class SeqSet {
 
     public operator fun contains(seq: Long): Boolean = word(seq ushr 6) and (1L shl seq.toInt()) != 0L
 
-    public operator fun plusAssign(seq: Long) {
-        val place = seq ushr 6
+    public operator fun plusAssign(seq: Long): Unit = add(seq ushr 6, 1L shl seq.toInt())
+
+    /**
+     * Adds up to 64 neighbors at once.
+     */
+    public fun add(place: Long, word: Long) {
+        if (word == 0L) return
         var slot = slotOf(place)
         if (words[slot] == 0L) {
             if (++used * 2 > words.size) {
@@ -23,9 +28,8 @@ public class SeqSet {
             }
             places[slot] = place
         }
-        val word = words[slot] or (1L shl seq.toInt())
-        if (word != words[slot]) count++
-        words[slot] = word
+        count += (word and words[slot].inv()).countOneBits()
+        words[slot] = words[slot] or word
     }
 
     /**

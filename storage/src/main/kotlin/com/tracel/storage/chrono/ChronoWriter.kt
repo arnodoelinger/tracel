@@ -14,6 +14,7 @@ internal class ChronoWriter(
     private val note: (Tile, Lane, Int) -> Unit,
     private val staged: (Tile, Lane) -> Unit = { _, _ -> },
     private val added: (minMillis: Long) -> Unit = {},
+    private val reached: (seq: Long) -> Unit = {},
 ) : UnitParticipant {
     private val rows = RowsBuilder(256)
     private var tiles = LongArray(256)
@@ -96,6 +97,7 @@ internal class ChronoWriter(
     override fun beforeCommit(unit: StorageUnit) {
         val n = rows.size
         if (n == 0) return
+        reached(highestSeq)
         val all = rows.rows()
         val keys = LongArray(n) { tiles[it] }
         val order = RadixSort.ascending(keys, n)

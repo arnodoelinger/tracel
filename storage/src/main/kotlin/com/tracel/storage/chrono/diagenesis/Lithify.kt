@@ -4,11 +4,12 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.RowsBuilder
 import com.tracel.storage.chrono.Tile
+import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.capsule.LithCapsule
 import com.tracel.storage.chrono.lith.Voids
 
 /**
- * Silt into stratum, stratum into glacier, glacier into permafrost.
+ * Silt into stratum, stratum into glacier, and glacier into permafrost, pressed on the way.
  */
 internal class Lithify(
     private val filer: Filer,
@@ -19,16 +20,17 @@ internal class Lithify(
     private val tally: Tally,
 ) {
     /**
-     * Presses what is ripe in [tile] on [lane] at [now]. [retired] worlds ripen all at once.
+     * Gathers what is ripe in [tile] on [lane] at [now] and presses what is old,
+     * or all of it with [pressAll]. [retired] worlds ripen and get old all at once.
      *
      * Says the bytes written.
      */
-    fun run(unit: StorageUnit, tile: Tile, lane: Lane, now: Long, retired: Boolean): Long {
+    fun run(unit: StorageUnit, tile: Tile, lane: Lane, now: Long, retired: Boolean, pressAll: Boolean): Long {
         val capsules = filer.capsules(unit, tile, lane)
         if (capsules.isEmpty()) return 0L
         val current = Math.floorDiv(now, windowMillis)
         val pinned = ledger.pinned(tile)
-        val cold = !pinned
+        fun isOld(held: Held) = retired || settings.isOld(held.view, current, windowMillis, capsuleRows)
         val groups = HashMap<Pair<Generation, Long>, MutableList<Held>>()
         val windowBytes = HashMap<Long, Long>()
         val ripe = ArrayList<Held>()
@@ -37,14 +39,12 @@ internal class Lithify(
             val window = held.view.window
             if (window >= current && !retired) continue
             ripe += held
-            if (held.rows * 4 >= capsuleRows * 3) continue
-            fun ripe(span: Int, after: Int): Boolean =
-                current - ((Math.floorDiv(window, span.toLong()) + 1) * span - 1) >= after
+            if (isFull(held.view, capsuleRows)) continue
+            val glacierAfter = if (windowBytes.getValue(window) < settings.dustBytes) 1 else settings.glacierAfterWindows
             val id = when {
                 pinned -> Generation.STRATUM to window
-                retired || ripe(settings.permafrostSpanWindows, settings.permafrostAfterWindows) ->
-                    Generation.PERMAFROST to Math.floorDiv(window, settings.permafrostSpanWindows.toLong())
-                ripe(settings.glacierSpanWindows, if (windowBytes.getValue(window) < settings.dustBytes) 1 else settings.glacierAfterWindows) ->
+                isOld(held) -> Generation.PERMAFROST to Math.floorDiv(window, settings.permafrostSpanWindows.toLong())
+                current - lastOfSpan(window, settings.glacierSpanWindows) >= glacierAfter ->
                     Generation.GLACIER to Math.floorDiv(window, settings.glacierSpanWindows.toLong())
                 else -> Generation.STRATUM to window
             }
@@ -66,12 +66,21 @@ internal class Lithify(
             val window = members.minOf { it.view.window }
             var carried = Voids.NONE
             for (held in members) (held.view as? LithCapsule)?.let { carried += it.voids }
-            val bytes = filer.lay(unit, tile, lane, window, builder.rows().sorted(), capsuleRows, cold, carried)
+            val bytes = filer.lay(
+                unit = unit,
+                tile = tile,
+                lane = lane,
+                window = window,
+                rows = builder.rows().sorted(),
+                max = capsuleRows,
+                cold = !pinned && (pressAll || id.first == Generation.PERMAFROST),
+                carried = carried,
+            )
             tally.wrote(id.first, bytes)
             written += bytes
         }
-        if (cold) for (held in ripe) {
-            if (held in merged || lane.isCold(held.view)) continue
+        if (!pinned) for (held in ripe) {
+            if (held in merged || lane.isCold(held.view) || !(pressAll || isOld(held))) continue
             val bytes = filer.cool(unit, tile, lane, held)
             tally.wrote(Generation.STRATUM, bytes)
             written += bytes
@@ -79,3 +88,18 @@ internal class Lithify(
         return written
     }
 }
+
+/**
+ * Whether [view] is due for pressing in window [current].
+ *
+ * A small capsule waits for its whole permafrost span, to be merged and pressed in one go.
+ */
+internal fun DiagenesisSettings.isOld(view: CapsuleView, current: Long, windowMillis: Long, capsuleRows: Int): Boolean {
+    val last = if (isFull(view, capsuleRows)) Math.floorDiv(view.maxMillis, windowMillis)
+    else lastOfSpan(view.window, permafrostSpanWindows)
+    return current - last >= coldAfterWindows
+}
+
+private fun isFull(view: CapsuleView, capsuleRows: Int): Boolean = view.rowCount * 4 >= capsuleRows * 3
+
+private fun lastOfSpan(window: Long, span: Int): Long = (Math.floorDiv(window, span.toLong()) + 1) * span - 1

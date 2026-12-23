@@ -96,7 +96,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
             return
         }
         val attacker = shooter ?: (damager as? Player)?.takeIf { victim is LivingEntity } ?: return
-        if (victim !is Player && !services.logEntityDamage) return
+        if (victim !is Player && !services.logging.at(victim.world).entityDamage) return
         val victimName = (victim as? Player)?.let { "@${it.name}" } ?: victim.type.key.key
         val how = if (shooter != null) " with ${damager.type.key.key}" else ""
         val hp = "%.1f".format(Locale.ROOT, event.finalDamage)
@@ -235,6 +235,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun record(kind: EventKind, player: Player, text: String?, where: BlockPos? = null, about: Entity? = null) {
+        if (services.capturing.ignored.player(player.uniqueId)) return
         val at = where ?: runCatching { player.toBlockPos() }.getOrNull()
         val millis = System.currentTimeMillis()
         owing {

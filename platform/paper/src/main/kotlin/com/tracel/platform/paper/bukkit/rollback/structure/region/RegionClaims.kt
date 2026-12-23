@@ -28,7 +28,7 @@ internal fun <T : StructureStep> StructureRestorer.claimGroups(
     groups: List<List<T>>,
     claimed: AtomicIntegerArray,
     ready: AtomicIntegerArray? = null,
-): List<T> {
+): List<Int> {
     val budget = TickBudgets.here()
     budget?.begin()
     try {

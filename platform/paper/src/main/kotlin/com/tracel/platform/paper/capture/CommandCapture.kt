@@ -129,7 +129,7 @@ internal class CommandCapture(private val services: TracelServices) {
     }
 
     private fun region(world: World, box: BoundingBox, run: CommandRun): ((Int) -> Unit)? {
-        if (!services.logging.blocks) return null
+        if (!services.logging.at(world).blocks) return null
         val blocks = ArrayList<Block>()
         for (x in box.xBlocks()) for (z in box.zBlocks()) {
             if (!world.isChunkLoaded(x shr 4, z shr 4) || !ownsChunkAt(world, x, z)) continue
@@ -148,9 +148,9 @@ internal class CommandCapture(private val services: TracelServices) {
     }
 
     private fun stock(context: CommandContext<CommandSourceStack>, run: CommandRun, vararg names: String): ((Int) -> Unit)? {
-        if (!services.logging.items) return null
-        val pos = context.blockPos(*names) ?: return null
         val world = context.source.location.world
+        if (!services.logging.at(world).items) return null
+        val pos = context.blockPos(*names) ?: return null
         if (!world.isChunkLoaded(pos.blockX shr 4, pos.blockZ shr 4) || !ownsChunkAt(world, pos.blockX, pos.blockZ)) return null
         val block = world.getBlockAt(pos.blockX, pos.blockY, pos.blockZ)
         val inventory = (block.getState(false) as? Container)?.inventory ?: return null
@@ -169,7 +169,7 @@ internal class CommandCapture(private val services: TracelServices) {
     ): ((Int) -> Unit)? {
         val targets = context.entities(*names)
             ?: listOfNotNull(context.source.executor.takeIf { context.nodes.size == 1 })
-        val players = targets.filterIsInstance<Player>().ifEmpty { return null }
+        val players = targets.filterIsInstance<Player>().filter { services.logging.at(it.world).items }.ifEmpty { return null }
         // Whatever drifted before is not this command's doing
         for (player in players) {
             if (ownsChunkAt(player.toBlockPos())) {
@@ -196,15 +196,14 @@ internal class CommandCapture(private val services: TracelServices) {
             .filter { it !is Player && ownsChunkAt(it.toBlockPos()) }
             .ifEmpty { return null }
         val epochMillis = System.currentTimeMillis()
-        val shapes = mobs.map { if (services.logging.entities && it.logsWorldShape()) it.toShape() else null }
-        if (services.logging.items) {
-            for (mob in mobs) {
-                material.seedOnOpen(mob.toCargoHolderId(), mob.cargoStacks().toItemTotals(), mob.toBlockPos())
-            }
+        val shapes = mobs.map { if (services.logging.at(it.world).entities && it.logsWorldShape()) it.toShape() else null }
+        for (mob in mobs) {
+            if (!services.logging.at(mob.world).items) continue
+            material.seedOnOpen(mob.toCargoHolderId(), mob.cargoStacks().toItemTotals(), mob.toBlockPos())
         }
         return { _ ->
             mobs.forEachIndexed { i, mob ->
-                if (services.logging.items) {
+                if (services.logging.at(mob.world).items) {
                     val carried = mob.cargoStacks().toItemTotals()
                     material.reconcile(mob.toCargoHolderId(), carried, run.cause, run.who, mob.toBlockPos())
                 }
@@ -226,8 +225,8 @@ internal class CommandCapture(private val services: TracelServices) {
      * What `/place` builds is known only once it stands: the chunks around it are compared.
      */
     private fun placed(context: CommandContext<CommandSourceStack>, run: CommandRun): ((Int) -> Unit)? {
-        if (!services.logging.blocks) return null
         val at = context.source.location
+        if (!services.logging.at(at.world).blocks) return null
         val pos = context.blockPos("pos", "position") ?: BlockVector(at.blockX, at.blockY, at.blockZ)
         // Chunks a feature, a template and a whole structure can reach
         val radius = when {
@@ -244,11 +243,11 @@ internal class CommandCapture(private val services: TracelServices) {
 
     // Cargo goes before the entity does
     private fun killed(context: CommandContext<CommandSourceStack>, run: CommandRun) {
-        if (!services.logging.entities) return
         val targets: List<Entity> = context.entities("targets") ?: listOfNotNull(context.source.executor)
         val epochMillis = System.currentTimeMillis()
         for (target in targets) {
             if (target is LivingEntity || target !is InventoryHolder || !ownsChunkAt(target.toBlockPos())) continue
+            if (!services.logging.at(target.world).entities) continue
             val removed = target.cargoStacks()
             target.emptyCargo()
             material.dropping(

@@ -91,6 +91,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
     return host.whileFrozen(undoDeltas.keys) {
         // Fluids held still while the job is taken back, woken once it is
         val written = ArrayList<List<StructureStep>>()
+        host.jobs.undoing(job)
         var planning: Map<WorldId, CellSet>? = null
         val result = structureHalf.holdingFluids(writing) { cells ->
             planning = cells
@@ -107,6 +108,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
         val settling = Joined.of(written)
         val cells = planning.takeIf { settling.size == writing.size }
         host.scope.launch { structureHalf.settleFluids(settling, cells = cells) }
+        if (result !is UndoResult.Done && result != UndoResult.AlreadyUndone) host.jobs.stays(job)
         result
     }
 }
@@ -180,7 +182,7 @@ private suspend fun RollbackComposer.undoFrozen(
                 }
             }
             (val failures1 = failures, val queued1 = queued, val spilled1 = spilled) = materialHalf.respawnReturnedDrops(outcome.steps, job, hullAt, shortfall)
-            host.jobs.markUndone(job)
+            host.jobs.undone(job)
             host.rolledBack.restore(job.raw)
 
             wakeLater(Joined.of(restored.applied, removed.applied))
@@ -200,7 +202,7 @@ private suspend fun RollbackComposer.undoFrozen(
         is InvolutionOutcome.AlreadyUndone -> if (host.journal.isCompleted(job, MATERIAL_RETURNED)) {
             val removed = structureHalf.restore(takeAway, takingAway)
             written += listOf(restored.applied, removed.applied)
-            host.jobs.markUndone(job)
+            host.jobs.undone(job)
             host.rolledBack.restore(job.raw)
             UndoResult.AlreadyUndone
         } else {

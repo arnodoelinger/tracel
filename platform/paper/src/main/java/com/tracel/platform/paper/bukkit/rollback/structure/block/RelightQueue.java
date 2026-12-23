@@ -45,9 +45,19 @@ final class RelightQueue {
     void note(PasteChunk chunk, int localX, int localZ, Object before, int beforeTraits, Object next, int nextTraits)
             throws Throwable {
         if (chunk.lightEdges == ALL_EDGES) return;
-        boolean affects = (beforeTraits & StateTraits.AIR) != (nextTraits & StateTraits.AIR);
-        if (!affects) affects = (boolean) LightHandles.DIFFERS.invokeExact(before, next);
-        if (affects) chunk.lightEdges |= reach(localX, localZ);
+        if (affects(before, beforeTraits, next, nextTraits)) chunk.lightEdges |= reach(localX, localZ);
+    }
+
+    /**
+     * Whether no write can add anything: the chunk and all around it are relit anyway.
+     */
+    static boolean done(int edges) {
+        return edges == ALL_EDGES;
+    }
+
+    static boolean affects(Object before, int beforeTraits, Object next, int nextTraits) throws Throwable {
+        return (beforeTraits & StateTraits.AIR) != (nextTraits & StateTraits.AIR)
+                || (boolean) LightHandles.DIFFERS.invokeExact(before, next);
     }
 
     /**
@@ -82,7 +92,7 @@ final class RelightQueue {
         }
     }
 
-    private static int reach(int localX, int localZ) {
+    static int reach(int localX, int localZ) {
         int edges = 0;
         if (localX >= 1) edges |= 1;
         if (localX <= 14) edges |= 2;

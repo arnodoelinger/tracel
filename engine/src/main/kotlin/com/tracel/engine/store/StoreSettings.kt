@@ -12,6 +12,15 @@ public sealed interface StoreSync {
 }
 
 /**
+ * What protects the store.
+ */
+public data class StoreLocks(
+    public val encrypted: Boolean = false,
+    public val keyFile: String? = null,
+    public val mirror: String? = null,
+)
+
+/**
  * How the store is sized and when it syncs.
  */
 public data class StoreSettings(
@@ -19,6 +28,7 @@ public data class StoreSettings(
     public val maxFrozenMemtables: Int = 3,
     public val sync: StoreSync = StoreSync.EveryBatch,
     public val ringSlots: Int = DEFAULT_RING_SLOTS,
+    public val locks: StoreLocks = StoreLocks(),
 ) {
     companion {
         public const val DEFAULT_RING_SLOTS: Int = 1 shl 16

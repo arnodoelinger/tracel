@@ -1,16 +1,14 @@
 package com.tracel.platform.paper.cartridges.entity
 
+internal const val FALLING_BLOCK_SUFFIX: String = ":falling_block"
+
 /**
  * Entities that hang on a block and fall off when it goes.
- *
- * @param id the entity type without a namespace
- * @param dropsWhenBlockReturns whether a block put back into the cell it hangs in knocks it off
  */
 internal enum class HangingEntity(val id: String, val dropsWhenBlockReturns: Boolean = false) {
     ITEM_FRAME("item_frame"),
     GLOW_ITEM_FRAME("glow_item_frame"),
     PAINTING("painting", dropsWhenBlockReturns = true),
-    LEASH_KNOT("leash_knot"),
 
     ;
 
@@ -19,5 +17,3 @@ internal enum class HangingEntity(val id: String, val dropsWhenBlockReturns: Boo
         val knockedOffIds: Set<String> = entries.filter { it.dropsWhenBlockReturns }.mapTo(HashSet()) { it.id }
     }
 }
-
-internal const val FALLING_BLOCK_SUFFIX: String = ":falling_block"

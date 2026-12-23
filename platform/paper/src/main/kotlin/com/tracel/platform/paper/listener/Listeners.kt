@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.listener
 
+import com.tracel.platform.paper.config.LoggingSettings
+import com.tracel.platform.paper.listener.command.listenToCommands
 import com.tracel.platform.paper.listener.material.inventory.CraftListener
 import com.tracel.platform.paper.listener.material.inventory.HandMutationListener
 import com.tracel.platform.paper.listener.material.inventory.InventoryClickListener
@@ -22,22 +24,30 @@ import com.tracel.platform.paper.listener.world.entity.RedstoneListener
 import com.tracel.platform.paper.services.TracelServices
 
 /**
+ * What has to be logged in a world for a listener to hear of what happens there.
+ */
+internal typealias Logs = (LoggingSettings) -> Boolean
+
+/**
  * Listener registration list.
  *
- * Vanilla commands are not here, see [com.tracel.platform.paper.listener.command.listenToCommands].
+ * Vanilla commands are not here, see [listenToCommands].
  */
-internal fun listenersOf(services: TracelServices): List<TracelListener> {
-    (val blocks, val items, val entities, val events) = services.logging
-    return buildList {
-        if (blocks) addAll(blockListeners(services))
-        if (blocks) add(ChronicleListener(services, services.storage.chronicle))
-        services.capturing.unseen?.let { add(UnseenListener(services, it)) }
-        services.capturing.genesis?.let { add(GenesisListener(services, it)) }
-        if (entities) addAll(entityListeners(services))
-        if (items) addAll(itemListeners(services))
-        if (events) add(ActorEventListener(services))
-        addAll(sessionListeners(services))
+internal fun listenersOf(services: TracelServices): List<Pair<TracelListener, Logs?>> = buildList {
+    fun hear(logs: Logs, listeners: () -> List<TracelListener>) {
+        if (services.logging.anywhere(logs)) for (listener in listeners()) add(listener to logs)
     }
+
+    fun always(listener: TracelListener) = add(listener to null)
+
+    hear(LoggingSettings::blocks) { blockListeners(services) }
+    if (services.logging.anywhere { it.blocks }) always(ChronicleListener(services, services.storage.chronicle))
+    services.capturing.unseen?.let { always(UnseenListener(services, it)) }
+    services.capturing.genesis?.let { always(GenesisListener(services, it)) }
+    hear(LoggingSettings::entities) { entityListeners(services) }
+    hear(LoggingSettings::items) { itemListeners(services) }
+    hear(LoggingSettings::events) { listOf(ActorEventListener(services)) }
+    sessionListeners(services).forEach(::always)
 }
 
 /**
@@ -106,4 +116,5 @@ private fun sessionListeners(services: TracelServices): List<TracelListener> = l
     TickBoundaryListener(services),
     FreezeGuardListener(services),
     FluidFreezeListener(services),
+    WorldSaveListener(services),
 )

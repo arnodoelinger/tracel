@@ -1,13 +1,18 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.HeightmapHandles;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.PoiHandles;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.SectionHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.StateHandles;
 import org.bukkit.Material;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.Leaves;
 
 import java.util.IdentityHashMap;
+
+import static com.tracel.platform.paper.cartridges.nature.TreeBlocksKt.isLog;
 
 /**
  * What a server block state is, asked once per distinct state and remembered.
@@ -19,9 +24,12 @@ final class StateTraits {
     static final int ENTITY = 2;
     static final int POI = 4;
     static final int MOTION = 8;
+    static final int TREE = 9;
     static final int NO_LEAVES = 16;
     static final int OCEAN = 32;
     static final int SURFACE = 64;
+    static final int PLAIN = 128;
+    static final int PERSISTENT = 256;
 
     private final Fuse fuse;
 
@@ -49,6 +57,8 @@ final class StateTraits {
         if (HeightmapHandles.NO_LEAVES_TEST.test(state)) value |= NO_LEAVES;
         if (HeightmapHandles.OCEAN_TEST.test(state)) value |= OCEAN;
         if (HeightmapHandles.SURFACE_TEST.test(state)) value |= SURFACE;
+        if ((value & (ENTITY | POI)) == 0 && SectionHandles.READY && quiet(state)) value |= PLAIN;
+        value |= tree(state);
         bits.put(state, value);
         return value;
     }
@@ -68,6 +78,19 @@ final class StateTraits {
             return state;
         } catch (Throwable failure) {
             return null;
+        }
+    }
+
+    /**
+     * Whether a write of {@code state} concerns its section and nobody else.
+     */
+    boolean sectionOnly(Object state) {
+        if (state == null || fuse.dead || !SectionHandles.READY) return false;
+        try {
+            return (of(state) & (PoiHandles.READY ? ENTITY : ENTITY | POI)) == 0;
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+            return false;
         }
     }
 
@@ -136,6 +159,24 @@ final class StateTraits {
         return data instanceof Waterlogged logged && logged.isWaterlogged();
     }
 
+    int logDistance(Object state) {
+        try {
+            return (of(state) >> TREE) - 1;
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+            return -1;
+        }
+    }
+
+    boolean persistentLeaves(Object state) {
+        try {
+            return (of(state) & PERSISTENT) != 0;
+        } catch (Throwable failure) {
+            fuse.trip(failure);
+            return false;
+        }
+    }
+
     String asString(Object state) {
         if (state == null) return "";
         String cached = strings.get(state);
@@ -145,6 +186,19 @@ final class StateTraits {
         String value = data.getAsString();
         strings.put(state, value);
         return value;
+    }
+
+    private static boolean quiet(Object state) throws Throwable {
+        Object fluid = SectionHandles.FLUID.invokeExact(state);
+        return (boolean) SectionHandles.NO_FLUID.invokeExact(fluid)
+                && !(boolean) SectionHandles.TICKS.invokeExact(state)
+                && !(boolean) SectionHandles.SPECIAL.invokeExact(state);
+    }
+
+    private int tree(Object state) {
+        if (isLog(material(state))) return 1 << TREE;
+        if (!(viewOrNull(state) instanceof Leaves leaves)) return 0;
+        return leaves.getDistance() + 1 << TREE | (leaves.isPersistent() ? PERSISTENT : 0);
     }
 
     private BlockData viewOrNull(Object state) {

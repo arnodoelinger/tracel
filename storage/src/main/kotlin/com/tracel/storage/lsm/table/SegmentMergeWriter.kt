@@ -7,6 +7,7 @@ import com.tracel.storage.lsm.iter.AbstractRun
 import com.tracel.storage.lsm.iter.minimumOf
 import com.tracel.storage.lsm.memtable.MemTable
 import com.tracel.storage.lsm.memtable.MemTableRun
+import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.version.Manifest
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import java.lang.foreign.ValueLayout
@@ -46,6 +47,7 @@ internal class SegmentMergeWriter(
         val blockBytes = if (category == 0) config.stateBlockBytes else config.historyBlockBytes
         val meta = SegmentFileBuilder(
             path, expectedEntries, zstdLevel, blockBytes, pointRead = config.pointRead, disk = disk,
+            seal = config.vault?.takeIf { it.writes }?.of(Vault.Kind.SEGMENT, id),
         ).use { writer ->
             var lastKey: ByteArray? = null
             var keptBelowHorizon = false
@@ -78,7 +80,7 @@ internal class SegmentMergeWriter(
         // The segment's own bytes are already durable; this is the directory entry that names it.
         // Without it a crash can leave a manifest pointing at a file the filesystem has forgotten.
         disk.syncDirectory(Manifest.segmentsDirectory(directory))
-        return SegmentFileFormat.open(path, meta, blocks, disk)
+        return SegmentFileFormat.open(path, meta, blocks, disk, config.vault)
     }
 
     /**

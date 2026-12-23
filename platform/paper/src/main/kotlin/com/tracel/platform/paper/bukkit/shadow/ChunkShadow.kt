@@ -42,10 +42,15 @@ internal class ChunkShadow(
      */
     @Synchronized
     fun explain(cx: Int, y: Int, cz: Int) {
-        val section = (y shr 4) - minSectionY
-        if (section !in sections.indices) return
-        val bits = explained[section] ?: BitSet(SectionShadow.CELLS).also { explained[section] = it }
-        bits.set(((y and 15) shl 8) or (cz shl 4) or cx)
+        explainedIn(y shr 4)?.set(((y and 15) shl 8) or (cz shl 4) or cx)
+    }
+
+    /**
+     * [explain], for all [cells] of section [sectionY], a bit each.
+     */
+    @Synchronized
+    fun explain(sectionY: Int, cells: LongArray) {
+        explainedIn(sectionY)?.or(BitSet.valueOf(cells))
     }
 
     /**
@@ -129,5 +134,11 @@ internal class ChunkShadow(
         val out = suspects.filter { s -> explained[s.sectionY - minSectionY]?.get(s.index) != true }
         suspects = ArrayList()
         return out
+    }
+
+    private fun explainedIn(sectionY: Int): BitSet? {
+        val section = sectionY - minSectionY
+        if (section !in sections.indices) return null
+        return explained[section] ?: BitSet(SectionShadow.CELLS).also { explained[section] = it }
     }
 }

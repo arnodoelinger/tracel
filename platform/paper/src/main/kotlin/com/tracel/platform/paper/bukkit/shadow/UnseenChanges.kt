@@ -3,9 +3,9 @@ package com.tracel.platform.paper.bukkit.shadow
 import com.tracel.api.world.LookupArea
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
-import com.tracel.model.world.ActionKind
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachPlace
+import com.tracel.model.rollback.eachCell
+import com.tracel.model.world.ActionKind
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockEdit
@@ -35,7 +35,6 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class UnseenChanges(
     private val services: TracelServices,
     private val handles: SectionHandles,
-    private val ignoredWorlds: Set<String>,
 ) {
     private val shadows = ConcurrentHashMap<UUID, ConcurrentHashMap<Long, ChunkShadow>>()
     private val bytes = AtomicLong()
@@ -45,6 +44,7 @@ internal class UnseenChanges(
     init {
         // A rollback writes without events; what it put back is not someone else's doing
         services.listeners.selfManagedWorld.onWrote = { steps -> explain(steps) }
+        services.listeners.selfManagedWorld.onWroteCells = ::explain
         // Snow under a flower, the top of a door, a chest's other half: a rollback turn takes whatever it moved
         services.listeners.selfManagedWorld.onRestore = ::quiet
         // A developer stop leaves the world running: start compares it with what the shadows saw before
@@ -70,19 +70,25 @@ internal class UnseenChanges(
      * [explain], for each of [steps].
      */
     fun explain(steps: List<StructureStep>) {
-        var world: UUID? = null
-        var lastKey = Long.MIN_VALUE
+        val cells = LongArray(SectionShadow.CELLS / Long.SIZE_BITS)
         var shadow: ChunkShadow? = null
-        steps.eachPlace { id, x, y, z ->
-            val uuid = id.uuid
-            val at = key(x shr 4, z shr 4)
-            if (at != lastKey || uuid != world) {
-                shadow = shadows[uuid]?.get(at)
-                world = uuid
-                lastKey = at
-            }
-            shadow?.explain(x and 15, y, z and 15)
-        }
+        var sectionY = 0
+        steps.eachCell(
+            open = { world, x, y, z ->
+                shadow?.explain(sectionY, cells)
+                cells.fill(0L)
+                shadow = shadows[world.uuid]?.get(key(x, z))
+                sectionY = y
+            },
+        ) { cell -> cells[cell shr 6] = cells[cell shr 6] or (1L shl cell) }
+        shadow?.explain(sectionY, cells)
+    }
+
+    /**
+     * [explain], for [cells] of the section at [x], [y], [z], a bit each.
+     */
+    fun explain(world: WorldId, x: Int, y: Int, z: Int, cells: LongArray) {
+        shadows[world.uuid]?.get(key(x, z))?.explain(y, cells)
     }
 
     /**
@@ -99,7 +105,7 @@ internal class UnseenChanges(
      * Region thread of the chunk.
      */
     fun watch(chunk: Chunk) {
-        if (chunk.world.name.lowercase() in ignoredWorlds) return
+        if (!watches(chunk.world)) return
         val byChunk = shadows.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap() }
         val key = key(chunk.x, chunk.z)
         byChunk[key]?.let { old ->
@@ -143,7 +149,7 @@ internal class UnseenChanges(
      */
     fun around(player: Player) {
         val world = player.world
-        if (world.name.lowercase() in ignoredWorlds) return
+        if (!watches(world)) return
         val byChunk = shadows.computeIfAbsent(world.uid) { ConcurrentHashMap() }
         val center = player.location
         val cx = center.blockX shr 4
@@ -242,6 +248,8 @@ internal class UnseenChanges(
         }
     }
 
+    private fun watches(world: World): Boolean = services.logging.at(world).let { it.blocks && it.unseen }
+
     private inline fun metered(look: () -> Unit): Boolean {
         val budget = TickBudgets.here()
         if (budget == null) {
@@ -278,6 +286,7 @@ internal class UnseenChanges(
                 else -> ActionKind.BLOCK_CHANGE
             }
             val edit = s.edit(world, shadow.x, shadow.z)
+            if (services.capturing.ignored.edit(edit)) continue
             val by = if (isAir(s.now) && BlockDataCache.of(edit.before.data)?.material?.leavesSilently() == true) TouchCell.lately(edit.at) else null
             alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }
@@ -331,7 +340,7 @@ internal class UnseenChanges(
                 )
                 return null
             }
-            return UnseenChanges(services, handles, services.logging.unseenIgnoredWorlds)
+            return UnseenChanges(services, handles)
         }
     }
 }
