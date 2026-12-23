@@ -153,6 +153,25 @@ class SegmentFileReader internal constructor(
         return offset + 8 + payload + trailer()
     }
 
+    /**
+     * Reads every block and compares it with its checksum.
+     *
+     * @return where the first bad block is, or `-1`.
+     */
+    fun firstBadBlock(goOn: () -> Boolean): Long {
+        if (!checksums) return -1
+        var offset = 0L
+        while (offset < dataEnd && goOn()) {
+            val length = 8L + (segment.i32(offset + 4) and SegmentFileFormat.PAYLOAD_MASK)
+            if (offset + length + SegmentFileFormat.CHECKSUM_BYTES > dataEnd) return offset
+            val crc = CRC32C()
+            crc.update(segment.asSlice(offset, length).asByteBuffer())
+            if (crc.value.toInt() != segment.i32(offset + length)) return offset
+            offset += length + SegmentFileFormat.CHECKSUM_BYTES
+        }
+        return -1
+    }
+
     override fun close() {
         mapped.close()
     }

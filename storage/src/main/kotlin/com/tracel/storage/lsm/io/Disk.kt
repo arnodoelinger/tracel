@@ -62,6 +62,11 @@ interface Disk {
     fun exists(path: Path): Boolean = size(path) >= 0
 
     /**
+     * Writes [into] anew from another copy of [path], if this disk knows of one.
+     */
+    fun mend(path: Path, into: Path = path): Boolean = false
+
+    /**
      * All of [path], in one array. Small files only, which the manifest is.
      */
     fun readAll(path: Path): ByteArray = read(path).use { source ->

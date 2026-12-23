@@ -17,6 +17,7 @@ public sealed interface StoreSync {
 public data class StoreLocks(
     public val encrypted: Boolean = false,
     public val keyFile: String? = null,
+    public val mirror: String? = null,
 )
 
 /**
