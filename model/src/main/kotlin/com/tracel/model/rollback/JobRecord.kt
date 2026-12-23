@@ -9,25 +9,38 @@ import com.tracel.model.holder.HolderId
  */
 public data class RollbackJobRecord(
     public val id: RollbackJobId,
-
     public val plan: RollbackPlan,
-
     public val target: RollbackTarget,
-
     public val create: List<StructureStep> = emptyList(),
-
     public val destroy: List<StructureStep> = emptyList(),
-
     public val targetTimeMillis: Long? = null,
-
     public val executedAtMillis: Long = 0L,
-
     public val by: HolderId? = null,
 )
 
 /**
- * A persist that `RollbackJobRepository.begin` started and `RollbackJobRepository.finish` has still to complete.
- *
- * [record] is what was begun. [fromRun] is how many runs of it were already written, and so where [finish] carries on.
+ * How far a job has got, as long as a crash could still take some of it back.
  */
-public class SaveHandle(public val record: RollbackJobRecord, public val fromRun: Int)
+public enum class JobStage {
+    BEGUN,
+    READY,
+    UNDOING,
+    DONE,
+    UNDONE,
+}
+
+/**
+ * A job a crash could still take a part of.
+ */
+public data class CutShort(public val id: RollbackJobId, public val stage: JobStage)
+
+/**
+ * What became of a job that was cut short. [unsure] holders may have too much or too little.
+ */
+public class Recovered(
+    public val id: RollbackJobId,
+    public val end: End,
+    public val unsure: Set<HolderId> = emptySet(),
+) {
+    public enum class End { FINISHED, TAKEN_BACK, UNDONE, RENEWED, WAITS }
+}

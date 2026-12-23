@@ -3,12 +3,14 @@ package com.tracel.engine.rollback.composer
 import com.tracel.annotations.Unstable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Blocked
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.PreparedPlan
 import com.tracel.model.rollback.Refused
 import com.tracel.model.rollback.Reservation
+import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackJobRecord
 import com.tracel.model.rollback.RollbackResult
 import com.tracel.model.rollback.RollbackStep
 import com.tracel.model.rollback.SkippedStep
@@ -21,7 +23,9 @@ import com.tracel.model.rollback.parts
 import com.tracel.model.rollback.placedHolder
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.collection.CellSet
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Unstable
 private const val STALE_RETRIES = 3
@@ -75,6 +79,14 @@ internal fun RollbackComposer.wakeLater(written: List<StructureStep>) {
 }
 
 /**
+ * Nothing of [job] is left in the world: nothing of it stays on disk.
+ */
+internal suspend fun RollbackComposer.forget(job: RollbackJobId) {
+    host.jobs.markUndone(job)
+    host.rolledBack.restore(job.raw)
+}
+
+/**
  * Reserve, run both waits, then restore whatever structure moved if the ledger failed.
  */
 private suspend fun RollbackComposer.applyReserved(
@@ -111,13 +123,31 @@ private suspend fun RollbackComposer.applyReserved(
         }
     }
 
+    val record = RollbackJobRecord(
+        id = job,
+        plan = reservation?.plan ?: material,
+        target = planned.target,
+        create = create,
+        destroy = destroy,
+        targetTimeMillis = planned.targetTimeMillis,
+        executedAtMillis = startedAtMillis,
+        by = planned.by,
+    )
+
     // Fluids held still from the first write to the last, the inverse of a failed ledger included
     val writing = Joined.of(create, destroy)
     var planning: Map<WorldId, CellSet>? = null
     val held = structureHalf.holdingFluids(writing) { cells ->
         planning = cells
         val first = try {
-            ledgerAndStructure(planned, strict, deltas, layout, reservation)
+            ledgerAndStructure(
+                planned = planned,
+                strict = strict,
+                deltas = deltas,
+                layout = layout,
+                reservation = reservation,
+                record = record,
+            )
         } catch (failure: Throwable) {
             if (reservation is Reservation.Granted) host.rollback.cancel(reservation)
             throw failure
@@ -130,12 +160,21 @@ private suspend fun RollbackComposer.applyReserved(
             }
             Written(first, inverted, null)
         } else {
-            Written(first, null, materialAndContested(planned, strict, deltas, layout, job, startedAtMillis, first))
+            val later = materialAndContested(
+                planned = planned,
+                strict = strict,
+                deltas = deltas,
+                layout = layout,
+                record = record,
+                first = first,
+            )
+            Written(first, null, later)
         }
     }
     val first = held.first
 
     first.ledgerFailure?.let { failure ->
+        withContext(NonCancellable) { forget(job) }
         structureHalf.letGoOfArea()
         held.inverted?.let { inverted ->
             structureHalf.settleFluids(inverted.applied)
@@ -153,8 +192,6 @@ private suspend fun RollbackComposer.applyReserved(
     host.scope.launch { structureHalf.settleFluids(settling, planned.asItStood, cells) }
 
     wakeLater(settling)
-
-    host.rolledBack.mark(job.raw, planned.taken, System.currentTimeMillis())
 
     val structure = first.created + destroyed
     host.leftUndone(structure.skipped, later.material.failures)

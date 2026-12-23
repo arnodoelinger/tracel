@@ -239,6 +239,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         if (freed.isNotEmpty()) {
             plugin.logger.warning("Released the lot leases of ${freed.size} rollbacks that did not finish before shutdown: ${freed.joinToString { it.raw.toString() }}.")
         }
+        services.recoverJobs()
     }
 
     // Before the drains and the listeners: both write to them
@@ -264,6 +265,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     }
 
     val lastCaptures: suspend () -> Unit = {
+        services.restoring.composite.worldSaved(last = true)
         services.capturing.pendingCaptures.await(LAST_CAPTURE_WAIT_MILLIS)
         services.blockReleases.flush()
         drainer.drainThrough()

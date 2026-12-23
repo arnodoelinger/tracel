@@ -14,6 +14,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.MaterialRun
 import com.tracel.platform.paper.bukkit.rollback.material.apply.applyWear
 import com.tracel.platform.paper.bukkit.rollback.material.census.findVanished
 import com.tracel.platform.paper.bukkit.rollback.material.census.locateDestinations
+import com.tracel.platform.paper.bukkit.rollback.material.holder.contentsOf
 import com.tracel.platform.paper.bukkit.rollback.material.holder.spawnReturnedDrops
 import com.tracel.platform.paper.bukkit.rollback.material.item.formsFor
 import com.tracel.platform.paper.bukkit.rollback.material.spill.recordSpills
@@ -41,6 +42,8 @@ class MaterialRestorer(internal val services: TracelServices) : MaterialWorld {
 
     override suspend fun locate(deltas: Map<HolderId, Map<ItemKey, Long>>, respawning: Set<UUID>): EntityCensus =
         locateDestinations(deltas, respawning)
+
+    override suspend fun contents(holders: Set<HolderId>): Map<HolderId, Map<ItemKey, Long>> = contentsOf(holders)
 
     override suspend fun forms(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray> = formsFor(deltas)
 

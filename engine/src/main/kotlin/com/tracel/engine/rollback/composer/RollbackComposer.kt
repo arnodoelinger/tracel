@@ -7,7 +7,10 @@ import com.tracel.engine.rollback.material.MaterialHalf
 import com.tracel.engine.rollback.material.WorldCensus
 import com.tracel.engine.rollback.structure.StructureHalf
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.CutShort
+import com.tracel.model.rollback.JobStage
 import com.tracel.model.rollback.Planned
+import com.tracel.model.rollback.Recovered
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackResult
 import com.tracel.model.rollback.UndoResult
@@ -36,6 +39,9 @@ public class RollbackComposer(
     private val inFlight = AtomicInteger()
     private val gate = AtomicBoolean()
     private val applying = ConcurrentHashMap<Any, Long>()
+
+    @Volatile
+    private var unsaved: Set<CutShort> = emptySet()
 
     override val isRunning: Boolean get() = gate.get() || inFlight.get() > 0
 
@@ -67,6 +73,15 @@ public class RollbackComposer(
     }
 
     override suspend fun undo(job: RollbackJobId): UndoResult = tracked { undoTracked(job) }
+
+    override suspend fun recover(): List<Recovered> = tracked { recoverTracked() }
+
+    override suspend fun worldSaved(last: Boolean) {
+        val over = host.jobs.cutShort().filterTo(HashSet()) { it.stage == JobStage.DONE || it.stage == JobStage.UNDONE }
+        val saved = if (last) over else over intersect unsaved
+        for (job in saved) host.jobs.settled(job)
+        unsaved = over - saved
+    }
 
     override suspend fun lastUndoable(by: HolderId?): RollbackJobId? =
         host.jobs.undoableBy(by, limit = 1).firstOrNull()

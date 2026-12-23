@@ -28,6 +28,12 @@ public class JournalExecutor(
     private val batchSize: Int = DEFAULT_BATCH_SIZE,
 ) {
     /**
+     * Whether every step of [plan] was done, the release included.
+     */
+    public suspend fun finished(job: RollbackJobId, plan: RollbackPlan): Boolean =
+        plan.steps.isEmpty() || journal.isCompleted(job, plan.steps.size)
+
+    /**
      * Executes the rollback plan in batches and records completed steps in the journal.
      */
     public suspend fun execute(
@@ -155,7 +161,6 @@ public class JournalExecutor(
         )
     }
 
-    /** The release entry, journaled one past the last step, in a unit of its own. */
     private suspend fun releaseAlone(
         job: RollbackJobId,
         plan: RollbackPlan,

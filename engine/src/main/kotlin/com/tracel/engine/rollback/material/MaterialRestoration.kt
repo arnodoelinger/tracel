@@ -6,6 +6,7 @@ import com.tracel.engine.rollback.involution.physicalDeltasForUndo
 import com.tracel.engine.rollback.plan.physicalDeltas
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.entityUuid
+import com.tracel.model.holder.isPseudo
 import com.tracel.model.holder.namedByEntity
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
@@ -141,6 +142,28 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
             }
         }
         world.rewear(ends, leaving, asOf)
+    }
+
+    override suspend fun owed(deltas: Map<HolderId, Map<ItemKey, Long>>): Owed {
+        val inside = world.contents(deltas.keys)
+        val owed = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
+        val unsure = LinkedHashSet<HolderId>()
+        for ([holder, moved] in deltas) {
+            val held = inside[holder] ?: emptyMap<ItemKey, Long>().takeIf { holder is HolderId.ItemEntity }
+            when {
+                held != null -> {
+                    val booked = world.ledger.totalsAt(holder)
+                    owed[holder] = moved.mapValues { [key, delta] ->
+                        val lacks = (booked[key]?.raw ?: 0L) - (held[key] ?: 0L)
+                        if (delta > 0L) lacks.coerceIn(0L, delta) else lacks.coerceIn(delta, 0L)
+                    }
+                }
+                holder is HolderId.PlacedBlock || holder is HolderId.PlacedEntity || holder.isPseudo() -> Unit
+                holder is HolderId.Entity && moved.values.all { it <= 0L } -> Unit
+                else -> unsure += holder
+            }
+        }
+        return Owed(owed, unsure)
     }
 
     override suspend fun undoRestore(

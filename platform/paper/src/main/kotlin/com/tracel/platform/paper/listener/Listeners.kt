@@ -106,4 +106,5 @@ private fun sessionListeners(services: TracelServices): List<TracelListener> = l
     TickBoundaryListener(services),
     FreezeGuardListener(services),
     FluidFreezeListener(services),
+    WorldSaveListener(services),
 )

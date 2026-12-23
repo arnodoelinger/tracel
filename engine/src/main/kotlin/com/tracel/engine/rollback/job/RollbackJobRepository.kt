@@ -2,9 +2,9 @@ package com.tracel.engine.rollback.job
 
 import com.tracel.engine.rollback.involution.InvolutionPlanner
 import com.tracel.model.holder.HolderId
+import com.tracel.model.rollback.CutShort
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.SaveHandle
 import com.tracel.model.rollback.StructureStep
 
 /**
@@ -24,17 +24,48 @@ public interface RollbackJobRepository {
     public suspend fun save(record: RollbackJobRecord)
 
     /**
-     * Starts a persist, for a job whose destroy steps are not known yet. [finish] writes them once the structure
-     * apply has them. The default does nothing until then.
+     * Writes down what a job is about to do, before it does it. Not on the undo stack until [finish].
      */
-    public suspend fun begin(record: RollbackJobRecord): SaveHandle = SaveHandle(record, 0)
+    public suspend fun begin(record: RollbackJobRecord) {}
 
     /**
-     * Completes what [begin] started: attaches [destroy] to its record and saves it.
+     * Everything [id] needs to be finished after a crash is on disk: from here on the books may move.
      */
-    public suspend fun finish(handle: SaveHandle, destroy: List<StructureStep>) {
-        save(handle.record.copy(destroy = destroy))
+    public suspend fun ready(id: RollbackJobId) {}
+
+    /**
+     * Completes what [begin] started, with the steps of [planned] that were really done.
+     */
+    public suspend fun finish(planned: RollbackJobRecord, create: List<StructureStep>, destroy: List<StructureStep>) {
+        save(planned.copy(create = create, destroy = destroy))
     }
+
+    /**
+     * Job [id] is about to be undone; [undone] ends that, or [stays] if nothing came of it.
+     */
+    public suspend fun undoing(id: RollbackJobId) {}
+
+    /**
+     * Job [id] was not undone after all.
+     */
+    public suspend fun stays(id: RollbackJobId) {}
+
+    /**
+     * Takes [id] off the undo stack. Its record stays until the world is saved without it, see [settled].
+     */
+    public suspend fun undone(id: RollbackJobId) {
+        markUndone(id)
+    }
+
+    /**
+     * Jobs the world on disk may have only a part of, or nothing at all.
+     */
+    public suspend fun cutShort(): List<CutShort> = emptyList()
+
+    /**
+     * The world on disk has all of [job]. Nothing happens if it has got further since.
+     */
+    public suspend fun settled(job: CutShort) {}
 
     /**
      * Job by [id], while its record is kept: [markUndone] and eviction past [depth] forget it.

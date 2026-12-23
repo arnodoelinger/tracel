@@ -54,6 +54,12 @@ public interface MaterialHalf {
     ): RestorationReport
 
     /**
+     * What of [deltas] the world still lacks, for a job whose books moved and whose
+     * items may or may not have.
+     */
+    public suspend fun owed(deltas: Map<HolderId, Map<ItemKey, Long>>): Owed
+
+    /**
      * After the ledger undid. [asOf] is the original job's run time, not the historical target.
      */
     public suspend fun undoRestore(
@@ -83,6 +89,11 @@ public interface MaterialHalf {
         shortfall: Map<ItemKey, Long> = emptyMap(),
     ): RestorationReport
 }
+
+/**
+ * What is certain to be missing, [deltas], and who cannot be told about: [unsure].
+ */
+public class Owed(public val deltas: Map<HolderId, Map<ItemKey, Long>>, public val unsure: Set<HolderId>)
 
 /**
  * All planning needs from the live world: which uuid holders are already gone.
