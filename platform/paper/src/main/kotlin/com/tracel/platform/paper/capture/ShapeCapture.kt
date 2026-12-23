@@ -55,9 +55,10 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
     ) {
         services.capturing.unseen?.let { unseen -> for (edit in edits) unseen.explain(edit.at) }
         if (restoring || !services.logging.at(world).blocks) return
+        if (causedBy != null && services.capturing.ignored.holder(causedBy)) return
 
         val seen = if (pending.isEmpty()) edits else edits.map(::throughPendingFlow)
-        val real = seen.filter { (val before, val after) -> before != after }
+        val real = seen.filter { it.before != it.after && !services.capturing.ignored.edit(it) }
         if (real.isEmpty()) return
 
         if (real.none { (val before, val after) -> before.extras != null || after.extras != null }) {
@@ -255,6 +256,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      */
     fun entity(change: EntityChange) {
         if (restoring || !services.logging.at(change.at.world).entities) return
+        if (change.causedBy?.let(services.capturing.ignored::holder) == true) return
         services.capturing.entityCapture.offer(change)
     }
 

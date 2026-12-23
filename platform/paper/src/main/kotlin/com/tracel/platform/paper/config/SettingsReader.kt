@@ -165,7 +165,12 @@ private fun readLogging(logging: TomlTable?, complain: (String) -> Unit): Loggin
         val enabled = world.setting(section, ENABLED, true, complain) { it as? Boolean }
         byWorld[name] = if (enabled) readKinds(section, world, everywhere, complain) else NOTHING_LOGGED
     }
-    return everywhere.copy(worlds = byWorld)
+    return everywhere.copy(
+        ignoredBlocks = logging.names("ignored-blocks", complain).mapTo(HashSet(), ::namespaced),
+        ignoredItems = logging.names("ignored-items", complain).mapTo(HashSet(), ::namespaced),
+        ignoredPlayers = logging.names("ignored-players", complain),
+        worlds = byWorld,
+    )
 }
 
 private val NOTHING_LOGGED = LoggingSettings(
@@ -197,6 +202,13 @@ private fun readKinds(
         predates = kind("before-tracel", base.predates),
     )
 }
+
+private fun TomlTable?.names(key: String, complain: (String) -> Unit): Set<String> =
+    setting("logging", key, emptySet(), complain) { raw ->
+        (raw as? TomlArray)?.toList()?.map { it.toString().trim().lowercase() }?.filter(String::isNotEmpty)?.toSet()
+    }
+
+private fun namespaced(id: String): String = if (':' in id) id else "minecraft:$id"
 
 private fun readSlowpokes(api: TomlTable?, complain: (String) -> Unit): Set<String> {
     val raw = api?.get("excuse-slowpokes") ?: return emptySet()

@@ -13,6 +13,12 @@ worldedit = true
 unseen = true
 before-tracel = true
 
+# What is never recorded: blocks and items by ID, players by name or UUID
+# e.g., ignored-blocks = ["minecraft:fire", "minecraft:short_grass"]
+ignored-blocks = []
+ignored-items = []
+ignored-players = []
+
 # To log a world differently, add a section with its name; what it does not set stays as above
 # enabled = false turns logging off there, e.g., for minigame arenas that reset themselves
 #

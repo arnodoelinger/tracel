@@ -286,6 +286,7 @@ internal class UnseenChanges(
                 else -> ActionKind.BLOCK_CHANGE
             }
             val edit = s.edit(world, shadow.x, shadow.z)
+            if (services.capturing.ignored.edit(edit)) continue
             val by = if (isAir(s.now) && BlockDataCache.of(edit.before.data)?.material?.leavesSilently() == true) TouchCell.lately(edit.at) else null
             alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }

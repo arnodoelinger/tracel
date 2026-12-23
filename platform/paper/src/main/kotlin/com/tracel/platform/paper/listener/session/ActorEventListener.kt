@@ -235,6 +235,7 @@ class ActorEventListener(services: TracelServices) : TracelListener(services) {
     }
 
     private fun record(kind: EventKind, player: Player, text: String?, where: BlockPos? = null, about: Entity? = null) {
+        if (services.capturing.ignored.player(player.uniqueId)) return
         val at = where ?: runCatching { player.toBlockPos() }.getOrNull()
         val millis = System.currentTimeMillis()
         owing {

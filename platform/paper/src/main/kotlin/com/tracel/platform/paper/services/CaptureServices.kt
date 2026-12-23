@@ -8,6 +8,7 @@ import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.platform.paper.bukkit.item.Experience
 import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.capture.MaterialCapture
 import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
@@ -21,6 +22,8 @@ import org.bukkit.entity.Entity
 class CaptureServices(private val services: TracelServices) {
     private val storage = services.storage
 
+    internal val ignored: Ignored = Ignored(services.logging)
+
     internal val unseen: UnseenChanges? =
         if (services.logging.anywhere { it.blocks && it.unseen }) UnseenChanges.of(services) else null
 
@@ -33,7 +36,7 @@ class CaptureServices(private val services: TracelServices) {
     val shape: ShapeCapture = ShapeCapture(services)
     val material: MaterialCapture = MaterialCapture(services)
     val capture: Recorder =
-        Recorder(storage.ledger, storage.log, storage.counters::nextTxnId, storage.counters::nextSeq)
+        Recorder(storage.ledger, storage.log, storage.counters::nextTxnId, ignored, storage.counters::nextSeq)
     val wearCapture: WearCapture =
         WearCapture(storage.repo, storage.log, storage.wear, storage.counters::nextTxnId, storage.counters::nextSeq)
     val worldCapture: WorldRecorder =

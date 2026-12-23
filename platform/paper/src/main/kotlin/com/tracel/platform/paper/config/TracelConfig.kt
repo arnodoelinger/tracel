@@ -87,6 +87,9 @@ data class LoggingSettings(
     val worldEdit: Boolean = true,
     val unseen: Boolean = true,
     val predates: Boolean = true,
+    val ignoredBlocks: Set<String> = emptySet(),
+    val ignoredItems: Set<String> = emptySet(),
+    val ignoredPlayers: Set<String> = emptySet(),
     val worlds: Map<String, LoggingSettings> = emptyMap(),
 ) {
     /**

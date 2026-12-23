@@ -154,7 +154,7 @@ internal class GenesisAudit(
             }
         }
         val found = edits.await() ?: return false
-        for ([action, cells] in found.groupBy(::actionOf)) {
+        for ([action, cells] in found.filterNot(services.capturing.ignored::edit).groupBy(::actionOf)) {
             val batch = BlockEdits(action, CauseKind.PREDATES, null, millis, cells)
             services.atomically { services.capturing.worldCapture.record(batch) }
         }

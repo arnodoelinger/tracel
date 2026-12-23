@@ -291,6 +291,15 @@ internal object FileVersions {
                 ),
                 Change.DropNote(listOf("# Block changes before Tracel was installed")),
                 Change.DropNote(listOf("# Blocks changed before Tracel was installed")),
+                Change.AddKey(
+                    "logging", "ignored-blocks", "[]",
+                    listOf(
+                        "# What is never recorded: blocks and items by ID, players by name or UUID",
+                        "# e.g., ignored-blocks = [\"minecraft:fire\", \"minecraft:short_grass\"]",
+                    ),
+                ),
+                Change.AddKey("logging", "ignored-items", "[]"),
+                Change.AddKey("logging", "ignored-players", "[]"),
                 Change.AddNote(
                     "logging",
                     listOf(
