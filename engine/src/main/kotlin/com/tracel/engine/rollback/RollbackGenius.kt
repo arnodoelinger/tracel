@@ -8,6 +8,7 @@ import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackResult
 import com.tracel.model.rollback.UndoResult
 import com.tracel.model.world.LookupRegion
+import kotlin.time.Duration
 
 /**
  * What commands talk to.
@@ -59,6 +60,14 @@ public interface RollbackGenius {
      * Mirror of apply: put-back structure, material, take-away last.
      */
     public suspend fun undo(job: RollbackJobId): UndoResult
+
+    /**
+     * Goes through the motions for [time] without changing anything,
+     * so that the first real rollback is a fast one.
+     *
+     * @return `false` when there is too little history to do it with yet.
+     */
+    public suspend fun rehearse(time: Duration): Boolean
 
     /**
      * Finishes, or takes back, whatever a crash cut short. Once, before anyone asks for more.

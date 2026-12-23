@@ -29,6 +29,11 @@ public interface RollbackJobRepository {
     public suspend fun begin(record: RollbackJobRecord) {}
 
     /**
+     * Does what [begin] does with [steps], short of writing them.
+     */
+    public suspend fun rehearse(steps: List<StructureStep>) {}
+
+    /**
      * Everything [id] needs to be finished after a crash is on disk: from here on the books may move.
      */
     public suspend fun ready(id: RollbackJobId) {}

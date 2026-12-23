@@ -111,6 +111,10 @@ class StoredRollbackJobRepository(
         }
     }
 
+    override suspend fun rehearse(steps: List<StructureStep>) {
+        encoded(steps)
+    }
+
     override suspend fun ready(id: RollbackJobId) = storage.write { moveTo(id, JobStage.READY) }
 
     override suspend fun finish(planned: RollbackJobRecord, create: List<StructureStep>, destroy: List<StructureStep>) {

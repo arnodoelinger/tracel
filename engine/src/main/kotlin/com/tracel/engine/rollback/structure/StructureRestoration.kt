@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.concurrent.atomic.AtomicReferenceArray
@@ -70,6 +71,17 @@ public class StructureRestoration<P : Any>(private val world: StructureWorld<P>)
         world.rescue(applied)
 
         return StructureReport(applied, reports.flatMap { it.skipped }, reports.sumOf { it.overwritten })
+    }
+
+    override suspend fun rehearse(steps: List<StructureStep>) {
+        for (group in groupByTile(steps) { world.anchorOf(it) }) {
+            val hold = world.hold(world.anchorOf(group.first()))
+            try {
+                withContext(Dispatchers.Default) { world.prepare(group) }
+            } finally {
+                hold?.release()
+            }
+        }
     }
 
     override suspend fun <T> holdingFluids(

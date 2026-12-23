@@ -240,6 +240,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
             plugin.logger.warning("Released the lot leases of ${freed.size} rollbacks that did not finish before shutdown: ${freed.joinToString { it.raw.toString() }}.")
         }
         services.recoverJobs()
+        services.rehearseRollbacks()
     }
 
     // Before the drains and the listeners: both write to them

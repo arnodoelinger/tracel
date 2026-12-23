@@ -18,6 +18,7 @@ import com.tracel.model.world.LookupRegion
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
 
 /**
  * Entry point: [plan] reads, [apply] writes, [undo] takes a job back. Nothing else starts a rollback.
@@ -73,6 +74,8 @@ public class RollbackComposer(
     }
 
     override suspend fun undo(job: RollbackJobId): UndoResult = tracked { undoTracked(job) }
+
+    override suspend fun rehearse(time: Duration): Boolean = rehearseTracked(time)
 
     override suspend fun recover(): List<Recovered> = tracked { recoverTracked() }
 
