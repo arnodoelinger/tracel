@@ -5,6 +5,7 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.FragmentTiles
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.Tile
+import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.codec.Tag
 
 /**
@@ -124,9 +125,9 @@ internal class Diagenesis(
     /**
      * Looks over the next [DiagenesisSettings.sweepGroups] tiles of the shelf and presses what is ripe.
      *
-     * Starts over when a window closes or a world retires.
+     * Starts over when a window closes or a world retires. [pressAll] presses young history, too.
      */
-    fun sweep(unit: StorageUnit, now: Long): Long {
+    fun sweep(unit: StorageUnit, now: Long, pressAll: Boolean = false): Long {
         val current = Math.floorDiv(now, windowMillis)
         if (wake || current != sweepWindow) {
             wake = false
@@ -164,7 +165,7 @@ internal class Diagenesis(
                 counted = 1
                 if (lane.coldFormat) {
                     val view = lane.open(cursor.value())
-                    if (!lane.isCold(view) && (view.window < current || tile.world in sealing)) groups += group
+                    if (!lane.isCold(view) && (pressAll || tile.world in sealing || isOld(view, current))) groups += group
                 }
             }
         }
@@ -177,7 +178,9 @@ internal class Diagenesis(
             sweepFrom = Tag.CHRONO_CAPSULE[resume.first.world, resume.first.x, resume.first.z, resume.second.id + 1]
         }
         var written = 0L
-        for ([tile, lane] in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing)
+        for ([tile, lane] in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing, pressAll)
         return written
     }
+
+    private fun isOld(view: CapsuleView, current: Long) = current - newestWindow(view, windowMillis) >= settings.coldAfterWindows
 }

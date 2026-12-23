@@ -109,8 +109,12 @@ class DiagenesisTest {
         repeat(6) { pass() }
         assertEquals(0, count(Tag.CHRONO_FRAGMENT))
         assertEquals(1, capsulesOf(tile), "400 commits of one window fit one capsule once it is closed")
-        assertEquals(1, coldOf(tile), "a closed window is lithified")
+        assertEquals(0, coldOf(tile), "young history stays quick to read")
         assertAnswers("stratum")
+        clock(start + 62 * day)
+        repeat(6) { pass() }
+        assertEquals(1, coldOf(tile), "old history is lithified")
+        assertAnswers("lithified")
     }
 
     @Test
@@ -167,21 +171,23 @@ class DiagenesisTest {
     }
 
     @Test
-    fun `a full capsule of a closed day is lithified alone, and answers the same`(@TempDir dir: Path) = rig(dir) { clock ->
+    fun `a full capsule of an old day is lithified alone, and answers the same`(@TempDir dir: Path) = rig(dir) { clock ->
         val tile = Tile.of(1, 6, 6)
         clock(start)
         commit(tile, start, Chrono.CAPSULE_ROWS)
         chrono.mergeAll()
         assertEquals(1, capsulesOf(tile))
-        assertEquals(0, coldOf(tile), "the day is still open")
-        clock(start + day)
+        clock(start + 59 * day)
+        repeat(3) { pass() }
+        assertEquals(0, coldOf(tile), "the day is not old enough")
+        clock(start + 60 * day)
         repeat(3) { pass() }
         assertEquals(1, coldOf(tile))
         assertAnswers("cold alone")
     }
 
     @Test
-    fun `a closed day uses the burst points stored beside it`(@TempDir dir: Path) = rig(dir) { clock ->
+    fun `an old day uses the burst points stored beside it`(@TempDir dir: Path) = rig(dir) { clock ->
         val tile = Tile.of(1, 0, 0)
         val cx = 8.5; val cy = 64.5; val cz = 8.5
         val cells = ArrayList<Triple<Int, Int, Int>>()
@@ -216,7 +222,7 @@ class DiagenesisTest {
             }
             chrono.mergeAll()
         }
-        clock(start + day)
+        clock(start + 60 * day)
         repeat(3) { pass() }
         assertEquals(1, coldOf(tile))
         assertEquals(0, count(Tag.CHRONO_VOID), "a pressed capsule carries its maps; the store's copies go")

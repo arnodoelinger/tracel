@@ -117,7 +117,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         mergeAll()
         val window = settings.windowMillis
         val closed = (Math.floorDiv(settings.clock(), window) + 1) * window
-        while (diagenesis.sweeping(closed)) mergeLock.withLock { storage.write { diagenesis.sweep(this, closed) } }
+        while (diagenesis.sweeping(closed)) mergeLock.withLock { storage.write { diagenesis.sweep(this, closed, pressAll = true) } }
         mergeAll()
     }
 

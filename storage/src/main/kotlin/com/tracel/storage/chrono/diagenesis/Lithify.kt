@@ -4,6 +4,7 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.RowsBuilder
 import com.tracel.storage.chrono.Tile
+import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.capsule.LithCapsule
 import com.tracel.storage.chrono.lith.Voids
 
@@ -19,16 +20,18 @@ internal class Lithify(
     private val tally: Tally,
 ) {
     /**
-     * Presses what is ripe in [tile] on [lane] at [now]. [retired] worlds ripen all at once.
+     * Gathers what is ripe in [tile] on [lane] at [now] and presses what is old,
+     * or all of it with [pressAll]. [retired] worlds ripen and get old all at once.
      *
      * Says the bytes written.
      */
-    fun run(unit: StorageUnit, tile: Tile, lane: Lane, now: Long, retired: Boolean): Long {
+    fun run(unit: StorageUnit, tile: Tile, lane: Lane, now: Long, retired: Boolean, pressAll: Boolean): Long {
         val capsules = filer.capsules(unit, tile, lane)
         if (capsules.isEmpty()) return 0L
         val current = Math.floorDiv(now, windowMillis)
         val pinned = ledger.pinned(tile)
-        val cold = !pinned
+        fun isOld(held: Held) =
+            !pinned && (retired || pressAll || current - newestWindow(held.view, windowMillis) >= settings.coldAfterWindows)
         val groups = HashMap<Pair<Generation, Long>, MutableList<Held>>()
         val windowBytes = HashMap<Long, Long>()
         val ripe = ArrayList<Held>()
@@ -66,12 +69,21 @@ internal class Lithify(
             val window = members.minOf { it.view.window }
             var carried = Voids.NONE
             for (held in members) (held.view as? LithCapsule)?.let { carried += it.voids }
-            val bytes = filer.lay(unit, tile, lane, window, builder.rows().sorted(), capsuleRows, cold, carried)
+            val bytes = filer.lay(
+                unit = unit,
+                tile = tile,
+                lane = lane,
+                window = window,
+                rows = builder.rows().sorted(),
+                max = capsuleRows,
+                cold = members.all(::isOld),
+                carried = carried,
+            )
             tally.wrote(id.first, bytes)
             written += bytes
         }
-        if (cold) for (held in ripe) {
-            if (held in merged || lane.isCold(held.view)) continue
+        for (held in ripe) {
+            if (held in merged || lane.isCold(held.view) || !isOld(held)) continue
             val bytes = filer.cool(unit, tile, lane, held)
             tally.wrote(Generation.STRATUM, bytes)
             written += bytes
@@ -79,3 +91,8 @@ internal class Lithify(
         return written
     }
 }
+
+/**
+ * The window of the last change in [view]: a merged capsule is filed under its first.
+ */
+internal fun newestWindow(view: CapsuleView, windowMillis: Long): Long = Math.floorDiv(view.maxMillis, windowMillis)
