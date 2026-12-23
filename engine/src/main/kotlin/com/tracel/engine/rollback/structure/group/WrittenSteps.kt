@@ -8,19 +8,46 @@ import com.tracel.model.rollback.StructureStep
  * What a group has written.
  */
 public class WrittenSteps {
-    private val tiles = ArrayList<List<StructureStep>>()
+    private val written = Stretches()
+    private val untold = Stretches()
     private val loose = ArrayList<StructureStep>()
-    private var tile: PackedBlocks? = null
-    private var from = 0
-    private var until = 0
-    private var seenTiles = 0
     private var seenLoose = 0
 
     public operator fun plusAssign(step: StructureStep) {
         loose += step
     }
 
-    public fun add(tile: PackedBlocks, from: Int, until: Int = from + 1) {
+    /**
+     * Blocks [from] to [until] of [tile]. The ones already [told] do not come back in [fresh].
+     */
+    public fun add(tile: PackedBlocks, from: Int, until: Int = from + 1, told: Boolean = false) {
+        written.add(tile, from, until)
+        if (!told) untold.add(tile, from, until)
+    }
+
+    public fun all(): List<StructureStep> = Joined.of(written.closed() + listOf(loose))
+
+    /**
+     * What nobody was told of since the last call.
+     */
+    public fun fresh(): List<StructureStep> {
+        val new = Joined.of(untold.closed() + listOf(loose.subList(seenLoose, loose.size)))
+        untold.clear()
+        seenLoose = loose.size
+        return new
+    }
+}
+
+/**
+ * Pieces of tiles, those that follow each other as one.
+ */
+private class Stretches {
+    private var parts = ArrayList<List<StructureStep>>()
+    private var tile: PackedBlocks? = null
+    private var from = 0
+    private var until = 0
+
+    fun add(tile: PackedBlocks, from: Int, until: Int) {
         if (tile !== this.tile || from != this.until) {
             close()
             this.tile = tile
@@ -29,21 +56,17 @@ public class WrittenSteps {
         this.until = until
     }
 
-    public fun all(): List<StructureStep> {
+    fun closed(): List<List<StructureStep>> {
         close()
-        return Joined.of(tiles + listOf(loose))
+        return parts
     }
 
-    public fun fresh(): List<StructureStep> {
-        close()
-        val new = tiles.subList(seenTiles, tiles.size) + listOf(loose.subList(seenLoose, loose.size))
-        seenTiles = tiles.size
-        seenLoose = loose.size
-        return Joined.of(new)
+    fun clear() {
+        parts = ArrayList()
     }
 
     private fun close() {
-        tile?.let { tiles += it.subList(from, until) }
+        tile?.let { parts += it.subList(from, until) }
         tile = null
     }
 }

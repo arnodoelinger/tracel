@@ -12,8 +12,10 @@ import com.tracel.api.rollback.RollbackJobId
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.*
+import com.tracel.model.rollback.RollbackJobId as ModelJob
 import com.tracel.model.world.LookupRegion
 import com.tracel.model.world.TILE_SHIFT
 import com.tracel.platform.common.failure.messageOrName
@@ -35,8 +37,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.minutes
-import com.tracel.model.cause.CauseKind as ModelCause
-import com.tracel.model.rollback.RollbackJobId as ModelJob
 
 private val BEFORE_WAIT = 2.minutes
 
@@ -298,7 +298,7 @@ internal open class TracelRollbacks(
         override val job: RollbackJobId = RollbackJobId(done.job.raw)
         override val changed: Int = done.structure.count
         override val removed: Int = done.structure.applied.let { applied ->
-            applied.packed().sumOf { tile -> tile.where { it.isAirLike }.size } + applied.loose().count {
+            applied.packed().sumOf { tile -> tile.countTargets { it.isAirLike } } + applied.loose().count {
                 it is StructureStep.RemoveEntity || (it is StructureStep.SetBlock && it.target.isAirLike)
             }
         }

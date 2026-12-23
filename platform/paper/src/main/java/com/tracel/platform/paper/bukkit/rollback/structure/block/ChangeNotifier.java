@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
+import com.tracel.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
 
 import org.bukkit.World;
@@ -52,6 +53,17 @@ final class ChangeNotifier {
 
         changes[count] = (y << 8) | ((localZ & 15) << 4) | (localX & 15);
         chunk.changeCount = count + 1;
+    }
+
+    /**
+     * {@link #queue} for blocks {@code from}..{@code until} of {@code tile}.
+     */
+    void queue(PasteChunk chunk, PackedBlocks tile, int from, int until) throws Throwable {
+        for (int i = from; i < until; i++) {
+            int cell = tile.cell(i);
+            queue(chunk, cell & 15, cell >> 4 & 15, cell >> 8);
+            if (chunk.holder == null || chunk.watch == WATCH_SKIP || chunk.changeCount == MANY) return;
+        }
     }
 
     /**

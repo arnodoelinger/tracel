@@ -39,6 +39,7 @@ final class SectionPaste {
     private int perWord;
 
     int end;
+    int more;
 
     boolean villages;
 
@@ -53,32 +54,55 @@ final class SectionPaste {
      */
     void write(Object section, PackedBlocks tile, Object[] states, int from) throws Throwable {
         end = from;
-        if (states != this.states) use(states);
+        more = 0;
         Object container = SectionHandles.STATES.invokeExact(section);
-        int height = tile.cell(from) >> 12;
-        int more = 0;
         synchronized (container) {
-            look(container);
             try {
-                for (; end < tile.size(); end++) {
-                    int cell = tile.cell(end);
-                    int target = tile.targetSlot(end);
-                    int expected = tile.expectedSlot(end);
-                    if (cell >> 12 != height || states[target] == null || states[expected] == null || tree[target]) break;
-                    if (states[target] == states[expected] || !stands(cell & CELL, expected)) break;
-                    if (plain[target] && plain[expected]) {
-                        put(container, cell & CELL, target);
-                        more += solid[target] - solid[expected];
-                    } else {
-                        Object was = ChunkHandles.SET_STATE.invokeExact(
-                                section, cell & 15, cell >> 8 & 15, cell >> 4 & 15, states[target], true
-                        );
-                        look(container);
-                    }
-                }
+                fill(container, section, tile, states, from);
             } finally {
-                short count = (short) SectionHandles.GET_COUNT.invokeExact(section);
-                SectionHandles.SET_COUNT.invokeExact(section, (short) (count + more));
+                count(section, more);
+            }
+        }
+    }
+
+    /**
+     * {@link #write} into {@code container}, which is nobody's yet:
+     * only what is {@link StateTraits#PLAIN}, and {@link #more} is left
+     * for the section to be told.
+     */
+    void draft(Object container, PackedBlocks tile, Object[] states, int from) throws Throwable {
+        fill(container, null, tile, states, from);
+    }
+
+    /**
+     * Tells {@code section} it has {@code more} blocks.
+     */
+    static void count(Object section, int more) throws Throwable {
+        short count = (short) SectionHandles.GET_COUNT.invokeExact(section);
+        SectionHandles.SET_COUNT.invokeExact(section, (short) (count + more));
+    }
+
+    private void fill(Object container, Object section, PackedBlocks tile, Object[] states, int from) throws Throwable {
+        end = from;
+        more = 0;
+        if (states != this.states) use(states);
+        look(container);
+        int height = tile.cell(from) >> 12;
+        for (; end < tile.size(); end++) {
+            int cell = tile.cell(end);
+            int target = tile.targetSlot(end);
+            int expected = tile.expectedSlot(end);
+            if (cell >> 12 != height || states[target] == null || states[expected] == null || tree[target]) break;
+            if (states[target] == states[expected] || !stands(cell & CELL, expected)) break;
+            if (plain[target] && plain[expected]) {
+                put(container, cell & CELL, target);
+                more += solid[target] - solid[expected];
+            } else {
+                if (section == null) break;
+                Object was = ChunkHandles.SET_STATE.invokeExact(
+                        section, cell & 15, cell >> 8 & 15, cell >> 4 & 15, states[target], true
+                );
+                look(container);
             }
         }
     }

@@ -74,13 +74,26 @@ public class GroupLayout(
 }
 
 /**
- * Sorts [steps] into a [GroupLayout]; [pace] gives the tick back when it is spent.
+ * These layouts as one: the blocks of all that stand alone, then those of all
+ * to clear, and so on.
  */
-public suspend fun layoutOf(
-    steps: List<StructureStep>,
-    facts: BlockFacts,
-    pace: suspend (weight: Int) -> Unit,
-): GroupLayout {
+public fun List<GroupLayout>.joined(): GroupLayout = singleOrNull() ?: GroupLayout(
+    blocks = Joined.of(map { it.blocks }),
+    standalone = Joined.of(map { it.standalone }),
+    cleared = Joined.of(map { it.cleared }),
+    gravity = Joined.of(map { it.gravity }),
+    attached = Joined.of(map { it.attached }),
+    removals = flatMap { it.removals },
+    spawns = flatMap { it.spawns },
+    anyGravity = any { it.anyGravity },
+    anySolid = any { it.anySolid },
+    anySnow = any { it.anySnow },
+)
+
+/**
+ * Sorts [steps] into a [GroupLayout].
+ */
+public fun layoutOf(steps: List<StructureStep>, facts: BlockFacts): GroupLayout {
     val blocks = ArrayList<List<StructureStep.SetBlock>>()
     val placed = Array(Place.entries.size) { ArrayList<List<StructureStep.SetBlock>>() }
     val removals = ArrayList<StructureStep.RemoveEntity>()
@@ -91,7 +104,6 @@ public suspend fun layoutOf(
 
     for (part in steps.parts()) {
         if (part is PackedBlocks) {
-            pace(part.size)
             blocks += part
             val targets = part.targetShapes()
             val either = targets + part.expectedShapes()
@@ -107,7 +119,6 @@ public suspend fun layoutOf(
         val sorted = Array(Place.entries.size) { ArrayList<StructureStep.SetBlock>() }
         val here = ArrayList<StructureStep.SetBlock>(part.size)
         for (step in part) {
-            pace(1)
             when (step) {
                 is StructureStep.SetBlock -> {
                     here += step

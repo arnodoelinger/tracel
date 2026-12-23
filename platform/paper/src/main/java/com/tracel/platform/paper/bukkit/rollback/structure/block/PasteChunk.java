@@ -23,6 +23,7 @@ final class PasteChunk {
     final Object motionNoLeaves;
     final Object ocean;
     final Object surface;
+    final Object[] drafted;
 
     final long[] columns = new long[4];
     final int[] columnTop = new int[256];
@@ -52,6 +53,7 @@ final class PasteChunk {
     ) {
         this.nms = nms;
         this.sections = sections;
+        this.drafted = new Object[sections.length];
         this.minSection = minSection;
         this.cx = cx;
         this.cz = cz;

@@ -26,14 +26,23 @@ final class HeightmapSettler {
     void note(PasteChunk chunk, int localX, int y, int localZ) {
         int column = (localZ << 4) | localX;
         chunk.columns[column >> 6] |= 1L << (column & 63);
-
-        if (!chunk.listed) {
-            chunk.listed = true;
-            dirty.add(chunk);
-        }
-
+        list(chunk);
         if (y > chunk.columnTop[column]) {
             chunk.columnTop[column] = y;
+        }
+    }
+
+    /**
+     * {@link #note} for every column {@code draft} wrote in.
+     */
+    void note(PasteChunk chunk, SectionDraft draft) {
+        list(chunk);
+        for (int word = 0; word < 4; word++) {
+            chunk.columns[word] |= draft.columns[word];
+            for (long left = draft.columns[word]; left != 0; left &= left - 1) {
+                int column = word << 6 | Long.numberOfTrailingZeros(left);
+                chunk.columnTop[column] = Math.max(chunk.columnTop[column], draft.tops[column]);
+            }
         }
     }
 
@@ -45,6 +54,12 @@ final class HeightmapSettler {
             if ((chunk.columns[column >> 6] & (1L << (column & 63))) == 0) continue;
             settleColumn(chunk, column & 15, column >> 4, chunk.columnTop[column]);
         }
+    }
+
+    private void list(PasteChunk chunk) {
+        if (chunk.listed) return;
+        chunk.listed = true;
+        dirty.add(chunk);
     }
 
     private void settleColumn(PasteChunk chunk, int localX, int localZ, int top) throws Throwable {

@@ -10,6 +10,7 @@ import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
+import com.tracel.platform.paper.bukkit.rollback.structure.WriteGroup
 import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
 import com.tracel.platform.paper.rollback.ForeignRestorer
 import com.tracel.platform.paper.rollback.MaterialRestorer
@@ -27,7 +28,7 @@ class RestoreServices(services: TracelServices) {
         services.storage.jobs, material, WornStacks::wears,
     )
     val structureRestorer: StructureRestorer = StructureRestorer(services)
-    val structure: StructureRestoration = StructureRestoration(structureRestorer)
+    val structure: StructureRestoration<WriteGroup> = StructureRestoration(structureRestorer)
     val composite: RollbackGenius =
         SignaledRollbacks(
             ForeignRestoration(ForeignRestorer(services, Extensions.live), RollbackComposer(TracelRollback(services), structure, material, material)),

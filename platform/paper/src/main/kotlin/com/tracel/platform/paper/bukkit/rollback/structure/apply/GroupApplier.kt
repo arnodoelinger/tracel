@@ -6,6 +6,7 @@ import com.tracel.engine.rollback.SharedSink
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.platform.paper.bukkit.rollback.structure.StructureRun
+import com.tracel.platform.paper.bukkit.rollback.structure.WriteGroup
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.Throttle
 import org.bukkit.World
@@ -19,7 +20,7 @@ import java.util.*
 internal suspend fun StructureRestorer.applyGroup(
     throttle: Throttle,
     world: World,
-    steps: List<StructureStep>,
+    group: WriteGroup,
     force: Boolean,
     keepCargoFor: Set<UUID>,
     ledgerCargoFor: Set<UUID>,
@@ -28,5 +29,5 @@ internal suspend fun StructureRestorer.applyGroup(
     driftOnly: Boolean,
     deferred: SharedSink<StructureStep>,
 ): StructureReport = StructureRun(
-    this, throttle, world, steps, force, keepCargoFor, ledgerCargoFor, ledgerHeldBy, dumpHeldCargo, driftOnly, deferred,
+    this, throttle, world, group, force, keepCargoFor, ledgerCargoFor, ledgerHeldBy, dumpHeldCargo, driftOnly, deferred,
 ).run()

@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray
 /**
  * What putting blocks back needs from the game: the rest of it is [StructureRestoration].
  */
-public interface StructureWorld {
+public interface StructureWorld<P : Any> {
     public val fluidFreeze: FluidFreeze
 
     /** Preflight the world. */
@@ -41,13 +41,18 @@ public interface StructureWorld {
     public suspend fun hold(anchor: BlockPos): ChunkHold?
 
     /**
+     * Does all of the writing of [steps], which share a place, that needs no thread
+     * of the world's.
+     */
+    public fun prepare(steps: List<StructureStep>): P
+
+    /**
      * Runs [work] on whatever may touch the place of [anchor].
      */
     public suspend fun <T> onRegion(anchor: BlockPos, work: suspend () -> T): T
 
     /**
-     * The steps of group [index] together with every other group this thread may
-     * do right now, and nothing else.
+     * Group [index] and every other this thread may do right now, and nothing else.
      *
      * Each group is claimed once.
      */
@@ -56,15 +61,15 @@ public interface StructureWorld {
         groups: List<List<StructureStep>>,
         claimed: AtomicIntegerArray,
         ready: AtomicIntegerArray,
-    ): List<StructureStep>
+    ): List<Int>
 
     /**
-     * Writes [steps], which share a place. Steps that must wait for another turn go
+     * Writes [groups]. Steps that must wait for another turn go
      * to [deferred]. `null` when the world is gone by now.
      */
     public suspend fun write(
         anchor: BlockPos,
-        steps: List<StructureStep>,
+        groups: List<P>,
         pass: StructurePass,
         deferred: SharedSink<StructureStep>,
     ): StructureReport?

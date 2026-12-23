@@ -3,6 +3,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.apply
 import com.tracel.annotations.Throttled
 import com.tracel.engine.rollback.structure.fluid.settleWritten
 import com.tracel.engine.rollback.structure.fluid.wakeByPlace
+import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.BlockPos
 import com.tracel.model.world.LookupRegion
@@ -55,7 +56,7 @@ internal suspend fun StructureRestorer.settleGroup(
     footprint: Map<WorldId, CellSet>,
     asItStood: LookupRegion?,
 ) {
-    val mine = claimGroups(index, groups, claimed)
+    val mine = Joined.of(claimGroups(index, groups, claimed).map(groups::get))
     if (mine.isEmpty()) return
     val ownership = ChunkOwnershipCache(world)
     wakeFluids(

@@ -3,9 +3,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.group.BlockPlacer
-import com.tracel.engine.rollback.structure.group.GroupLayout
 import com.tracel.engine.rollback.structure.group.WrittenSteps
-import com.tracel.engine.rollback.structure.group.layoutOf
 import com.tracel.engine.rollback.structure.group.spawnOrder
 import com.tracel.model.rollback.BlockOutcome.Applied
 import com.tracel.model.rollback.BlockOutcome.AsPlanned
@@ -17,7 +15,6 @@ import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.SkippedStep
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
 import com.tracel.model.rollback.loose
 import com.tracel.model.rollback.packed
 import com.tracel.model.rollback.parts
@@ -75,7 +72,7 @@ internal class StructureRun(
     private val restorer: StructureRestorer,
     private val throttle: Throttle,
     private val world: World,
-    private val steps: List<StructureStep>,
+    private val group: WriteGroup,
     private val force: Boolean,
     private val keepCargoFor: Set<UUID>,
     private val ledgerCargoFor: Set<UUID>,
@@ -97,12 +94,14 @@ internal class StructureRun(
     private var paste: PalettePaste? = null
     private var runShapes: List<BlockShape>? = null
     private var runStates = emptyArray<Any?>()
-    private lateinit var layout: GroupLayout
+    private var layout = group.layout
+    private var draftsOf: PackedBlocks? = null
+    private var drafts = emptyList<SectionDraft>()
+    private var nextDraft = 0
 
     suspend fun run(): StructureReport {
         collectChunks()
         with(restorer) { loadChunks(world, chunks, throttle) { hop() } }
-        layout = layoutOf(steps, ShapeFacts, ::pace)
         val spawns = spawnOrder(layout.spawns) { entityCheckpoint() }
 
         despawnFirst()
@@ -175,9 +174,9 @@ internal class StructureRun(
     // Folia already owns this region.
     // Steps come chunk by chunk, so a key is only boxed when the chunk changes.
     private suspend fun collectChunks() {
-        for (tile in steps.packed()) chunks += chunkKey(tile.x(0), tile.z(0))
+        for (tile in group.steps.packed()) chunks += chunkKey(tile.x(0), tile.z(0))
         var lastChunk = Long.MIN_VALUE
-        for (step in steps.loose()) {
+        for (step in group.steps.loose()) {
             if (throttle.spent()) hop()
             (val x, val z) = with(restorer) { dispatchAt(step) }
             val key = chunkKey(x, z)
@@ -244,6 +243,12 @@ internal class StructureRun(
         val x = tile.x(index)
         val z = tile.z(index)
         if (!ownsKey(chunkKey(x, z)) || open.capturing()) return index
+        val draft = draftAt(tile, index)
+        if (draft != null && open.swap(tile, draft)) {
+            applied.add(tile, index, draft.until, told = true)
+            services.listeners.selfManagedWorld.wrote(tile.world, tile.tileX, tile.y(index) shr 4, tile.tileZ, draft.cells)
+            return draft.until
+        }
         if (tile.shapes !== runShapes) {
             runShapes = tile.shapes
             runStates = open.runStates(tile)
@@ -264,6 +269,16 @@ internal class StructureRun(
         }.getOrNull()
         if (done == PalettePaste.Fast.WRITTEN) applied.add(tile, index)
         return if (done == PalettePaste.Fast.WRITTEN || done == PalettePaste.Fast.UNCHANGED) index + 1 else index
+    }
+
+    private fun draftAt(tile: PackedBlocks, index: Int): SectionDraft? {
+        if (tile !== draftsOf) {
+            draftsOf = tile
+            drafts = group.drafts[tile].orEmpty()
+            nextDraft = 0
+        }
+        while (nextDraft < drafts.size && drafts[nextDraft].from < index) nextDraft++
+        return drafts.getOrNull(nextDraft)?.takeIf { it.from == index }
     }
 
     private fun write(planned: StructureStep.SetBlock) {

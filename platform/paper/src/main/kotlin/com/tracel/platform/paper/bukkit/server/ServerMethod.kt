@@ -18,6 +18,7 @@ internal enum class ServerMethod(val id: String) {
     GET_BLOCK_STATE("getBlockState"),
     SET_BLOCK_STATE("setBlockState"),
     GET_STATES("getStates"),
+    COPY("copy"),
     STORAGE("storage"),
     PALETTE("palette"),
     GET_RAW("getRaw"),

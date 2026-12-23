@@ -19,13 +19,15 @@ import com.tracel.platform.common.failure.Chore
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.common.failure.rescueAll
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicIntegerArray
-import java.util.logging.Level
-import java.util.logging.Logger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicIntegerArray
+import java.util.concurrent.atomic.AtomicReferenceArray
+import java.util.logging.Level
+import java.util.logging.Logger
 
 private const val MAX_REDISPATCH = 3
 
@@ -40,7 +42,7 @@ public const val NOTHING_TO_HANG_ON: String = "nothing is left for it to hang on
  *
  * Standalone first.
  */
-public class StructureRestoration(private val world: StructureWorld) : StructureHalf {
+public class StructureRestoration<P : Any>(private val world: StructureWorld<P>) : StructureHalf {
     private val logger = Logger.getLogger(StructureRestoration::class.java.name)
 
     override fun preflight(steps: List<StructureStep>): PreflightResult = world.preflight(steps)
@@ -105,6 +107,8 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         // way loaded it itself, synchronously, and the tick waited for it
         val ready = AtomicIntegerArray(groups.size)
 
+        val prepared = AtomicReferenceArray<P>(groups.size)
+
         // Holds keep a loaded place from unloading again before its group is written
         val holds = ConcurrentLinkedQueue<ChunkHold>()
 
@@ -114,12 +118,27 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
         val reports = try {
             coroutineScope {
                 groups.indices.map { index ->
-                    async {
+                    async(Dispatchers.Default) {
                         val anchor = world.anchorOf(groups[index].first())
                         // A group is one place. Loaded off the writing thread, all of them at once, before the hop
                         world.hold(anchor)?.let { holds += it }
+                        try {
+                            prepared.set(index, world.prepare(groups[index]))
+                        } catch (failure: Exception) {
+                            return@async lost(groups[index], failure)
+                        }
                         ready.set(index, 1)
-                        world.onRegion(anchor) { writeGroup(index, groups, claimed, ready, pass, deferred) }
+                        world.onRegion(anchor) {
+                            writeGroup(
+                                index = index,
+                                groups = groups,
+                                prepared = prepared,
+                                claimed = claimed,
+                                ready = ready,
+                                pass = pass,
+                                deferred = deferred,
+                            )
+                        }
                     }
                 }.awaitAll()
             }
@@ -141,6 +160,7 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
     private suspend fun writeGroup(
         index: Int,
         groups: List<List<StructureStep>>,
+        prepared: AtomicReferenceArray<P>,
         claimed: AtomicIntegerArray,
         ready: AtomicIntegerArray,
         pass: StructurePass,
@@ -151,18 +171,22 @@ public class StructureRestoration(private val world: StructureWorld) : Structure
             return StructureReport(emptyList(), groups[index].map { SkippedStep(it.at, "world is not loaded") })
         }
         val mine = world.claim(index, groups, claimed, ready)
-        return rescueAll({ failure ->
-            logger.log(
-                Level.WARNING,
-                "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
-                failure,
-            )
-            val why = "restore failed here: ${failure.messageOrName()}"
-            StructureReport(emptyList(), mine.map { SkippedStep(it.at, why) })
-        }) {
-            mine.firstOrNull()?.let { first -> world.write(world.anchorOf(first), mine, pass, deferred) }
-                ?: StructureReport(emptyList(), mine.map { SkippedStep(it.at, "world is not loaded") })
+        return rescueAll({ failure -> lost(mine.flatMap { groups[it] }, failure) }) {
+            if (mine.isEmpty()) return@rescueAll StructureReport.empty
+            val ours = mine.map { prepared.getAndSet(it, null) }
+            world.write(world.anchorOf(groups[mine[0]].first()), ours, pass, deferred)
+                ?: StructureReport(emptyList(), mine.flatMap { groups[it] }.map { SkippedStep(it.at, "world is not loaded") })
         }
+    }
+
+    private fun lost(steps: List<StructureStep>, failure: Throwable): StructureReport {
+        logger.log(
+            Level.WARNING,
+            "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
+            failure,
+        )
+        val why = "restore failed here: ${failure.messageOrName()}"
+        return StructureReport(emptyList(), steps.map { SkippedStep(it.at, why) })
     }
 }
 

@@ -43,9 +43,11 @@ public final class SectionHandles {
     public static final MethodHandle FLUID;
     public static final MethodHandle NO_FLUID;
     public static final MethodHandle SPECIAL;
+    public static final MethodHandle COPY;
+    public static final MethodHandle SET_DATA;
 
     static {
-        MethodHandle[] found = new MethodHandle[15];
+        MethodHandle[] found = new MethodHandle[17];
         boolean ready = false;
         try {
             find(found);
@@ -69,6 +71,8 @@ public final class SectionHandles {
         FLUID = found[12];
         NO_FLUID = found[13];
         SPECIAL = found[14];
+        COPY = found[15];
+        SET_DATA = found[16];
     }
 
     private static void find(MethodHandle[] found) throws ReflectiveOperationException {
@@ -128,6 +132,8 @@ public final class SectionHandles {
                 ServerMethod.IS_SPECIAL_COLLIDING_BLOCK.getId(),
                 MethodType.methodType(boolean.class, stateBase)
         );
+        found[15] = Lookups.virtual(lookup, container, ServerMethod.COPY.getId(), MethodType.methodType(container));
+        found[16] = Lookups.setter(lookup, container, ServerField.CONTAINER_DATA.getId(), data);
     }
 
     private SectionHandles() { }

@@ -1,13 +1,12 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.StructureStep
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 private const val CLAIM_CHECK_EVERY = 16
 
 /**
- * The groups, besides group [index], that the thread calling may take right now,
+ * Which groups, besides group [index], the thread calling may take right now,
  * and [index] itself: each group goes to one thread only. Without touching the world.
  *
  * [ready] says which groups may be taken yet; [stop] is asked every so often, and when
@@ -21,9 +20,9 @@ public fun <T : StructureStep> claimOwned(
     ready: AtomicIntegerArray?,
     stop: () -> Boolean,
     owns: (T) -> Boolean,
-): List<T> {
+): List<Int> {
     if (claimed.get(index) != 0) return emptyList()
-    val mine = ArrayList<List<T>>()
+    val mine = ArrayList<Int>()
     var stopped = false
     for (other in groups.indices) {
         if (other != index) {
@@ -40,7 +39,7 @@ public fun <T : StructureStep> claimOwned(
                     )
         ) continue
         if (!claimed.compareAndSet(other, 0, 1)) continue
-        mine += groups[other]
+        mine += other
     }
-    return Joined.of(mine)
+    return mine
 }
