@@ -14,7 +14,6 @@ data class DiagenesisSettings(
     val sweepGroups: Int = 128,
     val glacierAfterWindows: Int = 7,
     val glacierSpanWindows: Int = 7,
-    val permafrostAfterWindows: Int = 35,
     val permafrostSpanWindows: Int = 28,
     val coldAfterWindows: Int = 60,
     val dustBytes: Int = 2048,

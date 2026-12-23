@@ -5,7 +5,6 @@ import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.FragmentTiles
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.Tile
-import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.codec.Tag
 
 /**
@@ -20,7 +19,7 @@ import com.tracel.storage.codec.Tag
 internal class Diagenesis(
     private val settings: DiagenesisSettings,
     private val windowMillis: Long,
-    capsuleRows: Int,
+    private val capsuleRows: Int,
     interning: Interning,
     fragmentTiles: FragmentTiles = FragmentTiles(),
 ) {
@@ -165,7 +164,8 @@ internal class Diagenesis(
                 counted = 1
                 if (lane.coldFormat) {
                     val view = lane.open(cursor.value())
-                    if (!lane.isCold(view) && (pressAll || tile.world in sealing || isOld(view, current))) groups += group
+                    val due = pressAll || tile.world in sealing || settings.isOld(view, current, windowMillis, capsuleRows)
+                    if (due && !lane.isCold(view)) groups += group
                 }
             }
         }
@@ -181,6 +181,4 @@ internal class Diagenesis(
         for ([tile, lane] in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing, pressAll)
         return written
     }
-
-    private fun isOld(view: CapsuleView, current: Long) = current - newestWindow(view, windowMillis) >= settings.coldAfterWindows
 }

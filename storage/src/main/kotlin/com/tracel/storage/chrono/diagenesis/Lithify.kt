@@ -9,7 +9,7 @@ import com.tracel.storage.chrono.capsule.LithCapsule
 import com.tracel.storage.chrono.lith.Voids
 
 /**
- * Silt into stratum, stratum into glacier, glacier into permafrost.
+ * Silt into stratum, stratum into glacier, and glacier into permafrost, pressed on the way.
  */
 internal class Lithify(
     private val filer: Filer,
@@ -30,8 +30,7 @@ internal class Lithify(
         if (capsules.isEmpty()) return 0L
         val current = Math.floorDiv(now, windowMillis)
         val pinned = ledger.pinned(tile)
-        fun isOld(held: Held) =
-            !pinned && (retired || pressAll || current - newestWindow(held.view, windowMillis) >= settings.coldAfterWindows)
+        fun isOld(held: Held) = retired || settings.isOld(held.view, current, windowMillis, capsuleRows)
         val groups = HashMap<Pair<Generation, Long>, MutableList<Held>>()
         val windowBytes = HashMap<Long, Long>()
         val ripe = ArrayList<Held>()
@@ -40,14 +39,12 @@ internal class Lithify(
             val window = held.view.window
             if (window >= current && !retired) continue
             ripe += held
-            if (held.rows * 4 >= capsuleRows * 3) continue
-            fun ripe(span: Int, after: Int): Boolean =
-                current - ((Math.floorDiv(window, span.toLong()) + 1) * span - 1) >= after
+            if (isFull(held.view, capsuleRows)) continue
+            val glacierAfter = if (windowBytes.getValue(window) < settings.dustBytes) 1 else settings.glacierAfterWindows
             val id = when {
                 pinned -> Generation.STRATUM to window
-                retired || ripe(settings.permafrostSpanWindows, settings.permafrostAfterWindows) ->
-                    Generation.PERMAFROST to Math.floorDiv(window, settings.permafrostSpanWindows.toLong())
-                ripe(settings.glacierSpanWindows, if (windowBytes.getValue(window) < settings.dustBytes) 1 else settings.glacierAfterWindows) ->
+                isOld(held) -> Generation.PERMAFROST to Math.floorDiv(window, settings.permafrostSpanWindows.toLong())
+                current - lastOfSpan(window, settings.glacierSpanWindows) >= glacierAfter ->
                     Generation.GLACIER to Math.floorDiv(window, settings.glacierSpanWindows.toLong())
                 else -> Generation.STRATUM to window
             }
@@ -76,14 +73,14 @@ internal class Lithify(
                 window = window,
                 rows = builder.rows().sorted(),
                 max = capsuleRows,
-                cold = members.all(::isOld),
+                cold = !pinned && (pressAll || id.first == Generation.PERMAFROST),
                 carried = carried,
             )
             tally.wrote(id.first, bytes)
             written += bytes
         }
-        for (held in ripe) {
-            if (held in merged || lane.isCold(held.view) || !isOld(held)) continue
+        if (!pinned) for (held in ripe) {
+            if (held in merged || lane.isCold(held.view) || !(pressAll || isOld(held))) continue
             val bytes = filer.cool(unit, tile, lane, held)
             tally.wrote(Generation.STRATUM, bytes)
             written += bytes
@@ -93,6 +90,16 @@ internal class Lithify(
 }
 
 /**
- * The window of the last change in [view]: a merged capsule is filed under its first.
+ * Whether [view] is due for pressing in window [current].
+ *
+ * A small capsule waits for its whole permafrost span, to be merged and pressed in one go.
  */
-internal fun newestWindow(view: CapsuleView, windowMillis: Long): Long = Math.floorDiv(view.maxMillis, windowMillis)
+internal fun DiagenesisSettings.isOld(view: CapsuleView, current: Long, windowMillis: Long, capsuleRows: Int): Boolean {
+    val last = if (isFull(view, capsuleRows)) Math.floorDiv(view.maxMillis, windowMillis)
+    else lastOfSpan(view.window, permafrostSpanWindows)
+    return current - last >= coldAfterWindows
+}
+
+private fun isFull(view: CapsuleView, capsuleRows: Int): Boolean = view.rowCount * 4 >= capsuleRows * 3
+
+private fun lastOfSpan(window: Long, span: Int): Long = (Math.floorDiv(window, span.toLong()) + 1) * span - 1

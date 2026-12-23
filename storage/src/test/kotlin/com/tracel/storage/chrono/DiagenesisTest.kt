@@ -111,7 +111,7 @@ class DiagenesisTest {
         assertEquals(1, capsulesOf(tile), "400 commits of one window fit one capsule once it is closed")
         assertEquals(0, coldOf(tile), "young history stays quick to read")
         assertAnswers("stratum")
-        clock(start + 62 * day)
+        clock(start + 88 * day)
         repeat(6) { pass() }
         assertEquals(1, coldOf(tile), "old history is lithified")
         assertAnswers("lithified")
@@ -126,11 +126,17 @@ class DiagenesisTest {
             commit(tile, at, 3)
             pass()
         }
-        clock(start + 60 * day)
+        clock(start + 59 * day)
         repeat(4) { pass() }
         assertAnswers("glacier")
         assertTrue(capsulesOf(tile) <= 4, "21 days are three spans, got ${capsulesOf(tile)} capsules")
         assertTrue(chrono.stats().diagenesis.glacierRuns > 0)
+        assertEquals(0, coldOf(tile), "weeks wait for their span")
+        clock(start + 107 * day)
+        repeat(4) { pass() }
+        assertAnswers("permafrost")
+        assertTrue(capsulesOf(tile) <= 2, "21 days touch two spans at most, got ${capsulesOf(tile)} capsules")
+        assertEquals(capsulesOf(tile), coldOf(tile), "a span is pressed as it is merged")
     }
 
     @Test
@@ -162,7 +168,7 @@ class DiagenesisTest {
             commit(tile, at, 4)
             pass()
         }
-        clock(start + 90 * day)
+        clock(start + 120 * day)
         repeat(4) { pass() }
         assertAnswers("pinned")
         assertTrue(capsulesOf(free) < capsulesOf(pinned), "free ${capsulesOf(free)}, pinned ${capsulesOf(pinned)}")
@@ -222,7 +228,7 @@ class DiagenesisTest {
             }
             chrono.mergeAll()
         }
-        clock(start + 60 * day)
+        clock(start + 88 * day)
         repeat(3) { pass() }
         assertEquals(1, coldOf(tile))
         assertEquals(0, count(Tag.CHRONO_VOID), "a pressed capsule carries its maps; the store's copies go")
