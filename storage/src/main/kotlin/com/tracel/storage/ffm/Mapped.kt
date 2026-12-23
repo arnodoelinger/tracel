@@ -3,6 +3,7 @@ package com.tracel.storage.ffm
 import com.tracel.storage.lsm.io.Disk
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
+import java.lang.foreign.ValueLayout
 import java.nio.file.Path
 
 /**
@@ -17,6 +18,11 @@ class MappedFile private constructor(
     private val arena: Arena,
 ) : AutoCloseable {
     val size: Long get() = segment.byteSize()
+
+    /**
+     * Copies [bytes] off the heap, for as long as the file is mapped.
+     */
+    fun hold(bytes: ByteArray): MemorySegment = arena.allocateFrom(ValueLayout.JAVA_BYTE, *bytes)
 
     override fun close() {
         arena.close()

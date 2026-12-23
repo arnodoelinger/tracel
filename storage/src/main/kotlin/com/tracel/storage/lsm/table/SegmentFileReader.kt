@@ -7,10 +7,11 @@ import com.tracel.storage.ffm.Bytes.readBytes
 import com.tracel.storage.ffm.MappedFile
 import com.tracel.storage.ffm.SegmentCompare
 import com.tracel.storage.lsm.iter.InternalKeys
+import com.tracel.storage.lsm.seal.Seal
+import java.lang.Long.compareUnsigned as compareUnsignedLongs
 import java.lang.foreign.MemorySegment
 import java.nio.file.Path
 import java.util.zip.CRC32C
-import java.lang.Long.compareUnsigned as compareUnsignedLongs
 
 /**
  * One open [SegmentFileFormat]: the index searched in place, the bloom filter,
@@ -23,6 +24,7 @@ import java.lang.Long.compareUnsigned as compareUnsignedLongs
 class SegmentFileReader internal constructor(
     private val mapped: MappedFile,
     val meta: SegmentMetadata,
+    private val tables: MemorySegment,
     private val indexOffset: Long,
     private val indexEntries: IntArray,
     private val search: LongArray,
@@ -31,6 +33,7 @@ class SegmentFileReader internal constructor(
     private val cache: BlockCache,
     val restarts: Boolean,
     private val checksums: Boolean,
+    private val seal: Seal?,
 ) : AutoCloseable {
     private val firstUserKey: ByteArray =
         meta.firstKey.copyOf(maxOf(0, meta.firstKey.size - InternalKeys.TRAILER_BYTES))
@@ -38,6 +41,7 @@ class SegmentFileReader internal constructor(
 
     val segment: MemorySegment get() = mapped.segment
     val path: Path get() = mapped.path
+    val sealed: Boolean get() = seal != null
 
     /**
      * Data offset of the restart whose index key is the greatest one that is still `<=` the
@@ -62,7 +66,7 @@ class SegmentFileReader internal constructor(
                 compareUnsignedLongs(prefix, target)
             } else {
                 val entry = indexOffset + indexEntries[mid]
-                SegmentCompare.compare(segment, entry + 4, segment.i32(entry), internalKey, length)
+                SegmentCompare.compare(tables, entry + 4, tables.i32(entry), internalKey, length)
             }
             if (cmp <= 0) {
                 block = table[slot + 1]
@@ -104,14 +108,14 @@ class SegmentFileReader internal constructor(
     fun blockKeys(prefix: ByteArray, from: ByteArray, to: ByteArray?, into: MutableList<ByteArray>) {
         for (i in indexEntries.indices) {
             val entry = indexOffset + indexEntries[i]
-            val length = segment.i32(entry) - InternalKeys.TRAILER_BYTES
-            if (SegmentCompare.compare(segment, entry + 4, length, from) < 0) continue
-            if (!SegmentCompare.startsWith(segment, entry + 4, length, prefix)) {
-                if (SegmentCompare.compare(segment, entry + 4, length, prefix) > 0) return
+            val length = tables.i32(entry) - InternalKeys.TRAILER_BYTES
+            if (SegmentCompare.compare(tables, entry + 4, length, from) < 0) continue
+            if (!SegmentCompare.startsWith(tables, entry + 4, length, prefix)) {
+                if (SegmentCompare.compare(tables, entry + 4, length, prefix) > 0) return
                 continue
             }
-            if (to != null && SegmentCompare.compare(segment, entry + 4, length, to) >= 0) return
-            into += segment.readBytes(entry + 4, length)
+            if (to != null && SegmentCompare.compare(tables, entry + 4, length, to) >= 0) return
+            into += tables.readBytes(entry + 4, length)
         }
     }
 
@@ -174,12 +178,20 @@ class SegmentFileReader internal constructor(
                 "Segment ${path.fileName} block at $offset is corrupt: checksum mismatch."
             }
         }
+        var body = buffer
+        var from = 8
+        var size = payload
+        if (packed and SegmentFileFormat.FLAG_SEALED != 0) {
+            body = checkNotNull(seal) { "Segment ${path.fileName} has a sealed block and is not sealed." }.open(offset, buffer, 8, payload)
+            from = 0
+            size = body.size
+        }
         val block = ByteArray(uncompressed)
         if (!compressed) {
-            System.arraycopy(buffer, 8, block, 0, minOf(payload, uncompressed))
+            System.arraycopy(body, from, block, 0, minOf(size, uncompressed))
             return block
         }
-        val got = Zstd.decompressByteArray(block, 0, uncompressed, buffer, 8, payload)
+        val got = Zstd.decompressByteArray(block, 0, uncompressed, body, from, size)
         check(!Zstd.isError(got) && got == uncompressed.toLong()) {
             "Segment ${path.fileName} block at $offset is corrupt: ${if (Zstd.isError(got)) Zstd.getErrorName(got) else "$got of $uncompressed bytes"}."
         }

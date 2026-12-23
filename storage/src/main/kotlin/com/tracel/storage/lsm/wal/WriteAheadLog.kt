@@ -2,6 +2,7 @@ package com.tracel.storage.lsm.wal
 
 import com.tracel.storage.ffm.Bytes
 import com.tracel.storage.lsm.io.Disk
+import com.tracel.storage.lsm.seal.Seal
 import com.tracel.storage.spi.MutationBatch
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -14,8 +15,8 @@ import java.util.zip.CRC32C
  *
  * Frame layout, little-endian:
  * ```
- * +0     u32    payload length
- * +4     u32    CRC32C of the payload
+ * +0     u32    payload length, the top bit set if the payload is sealed
+ * +4     u32    CRC32C of the payload as it lies here
  * +8     i64    batch sequence
  * +16    ..     payload: repeated [u32 keyLen][i32 valueLen, -1 = delete][key][value]
  * ```
@@ -25,6 +26,7 @@ class WriteAheadLog private constructor(
     private val sink: Disk.Sink,
     private var written: Long,
     private val beforeSync: () -> Unit,
+    private val seal: Seal?,
 ) : AutoCloseable {
     private val header: ByteBuffer = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
     private var payload: ByteBuffer = ByteBuffer.allocate(INITIAL_PAYLOAD).order(ByteOrder.LITTLE_ENDIAN)
@@ -49,18 +51,19 @@ class WriteAheadLog private constructor(
         }
         payload.flip()
 
-        val length = payload.remaining()
-        val crc = CRC32C().apply { update(payload.duplicate()) }.value.toInt()
+        val bytes = seal?.close(sequence, payload.array(), payload.remaining()) ?: payload.array()
+        val length = if (seal == null) payload.remaining() else bytes.size
+        val crc = CRC32C().apply { update(bytes, 0, length) }.value.toInt()
 
         header.clear()
-        header.putInt(length)
+        header.putInt(if (seal == null) length else length or SEALED)
         header.putInt(crc)
         header.putLong(sequence)
         header.flip()
 
         try {
             sink.write(header.array(), 0, HEADER_BYTES)
-            sink.write(payload.array(), 0, length)
+            sink.write(bytes, 0, length)
         } catch (e: IOException) {
             broken = e
             throw e
@@ -118,6 +121,8 @@ class WriteAheadLog private constructor(
 
     companion {
         private const val HEADER_BYTES = 16
+        private const val SEALED = 1 shl 31
+        private const val LENGTH = Int.MAX_VALUE
         private const val INITIAL_PAYLOAD = 1 shl 16
 
         const val MIN_PAYLOAD = 8
@@ -125,9 +130,9 @@ class WriteAheadLog private constructor(
         /**
          * Creates a new [WriteAheadLog] for [path], appending to it if it already exists.
          */
-        fun create(path: Path, disk: Disk, beforeSync: () -> Unit = { }): WriteAheadLog {
+        fun create(path: Path, disk: Disk, seal: Seal? = null, beforeSync: () -> Unit = { }): WriteAheadLog {
             val existing = disk.size(path).coerceAtLeast(0)
-            return WriteAheadLog(path, disk.write(path, fresh = false), existing, beforeSync)
+            return WriteAheadLog(path, disk.write(path, fresh = false), existing, beforeSync, seal)
         }
 
         /**
@@ -149,6 +154,7 @@ class WriteAheadLog private constructor(
             path: Path,
             disk: Disk,
             afterSequence: Long,
+            seal: Seal? = null,
             apply: (Long, ByteArray, ByteArray?) -> Unit
         ): WalReplay {
             if (!disk.exists(path)) return WalReplay(afterSequence, null)
@@ -163,15 +169,20 @@ class WriteAheadLog private constructor(
                     head.clear()
                     if (readFully(source, head, at) < HEADER_BYTES) break
                     head.flip()
-                    val length = head.int
+                    val packed = head.int
+                    val length = packed and LENGTH
                     val crc = head.int
                     val sequence = head.long
                     if (length < MIN_PAYLOAD || sequence <= previous || at + HEADER_BYTES + length > size) break
 
-                    val body = ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN)
+                    var body = ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN)
                     if (readFully(source, body, at + HEADER_BYTES) < length) break
                     body.flip()
                     if (Bytes.checksum(body.array()) != crc) break
+                    if (packed < 0) {
+                        val key = checkNotNull(seal) { "$path is encrypted, and there is no key to read it with." }
+                        body = ByteBuffer.wrap(key.open(sequence, body.array())).order(ByteOrder.LITTLE_ENDIAN)
+                    }
                     previous = sequence
 
                     if (sequence > afterSequence) {
@@ -201,7 +212,7 @@ class WriteAheadLog private constructor(
             val bytes = rest.array()
             val crc = CRC32C()
             for (at in 0..bytes.size - HEADER_BYTES - MIN_PAYLOAD) {
-                val length = rest.getInt(at)
+                val length = rest.getInt(at) and LENGTH
                 if (length < MIN_PAYLOAD || length > bytes.size - at - HEADER_BYTES) continue
                 if (rest.getLong(at + 8) <= after) continue
                 crc.reset()

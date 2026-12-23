@@ -8,6 +8,7 @@ import com.tracel.storage.ffm.MappedFile
 import com.tracel.storage.ffm.SegmentCompare
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
+import com.tracel.storage.lsm.seal.Vault
 import java.lang.foreign.MemorySegment
 import java.nio.file.Path
 import java.util.zip.CRC32C
@@ -23,9 +24,12 @@ import java.util.zip.CRC32C
  *           crc32c covers the eight header bytes and the payload as stored; absent before v2
  * index  -> [u32 keyLen][internal key][u64 blockOffset]  ... one per block
  * bloom  -> [u32 bitCount][u32 hashCount][bits]
- * footer -> at EOF: [u32 crc32c of footer][u32 crc32c of index and bloom] from v3, then
+ * footer -> at EOF: [u32 crc32c of footer][u32 crc32c of index and bloom] from v3, [u32 flags] from v4, then
  *           [u64 indexOffset][u32 indexBytes][u64 bloomOffset][u32 bloomBytes][u64 count][u32 version][magic]
  *           the footer crc covers everything after itself
+ *
+ * sealed -> the footer has FLAG_SEALED, and so has every block: its payload is what [Vault] made of it;
+ *           index and bloom are sealed as one, the footer says where they would lie if they were not
  * ```
  *
  * Written once by [SegmentFileBuilder], `fsync`ed, then never touched again; [open] maps it for a [SegmentFileReader].
@@ -42,16 +46,23 @@ object SegmentFileFormat {
     const val CHECKSUMS_SINCE = 2
     const val PLANES_SINCE = 2
     const val TABLE_CHECKSUMS_SINCE = 3
+    const val FLAGS_SINCE = 4
     const val CHECKSUM_BYTES = 4
     const val RESTART_INTERVAL = 32
     const val FOOTER_BYTES = 40
-    const val CHECKED_FOOTER_BYTES = FOOTER_BYTES + 8
     const val BLOCK_TARGET = 32 * 1024
     const val FLAG_ZSTD = 1 shl 31
     const val FLAG_PLANES = 1 shl 30
-    const val PAYLOAD_MASK = 0x3FFFFFFF
+    const val FLAG_SEALED = 1 shl 29
+    const val PAYLOAD_MASK = 0x1FFFFFFF
     const val FLUSH_ZSTD_LEVEL = 5
     const val COMPACTION_ZSTD_LEVEL = 19
+
+    /**
+     * How long the footer of a segment v[version] is.
+     */
+    fun footerBytes(version: Int): Int =
+        FOOTER_BYTES + (if (version >= TABLE_CHECKSUMS_SINCE) 8 else 0) + (if (version >= FLAGS_SINCE) 4 else 0)
 
     /**
      * Opens a segment for reading. The file is not modified, and the caller must close the reader.
@@ -59,8 +70,29 @@ object SegmentFileFormat {
     fun open(path: Path, meta: SegmentMetadata, disk: Disk = LocalDisk): SegmentFileReader =
         open(path, meta, BlockCache(), disk)
 
-    internal fun open(path: Path, meta: SegmentMetadata, cache: BlockCache, disk: Disk): SegmentFileReader {
+    internal fun open(
+        path: Path,
+        meta: SegmentMetadata,
+        cache: BlockCache,
+        disk: Disk,
+        vault: Vault? = null,
+    ): SegmentFileReader {
         val mapped = MappedFile.openRead(path, disk)
+        return try {
+            open(path, meta, cache, mapped, vault)
+        } catch (e: Throwable) {
+            mapped.close()
+            throw e
+        }
+    }
+
+    private fun open(
+        path: Path,
+        meta: SegmentMetadata,
+        cache: BlockCache,
+        mapped: MappedFile,
+        vault: Vault?,
+    ): SegmentFileReader {
         val segment = mapped.segment
         val size = segment.byteSize()
         val footerAt = size - FOOTER_BYTES
@@ -76,9 +108,9 @@ object SegmentFileFormat {
         }
 
         val checked = version >= TABLE_CHECKSUMS_SINCE
-        val tablesEnd = if (checked) size - CHECKED_FOOTER_BYTES else footerAt
+        val tablesEnd = size - footerBytes(version)
+        require(tablesEnd >= 0) { "$path is too short to be a segment." }
         if (checked) {
-            require(tablesEnd >= 0) { "$path is too short to be a segment." }
             require(crc(segment, tablesEnd + 4, size) == segment.i32(tablesEnd)) { "$path is corrupt: footer checksum mismatch." }
         }
 
@@ -86,20 +118,35 @@ object SegmentFileFormat {
         val indexBytes = segment.i32(footerAt + 8)
         val bloomOffset = segment.i64(footerAt + 12)
         val bloomBytes = segment.i32(footerAt + 20)
-        val indexEnd = indexOffset + indexBytes
-        require(indexOffset >= 0 && indexBytes >= 0 && indexEnd <= tablesEnd) { "$path is corrupt: index out of bounds." }
-        require(bloomOffset >= 0 && bloomBytes >= 0 && bloomOffset + bloomBytes <= tablesEnd) {
-            "$path is corrupt: bloom filter out of bounds."
-        }
+        val flags = if (version >= FLAGS_SINCE) segment.i32(footerAt - 4) else 0
+        require(flags and FLAG_SEALED.inv() == 0) { "$path has flags this build does not know: ${flags.toHexString()}." }
+        val seal = if (flags and FLAG_SEALED == 0) null else checkNotNull(vault) {
+            "$path is encrypted, and there is no key to read it with."
+        }.of(Vault.Kind.SEGMENT, meta.id)
+        val dataEnd = indexOffset
+        require(dataEnd in 0..tablesEnd) { "$path is corrupt: index out of bounds." }
         if (checked) {
-            require(crc(segment, indexOffset, bloomOffset + bloomBytes) == segment.i32(tablesEnd + 4)) {
+            require(crc(segment, dataEnd, tablesEnd) == segment.i32(tablesEnd + 4)) {
                 "$path is corrupt: index or bloom filter checksum mismatch."
             }
         }
+
+        val tables = if (seal == null) segment else {
+            mapped.hold(seal.open(dataEnd, segment.readBytes(dataEnd, (tablesEnd - dataEnd).toInt())))
+        }
+        val shift = if (seal == null) 0L else dataEnd
+        val tablesSize = if (seal == null) tablesEnd else tables.byteSize()
+        val indexAt = indexOffset - shift
+        val bloomAt = bloomOffset - shift
+        val indexEnd = indexAt + indexBytes
+        require(indexBytes >= 0 && indexEnd <= tablesSize) { "$path is corrupt: index out of bounds." }
+        require(bloomAt >= 0 && bloomBytes >= 0 && bloomAt + bloomBytes <= tablesSize) {
+            "$path is corrupt: bloom filter out of bounds."
+        }
         var count = 0
-        var at = indexOffset
+        var at = indexAt
         while (at < indexEnd) {
-            val keyLength = segment.i32(at)
+            val keyLength = tables.i32(at)
             require(keyLength >= 0 && at + 4L + keyLength + 8L <= indexEnd) { "$path is corrupt: index entry at $at." }
             count++
             at += 4L + keyLength + 8L
@@ -107,13 +154,13 @@ object SegmentFileFormat {
 
         val entries = IntArray(count)
         val search = LongArray(count shl 1)
-        at = indexOffset
+        at = indexAt
         var i = 0
         while (at < indexEnd) {
-            val keyLength = segment.i32(at)
-            entries[i] = (at - indexOffset).toInt()
-            search[i shl 1] = SegmentCompare.prefixOf(segment, at + 4)
-            search[(i shl 1) + 1] = segment.i64(at + 4 + keyLength)
+            val keyLength = tables.i32(at)
+            entries[i] = (at - indexAt).toInt()
+            search[i shl 1] = SegmentCompare.prefixOf(tables, at + 4)
+            search[(i shl 1) + 1] = tables.i64(at + 4 + keyLength)
             i++
             at += 4L + keyLength + 8L
         }
@@ -121,14 +168,16 @@ object SegmentFileFormat {
         return SegmentFileReader(
             mapped,
             meta,
-            indexOffset,
+            tables,
+            indexAt,
             entries,
             search,
-            dataEnd = indexOffset,
-            bloom = if (bloomBytes > 0) BloomFilter(segment, bloomOffset, bloomBytes) else null,
+            dataEnd = dataEnd,
+            bloom = if (bloomBytes > 0) BloomFilter(tables, bloomAt, bloomBytes) else null,
             cache = cache,
             restarts = version >= RESTARTS_SINCE,
             checksums = version >= CHECKSUMS_SINCE,
+            seal = seal,
         )
     }
 

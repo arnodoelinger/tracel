@@ -1,6 +1,7 @@
 package com.tracel.storage.lsm.wal
 
 import com.tracel.storage.lsm.io.Disk
+import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.version.Manifest
 import com.tracel.storage.spi.MutationBatch
 import it.unimi.dsi.fastutil.longs.LongArrayList
@@ -19,6 +20,7 @@ internal class WalSegmentSet(
     private val disk: Disk,
     private val policy: WalSyncPolicy,
     firstId: Long,
+    private val vault: Vault? = null,
     private val beforeSync: () -> Unit = { },
 ) {
     private var current: WriteAheadLog = open(firstId)
@@ -119,5 +121,10 @@ internal class WalSegmentSet(
         closedSyncs += current.syncs
     }
 
-    private fun open(id: Long): WriteAheadLog = WriteAheadLog.create(Manifest.walPath(directory, id), disk, beforeSync)
+    private fun open(id: Long): WriteAheadLog = WriteAheadLog.create(
+        path = Manifest.walPath(directory, id),
+        disk = disk,
+        seal = vault?.takeIf { it.writes }?.of(Vault.Kind.LOG, id),
+        beforeSync = beforeSync,
+    )
 }

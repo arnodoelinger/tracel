@@ -2,6 +2,7 @@ package com.tracel.storage.lsm
 
 import com.tracel.engine.store.StoreSettings
 import com.tracel.engine.store.StoreSync
+import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.table.SegmentClassifier
 import com.tracel.storage.lsm.table.SegmentFileFormat
 import com.tracel.storage.lsm.wal.WalSyncPolicy
@@ -25,6 +26,7 @@ data class LsmOptions(
     val historyBlockBytes: Int = SegmentFileFormat.BLOCK_TARGET,
     val pointRead: (keyTag: Int) -> Boolean = { true },
     val retryMillis: Long = 1000L,
+    val vault: Vault? = null,
 ) {
     /**
      * The number of segments that can pile up at [level] before a compaction is needed.

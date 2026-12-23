@@ -3,6 +3,7 @@ package com.tracel.storage.lsm.version
 import com.tracel.platform.common.Versions
 import com.tracel.storage.ffm.Bytes
 import com.tracel.storage.lsm.io.Disk
+import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.table.SegmentMetadata
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -26,7 +27,7 @@ import java.util.Locale
  * @param walIds the list of write-ahead log ids that need to be replayed to recover the database
  * @param segments the list of segment metadata that are currently live in the database
  *
- * @return the manifest, or [EMPTY] if it doesn't exist
+ * @return the manifest, or [empty] if it doesn't exist
  */
 data class Manifest(
     val lastSequence: Long,
@@ -37,16 +38,13 @@ data class Manifest(
     /**
      * Writes this manifest to disk, atomically, of course, replacing any previous manifest.
      */
-    fun write(directory: Path, disk: Disk) {
-        var size = MAGIC.size + 4 + 8 + 8 + 4 + walIds.size * 8 + 4
+    fun write(directory: Path, disk: Disk, vault: Vault? = null) {
+        var size = 8 + 8 + 4 + walIds.size * 8 + 4
         for ([_, _, _, _, firstKey, lastKey] in segments) {
             size += 8 + 4 + 4 + 8 + 4 + firstKey.size + 4 + lastKey.size + 4 + 8
         }
-        size += 4
 
         val buffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put(MAGIC)
-        buffer.putInt(VERSION)
         buffer.putLong(lastSequence)
         buffer.putLong(nextFileId)
         buffer.putInt(walIds.size)
@@ -64,12 +62,16 @@ data class Manifest(
             buffer.putInt(meta.category)
             buffer.putLong(meta.window)
         }
-        val body = buffer.array().copyOf(buffer.position())
-        buffer.putInt(Bytes.checksum(body))
+        val sealed = vault?.writes == true
+        val body = if (sealed) vault.of(Vault.Kind.MANIFEST).close(0, buffer.array()) else buffer.array()
+        val whole = ByteBuffer.allocate(HEAD_BYTES + body.size + 4).order(ByteOrder.LITTLE_ENDIAN)
+        whole.put(MAGIC).putInt(VERSION).putInt(if (sealed) FLAG_SEALED else 0).put(body)
+        whole.putInt(Bytes.checksum(whole.array().copyOf(whole.position())))
+        val bytes = whole.array()
 
         val temp = directory.resolve("$NAME.tmp")
         disk.write(temp, fresh = true).use { out ->
-            out.write(buffer.array(), 0, size)
+            out.write(bytes, 0, bytes.size)
             out.sync()
         }
         disk.replace(temp, directory.resolve(NAME))
@@ -77,25 +79,36 @@ data class Manifest(
     }
 
     companion {
+        private val MAGIC = "TMAN".toByteArray(Charsets.US_ASCII)
+
+        private const val VERSION = Versions.Format.MANIFEST
+        private const val OLDEST_VERSION = 1
+        private const val FLAGS_SINCE = 2
+        private const val FLAG_SEALED = 1
+        private const val HEAD_BYTES = 12
+
+        val empty = Manifest(lastSequence = 0, nextFileId = 1, walIds = listOf(1), segments = emptyList())
+
         const val NAME = "tracel.index"
         const val SEGMENTS = "segments"
         const val SEGMENT_SUFFIX = ".seg"
         const val LOG_SUFFIX = ".log"
 
-        private val MAGIC = "TMAN".toByteArray(Charsets.US_ASCII)
-        private const val VERSION = Versions.Format.MANIFEST
-
-        val EMPTY = Manifest(lastSequence = 0, nextFileId = 1, walIds = listOf(1), segments = emptyList())
-
         /**
          * Reads the manifest from disk.
          *
-         * @return the manifest, or [EMPTY] if it doesn't exist
+         * @return the manifest, or [empty] if it doesn't exist
          */
-        fun read(directory: Path, disk: Disk): Manifest {
+        fun read(directory: Path, disk: Disk, vault: Vault? = null): Manifest {
             val path = directory.resolve(NAME)
-            if (!disk.exists(path)) return EMPTY
-            val bytes = disk.readAll(path)
+            return if (disk.exists(path)) of(directory, disk.readAll(path), vault) else empty
+        }
+
+        /**
+         * The manifest [bytes] are, as read from [directory].
+         */
+        fun of(directory: Path, bytes: ByteArray, vault: Vault? = null): Manifest {
+            val path = directory.resolve(NAME)
             require(bytes.size >= 12) { "$path is truncated." }
 
             val stated = ByteBuffer.wrap(bytes, bytes.size - 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
@@ -103,10 +116,20 @@ data class Manifest(
                 "$path failed its checksum; the manifest was never the file that got torn, so this is disk corruption."
             }
 
-            val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            require(ByteArray(4).also(buffer::get).contentEquals(MAGIC)) { "$path is not a Tracel manifest." }
-            val version = buffer.int
-            require(version == VERSION) { "$path is manifest v$version, this build reads v$VERSION." }
+            val head = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            require(ByteArray(4).also(head::get).contentEquals(MAGIC)) { "$path is not a Tracel manifest." }
+            val version = head.int
+            require(version in OLDEST_VERSION..VERSION) {
+                "$path is manifest v$version, this build reads v$OLDEST_VERSION to v$VERSION."
+            }
+            val flags = if (version >= FLAGS_SINCE) head.int else 0
+            require(flags and FLAG_SEALED.inv() == 0) { "$path has flags this build does not know: ${flags.toHexString()}." }
+
+            val buffer = if (flags and FLAG_SEALED == 0) head else {
+                checkNotNull(vault) { "$path is encrypted, and there is no key to read it with." }
+                val plain = vault.of(Vault.Kind.MANIFEST).open(0, bytes, HEAD_BYTES, bytes.size - HEAD_BYTES - 4)
+                ByteBuffer.wrap(plain).order(ByteOrder.LITTLE_ENDIAN)
+            }
 
             val lastSequence = buffer.long
             val nextFileId = buffer.long
@@ -126,15 +149,25 @@ data class Manifest(
         }
 
         /**
+         * Whether the database in [directory] takes a key to open.
+         */
+        fun isSealed(directory: Path, disk: Disk): Boolean {
+            val path = directory.resolve(NAME)
+            if (!disk.exists(path)) return false
+            val head = ByteBuffer.wrap(disk.readAll(path)).order(ByteOrder.LITTLE_ENDIAN)
+            return head.limit() >= HEAD_BYTES && head.getInt(4) >= FLAGS_SINCE && head.getInt(8) and FLAG_SEALED != 0
+        }
+
+        /**
          * Refuses a directory that holds data but no manifest.
          *
-         * A missing manifest reads as [EMPTY], and [sweep] then deletes every segment and log it does not list.
+         * A missing manifest reads as [empty], and [sweep] then deletes every segment and log it does not list.
          *
          * That is right for a new database... but a disaster for one whose index went missing.
          */
         fun requireNotLost(directory: Path, disk: Disk) {
             if (disk.exists(directory.resolve(NAME))) return
-            val first = walPath(directory, EMPTY.walIds.single()).fileName
+            val first = walPath(directory, empty.walIds.single()).fileName
             val orphans = ArrayList<String>()
             for (path in disk.list(directory)) {
                 val name = path.fileName

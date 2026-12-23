@@ -129,11 +129,11 @@ class LsmEngine(
         disk.createDirectories(directory)
         disk.createDirectories(Manifest.segmentsDirectory(directory))
         Manifest.requireNotLost(directory, disk)
-        val manifest = Manifest.read(directory, disk)
+        val manifest = Manifest.read(directory, disk, config.vault)
         Manifest.sweep(directory, disk, manifest)
 
         val onDisk = manifest.segments.map { meta ->
-            SegmentFileFormat.open(Manifest.segmentPath(directory, meta.id), meta, blocks, disk)
+            SegmentFileFormat.open(Manifest.segmentPath(directory, meta.id), meta, blocks, disk, config.vault)
         }
         val recovered = replayWals(directory, disk, manifest, config, segmentWriter)
         recovered.damaged?.let { [path, damage] ->
@@ -150,7 +150,7 @@ class LsmEngine(
         nextFileId = recovered.nextFileId
 
         recovered.active.walId = nextFileId++
-        logs = WalSegmentSet(directory, disk, config.sync, recovered.active.walId) { syncFault?.invoke() }
+        logs = WalSegmentSet(directory, disk, config.sync, recovered.active.walId, config.vault) { syncFault?.invoke() }
         version = VersionSnapshot(
             recovered.active,
             emptyList(),
@@ -163,6 +163,7 @@ class LsmEngine(
         // Replay can leave more level-0 segments than the fanout allows. Nothing has been written
         // since, so nothing else will notice until it does.
         if (recovered.sealed.isNotEmpty()) compactor.execute { compactWhileNeeded() }
+        if (onDisk.any(::isOutdated)) compactor.execute { resealAll() }
         // An interval policy only synced inside a later write: one write and then silence stayed unsynced
         (config.sync as? WalSyncPolicy.Interval)?.let { policy ->
             syncer.scheduleWithFixedDelay(
@@ -565,6 +566,24 @@ class LsmEngine(
         }
     }
 
+    private fun isOutdated(segment: SegmentFileReader): Boolean = segment.sealed != (config.vault?.writes == true)
+
+    private fun resealAll() {
+        val total = version.segments.count(::isOutdated)
+        val what = if (config.vault?.writes == true) "Encrypting" else "Decrypting"
+        logger.info("$what the history written before: $total files, in the background.")
+        try {
+            while (!closed) {
+                val old = version.segments.firstOrNull(::isOutdated) ?: break
+                val [done] = replace(old, old.meta.entries) { id -> writeAgain(old, id) }
+                if (!done || !mergeWhileNeeded()) return
+            }
+            if (!closed) logger.info("$what is done.")
+        } catch (e: Throwable) {
+            logger.log(Level.SEVERE, "$what stopped (${e.reason()}). It goes on after the next start.", e)
+        }
+    }
+
     private fun rewrite(dead: DeadRows) {
         val old = dead.segment
         if (lock.withLock { closed || version.segments.none { it === old } }) return
@@ -624,6 +643,16 @@ class LsmEngine(
             return false
         }
     }
+
+    private fun writeAgain(from: SegmentFileReader, id: Long): SegmentFileReader = segmentWriter.write(
+        runs = arrayOf(SegmentRun(from)),
+        id = id,
+        level = from.meta.level,
+        expectedEntries = from.meta.entries,
+        horizon = retirement.horizon(),
+        category = from.meta.category,
+        window = from.meta.window,
+    )
 
     private fun reserveSegmentId(): Long = lock.withLock { nextFileId++.also { writing += it } }
 
@@ -756,7 +785,7 @@ class LsmEngine(
             walIds = logs.ids,
             segments = current.segments.map { it.meta },
         )
-        manifest.write(directory, disk)
+        manifest.write(directory, disk, config.vault)
         published = current.generation
         return manifest
     }

@@ -3,6 +3,7 @@ package com.tracel.storage.lsm.wal
 import com.tracel.storage.lsm.LsmOptions
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.memtable.MemTable
+import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.table.SegmentFileReader
 import com.tracel.storage.lsm.table.SegmentMergeWriter
 import com.tracel.storage.lsm.version.Manifest
@@ -55,7 +56,7 @@ internal fun replayWals(
     for ([index, id] in manifest.walIds.withIndex()) {
         val path = Manifest.walPath(directory, id)
         val newest = index == manifest.walIds.lastIndex
-        val replayed = WriteAheadLog.replay(path, disk, manifest.lastSequence) { seq, key, value ->
+        val replayed = WriteAheadLog.replay(path, disk, manifest.lastSequence, config.vault?.of(Vault.Kind.LOG, id)) { seq, key, value ->
             if (!active.put(key, value, seq)) {
                 seal(active)
                 active = MemTable(maxOf(config.memtableBytes, entryBytes(key, value) * 2))
