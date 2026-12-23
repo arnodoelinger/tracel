@@ -20,11 +20,7 @@ import java.util.UUID
 public interface MaterialWorld {
     public val ledger: LotLedger
     public val unit: UnitOfWork
-
-    /**
-     * Reasons to refuse before anything moves.
-     */
-    public val preflights: List<PreflightCheck<Map<HolderId, Map<ItemKey, Long>>>>
+    public val preflights: List<PreflightCheck<Map<HolderId, Map<ItemKey, Long>>>> // Reasons to refuse before movements
 
     /**
      * Those of [holders], entities, that are no longer in the world.

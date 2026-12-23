@@ -1,6 +1,5 @@
 package com.tracel.engine.rollback.structure.fluid
 
-import com.tracel.annotations.Unstable
 import com.tracel.engine.rollback.structure.space.groupByTile
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.PackedBlocks

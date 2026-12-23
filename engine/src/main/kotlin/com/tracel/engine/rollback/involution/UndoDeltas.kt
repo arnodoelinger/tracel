@@ -14,13 +14,13 @@ public fun physicalDeltasForUndo(
     noise: Set<LotId>? = null
 ): Map<HolderId, Map<ItemKey, Long>> {
     val deltas = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
+    val returned = HashMap<Pair<HolderId, ItemKey>, Long>()
 
     /**
      * Add the given amount of the given item key to the given holder.
      */
     fun add(holder: HolderId, itemKey: ItemKey, amount: Long) = deltas.addDelta(holder, itemKey, amount)
 
-    val returned = HashMap<Pair<HolderId, ItemKey>, Long>()
     for (step in steps) if (step is InvolutionStep.Return) returned.merge(
         step.from to step.itemKey,
         step.quantity.raw,

@@ -6,9 +6,9 @@ import com.tracel.model.rollback.RollbackJobId
 /**
  * Durable record of which steps of a rollback job have finished.
  *
- * After a crash, what [isCompleted] and [completed] say is what lets a resumed job skip everything that already
- * happened, instead of running it again and duplicating the result. Step [count] is the job's release step: the one
- * after the last.
+ * After a crash, what [isCompleted] and [completed] say is what lets a resumed job skip
+ * everything that already happened, instead of running it again and duplicating the result.
+ * Step [count] is the job's release step: the one after the last.
  */
 public interface Journal {
     /**
@@ -35,7 +35,7 @@ public interface Journal {
 }
 
 /**
- * A testing hook: makes journal exectutor throw [SimulatedCrash] right before
+ * A testing hook: makes journal executor throw [SimulatedCrash] right before
  * a chosen step. A test uses this to crash an execution at every possible
  * step index in turn, then hands the same journal to a fresh executor and
  * asserts it resumes correctly.

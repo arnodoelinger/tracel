@@ -40,8 +40,7 @@ private inline fun RollbackJobRecord.eachTouched(
     holder: (HolderId) -> Unit,
 ) {
     for (steps in arrayOf(create, destroy)) steps.eachPlace { world, x, y, z -> place(world, x, y, z) }
-    val target = target
-    val given = when (target) {
+    val given = when (val target = target) {
         is RollbackTarget.Uniform -> listOf(target.holder)
         is RollbackTarget.PerRoot -> target.byRoot.values
     }
