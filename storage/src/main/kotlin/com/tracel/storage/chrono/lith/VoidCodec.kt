@@ -1,6 +1,7 @@
 package com.tracel.storage.chrono.lith
 
 import java.lang.foreign.MemorySegment
+import java.lang.foreign.ValueLayout
 
 /**
  * [Voids] as a capsule carries them.
@@ -15,13 +16,13 @@ internal object VoidCodec {
     private const val SLOTS = CELL + 32 * 3
 
     fun encode(voids: Voids, startMillis: Long): ByteArray {
-        val c = Encoder(SLOTS)
+        val c = Encoder(Models(SLOTS).forget())
         code(c, voids, startMillis)
         return c.finish()
     }
 
     fun decode(seg: MemorySegment, at: Long, end: Long, startMillis: Long): Voids =
-        code(Decoder(SLOTS, seg, at, end), null, startMillis)
+        code(Decoder(Models(SLOTS).forget(), seg.asSlice(at, end - at).toArray(ValueLayout.JAVA_BYTE), (end - at).toInt()), null, startMillis)
 
     private fun code(c: Coder, voids: Voids?, startMillis: Long): Voids {
         val maps = voids?.maps?.sortedWith(compareBy({ it.millis }, { it.cubeY })).orEmpty()

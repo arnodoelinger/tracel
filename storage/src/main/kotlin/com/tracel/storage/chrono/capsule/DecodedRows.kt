@@ -44,6 +44,12 @@ internal object DecodedRows {
         cache.get(keyOf(bytes, firstSeq, lastSeq)) { decode() }
 
     /**
+     * The rows of the capsule in [bytes], if somebody has asked for them lately.
+     */
+    fun known(bytes: MemorySegment, firstSeq: Long, lastSeq: Long): Rows? =
+        cache.getIfPresent(keyOf(bytes, firstSeq, lastSeq))
+
+    /**
      * What a capsule is known by here: its contents, not where they lie.
      */
     fun keyOf(bytes: MemorySegment, firstSeq: Long, lastSeq: Long): Key =

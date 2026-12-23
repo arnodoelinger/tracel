@@ -1,14 +1,11 @@
 package com.tracel.storage.chrono.lith
 
-import java.lang.foreign.MemorySegment
-import java.lang.foreign.ValueLayout
-
 /**
  * A binary range coder over adaptive bit models, the engine under a lithified capsule.
  */
-internal abstract class Coder(slots: Int) {
-    private val probs = IntArray(slots) { HALF_PAIR }
-    private val seen = ByteArray(slots)
+internal abstract class Coder(models: Models) {
+    private val probs = models.probs
+    private val seen = models.seen
 
     /**
      * Whether values passed in are ignored and the decoded ones come back.
@@ -28,7 +25,7 @@ internal abstract class Coder(slots: Int) {
     protected fun p15(slot: Int): Int {
         val v = probs[slot]
         val p = ((v ushr 16) + (v and 0xFFFF)) ushr 2
-        return p.coerceIn(MIN_P, ONE - MIN_P)
+        return minOf(maxOf(p, MIN_P), ONE - MIN_P)
     }
 
     protected fun learn(slot: Int, bit: Int) {
@@ -37,11 +34,11 @@ internal abstract class Coder(slots: Int) {
         var slow = v and 0xFFFF
         val n = seen[slot].toInt()
         if (bit == 0) {
-            fast += (((0xFFFF - fast).toLong() * FAST[n]) shr 16).toInt()
-            slow += (((0xFFFF - slow).toLong() * SLOW[n]) shr 16).toInt()
+            fast += (0xFFFF - fast) * FAST[n] ushr 16
+            slow += (0xFFFF - slow) * SLOW[n] ushr 16
         } else {
-            fast -= ((fast.toLong() * FAST[n]) shr 16).toInt()
-            slow -= ((slow.toLong() * SLOW[n]) shr 16).toInt()
+            fast -= fast * FAST[n] ushr 16
+            slow -= slow * SLOW[n] ushr 16
         }
         probs[slot] = (fast shl 16) or slow
         if (n < 63) seen[slot] = (n + 1).toByte()
@@ -104,7 +101,6 @@ internal abstract class Coder(slots: Int) {
 
         private const val ONE = 32768
         private const val MIN_P = 16
-        private const val HALF_PAIR = (32768 shl 16) or 32768
 
         private val FAST = IntArray(64) { maxOf(65536 / (it + 2), 65536 shr 4) }
         private val SLOW = IntArray(64) { maxOf(65536 / (it + 2), 65536 shr 7) }
@@ -112,9 +108,27 @@ internal abstract class Coder(slots: Int) {
 }
 
 /**
+ * What a [Coder] has learned so far. Big, so they are used again and again.
+ */
+internal class Models(slots: Int) {
+    val probs = IntArray(slots)
+    val seen = ByteArray(slots)
+
+    fun forget(): Models {
+        probs.fill(HALF_PAIR)
+        seen.fill(0)
+        return this
+    }
+
+    companion {
+        private const val HALF_PAIR = (32768 shl 16) or 32768
+    }
+}
+
+/**
  * Writes bits into a growing byte array, carries and all.
  */
-internal class Encoder(slots: Int) : Coder(slots) {
+internal class Encoder(models: Models) : Coder(models) {
     private var out = ByteArray(4096)
     private var size = 0
     private var low = 0L
@@ -181,15 +195,14 @@ internal class Encoder(slots: Int) : Coder(slots) {
 }
 
 /**
- * Reads what an [Encoder] wrote, from [at] until [end] of [seg]; past the end it reads zeros.
+ * Reads what an [Encoder] wrote, the first [end] bytes of [bytes]; past the end it reads zeros.
  */
-internal class Decoder(slots: Int, private val seg: MemorySegment, private var at: Long, private val end: Long) :
-    Coder(slots) {
+internal class Decoder(models: Models, private val bytes: ByteArray, private val end: Int) : Coder(models) {
+    private var at = 1 // The encoder's first byte is its empty cache
     private var range = 0xFFFF_FFFFL
     private var code = 0L
 
     init {
-        at++ // The encoder's first byte is its empty cache
         repeat(4) { code = (code shl 8) or next().toLong() }
     }
 
@@ -228,7 +241,7 @@ internal class Decoder(slots: Int, private val seg: MemorySegment, private var a
         return out
     }
 
-    private fun next(): Int = if (at < end) seg.get(ValueLayout.JAVA_BYTE, at++).toInt() and 0xFF else 0
+    private fun next(): Int = if (at < end) bytes[at++].toInt() and 0xFF else 0
 
     companion {
         private const val TOP = 1L shl 24
