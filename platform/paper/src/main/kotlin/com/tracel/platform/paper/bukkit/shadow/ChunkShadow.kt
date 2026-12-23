@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.bukkit.shadow
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import java.util.*
 
 /**
@@ -56,10 +58,9 @@ internal class ChunkShadow(
     /**
      * Compares the live [chunk] with the copy: suspects from the look before that nobody explained since come back,
      * new ones wait, every section that changed is copied again and the explanations start over.
-     *
-     * Region thread of the chunk.
      */
     @Synchronized
+    @RunsOn(ThreadContext.REGION)
     fun look(handles: SectionHandles, chunk: Any, ignore: (String, String) -> Boolean): List<Suspect> {
         val confirmed = settle()
         val live = handles.sections(chunk)

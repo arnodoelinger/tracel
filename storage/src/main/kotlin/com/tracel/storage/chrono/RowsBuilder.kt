@@ -1,10 +1,11 @@
 package com.tracel.storage.chrono
 
+import com.tracel.annotations.SingleWriter
+
 /**
  * Rows, one at a time, into growing columns.
- *
- * Not thread-safe.
  */
+@SingleWriter
 class RowsBuilder(initial: Int = 64) {
     var size: Int = 0; private set
 

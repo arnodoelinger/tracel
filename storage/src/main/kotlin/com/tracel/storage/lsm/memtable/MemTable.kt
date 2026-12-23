@@ -1,5 +1,6 @@
 package com.tracel.storage.lsm.memtable
 
+import com.tracel.annotations.SingleWriter
 import com.tracel.storage.ffm.Bytes
 import com.tracel.storage.ffm.Bytes.i32
 import com.tracel.storage.ffm.Bytes.i64
@@ -26,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * entries pass through it, and a hard byte ceiling — [put] returns `false` when the arena is
  * full, which is exactly the signal to freeze and flush.
  *
- * One writer. One arena. One publisher.
+ * One arena. One publisher.
  *
  * Node layout:
  * ```
@@ -38,6 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * ...        key bytes, then value bytes
  * ```
  */
+@SingleWriter
 class MemTable(capacityBytes: Long) : AutoCloseable {
     private val arena = Arena.ofShared()
     private val data: MemorySegment = arena.allocate(capacityBytes, 64)

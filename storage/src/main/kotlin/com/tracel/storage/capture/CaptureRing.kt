@@ -1,5 +1,7 @@
 package com.tracel.storage.capture
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
@@ -98,21 +100,25 @@ class CaptureRing(
     /**
      * Numeric ID of [holder], interned on first sight. `0` if the table is full: drop the event.
      */
+    @RunsOn(ThreadContext.REGION)
     fun holderId(holder: HolderId): Int = interning.holderIdForCapture(holder)
 
     /**
      * Numeric ID of [itemKey], interned on first sight. `0` if the table is full: drop the event.
      */
+    @RunsOn(ThreadContext.REGION)
     fun itemKeyId(itemKey: ItemKey): Int = interning.itemKeyIdForCapture(itemKey)
 
     /**
      * Numeric ID of [world], interned on first sight. `0` if the table is full: drop the event.
      */
+    @RunsOn(ThreadContext.REGION)
     fun worldId(world: WorldId): Int = interning.worldIdForCapture(world)
 
     /**
      * Numeric ID of [blockData], interned on first sight. `0` if the table is full: drop the event.
      */
+    @RunsOn(ThreadContext.REGION)
     fun blockDataId(blockData: BlockDataKey): Int = interning.blockDataIdForCapture(blockData)
 
     /**
@@ -121,6 +127,7 @@ class CaptureRing(
      *
      * Nothing is visible to the drain until [commit].
      */
+    @RunsOn(ThreadContext.REGION)
     fun begin(cause: CauseKind, causedByHolderId: Int, epochMillis: Long, deltaCount: Int): Long {
         require(deltaCount in 1..MAX_DELTAS) { "An event with $deltaCount deltas does not belong in a ring slot." }
         if (overflowHeld.get() > 0) return REJECTED
@@ -140,6 +147,7 @@ class CaptureRing(
     /**
      * Writes delta number [index] of a claim from [begin]: [holderId] gained [delta] of [itemKeyId], negative if it lost.
      */
+    @RunsOn(ThreadContext.REGION)
     fun delta(claim: Long, index: Int, holderId: Int, itemKeyId: Int, delta: Long) {
         CaptureSlot.writeDelta(
             slots = ring.payload,
@@ -157,6 +165,7 @@ class CaptureRing(
      * One header for the whole event rather than one per block: an explosion is forty coordinates
      * changing for a single reason, at a single instant, in a single world.
      */
+    @RunsOn(ThreadContext.REGION)
     fun beginWorld(
         cause: CauseKind,
         action: ActionKind,
@@ -185,6 +194,7 @@ class CaptureRing(
     /**
      * One coordinate of a world change claimed by [beginWorld].
      */
+    @RunsOn(ThreadContext.REGION)
     fun block(claim: Long, index: Int, x: Int, y: Int, z: Int, beforeDataId: Int, afterDataId: Int) {
         CaptureSlot.writeWorldBlock(
             slots = ring.payload,
@@ -204,6 +214,7 @@ class CaptureRing(
      *
      * @return `false` if the ring is full or events wait outside it, and nothing was written
      */
+    @RunsOn(ThreadContext.REGION)
     fun release(
         cause: CauseKind,
         causedByHolderId: Int,
@@ -235,6 +246,7 @@ class CaptureRing(
      *
      * @return `false` if even the overflow was full, and the event was lost and counted
      */
+    @RunsOn(ThreadContext.REGION)
     fun park(cause: CauseKind, epochMillis: Long, payload: Any): Boolean {
         var token = parkTokens.incrementAndGet() and Int.MAX_VALUE
         if (token == 0) token = parkTokens.incrementAndGet() and Int.MAX_VALUE
@@ -276,6 +288,7 @@ class CaptureRing(
      * Works for both event shapes — deltas and world blocks are the same run of slots behind the
      * same header, and publication order is the only thing that makes either safe to read.
      */
+    @RunsOn(ThreadContext.REGION)
     fun commit(claim: Long, count: Int) {
         for (i in count downTo 1) ring.publish(claim + i)
         ring.publish(claim)
@@ -286,6 +299,7 @@ class CaptureRing(
      *
      * @return `false` if what already waits is as much as may, and the event was lost and counted
      */
+    @RunsOn(ThreadContext.REGION)
     internal fun overflow(event: RingEvent, weight: Long = weightOf(event)): Boolean {
         var held = overflowHeld.get()
         while (true) {

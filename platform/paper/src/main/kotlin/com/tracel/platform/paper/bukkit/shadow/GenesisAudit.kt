@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.bukkit.shadow
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.annotations.Unstable
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.log.lookup.LookupFilter
@@ -43,9 +45,8 @@ internal class GenesisAudit(
 
     /**
      * [chunk] loaded; one the server just [made] has nothing to find, and is never looked at.
-     *
-     * Region thread of the chunk.
      */
+    @RunsOn(ThreadContext.REGION)
     fun loaded(chunk: Chunk, made: Boolean) {
         if (made) born.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap.newKeySet() } += genesis.key(chunk.x, chunk.z)
     }
@@ -161,14 +162,13 @@ internal class GenesisAudit(
         return true
     }
 
-    // Region thread of the chunk
-
     private class Comparison(val made: Any) {
         var next = 0
         var lost = false
         val out = ArrayList<BlockEdit>()
     }
 
+    @RunsOn(ThreadContext.REGION)
     private fun compare(world: World, worldId: WorldId, x: Int, z: Int, pass: Comparison, known: Set<BlockPos>): Boolean {
         val live = handles.chunk(world, x, z)
         if (live == null) {

@@ -1,5 +1,6 @@
 package com.tracel.storage.spi
 
+import com.tracel.annotations.SingleWriter
 import com.tracel.storage.ffm.Key
 import java.util.*
 
@@ -12,9 +13,9 @@ import java.util.*
  *
  * A [putPinned] is never journaled, so no rollback takes it away.
  *
- * Not thread-safe: one thread writes it, and readers on other threads are fine only
- * while nothing does.
+ * Readers on other threads are fine only while nothing writes.
  */
+@SingleWriter
 class MutationBatch {
     private val entries = HashMap<Key, ByteArray?>()
     private val ordered = TreeSet<Key>()

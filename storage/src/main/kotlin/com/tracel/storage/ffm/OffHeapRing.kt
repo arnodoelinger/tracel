@@ -1,5 +1,7 @@
 package com.tracel.storage.ffm
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.storage.ffm.OffHeapRing.GATE_OFFSET
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
@@ -66,6 +68,7 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
      * makes the check stricter, never looser — a stale gate can cost a spurious refresh, never a
      * double-claimed slot.
      */
+    @RunsOn(ThreadContext.REGION)
     fun claim(count: Int): Long {
         // Not count in 1..capacity, don't change this
         if (count < 1 || count > capacity) {
@@ -99,6 +102,7 @@ class OffHeapRing(capacitySlots: Int) : AutoCloseable {
      * Makes [sequence] visible to the consumer. Release semantics: every payload store issued
      * before this call is visible to whoever reads the stamp with acquire.
      */
+    @RunsOn(ThreadContext.REGION)
     fun publish(sequence: Long) {
         setRelease(slots, (sequence and mask) shl SLOT_SHIFT, sequence + 1)
     }

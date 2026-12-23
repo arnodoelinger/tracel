@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.bukkit.shadow
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.api.world.LookupArea
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
@@ -101,9 +103,8 @@ internal class UnseenChanges(
 
     /**
      * Starts shadowing [chunk].
-     *
-     * Region thread of the chunk.
      */
+    @RunsOn(ThreadContext.REGION)
     fun watch(chunk: Chunk) {
         if (!watches(chunk.world)) return
         val byChunk = shadows.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap() }
@@ -125,9 +126,8 @@ internal class UnseenChanges(
 
     /**
      * One more look at [chunk] before it goes; what it still suspects settles a moment later.
-     *
-     * Region thread.
      */
+    @RunsOn(ThreadContext.REGION)
     fun unload(chunk: Chunk) {
         val shadow = shadows[chunk.world.uid]?.get(key(chunk.x, chunk.z)) ?: return
         look(chunk.world, shadow)
@@ -144,9 +144,8 @@ internal class UnseenChanges(
 
     /**
      * Looks at the chunks around [player] it has not looked at in a second.
-     *
-     * Region thread of the player.
      */
+    @RunsOn(ThreadContext.REGION)
     fun around(player: Player) {
         val world = player.world
         if (!watches(world)) return

@@ -1,10 +1,11 @@
 package com.tracel.storage.chrono.hash
 
+import com.tracel.annotations.SingleWriter
+
 /**
  * Long keys to values.
- *
- * Not thread-safe.
  */
+@SingleWriter
 class LongMap<V : Any>(expected: Int = 16) {
     private var mask = tableSize(expected) - 1
     private var keys = LongArray(mask + 1)

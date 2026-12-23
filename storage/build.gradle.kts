@@ -1,5 +1,6 @@
 plugins {
     id("tracel.kotlin-conventions")
+    alias(libs.plugins.ksp)
 }
 
 dependencies {
@@ -9,6 +10,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.caffeine)
     implementation(libs.zstd)
+    ksp(project(":codegen"))
 
     compileOnly(libs.fastutil)
 

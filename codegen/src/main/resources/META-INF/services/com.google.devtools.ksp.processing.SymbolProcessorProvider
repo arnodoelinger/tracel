@@ -1,2 +1,3 @@
 com.tracel.codegen.ObservesProcessorProvider
 com.tracel.codegen.ThrottledProcessorProvider
+com.tracel.codegen.LockedProcessorProvider

@@ -14,6 +14,7 @@ import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.capture.CaptureDrainer
 import com.tracel.storage.capture.CaptureGate
 import com.tracel.storage.capture.CaptureRing
+import com.tracel.storage.capture.drainOnce
 import com.tracel.storage.codec.History
 import com.tracel.storage.history.StoredContainerSlotLog
 import com.tracel.storage.history.StoredTransactionLog

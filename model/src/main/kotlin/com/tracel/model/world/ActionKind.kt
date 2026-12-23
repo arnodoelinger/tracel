@@ -1,8 +1,11 @@
 package com.tracel.model.world
 
+import com.tracel.annotations.Stored
+
 /**
  * What a world change did to the thing it names.
  */
+@Stored
 public enum class ActionKind {
     BLOCK_PLACE,
     BLOCK_BREAK,

@@ -1,8 +1,11 @@
 package com.tracel.model.holder
 
+import com.tracel.annotations.Stored
+
 /**
  * Why a unit left the ledger for good — i.e. where it was destroyed.
  */
+@Stored
 public enum class SinkKind {
     HAZARD,
     DESPAWN,

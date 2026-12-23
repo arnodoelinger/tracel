@@ -1,6 +1,7 @@
 package com.tracel.storage
 
 import com.github.luben.zstd.util.Native
+import com.tracel.annotations.Locked
 import com.tracel.engine.store.StoreSettings
 import com.tracel.platform.common.concurrency.SingleWriterGuard
 import com.tracel.platform.common.storage.UnitOfWork
@@ -44,7 +45,7 @@ class TracelStorage private constructor(
     private val readers: CoroutineDispatcher,
     private val directoryLock: AutoCloseable,
 ) : UnitOfWork, AutoCloseable {
-    private val lock = Mutex()
+    internal val lock = Mutex()
     private val writer = SingleWriterGuard()
 
     private val closed = AtomicBoolean(false)
@@ -109,7 +110,8 @@ class TracelStorage private constructor(
      * For replacing the store wholesale, where one batch landing mid-wipe resurrects
      * old data.
      */
-    suspend fun <T> alone(block: () -> T): T = lock.withLock { withContext(dispatcher) { block() } }
+    @Locked
+    internal suspend fun <T> aloneLocked(block: () -> T): T = withContext(dispatcher) { block() }
 
     /**
      * Runs [action] whenever the store is replaced wholesale, for whoever caches what was in it.
@@ -171,19 +173,17 @@ class TracelStorage private constructor(
         StorageUnit.open(engine).use(block)
     }
 
-    private suspend fun <T> unit(block: StorageUnit.() -> T): T = lock.withLock {
-        withContext(dispatcher) {
-            StorageUnit.open(engine).use { open ->
-                commitOrAbort(open) { withContext(OpenUnit(open, Thread.currentThread())) { open.block() } }
-            }
+    @Locked
+    internal suspend fun <T> unitLocked(block: StorageUnit.() -> T): T = withContext(dispatcher) {
+        StorageUnit.open(engine).use { open ->
+            commitOrAbort(open) { withContext(OpenUnit(open, Thread.currentThread())) { open.block() } }
         }
     }
 
-    private suspend fun <T> suspendingUnit(block: suspend () -> T): T = lock.withLock {
-        withContext(dispatcher) {
-            StorageUnit.open(engine).use { open ->
-                commitOrAbort(open) { withContext(OpenUnit(open, Thread.currentThread())) { block() } }
-            }
+    @Locked
+    internal suspend fun <T> suspendingUnitLocked(block: suspend () -> T): T = withContext(dispatcher) {
+        StorageUnit.open(engine).use { open ->
+            commitOrAbort(open) { withContext(OpenUnit(open, Thread.currentThread())) { block() } }
         }
     }
 

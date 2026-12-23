@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -223,6 +225,7 @@ class ShapeCapture internal constructor(private val services: TracelServices) {
      *
      * Region thread of [block] only, which is also the only thread the batch's task runs on.
      */
+    @RunsOn(ThreadContext.REGION)
     fun flowed(block: Block, cause: CauseKind, causedBy: HolderId?) {
         if (restoring) return
         val at = block.toBlockPos()

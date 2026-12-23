@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.annotations.Locked
 import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
@@ -44,7 +45,7 @@ class CaptureDrainer(
     private val drainedEvents = AtomicLong(0)
     private val drainedBatches = AtomicLong(0)
     private val rejected = AtomicLong(0)
-    private val draining = Mutex()
+    internal val draining = Mutex()
     private var fenceDue = false
 
     @Volatile
@@ -91,10 +92,11 @@ class CaptureDrainer(
      *
      * @return how many events it applied. Exposed so tests can drain deterministically.
      */
-    suspend fun drainOnce(): Int = draining.withLock {
-        // Whoever else wanted a pass (a flush, the shutdown) waits here: the ring has exactly one
+    @Locked
+    internal suspend fun drainOnceLocked(): Int = withContext(NonCancellable) {
+        // Whoever else wants a pass (a flush, the shutdown) waits for the lock: the ring has exactly one
         // consumer, and two of them applied the same events twice.
-        withContext(NonCancellable) { drainLocked() }
+        drainAll()
     }
 
     /**
@@ -115,7 +117,7 @@ class CaptureDrainer(
         return ring.consumerCursor() >= upTo && ring.overflowAppliedTotal() >= queued
     }
 
-    private suspend fun drainLocked(): Int {
+    private suspend fun drainAll(): Int {
         // A capture that took its IDs before the swap may claim after it: the fence waits for it to land
         if (fenceDue && interning.quiescent()) {
             retireFence = ring.claimCursor()

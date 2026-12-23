@@ -1,5 +1,7 @@
 package com.tracel.storage.codec
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.storage.ffm.Bytes.i8
 import java.lang.foreign.MemorySegment
 
@@ -68,6 +70,7 @@ object CaptureSlot {
 
     // Field by field, no writer: the region thread allocates nothing
 
+    @RunsOn(ThreadContext.REGION)
     fun writeHeader(slots: MemorySegment, at: Long, cause: Int, deltas: Int, causedBy: Int, millis: Long) =
         with(Header) {
             type[slots, at] = HEADER
@@ -78,6 +81,7 @@ object CaptureSlot {
             gap.clear(slots, at)
         }
 
+    @RunsOn(ThreadContext.REGION)
     fun writeDelta(slots: MemorySegment, at: Long, holder: Int, itemKey: Int, amount: Long) = with(Delta) {
         type[slots, at] = DELTA
         gap.clear(slots, at)
@@ -87,6 +91,7 @@ object CaptureSlot {
         delta[slots, at] = amount
     }
 
+    @RunsOn(ThreadContext.REGION)
     fun writeRelease(slots: MemorySegment, at: Long, cause: Int, causedBy: Int, millis: Long, from: Int, to: Int) =
         with(Release) {
             type[slots, at] = RELEASE
@@ -98,6 +103,7 @@ object CaptureSlot {
             this.to[slots, at] = to
         }
 
+    @RunsOn(ThreadContext.REGION)
     fun writeWorldHeader(
         slots: MemorySegment, at: Long, cause: Int, action: Int, count: Int, causedBy: Int, millis: Long, worldId: Int,
     ) = with(WorldHeader) {
@@ -112,6 +118,7 @@ object CaptureSlot {
         gap2.clear(slots, at)
     }
 
+    @RunsOn(ThreadContext.REGION)
     fun writeWorldBlock(slots: MemorySegment, at: Long, x: Int, y: Int, z: Int, before: Int, after: Int) =
         with(WorldBlock) {
             type[slots, at] = WORLD_BLOCK

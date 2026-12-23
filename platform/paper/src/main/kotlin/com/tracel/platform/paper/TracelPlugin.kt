@@ -1,5 +1,7 @@
 package com.tracel.platform.paper
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.engine.store.ImportInterrupted
 import com.tracel.engine.store.StoreFormatException
 import com.tracel.platform.common.failure.failed
@@ -69,9 +71,8 @@ class TracelPlugin : JavaPlugin() {
 
     /**
      * Developer `Tracel` halt.
-     *
-     * Global region thread.
      */
+    @RunsOn(ThreadContext.GLOBAL)
     internal fun halt() {
         check(runtime != null) { "Tracel is already stopped." }
         stoppedOnPurpose = true
@@ -84,9 +85,8 @@ class TracelPlugin : JavaPlugin() {
 
     /**
      * Developer `Tracel` start.
-     *
-     * Global region thread.
      */
+    @RunsOn(ThreadContext.GLOBAL)
     internal fun resume() {
         check(runtime == null) { "Tracel is already running." }
         open()

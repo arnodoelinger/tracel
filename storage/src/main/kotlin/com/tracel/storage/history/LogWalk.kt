@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.annotations.Locked
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -19,27 +20,28 @@ class LogWalk<T> internal constructor(
     private val together: ((Hit, Hit) -> Boolean)? = null,
     private val make: StorageUnit.(List<Hit>) -> List<T>,
 ) : HistoryWalk<T> {
-    private val lock = Mutex()
+    internal val lock = Mutex()
     private val carry = ArrayList<Hit>()
 
     val read: Long get() = walk?.given ?: 0L
 
-    override suspend fun next(max: Int): List<T> {
+    override suspend fun next(max: Int): List<T> = nextRows(max)
+
+    @Locked
+    internal suspend fun nextRowsLocked(max: Int): List<T> {
         val walk = walk ?: return emptyList()
-        return lock.withLock {
-            storage.read {
-                while (true) {
-                    val hits = ArrayList<Hit>(carry)
-                    carry.clear()
-                    if (hits.size < max) hits += walk.next(this, max - hits.size)
-                    if (hits.isEmpty()) return@read emptyList()
-                    if (together != null) whole(walk, hits, together)
-                    val made = make(hits)
-                    if (made.isNotEmpty()) return@read made
-                }
-                @Suppress("UNREACHABLE_CODE")
-                emptyList()
+        return storage.read {
+            while (true) {
+                val hits = ArrayList<Hit>(carry)
+                carry.clear()
+                if (hits.size < max) hits += walk.next(this, max - hits.size)
+                if (hits.isEmpty()) return@read emptyList()
+                if (together != null) whole(walk, hits, together)
+                val made = make(hits)
+                if (made.isNotEmpty()) return@read made
             }
+            @Suppress("UNREACHABLE_CODE")
+            emptyList()
         }
     }
 

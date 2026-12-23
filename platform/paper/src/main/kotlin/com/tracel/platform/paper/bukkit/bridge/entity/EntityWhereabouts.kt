@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
@@ -18,9 +20,8 @@ fun EntityWhereabouts.remember(entity: Entity) {
 
 /**
  * Remember where [entity] is standing.
- *
- * Region thread and no storage hop.
  */
+@RunsOn(ThreadContext.REGION)
 fun GroundWhereabouts.remember(entity: Entity) {
     val loc = entity.location
     val world = loc.world ?: return

@@ -1,5 +1,7 @@
 package com.tracel.storage.capture
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.engine.capture.CaptureGate as CaptureGatePort // Lol
 import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.model.cause.CauseKind
@@ -20,6 +22,7 @@ import com.tracel.model.world.block.BlockEdits
  * full too, or interning is saturated. A caller that wants to know can look; a caller that does not
  * is correct to ignore it, because [CaptureRing.dropped] is counting either way.
  */
+@RunsOn(ThreadContext.REGION)
 class CaptureGate(private val ring: CaptureRing) : CaptureGatePort {
     val dropped: Long get() = ring.dropped
 

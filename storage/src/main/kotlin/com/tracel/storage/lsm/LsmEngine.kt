@@ -1,5 +1,6 @@
 package com.tracel.storage.lsm
 
+import com.tracel.annotations.Locked
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.common.io.closeQuietly
@@ -66,7 +67,7 @@ class LsmEngine(
 
     private val logger = Logger.getLogger(LsmEngine::class.java.name)
 
-    private val lock = ReentrantLock()
+    internal val lock = ReentrantLock()
     private val flushed = lock.newCondition()
 
     private val flusher = Executors.newSingleThreadExecutor { runnable ->
@@ -247,11 +248,12 @@ class LsmEngine(
         }
     }
 
-    override fun sync() {
-        lock.withLock {
-            failure?.let { throw WritesStopped(it.since, it.cause ?: it, it.fatal) }
-            stopOnFailure { logs.sync() }
-        }
+    override fun sync(): Unit = syncLogs()
+
+    @Locked
+    internal fun syncLogsLocked() {
+        failure?.let { throw WritesStopped(it.since, it.cause ?: it, it.fatal) }
+        stopOnFailure { logs.sync() }
     }
 
     override fun stats(): EngineStats {
@@ -454,7 +456,7 @@ class LsmEngine(
         var waited = 0L
         while (version.frozen.size >= config.maxFrozenMemtables) {
             check(!closed) { "Storage engine is closed." }
-            flushFailure?.let { throw stop(it) }
+            flushFailure?.let { throw stop(it, healable = true) }
             flushed.await(FLUSH_POLL_MILLIS.toLong(), TimeUnit.MILLISECONDS)
             waited += FLUSH_POLL_MILLIS
             if (waited == FLUSH_WAIT_MILLIS) {
@@ -711,7 +713,8 @@ class LsmEngine(
         window = from.meta.window,
     )
 
-    private fun reserveSegmentId(): Long = lock.withLock { nextFileId++.also { writing += it } }
+    @Locked
+    internal fun reserveSegmentIdLocked(): Long = nextFileId++.also { writing += it }
 
     // endregion
 
@@ -722,7 +725,7 @@ class LsmEngine(
     } catch (e: WritesStopped) {
         throw e
     } catch (e: Throwable) {
-        throw stop(e)
+        throw stop(e, healable = true)
     }
 
     private inline fun stopAfterCommit(work: () -> Unit) {
@@ -730,11 +733,12 @@ class LsmEngine(
             work()
         } catch (_: WritesStopped) {
         } catch (e: Throwable) {
-            stop(e)
+            stop(e, healable = true)
         }
     }
 
-    private fun stop(cause: Throwable, healable: Boolean = true): WritesStopped = lock.withLock {
+    @Locked
+    internal fun stopLocked(cause: Throwable, healable: Boolean): WritesStopped {
         failure?.let { return it }
         if (closed) return WritesStopped(System.currentTimeMillis(), cause)
         val stopped = WritesStopped(System.currentTimeMillis(), cause, fatal = !healable || cause.isHopeless())
@@ -743,7 +747,7 @@ class LsmEngine(
         val after = if (healable) "New history is kept in memory. Retrying." else "Nothing is written until a restart."
         logger.log(Level.SEVERE, "Storage stopped writing (${cause.reason()}). $after", cause)
         if (healable) scheduleHeal()
-        stopped
+        return stopped
     }
 
     private fun Throwable.isHopeless(): Boolean = generateSequence(this) { it.cause }.any {
@@ -847,15 +851,16 @@ class LsmEngine(
         return manifest
     }
 
-    private fun dropNow(category: Int, endedBefore: Long): Dropped = lock.withLock {
-        if (closed) return@withLock Dropped(0, 0, 0)
+    @Locked
+    internal fun dropNowLocked(category: Int, endedBefore: Long): Dropped {
+        if (closed) return Dropped(0, 0, 0)
         val doomed = version.segments.filter {
             it.meta.category == category && (it.meta.window + 1) * config.windowMillis <= endedBefore
         }
-        if (doomed.isEmpty()) return@withLock Dropped(0, 0, 0)
+        if (doomed.isEmpty()) return Dropped(0, 0, 0)
         open.removeAll(doomed.toSet())
         install(version.compacted(doomed, emptyList(), generation.incrementAndGet()), segments = doomed)
-        Dropped(doomed.size, doomed.sumOf { it.meta.entries.toLong() }, doomed.sumOf { it.meta.fileBytes })
+        return Dropped(doomed.size, doomed.sumOf { it.meta.entries.toLong() }, doomed.sumOf { it.meta.fileBytes })
     }
 
     private fun rewriteNow(id: Long, edit: (ByteArray, MemorySegment?) -> SegmentEdit): Rewritten {

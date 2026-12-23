@@ -1,6 +1,7 @@
 package com.tracel.storage.codec
 
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.event.EventKind
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
@@ -8,11 +9,15 @@ import com.tracel.model.holder.SourceKind
 import com.tracel.model.item.ContentHash
 import com.tracel.model.item.ItemKey
 import com.tracel.model.log.LogKind
+import com.tracel.model.rollback.JobStage
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.world.ActionKind
 import com.tracel.model.world.WorldId
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.storage.chrono.Lane
+import com.tracel.storage.chrono.capsule.CapsuleSection
+import com.tracel.storage.chrono.capsule.ExtraSide
 import com.tracel.storage.ffm.Key
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -21,65 +26,27 @@ import java.util.*
 
 class CodecGoldensTest {
     @Test
-    fun `CauseKind ordinals are what is already on disk`() {
-        assertEquals(
-            listOf(
-                "PLAYER_ACTION", "EXPLOSION", "MACHINE", "CRAFT", "BLOCK_BREAK", "ROLLBACK",
-                "INVOLUTION", "ENTITY_ACTION", "NATURAL", "PLUGIN", "UNKNOWN", "WEAR", "PROJECTILE",
-                "LIGHTNING", "FIRE", "FLUID", "GROWTH", "HOPPER", "DISPENSER", "DROPPER",
-                "UNSEEN", "PREDATES",
-            ),
-            CauseKind.entries.map { it.name },
+    fun `the order of every stored enum is what is already on disk`() {
+        val onDisk = mapOf(
+            CauseKind.entries to "PLAYER_ACTION EXPLOSION MACHINE CRAFT BLOCK_BREAK ROLLBACK INVOLUTION ENTITY_ACTION " +
+                    "NATURAL PLUGIN UNKNOWN WEAR PROJECTILE LIGHTNING FIRE FLUID GROWTH HOPPER DISPENSER DROPPER " +
+                    "UNSEEN PREDATES",
+            ActionKind.entries to "BLOCK_PLACE BLOCK_BREAK BLOCK_CHANGE SIGN_EDIT ENTITY_SPAWN ENTITY_REMOVE " +
+                    "ENTITY_CHANGE BLOCK_CLICK BLOCK_GROW",
+            LogKind.entries to "TRANSACTION WORLD",
+            FlowKind.entries to "MOVE MINT BURN TRANSFORM_IN TRANSFORM_OUT",
+            SinkKind.entries to "HAZARD DESPAWN BURN_FUEL CRAFT_CONSUME COMMAND ROLLBACK_BURN UNTRACKED_GAP " +
+                    "UNATTRIBUTED CREATIVE",
+            SourceKind.entries to "MOB_DROP CRAFT CREATIVE COMMAND WORLDGEN ROLLBACK_MINT UNTRACKED_GAP " +
+                    "UNATTRIBUTED PLUGIN",
+            EventKind.entries to "CHAT COMMAND JOIN QUIT DEATH SHOOT HIT CLICK SET PULL PUSH SLEEP TRADE TELEPORT CUSTOM",
+            JobStage.entries to "BEGUN READY UNDOING DONE UNDONE",
+            Lane.entries to "BLOCKS ENTITIES EVENTS ITEMS CONTAINERS VISITS MODES",
+            CapsuleSection.entries to "SUBJECTS ACTORS KINDS CELLS ROWS TAIL",
+            ExtraSide.entries to "ENTRY EXIT AFTER BREAK",
         )
-    }
-
-    @Test
-    fun `ActionKind ordinals are what is already on disk`() {
-        assertEquals(
-            listOf(
-                "BLOCK_PLACE", "BLOCK_BREAK", "BLOCK_CHANGE", "SIGN_EDIT",
-                "ENTITY_SPAWN", "ENTITY_REMOVE", "ENTITY_CHANGE", "BLOCK_CLICK", "BLOCK_GROW",
-            ),
-            ActionKind.entries.map { it.name },
-        )
-    }
-
-    @Test
-    fun `LogKind ordinals are what is already on disk`() {
-        assertEquals(listOf("TRANSACTION", "WORLD"), LogKind.entries.map { it.name })
-    }
-
-    @Test
-    fun `FlowKind ordinals are what is already on disk`() {
-        assertEquals(
-            listOf("MOVE", "MINT", "BURN", "TRANSFORM_IN", "TRANSFORM_OUT"),
-            FlowKind.entries.map { it.name },
-        )
-    }
-
-    @Test
-    fun `SinkKind and SourceKind ordinals are what is already on disk`() {
-        assertEquals(
-            listOf(
-                "HAZARD", "DESPAWN", "BURN_FUEL", "CRAFT_CONSUME", "COMMAND", "ROLLBACK_BURN",
-                "UNTRACKED_GAP", "UNATTRIBUTED", "CREATIVE",
-            ),
-            SinkKind.entries.map { it.name },
-        )
-        assertEquals(
-            listOf(
-                "MOB_DROP",
-                "CRAFT",
-                "CREATIVE",
-                "COMMAND",
-                "WORLDGEN",
-                "ROLLBACK_MINT",
-                "UNTRACKED_GAP",
-                "UNATTRIBUTED",
-                "PLUGIN",
-            ),
-            SourceKind.entries.map { it.name },
-        )
+        for ([entries, names] in onDisk) assertEquals(names, entries.joinToString(" ") { it.name })
+        Lane.entries.forEachIndexed { at, lane -> assertEquals(at, lane.id, "${lane.name} is read back by its place") }
     }
 
     @Test

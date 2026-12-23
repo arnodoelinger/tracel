@@ -1,10 +1,11 @@
 package com.tracel.storage.chrono.bits
 
+import com.tracel.annotations.SingleWriter
+
 /**
  * A growable little-endian byte buffer, which every encoder in here writes into.
- *
- * Not thread-safe.
  */
+@SingleWriter
 class ByteWriter(initial: Int = 256) {
     private var buf = ByteArray(maxOf(initial, 16))
 

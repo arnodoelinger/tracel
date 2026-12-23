@@ -1,8 +1,11 @@
 package com.tracel.model.cause
 
+import com.tracel.annotations.Stored
+
 /**
  * Why a transaction happened. Recorded on every transaction.
  */
+@Stored
 public enum class CauseKind {
     PLAYER_ACTION,
     EXPLOSION,

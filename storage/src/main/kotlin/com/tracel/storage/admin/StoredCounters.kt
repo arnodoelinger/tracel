@@ -1,5 +1,6 @@
 package com.tracel.storage.admin
 
+import com.tracel.annotations.Locked
 import com.tracel.engine.store.Counters
 import com.tracel.model.log.Seq
 import com.tracel.model.lot.LotId
@@ -20,7 +21,7 @@ import kotlin.concurrent.withLock
 class StoredCounters(private val storage: TracelStorage, private val blockSize: Long = DEFAULT_BLOCK_SIZE) : Counters {
     private class Reservation(var next: Long, var exhaustedAt: Long)
 
-    private val lock = ReentrantLock()
+    internal val lock = ReentrantLock()
     private val reserved = HashMap<Int, Reservation>()
 
     private val issued = AtomicLong()
@@ -28,7 +29,7 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
     override val seqIssued: Long get() = issued.get()
 
     init {
-        storage.afterReplace(::forget)
+        storage.afterReplace(this::forget)
     }
 
     /**
@@ -95,8 +96,9 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
     /**
      * Drops the blocks held in memory: the store they were reserved from was replaced.
      */
-    fun forget() {
-        lock.withLock { reserved.clear() }
+    @Locked
+    internal fun forgetLocked() {
+        reserved.clear()
     }
 
     private suspend fun next(name: Int, count: Int = 1): Long {
@@ -116,7 +118,8 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         }
     }
 
-    private fun nextOn(unit: StorageUnit, name: Int): Long = lock.withLock {
+    @Locked
+    internal fun nextOnLocked(unit: StorageUnit, name: Int): Long {
         val reservation = reserved[name]
         if (reservation != null && reservation.next < reservation.exhaustedAt) return reservation.next++
         val key = Tag.COUNTER[name]
@@ -124,7 +127,7 @@ class StoredCounters(private val storage: TracelStorage, private val blockSize: 
         unit.putPinned(key, Scalar.long(start + blockSize))
         keepSpent(unit, key, start + blockSize)
         reserved[name] = Reservation(start + 1, start + blockSize)
-        start
+        return start
     }
 
     private suspend fun reserve(name: Int, size: Long): Long = storage.write {

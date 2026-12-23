@@ -1,5 +1,6 @@
 package com.tracel.model.rollback
 
+import com.tracel.annotations.Stored
 import com.tracel.model.holder.HolderId
 
 /**
@@ -21,6 +22,7 @@ public data class RollbackJobRecord(
 /**
  * How far a job has got, as long as a crash could still take some of it back.
  */
+@Stored
 public enum class JobStage {
     BEGUN,
     READY,

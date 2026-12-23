@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.ledger.Ingredient
@@ -304,8 +306,9 @@ class MaterialCapture internal constructor(private val services: TracelServices)
     /**
      * Diff live inventories vs. ledger.
      *
-     * Must run on the region thread that owns [player].
+     * On the region that owns [player].
      */
+    @RunsOn(ThreadContext.REGION)
     fun reconcile(
         inventories: List<Inventory>,
         player: Player,

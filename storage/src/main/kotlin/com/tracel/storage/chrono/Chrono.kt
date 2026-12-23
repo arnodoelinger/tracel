@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono
 
+import com.tracel.annotations.Locked
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.io.reason
 import com.tracel.storage.StorageUnit
@@ -47,7 +48,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         },
     )
 
-    private val mergeLock = Mutex()
+    internal val mergeLock = Mutex()
     private val newest = LongArray(Lane.entries.size)
 
     internal val fragmentTiles = FragmentTiles()
@@ -92,7 +93,8 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
      * Runs [block] with the merger held off: a purge rewrites capsules,
      * and a merge in the middle would resurrect rows.
      */
-    suspend fun <T> pausingMerges(block: suspend () -> T): T = mergeLock.withLock { block() }
+    @Locked
+    internal suspend fun <T> pausingMergesLocked(block: suspend () -> T): T = block()
 
     /**
      * Merges everything that waits, now.

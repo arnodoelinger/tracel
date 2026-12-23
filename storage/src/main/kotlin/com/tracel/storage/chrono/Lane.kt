@@ -1,5 +1,6 @@
 package com.tracel.storage.chrono
 
+import com.tracel.annotations.Stored
 import com.tracel.storage.chrono.capsule.*
 import com.tracel.storage.chrono.lith.Bursts
 import com.tracel.storage.chrono.lith.Voids
@@ -8,6 +9,7 @@ import java.lang.foreign.MemorySegment
 /**
  * A kind of history a tile keeps, each in capsules of its own format.
  */
+@Stored
 enum class Lane(val id: Int, val magic: Int) {
     BLOCKS(0, 0xC7) {
         override fun open(bytes: MemorySegment): CapsuleView =

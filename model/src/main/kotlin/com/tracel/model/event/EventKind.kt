@@ -1,8 +1,11 @@
 package com.tracel.model.event
 
+import com.tracel.annotations.Stored
+
 /**
  * What somebody did that changed neither the world nor who holds what.
  */
+@Stored
 public enum class EventKind {
     CHAT,
     COMMAND,

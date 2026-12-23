@@ -2,6 +2,8 @@ package com.tracel.storage
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
+import com.tracel.annotations.RunsOn
+import com.tracel.annotations.ThreadContext
 import com.tracel.engine.actor.EntityKindSource
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -63,12 +65,16 @@ class Interning(
 
     private val local = ThreadLocal.withInitial { ThreadCache() }
 
+    @RunsOn(ThreadContext.REGION)
     fun holderIdForCapture(holder: HolderId): Int = forCapture(holders, holder)
 
+    @RunsOn(ThreadContext.REGION)
     fun itemKeyIdForCapture(itemKey: ItemKey): Int = forCapture(itemKeys, itemKey)
 
+    @RunsOn(ThreadContext.REGION)
     fun blockDataIdForCapture(blockData: BlockDataKey): Int = forCapture(this.blockData, blockData)
 
+    @RunsOn(ThreadContext.REGION)
     fun worldIdForCapture(world: WorldId): Int = forCapture(worlds, world)
 
     private fun <T : Any> forCapture(table: Interned<T>, value: T): Int {
@@ -269,16 +275,21 @@ class Interning(
         return true
     }
 
-    // Storage path: the writer thread, inside an open unit
+    // Storage path: inside an open unit
 
+    @RunsOn(ThreadContext.STORAGE)
     fun internHolder(unit: StorageUnit, holder: HolderId): Int = holders.intern(unit, holder)
 
+    @RunsOn(ThreadContext.STORAGE)
     fun internItemKey(unit: StorageUnit, itemKey: ItemKey): Int = itemKeys.intern(unit, itemKey)
 
+    @RunsOn(ThreadContext.STORAGE)
     fun internWorld(unit: StorageUnit, world: WorldId): Int = worlds.intern(unit, world)
 
+    @RunsOn(ThreadContext.STORAGE)
     fun internBlockData(unit: StorageUnit, blockData: BlockDataKey): Int = this.blockData.intern(unit, blockData)
 
+    @RunsOn(ThreadContext.STORAGE)
     fun internEntityType(unit: StorageUnit, entityType: EntityTypeKey): Int = entityTypes.intern(unit, entityType)
 
     fun findHolderId(unit: StorageUnit, holder: HolderId): Int? = holders.find(unit, holder)

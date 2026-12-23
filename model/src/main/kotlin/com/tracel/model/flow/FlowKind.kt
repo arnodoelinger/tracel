@@ -1,8 +1,11 @@
 package com.tracel.model.flow
 
+import com.tracel.annotations.Stored
+
 /**
  * What a [Flow] represents.
  */
+@Stored
 public enum class FlowKind {
     /**
      * Relocated from one real holder to another — nothing created or destroyed.

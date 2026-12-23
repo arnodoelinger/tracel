@@ -1,5 +1,6 @@
 package com.tracel.storage
 
+import com.tracel.annotations.SingleWriter
 import com.tracel.platform.common.failure.failed
 import com.tracel.storage.ffm.Key
 import com.tracel.storage.spi.EngineCursor
@@ -13,8 +14,9 @@ import java.util.logging.Logger
  * One unit of storage work: a snapshot to read from and a batch to write into, committed
  * together or not at all.
  *
- * Not thread-safe: the thread that opened it writes it.
+ * The thread that opened it writes it.
  */
+@SingleWriter
 class StorageUnit(
     private val snapshot: EngineSnapshot,
     val batch: MutationBatch,

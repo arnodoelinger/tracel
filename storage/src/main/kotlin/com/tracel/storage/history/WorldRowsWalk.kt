@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.annotations.Locked
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.model.holder.HolderId
@@ -27,14 +28,17 @@ internal class WorldRowsWalk(
     private val interning: Interning,
     private val walk: NewestWalk?,
 ) : HistoryWalk<WorldRows> {
-    private val lock = Mutex()
+    internal val lock = Mutex()
     private var holders = arrayOfNulls<HolderId>(64)
     private var blocks = arrayOfNulls<BlockDataKey>(256)
     private var worlds = arrayOfNulls<WorldId>(8)
 
-    override suspend fun next(max: Int): List<WorldRows> {
+    override suspend fun next(max: Int): List<WorldRows> = nextRows(max)
+
+    @Locked
+    internal suspend fun nextRowsLocked(max: Int): List<WorldRows> {
         val walk = walk ?: return emptyList()
-        return lock.withLock { storage.read { batch(this, walk, max) } }
+        return storage.read { batch(this, walk, max) }
     }
 
     private fun batch(unit: StorageUnit, walk: NewestWalk, max: Int): List<WorldRows> {
