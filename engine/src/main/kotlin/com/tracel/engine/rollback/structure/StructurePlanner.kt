@@ -51,7 +51,7 @@ public class StructurePlanner(private val rules: WorldRules) {
     /**
      * [planAll] of the entities alone.
      */
-    public fun planEntities(changes: List<WorldChange>): Outcome {
+    public fun planEntities(changes: List<WorldChange>, risen: Set<UUID> = emptySet()): Outcome {
         val create = mutableListOf<StructureStep>()
         val destroy = mutableListOf<StructureStep>()
         val bornAndGone = HashSet<UUID>()
@@ -90,7 +90,7 @@ public class StructurePlanner(private val rules: WorldRules) {
 
                 before != now ->
                     // Still standing: change-in-place; undo puts the newer shape back
-                    create += StructureStep.SpawnEntity(at, entity, before, now)
+                    create += StructureStep.SpawnEntity(at, entity, before, now.takeIf { entity !in risen })
             }
         }
 

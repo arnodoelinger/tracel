@@ -78,7 +78,8 @@ private fun EntityShape.putHullBack(
         val drifted = runCatching {
             self.world != world || self.location.distanceSquared(loc) > DRIFTED * DRIFTED
         }.getOrDefault(false)
-        if (drifted && self !is Hanging) {
+        val seated = extras.vehicle != null && self.vehicle?.uniqueId == extras.vehicle
+        if (drifted && !seated && self !is Hanging) {
             runCatching { self.teleportAsync(loc) }.orLog(Tried.LOOKS)
         }
         self.setRotation(yaw, pitch)
@@ -110,7 +111,14 @@ private fun EntityShape.putHullBack(
         }
     }
     if (opaque == null) spawnByType(world, loc)?.let {
-        if (expected != null) warnLostIdentity(type.value, expected)
+        when {
+            expected == null -> Unit
+
+            // A knot has no cargo, only animals on it;
+            // they look it up by the old ID.
+            it is LeashHitch -> EntityAliases.remember(expected, it.uniqueId)
+            else -> warnLostIdentity(type.value, expected)
+        }
         return it
     }
     if (FallingBlockAdapter.isType(type.value)) {

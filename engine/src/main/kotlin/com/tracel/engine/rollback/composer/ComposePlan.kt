@@ -19,11 +19,15 @@ import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.parts
 import com.tracel.model.rollback.placedHolder
+import com.tracel.model.world.ActionKind
+import com.tracel.model.world.ChangeSubject
 import com.tracel.model.world.TILE_SHIFT
+import com.tracel.model.world.WorldChange
+import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 public const val FULL_FLUSH_SECONDS: Int = 60
 private const val FLUSH_ROUND_PAUSE_MILLIS = 50L
@@ -73,7 +77,7 @@ public suspend fun RollbackComposer.planRollback(
     val entities = if (laid.isEmpty()) born else (born + laid).distinctBy { it.seq }
 
     // Structure first, then material
-    val alive = StructurePlanner(host.rules).planEntities(entities)
+    val alive = StructurePlanner(host.rules).planEntities(entities, risen(entities, wide))
 
     // A filter that leaves something out leaves out what the world did next, too
     val planner = TilePlanner(
@@ -111,6 +115,13 @@ public suspend fun RollbackComposer.planRollback(
         taken = taken,
         asItStood = filter.region?.takeIf { structure && imported == 0 && filter.leavesNothingOut() },
     )
+}
+
+private suspend fun RollbackComposer.risen(entities: List<WorldChange>, wide: LookupFilter): Set<UUID> {
+    val standing = entities.any { it.action == ActionKind.ENTITY_CHANGE }
+    if (!standing || wide.actions.isNotEmpty() && ActionKind.ENTITY_REMOVE !in wide.actions) return emptySet()
+    val died = host.worldLog.entityEnds(wide.copy(actions = setOf(ActionKind.ENTITY_REMOVE)))
+    return died.mapNotNullTo(HashSet()) { (it.subject as? ChangeSubject.Entity)?.entity }
 }
 
 private class Covered(private val steps: List<StructureStep>, private val live: Set<HolderId>) : AbstractSet<HolderId>() {

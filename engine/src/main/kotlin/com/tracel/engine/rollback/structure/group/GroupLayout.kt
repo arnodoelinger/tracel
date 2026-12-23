@@ -8,7 +8,6 @@ import com.tracel.model.world.BlockPos
 import com.tracel.model.world.block.BlockShape
 import com.tracel.model.world.entity.leashHolder
 import com.tracel.model.world.entity.vehicle
-import java.util.UUID
 
 private enum class Place { STANDALONE, CLEARED, GRAVITY, ATTACHED }
 
@@ -156,13 +155,23 @@ public suspend fun spawnOrder(
     spawns: List<StructureStep.SpawnEntity>,
     pace: suspend () -> Unit,
 ): List<StructureStep.SpawnEntity> {
-    val anchors = HashSet<UUID>()
+    if (spawns.none { it.shape.extras.leashHolder != null || it.shape.extras.vehicle != null }) return spawns
+    val byId = spawns.associateBy { it.entity }
+    val ordered = LinkedHashSet<StructureStep.SpawnEntity>()
     for (step in spawns) {
         pace()
-        step.shape.extras.leashHolder?.let(anchors::add)
-        step.shape.extras.vehicle?.let(anchors::add)
+        val chain = ArrayDeque(listOf(step))
+        val seen = hashSetOf(step.entity)
+        var i = 0
+        while (i < chain.size) {
+            val extras = chain[i++].shape.extras
+            for (anchor in listOfNotNull(extras.leashHolder, extras.vehicle)) {
+                if (seen.add(anchor)) byId[anchor]?.let(chain::add)
+            }
+        }
+        ordered.addAll(chain.asReversed())
     }
-    return if (anchors.isEmpty()) spawns else spawns.sortedBy { if (it.entity in anchors) 0 else 1 }
+    return ordered.toList()
 }
 
 private fun placeOf(target: BlockShape, facts: BlockFacts): Place = when {

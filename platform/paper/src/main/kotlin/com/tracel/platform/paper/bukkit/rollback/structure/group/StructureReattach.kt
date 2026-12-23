@@ -11,7 +11,10 @@ import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.entity.Entity
 
-private const val REATTACH_DELAY_TICKS = 5L // TODO: leave 5L?
+// The other end may be in a region that is slower to finish:
+// twice as long each time, 155 ticks in all.
+private const val REATTACH_DELAY_TICKS = 5L
+private const val REATTACH_TRIES = 5
 
 /**
  * Link an entity to its leash holder and vehicle.
@@ -28,10 +31,12 @@ internal fun Entity.linkedAsRecorded(shape: EntityShape): Boolean {
 internal fun StructureRestorer.reattachLater(
     hull: Entity,
     shape: EntityShape,
+    attempt: Int = 0,
 ) {
     runCatching {
         hull.scheduler.runDelayed(services.plugin, {
             if (!hull.isValid || hull.linkedAsRecorded(shape)) return@runDelayed
+            if (attempt + 1 < REATTACH_TRIES) return@runDelayed reattachLater(hull, shape, attempt + 1)
 
             // Do not cut a working lead because a seat is still missing
             Warnings.once(logger, "link:${hull.type}") {
@@ -39,6 +44,6 @@ internal fun StructureRestorer.reattachLater(
                 "Restored a ${hull.type.name.lowercase()} whose leash holder or vehicle " +
                         "($holder) was not put back in time. It keeps whatever link it has."
             }
-        }, {}, REATTACH_DELAY_TICKS)
+        }, {}, REATTACH_DELAY_TICKS shl attempt)
     }.orLog(Tried.SCHEDULE)
 }
