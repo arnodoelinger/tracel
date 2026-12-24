@@ -4,33 +4,27 @@ import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRuns
-import com.tracel.engine.rollback.involution.InvolutionExecutor
-import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.Product
-import com.tracel.model.rollback.InvolutionOutcome
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackOutcome
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.RollbackTarget
-import com.tracel.model.rollback.destinationFor
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.Product
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.rollback.ledger.undo.UndoLedger
+import com.tracel.engine.rollback.ledger.undo.UndoWriter
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.run
-import java.nio.file.Path
-import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.nio.file.Path
+import kotlin.random.Random
 
 class TakeRunEquivalenceTest {
     private val holders: List<HolderId> = listOf(
@@ -85,15 +79,15 @@ class TakeRunEquivalenceTest {
         return made
     }
 
-    private fun undoer(stack: Stack) = InvolutionJobCoordinator(
+    private fun undoer(stack: Stack) = UndoLedger(
         jobs = stack.jobs,
         ledger = stack.ledger,
         leases = stack.leases,
-        journal = stack.involutionJournal,
-        executor = InvolutionExecutor(
+        journal = stack.undoJournal,
+        writer = UndoWriter(
             ledger = stack.ledger,
             log = stack.log,
-            journal = stack.involutionJournal,
+            journal = stack.undoJournal,
             nextTxnId = stack.counters::nextTxnId,
             nextSeq = stack.counters::nextSeq,
         ),
@@ -134,8 +128,8 @@ class TakeRunEquivalenceTest {
                     RollbackTarget.PerRoot(roots.associateWith { holders.random(random) })
                 }
 
-                val fast = runs.rollbackCoordinator().run(RollbackJobId(1), roots, target, runs.jobs)
-                val slow = walked.rollbackCoordinator(LotLedger(Walked(walked.repo)))
+                val fast = runs.rollbackLedger().run(RollbackJobId(1), roots, target, runs.jobs)
+                val slow = walked.rollbackLedger(LotLedger(Walked(walked.repo)))
                     .run(RollbackJobId(1), roots, target, walked.jobs)
                 assertTrue(fast is RollbackOutcome.Applied, "seed $seed: $fast")
                 assertTrue(slow is RollbackOutcome.Applied, "seed $seed: $slow")
@@ -155,10 +149,10 @@ class TakeRunEquivalenceTest {
 
                 val undoFast = undoer(runs).undo(RollbackJobId(1))
                 val undoSlow = undoer(walked).undo(RollbackJobId(1))
-                assertTrue(undoFast is InvolutionOutcome.Undone, "seed $seed: $undoFast")
+                assertTrue(undoFast is UndoOutcome.Undone, "seed $seed: $undoFast")
                 assertEquals(
-                    (undoSlow as InvolutionOutcome.Undone).steps.toSet(),
-                    (undoFast as InvolutionOutcome.Undone).steps.toSet(),
+                    (undoSlow as UndoOutcome.Undone).steps.toSet(),
+                    (undoFast as UndoOutcome.Undone).steps.toSet(),
                     "seed $seed: same undo",
                 )
                 assertEquals(state(walked), state(runs), "seed $seed: same ledger after the undo")

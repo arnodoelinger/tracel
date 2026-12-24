@@ -1,14 +1,13 @@
 package com.tracel.tests.log
 
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.log.Seq
+import com.tracel.engine.model.world.*
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.world.memory.InMemoryWorldLog
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.log.Seq
-import com.tracel.model.world.*
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockShape
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest

@@ -2,8 +2,8 @@ package com.tracel.platform.paper.listener.material.place
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.bridge.block.accountMovesTo
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId

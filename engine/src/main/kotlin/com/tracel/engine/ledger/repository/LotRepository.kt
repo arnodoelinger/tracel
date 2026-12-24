@@ -1,7 +1,7 @@
 package com.tracel.engine.ledger.repository
 
-import com.tracel.model.lot.LotId
-import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.engine.common.UnitOfWork
+import com.tracel.engine.model.lot.LotId
 
 /**
  * Storage port for lots, their edges, and where they currently sit.

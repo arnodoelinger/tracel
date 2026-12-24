@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.platform.common.geometry.chunkKey
-import com.tracel.platform.common.geometry.chunkKeyX
-import com.tracel.platform.common.geometry.chunkKeyZ
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.chunkKey
+import com.tracel.engine.model.world.chunkKeyX
+import com.tracel.engine.model.world.chunkKeyZ
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import org.bukkit.World
 import org.bukkit.entity.Hanging

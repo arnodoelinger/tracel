@@ -1,8 +1,7 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
-import com.tracel.model.world.entity.*
-import com.tracel.platform.common.failure.orLog
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockFace
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.world.entity.*
 import com.tracel.platform.paper.bukkit.entity.face
 import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.bukkit.ledger.entity.stripCargo

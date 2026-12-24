@@ -1,17 +1,12 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
 import com.tracel.annotations.Throttled
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.blockPos
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
-import com.tracel.model.rollback.ENTITY_GONE_AFTER_RESTORE
-import com.tracel.model.rollback.ENTITY_GONE_AT_PLAN
-import com.tracel.model.rollback.EntityCensus
-import com.tracel.model.rollback.Spill
-import com.tracel.model.world.BlockPos
-import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.common.failure.rescueAll
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.rescueAll
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.item.Experience
 import com.tracel.platform.paper.bukkit.rollback.material.census.census
@@ -22,7 +17,10 @@ import com.tracel.platform.paper.rollback.MaterialRestorer
 import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
 import com.tracel.platform.paper.services.monitoring.Throttle
 import com.tracel.platform.paper.util.geometry.regionKey
-import kotlinx.coroutines.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.World
@@ -197,10 +195,4 @@ private fun MaterialRestorer.takeOrb(holder: HolderId.ItemEntity, orb: Experienc
     selfManagedSpawns.forget(holder.uuid)
     selfManagedWorld.whileRestoring { orb.remove() }
     return if (remaining == 0L) null else ApplyResult.Failed("short", mapOf(Experience.KEY to -remaining))
-}
-
-internal fun HolderId.toBlockHolder(): HolderId.Block? = when (this) {
-    is HolderId.Block -> this
-    is HolderId.PlacedBlock -> HolderId.Block(world, x, y, z)
-    else -> blockPos()?.let { (val world, val x, val y, val z) -> HolderId.Block(world, x, y, z) }
 }

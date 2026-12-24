@@ -1,18 +1,12 @@
 package com.tracel.platform.paper.services.startup
 
-import com.tracel.engine.rollback.RollbackGenius
-import com.tracel.engine.rollback.lease.Leases
-import com.tracel.model.rollback.Recovered
-import com.tracel.platform.common.failure.attempt
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.model.rollback.Recovered
+import com.tracel.engine.rollback.RollbackFeature
+import com.tracel.engine.rollback.ledger.Leases
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.common.scheduler.TracelSchedulers
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import org.bukkit.plugin.Plugin
 import java.util.logging.Level
 import kotlin.time.Duration.Companion.seconds
@@ -30,7 +24,7 @@ internal class RollbackCare(
     private val scope: CoroutineScope,
     private val schedulers: TracelSchedulers,
     private val leases: Leases,
-    private val rollbacks: RollbackGenius,
+    private val rollbacks: RollbackFeature,
 ) : Part {
     val recovered: Deferred<List<Recovered>> = scope.async(start = CoroutineStart.LAZY) {
         freeLots()
@@ -44,7 +38,7 @@ internal class RollbackCare(
         }
     }
 
-    override suspend fun stop() = rollbacks.worldSaved(last = true)
+    override suspend fun stop() = rollbacks.recovery.worldSaved(last = true)
 
     private suspend fun freeLots() {
         val freed = leases.reapAbandoned(System.currentTimeMillis(), 0L)
@@ -54,18 +48,18 @@ internal class RollbackCare(
 
     private suspend fun recover(): List<Recovered> {
         withContext(schedulers.global) {}
-        if (!rollbacks.claimGate()) return emptyList()
+        if (!rollbacks.slot.claim()) return emptyList()
         return try {
-            rollbacks.recover().onEach(::tell)
+            rollbacks.recovery.run().onEach(::tell)
         } finally {
-            rollbacks.releaseGate()
+            rollbacks.slot.release()
         }
     }
 
     private suspend fun rehearse() {
         while (true) {
             delay(LOOKS_EVERY)
-            if (rollbacks.isRunning) continue
+            if (rollbacks.slot.isBusy) continue
             val done = attempt { rollbacks.rehearse(LASTS) }.getOrElse { failure ->
                 plugin.logger.log(Level.FINE, "Could not warm rollbacks up.", failure)
                 return

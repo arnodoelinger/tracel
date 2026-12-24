@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.world
 
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.World
 import org.bukkit.block.BlockState

@@ -1,8 +1,8 @@
 package com.tracel.engine.store
 
-import com.tracel.model.log.Seq
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.transaction.TxnId
+import com.tracel.engine.model.log.Seq
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.transaction.TxnId
 
 /**
  * Durable ID allocation.

@@ -1,20 +1,20 @@
 package com.tracel.storage.ledger
 
-import com.tracel.model.item.Quantity
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.run
-import java.nio.file.Path
-import java.util.Locale
-import kotlin.time.TimeSource
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.util.*
+import kotlin.time.TimeSource
 
 class LedgerScalingTest {
     private suspend fun perStepMicros(dir: Path, steps: Int): Double {
@@ -27,7 +27,7 @@ class LedgerScalingTest {
             val perRoot = RollbackTarget.PerRoot(roots.withIndex().associate { [i, lot] -> lot to block(i, 64, 0) })
 
             val began = TimeSource.Monotonic.markNow()
-            stack.rollbackCoordinator().run(RollbackJobId(1), roots, target = perRoot)
+            stack.rollbackLedger().run(RollbackJobId(1), roots, target = perRoot)
             return began.elapsedNow().inWholeNanoseconds / 1000.0 / steps
         }
     }

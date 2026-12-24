@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.integration.coreprotect.translate
 
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.WorldId
 import java.util.*
 
 /**

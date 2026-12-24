@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.api.read
 
 import com.tracel.engine.log.lookup.ChangeMatch
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.entity.EntityShape
-import com.tracel.model.world.entity.opaque
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.model.world.entity.opaque
 import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.cartridges.cargo.SignText
 

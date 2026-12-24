@@ -1,8 +1,8 @@
 package com.tracel.engine.capture.material
 
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**

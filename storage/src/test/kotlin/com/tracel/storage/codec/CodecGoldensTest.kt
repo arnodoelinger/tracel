@@ -1,20 +1,20 @@
 package com.tracel.storage.codec
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.event.EventKind
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.holder.SourceKind
-import com.tracel.model.item.ContentHash
-import com.tracel.model.item.ItemKey
-import com.tracel.model.log.LogKind
-import com.tracel.model.rollback.JobStage
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.event.EventKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.holder.SourceKind
+import com.tracel.engine.model.item.ContentHash
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.log.LogKind
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.entity.EntityTypeKey
+import com.tracel.engine.rollback.job.RollbackStatus
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.capsule.CapsuleSection
 import com.tracel.storage.chrono.capsule.ExtraSide
@@ -40,7 +40,7 @@ class CodecGoldensTest {
             SourceKind.entries to "MOB_DROP CRAFT CREATIVE COMMAND WORLDGEN ROLLBACK_MINT UNTRACKED_GAP " +
                     "UNATTRIBUTED PLUGIN",
             EventKind.entries to "CHAT COMMAND JOIN QUIT DEATH SHOOT HIT CLICK SET PULL PUSH SLEEP TRADE TELEPORT CUSTOM",
-            JobStage.entries to "BEGUN READY UNDOING DONE UNDONE",
+            RollbackStatus.entries to "BEGUN READY UNDOING DONE UNDONE",
             Lane.entries to "BLOCKS ENTITIES EVENTS ITEMS CONTAINERS VISITS MODES",
             CapsuleSection.entries to "SUBJECTS ACTORS KINDS CELLS ROWS TAIL",
             ExtraSide.entries to "ENTRY EXIT AFTER BREAK",

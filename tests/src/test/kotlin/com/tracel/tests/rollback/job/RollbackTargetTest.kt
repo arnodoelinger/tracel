@@ -1,7 +1,7 @@
 package com.tracel.tests.rollback.job
 
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

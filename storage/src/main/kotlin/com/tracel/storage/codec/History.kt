@@ -1,6 +1,6 @@
 package com.tracel.storage.codec
 
-import com.tracel.model.log.LogKind
+import com.tracel.engine.model.log.LogKind
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.lsm.LsmOptions
 import com.tracel.storage.lsm.table.SegmentClassifier

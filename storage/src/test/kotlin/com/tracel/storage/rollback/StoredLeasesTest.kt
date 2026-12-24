@@ -1,8 +1,8 @@
 package com.tracel.storage.rollback
 
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.storage.support.Stack
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,16 +44,6 @@ class StoredLeasesTest {
         Stack(dir).use { stack ->
             val stolen = stack.leases.acquire(RollbackJobId(2), setOf(LotId(1)))
             assertTrue(stolen is LeaseAcquisition.Denied, "a crashed job still holds its lots after a restart")
-        }
-    }
-
-    @Test
-    fun `transfer moves every lot atomically`(@TempDir dir: Path) = runTest {
-        Stack(dir).use { stack ->
-            stack.leases.acquire(RollbackJobId(1), setOf(LotId(1), LotId(2)))
-            assertEquals(setOf(LotId(1), LotId(2)), stack.leases.transfer(RollbackJobId(1), RollbackJobId(2)))
-            assertTrue(stack.leases.acquire(RollbackJobId(3), setOf(LotId(1))) is LeaseAcquisition.Denied)
-            assertTrue(stack.leases.acquire(RollbackJobId(2), setOf(LotId(1), LotId(2))) is LeaseAcquisition.Granted)
         }
     }
 

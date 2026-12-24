@@ -1,7 +1,7 @@
 package com.tracel.storage.capture
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.world.ActionKind
 
 /**
  * One event's block edits still as interned ids: what the ring holds, with nothing resolved.

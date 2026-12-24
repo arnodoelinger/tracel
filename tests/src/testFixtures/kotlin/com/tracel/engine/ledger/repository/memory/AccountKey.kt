@@ -1,6 +1,6 @@
 package com.tracel.engine.ledger.repository.memory
 
-import com.tracel.model.world.packPair
+import com.tracel.engine.model.world.packPair
 
 /**
  * An account, one holder's stock of one item key, as two interned numbers packed into one long: the holder's number in

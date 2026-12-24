@@ -1,8 +1,8 @@
 package com.tracel.engine.ledger.repository
 
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.lot.LotEdge
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
 
 /**
  * How lots became and begat one another: the edges of the lot graph.

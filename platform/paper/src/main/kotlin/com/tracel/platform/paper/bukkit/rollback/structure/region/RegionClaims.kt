@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.region
 
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.structure.group.claimOwned
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.TickBudgets

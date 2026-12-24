@@ -3,11 +3,11 @@ package com.tracel.storage.chrono
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.capsule.LithCapsule
+import com.tracel.storage.chrono.diagenesis.DiagenesisSettings
+import com.tracel.storage.chrono.diagenesis.Hint
 import com.tracel.storage.chrono.lith.Burst
 import com.tracel.storage.chrono.lith.Bursts
 import com.tracel.storage.chrono.lith.Voids
-import com.tracel.storage.chrono.diagenesis.DiagenesisSettings
-import com.tracel.storage.chrono.diagenesis.Hint
 import com.tracel.storage.codec.History
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.lsm.LsmEngine

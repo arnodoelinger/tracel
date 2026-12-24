@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.cartridges.mechanics
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 
 internal const val MOVING_PISTON: String = "minecraft:moving_piston"
 

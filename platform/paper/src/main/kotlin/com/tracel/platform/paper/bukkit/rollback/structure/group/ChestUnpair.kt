@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
-import com.tracel.model.rollback.parts
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.eachBlock
+import com.tracel.engine.model.rollback.parts
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import org.bukkit.World

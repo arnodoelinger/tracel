@@ -9,6 +9,7 @@ import com.tracel.storage.ffm.SegmentCompare
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.seal.Vault
+import com.tracel.storage.lsm.table.SegmentFileFormat.open
 import java.lang.foreign.MemorySegment
 import java.nio.file.Path
 import java.util.zip.CRC32C

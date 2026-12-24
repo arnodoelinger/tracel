@@ -1,7 +1,7 @@
 package com.tracel.platform.common.lifecycle
 
-import com.tracel.platform.common.failure.Then
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.common.io.Then
+import com.tracel.engine.common.io.failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

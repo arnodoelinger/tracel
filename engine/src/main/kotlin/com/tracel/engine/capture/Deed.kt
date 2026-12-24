@@ -1,8 +1,8 @@
 package com.tracel.engine.capture
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.BlockPos
 
 /**
  * Why something happened, by whom, where and when.

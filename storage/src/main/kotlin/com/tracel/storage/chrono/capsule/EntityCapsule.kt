@@ -7,7 +7,7 @@ import com.tracel.storage.chrono.bits.SegmentReader
 import com.tracel.storage.chrono.bits.indexWidth
 import com.tracel.storage.chrono.bits.packedBytes
 import java.lang.foreign.MemorySegment
-import java.util.UUID
+import java.util.*
 
 /**
  * Entity capsule.

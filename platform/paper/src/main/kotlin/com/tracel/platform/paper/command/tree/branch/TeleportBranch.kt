@@ -9,7 +9,6 @@ import com.tracel.platform.paper.command.brigadier.executesCommand
 import com.tracel.platform.paper.command.brigadier.literal
 import com.tracel.platform.paper.command.brigadier.requiresPermission
 import com.tracel.platform.paper.command.permission.Permission
-import com.tracel.platform.paper.command.tree.CommandActions
 import com.tracel.platform.paper.util.text.failed
 import com.tracel.platform.paper.util.text.tr
 import io.papermc.paper.command.brigadier.CommandSourceStack

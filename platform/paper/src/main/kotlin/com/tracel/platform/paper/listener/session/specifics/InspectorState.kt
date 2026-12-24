@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.session.specifics
 
-import java.util.*
 import com.tracel.platform.paper.listener.session.InspectListener
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**

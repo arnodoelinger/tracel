@@ -2,18 +2,14 @@ package com.tracel.platform.paper.listener.world.entity
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockEdit
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.paper.bukkit.bridge.block.*
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.takeAll

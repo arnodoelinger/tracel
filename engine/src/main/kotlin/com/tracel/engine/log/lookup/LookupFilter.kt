@@ -2,13 +2,13 @@ package com.tracel.engine.log.lookup
 
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.WorldId
-import java.util.UUID
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.WorldId
+import java.util.*
 
 /**
  * One question for the [TransactionLog] and the [WorldLog] alike.

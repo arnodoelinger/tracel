@@ -1,9 +1,9 @@
 package com.tracel.engine.capture.world
 
-import com.tracel.model.world.entity.EntityChange
-import com.tracel.platform.common.failure.attempt
-import com.tracel.platform.common.io.reason
-import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.engine.common.UnitOfWork
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.common.io.reason
+import com.tracel.engine.model.world.entity.EntityChange
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel

@@ -1,11 +1,11 @@
 package com.tracel.engine.capture.world
 
 import com.tracel.engine.log.WorldLog
-import com.tracel.model.log.Seq
-import com.tracel.model.world.ChangeSubject
-import com.tracel.model.world.WorldChange
-import com.tracel.model.world.block.BlockEdits
-import com.tracel.model.world.entity.EntityChange
+import com.tracel.engine.model.log.Seq
+import com.tracel.engine.model.world.ChangeSubject
+import com.tracel.engine.model.world.WorldChange
+import com.tracel.engine.model.world.block.BlockEdits
+import com.tracel.engine.model.world.entity.EntityChange
 
 /**
  * Turns what was captured into [WorldChange]s and appends them.

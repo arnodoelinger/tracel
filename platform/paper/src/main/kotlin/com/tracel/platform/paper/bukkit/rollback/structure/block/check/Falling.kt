@@ -1,13 +1,13 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
-import com.tracel.model.rollback.parts
-import com.tracel.model.world.packPair
-import com.tracel.platform.common.geometry.chunkKey
-import com.tracel.platform.common.geometry.chunkKeyX
-import com.tracel.platform.common.geometry.chunkKeyZ
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.eachBlock
+import com.tracel.engine.model.rollback.parts
+import com.tracel.engine.model.world.chunkKey
+import com.tracel.engine.model.world.chunkKeyX
+import com.tracel.engine.model.world.chunkKeyZ
+import com.tracel.engine.model.world.packPair
 import org.bukkit.World
 import org.bukkit.entity.FallingBlock
 

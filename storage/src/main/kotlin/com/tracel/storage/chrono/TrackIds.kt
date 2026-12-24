@@ -1,6 +1,6 @@
 package com.tracel.storage.chrono
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.capsule.CapsuleView

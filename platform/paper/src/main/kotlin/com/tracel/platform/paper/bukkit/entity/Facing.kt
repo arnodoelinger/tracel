@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.entity
 
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockFace
 import com.tracel.platform.paper.util.geometry.facingFromPose
 import com.tracel.platform.paper.util.runtime.Tried

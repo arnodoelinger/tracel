@@ -10,18 +10,17 @@ import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
 import com.tracel.engine.capture.Deed
-import com.tracel.engine.capture.material.Recorder
-import com.tracel.engine.rollback.RolledBack
-import com.tracel.engine.rollback.foreign.ForeignReconciler
+import com.tracel.engine.common.io.failed
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.foreign.ForeignSteps
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockEdit
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.rollback.foreign.apply.ForeignReconciler
+import com.tracel.engine.rollback.job.RolledRecords
 import com.tracel.platform.paper.api.Owned
 import com.tracel.platform.paper.api.access.Capabilities
 import com.tracel.platform.paper.api.read.ActorHolders
@@ -51,7 +50,7 @@ private const val MAX_BATCH = 4_000
  */
 internal class ServiceWrites(
     private val scope: CoroutineScope,
-    private val rolledBack: RolledBack,
+    private val rolledRecords: RolledRecords,
     private val foreignSteps: ForeignSteps,
     private val pending: PendingCaptures,
     private val shape: ShapeCapture,
@@ -64,7 +63,7 @@ internal class ServiceWrites(
     override fun recorder(addon: String, owned: Owned): AddonRecorder = Recorder(owned)
 
     private val reconciler = ForeignReconciler(
-        rolledBack::of, foreignSteps::ofKind, foreignSteps::told, scope,
+        rolledRecords::of, foreignSteps::ofKind, foreignSteps::told, scope,
         foreignRestorer::tell,
     )
 

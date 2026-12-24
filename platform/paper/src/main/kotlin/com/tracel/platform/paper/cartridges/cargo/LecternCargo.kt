@@ -7,8 +7,8 @@ import com.tracel.platform.paper.bukkit.world.push
 import com.tracel.platform.paper.listener.support.lectern.LecternPages
 import org.bukkit.block.BlockState
 import org.bukkit.block.Lectern
-import org.bukkit.block.data.type.Lectern as LecternData
 import org.bukkit.inventory.ItemStack
+import org.bukkit.block.data.type.Lectern as LecternData
 
 /**
  * Lectern cargo (book).

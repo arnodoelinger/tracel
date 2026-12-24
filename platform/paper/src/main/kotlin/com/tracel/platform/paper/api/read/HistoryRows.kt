@@ -7,18 +7,18 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.WorldRows
-import com.tracel.engine.rollback.RolledBack
+import com.tracel.engine.model.event.ActorEvent
+import com.tracel.engine.model.transaction.Transaction
+import com.tracel.engine.model.world.WorldChange
+import com.tracel.engine.rollback.job.RolledRecords
 import com.tracel.engine.store.EventLog
-import com.tracel.model.event.ActorEvent
-import com.tracel.model.transaction.Transaction
-import com.tracel.model.world.WorldChange
-import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.common.failure.rescue
 import com.tracel.platform.paper.api.addon.ItemNames
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import kotlinx.coroutines.sync.withLock
@@ -52,7 +52,7 @@ internal sealed interface Row {
  * and the items and events as rows. [item] is what the item flows are cut down to,
  * as the records are.
  */
-internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val items: Set<String>, val rolledBack: RolledBack)
+internal class Lean(val world: HistoryWalk<WorldRows>?, val rest: RowWalk, val items: Set<String>, val rolledRecords: RolledRecords)
 
 /**
  * Where a count gets its [Lean] walks.
@@ -84,7 +84,7 @@ internal class HistoryRows(
     private val log: TransactionLog,
     private val worldLog: WorldLog,
     private val events: EventLog,
-    private val rolledBack: RolledBack,
+    private val rolledRecords: RolledRecords,
     private val itemNames: ItemNames,
     private val materials: MaterialResolver = MaterialAliases::resolve,
 ) : LeanReads {
@@ -137,7 +137,7 @@ internal class HistoryRows(
             null
         }
         val rest = RowWalk(others(query, filter, millis, seq))
-        return Res.Ok(Lean(world, rest, filter.materials, rolledBack))
+        return Res.Ok(Lean(world, rest, filter.materials, rolledRecords))
     }
 
     private suspend fun filterOf(query: HistoryQuery): Res<LookupFilter, HistoryReadError> =
@@ -168,7 +168,7 @@ internal class HistoryRows(
         val next = if (rows.size < size) null else rows.last().cursor
         walking.walk = if (next == null) null else walk
         walking.at = next
-        val rolled = rolledBack.of(rows.mapNotNull(Row::rollable))
+        val rolled = rolledRecords.of(rows.mapNotNull(Row::rollable))
         return Res.Ok(RowPage(rows, next, rolled, filters.firstOrNull() ?: LookupFilter()))
     }
 

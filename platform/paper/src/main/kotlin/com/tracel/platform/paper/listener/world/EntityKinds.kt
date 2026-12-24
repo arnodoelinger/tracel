@@ -4,8 +4,8 @@ import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.store.EntityKindSource
-import com.tracel.model.world.entity.EntityTypeKey
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Item
 import org.bukkit.entity.Player

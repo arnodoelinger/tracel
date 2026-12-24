@@ -1,8 +1,8 @@
 package com.tracel.storage.chrono
 
 import com.tracel.annotations.Locked
-import com.tracel.platform.common.failure.failed
-import com.tracel.platform.common.io.reason
+import com.tracel.engine.common.io.failed
+import com.tracel.engine.common.io.reason
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.capsule.CapsuleView

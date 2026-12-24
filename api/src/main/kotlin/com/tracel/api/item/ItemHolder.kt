@@ -3,7 +3,7 @@ package com.tracel.api.item
 import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
-import java.util.UUID
+import java.util.*
 
 /**
  * Where items sat before or after an item flow.

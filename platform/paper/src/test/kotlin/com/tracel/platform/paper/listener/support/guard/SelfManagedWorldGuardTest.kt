@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.support.guard
 
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.tests.support.Fixtures

@@ -1,7 +1,7 @@
 package com.tracel.storage.chrono
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.world.ActionKind
 import com.tracel.storage.codec.Tag
 import java.lang.foreign.MemorySegment
 import java.nio.ByteBuffer

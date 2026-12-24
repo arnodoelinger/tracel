@@ -3,10 +3,10 @@ package com.tracel.platform.paper.listener.material.item
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemKey

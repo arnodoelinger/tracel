@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block
 
-import com.tracel.model.world.BlockPos
-import com.tracel.platform.common.failure.awaitOrNull
-import com.tracel.platform.common.geometry.chunkKeyX
-import com.tracel.platform.common.geometry.chunkKeyZ
+import com.tracel.engine.common.io.awaitOrNull
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.chunkKeyX
+import com.tracel.engine.model.world.chunkKeyZ
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
 import com.tracel.platform.paper.services.monitoring.Throttle

@@ -1,7 +1,7 @@
 package com.tracel.storage.ledger
 
-import com.tracel.engine.rollback.material.PendingWear
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.rollback.material.delivery.PendingWear
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters

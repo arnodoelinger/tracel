@@ -1,9 +1,9 @@
 package com.tracel.tests.rollback.plan
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.Quantity
-import com.tracel.model.rollback.RollbackStep
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.rollback.RollbackStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

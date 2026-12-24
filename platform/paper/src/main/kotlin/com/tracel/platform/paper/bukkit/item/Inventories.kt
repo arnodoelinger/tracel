@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.bukkit.inventory.TransientMenu
 import com.tracel.platform.paper.cartridges.entity.MOUNT_CHEST
 import org.bukkit.entity.ChestedHorse

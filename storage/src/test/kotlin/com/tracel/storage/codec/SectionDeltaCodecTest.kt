@@ -1,11 +1,11 @@
 package com.tracel.storage.codec
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.entity.*
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.entity.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.lang.foreign.MemorySegment

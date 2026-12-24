@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.ledger.entity
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.cartridges.entity.ChestedCargo
 import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack

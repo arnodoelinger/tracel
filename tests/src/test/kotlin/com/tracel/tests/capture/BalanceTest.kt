@@ -1,12 +1,12 @@
 package com.tracel.tests.capture
 
 import com.tracel.engine.capture.material.toFlows
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.flow.isBalanced
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.holder.SourceKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.flow.isBalanced
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.holder.SourceKind
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player

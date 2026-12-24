@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.cartridges.entity
 
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.bukkit.ledger.entity.CargoSurface
 import com.tracel.platform.paper.bukkit.ledger.entity.addIfPresent
 import com.tracel.platform.paper.util.runtime.Tried

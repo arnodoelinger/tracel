@@ -1,28 +1,20 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.job.RollbackJobRepository
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.LotContribution
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.RollbackTarget
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.UnmadeOutput
-import com.tracel.model.rollback.destinationFor
-import com.tracel.model.transaction.TxnId
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockExtras
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.entity.EntityExtras
-import com.tracel.model.world.entity.EntityShape
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.model.transaction.TxnId
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockExtras
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.entity.EntityExtras
+import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.model.world.entity.EntityTypeKey
+import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
@@ -277,7 +269,7 @@ class RollbackJobPersistenceTest {
                 assertEquals(create, read.create)
                 assertEquals(destroy, read.destroy)
                 assertFalse(stack.jobs.isUndoable(RollbackJobId(6)))
-                assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().map { it.id })
+                assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().keys.toList())
             }
         }
 
@@ -372,7 +364,7 @@ class RollbackJobPersistenceTest {
     @Test
     fun `the undo stack keeps twenty jobs and forgets the rest entirely`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            val depth = RollbackJobRepository.UNDO_DEPTH
+            val depth = RollbackJobs.UNDO_DEPTH
             for (i in 1..depth + 5) {
                 stack.jobs.save(
                     RollbackJobRecord(
@@ -439,7 +431,7 @@ class RollbackJobPersistenceTest {
                     by = player(3)
                 )
             )
-            for (id in 2L..(2L + RollbackJobRepository.UNDO_DEPTH)) {
+            for (id in 2L..(2L + RollbackJobs.UNDO_DEPTH)) {
                 stack.jobs.save(
                     RollbackJobRecord(
                         RollbackJobId(id),
@@ -449,7 +441,7 @@ class RollbackJobPersistenceTest {
                     )
                 )
             }
-            assertEquals(RollbackJobRepository.UNDO_DEPTH, stack.jobs.undoableBy(player(2), limit = 100).size)
+            assertEquals(RollbackJobs.UNDO_DEPTH, stack.jobs.undoableBy(player(2), limit = 100).size)
             assertFalse(stack.jobs.isUndoable(RollbackJobId(2)))
             assertTrue(stack.jobs.isUndoable(RollbackJobId(1)))
         }

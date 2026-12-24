@@ -1,10 +1,10 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.rollback.InvolutionStep
-import com.tracel.model.rollback.RollbackStep
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.lot.LotEdge
+import com.tracel.engine.model.rollback.RollbackStep
+import com.tracel.engine.model.rollback.UndoStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock
@@ -42,7 +42,7 @@ class UndoScenariosTest {
         val job = world.rollback(listOf(root.id), chest).job
         assertEquals(13L, world.count(chest, diamond))
 
-        val returned = world.undo(job).steps.filterIsInstance<InvolutionStep.Return>().single()
+        val returned = world.undo(job).steps.filterIsInstance<UndoStep.Return>().single()
 
         assertEquals(chest, returned.from)
         assertEquals(drop, returned.to)

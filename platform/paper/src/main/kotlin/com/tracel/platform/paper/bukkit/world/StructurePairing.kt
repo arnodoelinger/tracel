@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.world
 
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.block.BlockShape
 import java.util.concurrent.ConcurrentHashMap
 
 private val pairing = ConcurrentHashMap<String, Pair>()

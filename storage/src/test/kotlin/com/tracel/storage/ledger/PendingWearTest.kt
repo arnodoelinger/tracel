@@ -1,6 +1,6 @@
 package com.tracel.storage.ledger
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.diamond
 import kotlinx.coroutines.test.runTest

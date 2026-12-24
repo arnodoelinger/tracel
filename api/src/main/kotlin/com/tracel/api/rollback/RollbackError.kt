@@ -4,7 +4,7 @@ import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.NamespacedName
-import java.util.UUID
+import java.util.*
 
 /**
  * Why a rollback step did not happen.

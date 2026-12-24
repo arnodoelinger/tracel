@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.command.args.lookup
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.paper.command.args.action.ActionArgument
 import com.tracel.platform.paper.command.args.rollback.RollbackArgument
 import com.tracel.platform.paper.command.args.scope.LookupScope

@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.integration.luckperms
 
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.common.io.failed
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.paper.listener.registerObserved
 import org.bukkit.Bukkit

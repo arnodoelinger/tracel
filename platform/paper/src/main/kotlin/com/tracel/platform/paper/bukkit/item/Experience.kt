@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.entity.Entity
 import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.Item

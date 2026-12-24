@@ -1,14 +1,10 @@
 package com.tracel.platform.paper.command.action.support
 
-import com.tracel.api.history.ActorFacts
-import com.tracel.api.history.HistoryCursor
-import com.tracel.api.history.HistoryQuery
-import com.tracel.api.history.HistoryReadError
-import com.tracel.api.history.HistoryRecord
+import com.tracel.api.history.*
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.engine.log.lookup.WorldRows
-import com.tracel.engine.rollback.RolledAt
+import com.tracel.engine.rollback.job.RolledAt
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.api.read.Lean
 import com.tracel.platform.paper.api.read.LeanReads
@@ -16,11 +12,7 @@ import com.tracel.platform.paper.api.read.Row
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.presenter.line.LineKey
 import com.tracel.platform.paper.command.presenter.line.Stackable
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
+import kotlinx.coroutines.*
 
 /**
  * The stack keys of a lookup.
@@ -230,7 +222,7 @@ internal class LookupKeys(
 
         private suspend fun made(lean: Lean, got: List<Row>): List<Made> {
             val seqs = got.mapNotNull(Row::rollable)
-            val marks = if (seqs.isEmpty()) emptyMap() else lean.rolledBack.of(seqs)
+            val marks = if (seqs.isEmpty()) emptyMap() else lean.rolledRecords.of(seqs)
             val out = ArrayList<Made>(got.size)
             val all = ArrayList<HistoryRecord>()
             for (row in got) {
@@ -250,7 +242,7 @@ internal class LookupKeys(
         private fun fetch(lean: Lean): Deferred<Pair<WorldRows, RolledAt>?> = AHEAD.async {
             val world = lean.world ?: return@async null
             val got = world.next(WORLD_ASK).firstOrNull() ?: return@async null
-            got to lean.rolledBack.at(got.seq.copyOf(got.size))
+            got to lean.rolledRecords.at(got.seq.copyOf(got.size))
         }
     }
 

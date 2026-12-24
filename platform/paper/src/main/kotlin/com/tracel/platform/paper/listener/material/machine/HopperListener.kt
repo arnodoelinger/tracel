@@ -3,11 +3,11 @@ package com.tracel.platform.paper.listener.material.machine
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals

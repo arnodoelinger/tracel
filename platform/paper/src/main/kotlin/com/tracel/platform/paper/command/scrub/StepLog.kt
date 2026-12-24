@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.command.scrub
 
-import com.tracel.platform.common.failure.orLog
-import com.tracel.platform.common.io.closeQuietly
+import com.tracel.engine.common.io.closeQuietly
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.util.runtime.Tried
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel

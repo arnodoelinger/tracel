@@ -1,8 +1,8 @@
 package com.tracel.storage.crash
 
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.item.Quantity
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.item.Quantity
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond

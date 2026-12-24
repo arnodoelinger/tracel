@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.server.BlockClock
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Entity

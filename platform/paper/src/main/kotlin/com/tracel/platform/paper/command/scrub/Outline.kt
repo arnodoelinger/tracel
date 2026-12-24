@@ -1,5 +1,9 @@
 package com.tracel.platform.paper.command.scrub
 
+import com.tracel.engine.model.world.packCell
+import com.tracel.engine.model.world.unpackCellX
+import com.tracel.engine.model.world.unpackCellY
+import com.tracel.engine.model.world.unpackCellZ
 import com.tracel.platform.common.collection.LongHashSet
 
 /**
@@ -29,15 +33,15 @@ internal object Outline {
             val edges = LongHashSet(blocks.size)
             val checked = LongHashSet(blocks.size * 2)
             solid.forEach { pos ->
-                val x = Packed.x(pos)
-                val y = Packed.y(pos)
-                val z = Packed.z(pos)
+                val x = unpackCellX(pos)
+                val y = unpackCellY(pos)
+                val z = unpackCellZ(pos)
                 // The four edges of this block that run along the axis
                 for (a in 0..1) for (b in 0..1) {
                     val corner = when (axis) {
-                        Axis.X -> Packed.of(x, y + a, z + b)
-                        Axis.Y -> Packed.of(x + a, y, z + b)
-                        Axis.Z -> Packed.of(x + a, y + b, z)
+                        Axis.X -> packCell(x, y + a, z + b)
+                        Axis.Y -> packCell(x + a, y, z + b)
+                        Axis.Z -> packCell(x + a, y + b, z)
                     }
                     if (checked.add(corner) && bends(solid, axis, corner)) edges.add(corner)
                 }
@@ -50,7 +54,7 @@ internal object Outline {
                     length++
                     next = after(next, axis)
                 }
-                lines += Line(axis, Packed.x(start), Packed.y(start), Packed.z(start), length)
+                lines += Line(axis, unpackCellX(start), unpackCellY(start), unpackCellZ(start), length)
             }
         }
         return lines
@@ -58,10 +62,10 @@ internal object Outline {
 
     // Of the four blocks around an edge, an edge is drawn where one is solid, or two that only touch at a corner
     private fun bends(solid: LongHashSet, axis: Axis, edge: Long): Boolean {
-        val x = Packed.x(edge)
-        val y = Packed.y(edge)
-        val z = Packed.z(edge)
-        fun at(a: Int, b: Int): Boolean = Packed.of(
+        val x = unpackCellX(edge)
+        val y = unpackCellY(edge)
+        val z = unpackCellZ(edge)
+        fun at(a: Int, b: Int): Boolean = packCell(
             when (axis) {
                 Axis.X -> x
                 Axis.Y -> x - 1 + a
@@ -95,9 +99,9 @@ internal object Outline {
 
     private fun after(edge: Long, axis: Axis): Long = step(edge, axis, 1)
 
-    private fun step(edge: Long, axis: Axis, by: Int): Long = Packed.of(
-        Packed.x(edge) + if (axis == Axis.X) by else 0,
-        Packed.y(edge) + if (axis == Axis.Y) by else 0,
-        Packed.z(edge) + if (axis == Axis.Z) by else 0,
+    private fun step(edge: Long, axis: Axis, by: Int): Long = packCell(
+        unpackCellX(edge) + if (axis == Axis.X) by else 0,
+        unpackCellY(edge) + if (axis == Axis.Y) by else 0,
+        unpackCellZ(edge) + if (axis == Axis.Z) by else 0,
     )
 }

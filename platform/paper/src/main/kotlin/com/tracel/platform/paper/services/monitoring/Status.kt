@@ -3,14 +3,10 @@ package com.tracel.platform.paper.services.monitoring
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.server.killServer
 import com.tracel.platform.paper.util.units.toGib
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.*
 import java.io.File
 import java.util.*
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 private const val CHECK_MILLIS = 10_000L
 

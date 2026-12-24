@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 
 /**
  * What a group's order depends on in a block, as the game tells it.

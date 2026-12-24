@@ -5,17 +5,13 @@ import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.result.Res
-import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.common.failure.rescue
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.rescue
 import com.tracel.platform.paper.api.read.LeanReads
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.services.monitoring.Telemetry
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 
 /**
  * The one walk down the whole lookup that counts its stacks and leaves a [Checkpoint] every [every]

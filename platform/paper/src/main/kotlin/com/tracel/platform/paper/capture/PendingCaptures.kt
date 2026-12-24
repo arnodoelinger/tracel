@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.capture
 
-import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.engine.common.UnitOfWork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

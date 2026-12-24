@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.config
 
 import com.tracel.api.access.Grant
-import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.StoreSettings
-import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.integration.privatebin.PrivateBin
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
@@ -35,7 +35,7 @@ internal data class Settings(
     val store: StoreSettings = StoreSettings(),
     val entityRestoreLimit: Int = DEFAULT_ENTITY_RESTORE_LIMIT,
     val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
-    val undoDepth: Int = RollbackJobRepository.UNDO_DEPTH,
+    val undoDepth: Int = RollbackJobs.UNDO_DEPTH,
     val nearRadius: Int = DEFAULT_NEAR_RADIUS,
     val rollbackMaxRadius: Int? = DEFAULT_ROLLBACK_MAX_RADIUS,
     val logging: LoggingSettings = LoggingSettings(),

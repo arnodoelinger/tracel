@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
 
 /**
  * What a group has written.

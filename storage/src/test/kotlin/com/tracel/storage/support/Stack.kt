@@ -3,13 +3,13 @@ package com.tracel.storage.support
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.rollback.apply.RollbackExecutor
-import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Lot
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.Lot
+import com.tracel.engine.rollback.ledger.apply.RollbackLedger
+import com.tracel.engine.rollback.ledger.apply.RollbackWriter
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.capture.CaptureDrainer
@@ -21,12 +21,12 @@ import com.tracel.storage.history.StoredContainerSlotLog
 import com.tracel.storage.history.StoredTransactionLog
 import com.tracel.storage.history.StoredWorldLog
 import com.tracel.storage.ledger.StoredLotRepository
-import com.tracel.storage.ledger.StoredPendingDeliveryRepository
+import com.tracel.storage.ledger.StoredPendingDeliveries
 import com.tracel.storage.lsm.LsmEngine
 import com.tracel.storage.lsm.LsmOptions
-import com.tracel.storage.rollback.StoredJournal
 import com.tracel.storage.rollback.StoredLeases
-import com.tracel.storage.rollback.StoredRollbackJobRepository
+import com.tracel.storage.rollback.StoredLedgerJournal
+import com.tracel.storage.rollback.StoredRollbackJobs
 import java.nio.file.Path
 
 class Stack(
@@ -51,10 +51,10 @@ class Stack(
     val worldCapture: WorldRecorder =
         WorldRecorder(worldLog, counters::nextSeqRange)
     val leases: StoredLeases = StoredLeases(storage)
-    val jobs: StoredRollbackJobRepository = StoredRollbackJobRepository(storage)
-    val journal: StoredJournal = StoredJournal.forRollback(storage)
-    val involutionJournal: StoredJournal = StoredJournal.forInvolution(storage)
-    val pending: StoredPendingDeliveryRepository = StoredPendingDeliveryRepository(storage, counters)
+    val jobs: StoredRollbackJobs = StoredRollbackJobs(storage)
+    val journal: StoredLedgerJournal = StoredLedgerJournal.forRollback(storage)
+    val undoJournal: StoredLedgerJournal = StoredLedgerJournal.forUndo(storage)
+    val pending: StoredPendingDeliveries = StoredPendingDeliveries(storage, counters)
     val capture: Recorder = Recorder(ledger, log, counters::nextTxnId) { counters.nextSeq() }
     val gate: CaptureGate = CaptureGate(storage.ring)
 
@@ -67,10 +67,10 @@ class Stack(
         worldSink = { edits -> worldCapture.record(edits) },
     )
 
-    fun rollbackCoordinator(ledger: LotLedger = this.ledger): RollbackJobCoordinator = RollbackJobCoordinator(
+    fun rollbackLedger(ledger: LotLedger = this.ledger): RollbackLedger = RollbackLedger(
         ledger = ledger,
         leases = leases,
-        executor = RollbackExecutor(
+        writer = RollbackWriter(
             ledger = ledger,
             log = log,
             journal = journal,

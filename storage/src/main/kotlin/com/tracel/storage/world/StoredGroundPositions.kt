@@ -1,6 +1,6 @@
 package com.tracel.storage.world
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.table.KeyCodec

@@ -1,7 +1,7 @@
 package com.tracel.storage.codec
 
-import com.tracel.model.world.block.BlockExtras
-import com.tracel.model.world.entity.EntityExtras
+import com.tracel.engine.model.world.block.BlockExtras
+import com.tracel.engine.model.world.entity.EntityExtras
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream

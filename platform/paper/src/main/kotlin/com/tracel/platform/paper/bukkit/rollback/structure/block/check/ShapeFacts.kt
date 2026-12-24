@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.structure.group.BlockFacts
-import com.tracel.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 
 /**

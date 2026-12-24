@@ -1,7 +1,7 @@
 package com.tracel.storage.ledger
 
-import com.tracel.model.item.ContentHash
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ContentHash
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.table.KeyCodec

@@ -6,12 +6,16 @@ import com.tracel.api.history.BlockRecord
 import com.tracel.api.history.CauseKind
 import com.tracel.api.history.HistoryCursor
 import com.tracel.api.world.BlockPlace
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import com.tracel.engine.model.world.chunkKey
+import com.tracel.engine.model.world.packCell
+import com.tracel.engine.model.world.unpackCellX
+import com.tracel.engine.model.world.unpackCellY
+import com.tracel.engine.model.world.unpackCellZ
+import com.tracel.platform.common.collection.IntIntMap
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 class ScrubTimelineTest {
     private val world = UUID(0, 1)
@@ -51,7 +55,7 @@ class ScrubTimelineTest {
         return out
     }
 
-    private fun at(x: Int, y: Int = 64) = Packed.of(x, y, 0)
+    private fun at(x: Int, y: Int = 64) = packCell(x, y, 0)
 
     @Test
     fun `a quiet gap starts a new step, and newest comes first`() {
@@ -129,13 +133,13 @@ class ScrubTimelineTest {
     @Test
     fun `positions pack and come back, negative ones too`() {
         for ([x, y, z] in listOf(Triple(0, 0, 0), Triple(-1, -64, -1), Triple(29_999_999, 319, -29_999_999))) {
-            val pos = Packed.of(x, y, z)
-            assertEquals(Triple(x, y, z), Triple(Packed.x(pos), Packed.y(pos), Packed.z(pos)))
-            val chunk = Packed.chunkOf(pos)
-            val local = Packed.local(pos)
-            assertEquals(x, Packed.localX(chunk, local))
-            assertEquals(y, Packed.localY(local))
-            assertEquals(z, Packed.localZ(chunk, local))
+            val pos = packCell(x, y, z)
+            assertEquals(Triple(x, y, z), Triple(unpackCellX(pos), unpackCellY(pos), unpackCellZ(pos)))
+            val chunk = chunkKey(unpackCellX(pos), unpackCellZ(pos))
+            val local = InChunk.of(pos)
+            assertEquals(x, InChunk.x(chunk, local))
+            assertEquals(y, InChunk.y(local))
+            assertEquals(z, InChunk.z(chunk, local))
         }
     }
 

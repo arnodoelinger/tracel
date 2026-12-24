@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.bukkit.shadow
 
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockEdit
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.engine.model.world.block.BlockShape
 import org.bukkit.Bukkit
 import org.bukkit.World
 

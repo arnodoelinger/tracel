@@ -4,15 +4,15 @@ import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.memory.InMemoryLotRepository
-import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.Product
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.transaction.TxnId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.Product
+import com.tracel.engine.model.rollback.RollbackPlan
+import com.tracel.engine.model.transaction.TxnId
+import com.tracel.engine.rollback.ledger.plan.LotPlanner
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -181,7 +181,7 @@ class LedgerEquivalenceTest {
             stack.move(chest, player(1), diamond, 6)
             stack.move(chest, player(2), diamond, 4)
             stack.move(player(1), player(2), diamond, 2)
-            RollbackPlanner(stack.repo).plan(listOf(root.id))
+            LotPlanner(stack.repo).plan(listOf(root.id))
         }
 
         assertEquals(plan(dir.resolve("first")), plan(dir.resolve("second")), "ids must be assigned identically")

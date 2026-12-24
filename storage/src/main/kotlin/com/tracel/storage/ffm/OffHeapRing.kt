@@ -2,7 +2,6 @@ package com.tracel.storage.ffm
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.storage.ffm.OffHeapRing.GATE_OFFSET
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout

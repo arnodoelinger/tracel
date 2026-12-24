@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.world
 
-import com.tracel.model.rollback.PreflightResult
-import com.tracel.model.rollback.WorldMissing
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.rollback.PreflightResult
+import com.tracel.engine.model.rollback.WorldMissing
+import com.tracel.engine.model.world.WorldId
 
 /**
  * The first of [worlds] that is not loaded, as a refusal, or [PreflightResult.Ok].

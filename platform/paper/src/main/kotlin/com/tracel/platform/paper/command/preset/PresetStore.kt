@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.command.preset
 
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.common.Versions
-import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.paper.config.FileVersions
 import com.tracel.platform.paper.util.runtime.Tried
 import org.tomlj.Toml

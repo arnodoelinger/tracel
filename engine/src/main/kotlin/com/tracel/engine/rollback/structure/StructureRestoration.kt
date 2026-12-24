@@ -1,29 +1,16 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.rollback.SharedSink
-import com.tracel.engine.rollback.structure.space.groupByTile
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.PreflightResult
-import com.tracel.model.rollback.SkippedStep
-import com.tracel.model.rollback.StructurePass
-import com.tracel.model.rollback.StructureReport
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.eachBlock
-import com.tracel.model.rollback.loose
-import com.tracel.model.rollback.packed
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.WorldId
-import com.tracel.platform.common.collection.CellSet
-import com.tracel.platform.common.failure.Chore
-import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.common.failure.orLog
-import com.tracel.platform.common.failure.rescueAll
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
+import com.tracel.engine.common.CellSet
+import com.tracel.engine.common.io.Chore
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.common.io.rescueAll
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.rollback.world.SharedSink
+import kotlinx.coroutines.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.concurrent.atomic.AtomicReferenceArray
@@ -43,7 +30,7 @@ public const val NOTHING_TO_HANG_ON: String = "nothing is left for it to hang on
  *
  * Standalone first.
  */
-public class StructureRestoration<P : Any>(private val world: StructureWorld<P>) : StructureHalf {
+public class StructureRestoration<P : Any>(private val world: StructureWorld<P>) : Structures {
     private val logger = Logger.getLogger(StructureRestoration::class.java.name)
 
     override fun preflight(steps: List<StructureStep>): PreflightResult = world.preflight(steps)

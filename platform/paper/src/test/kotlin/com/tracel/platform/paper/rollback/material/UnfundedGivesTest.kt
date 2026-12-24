@@ -1,11 +1,11 @@
 package com.tracel.platform.paper.rollback.material
 
-import com.tracel.engine.rollback.material.shortfallOf
-import com.tracel.engine.rollback.material.withholdUnfunded
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SourceKind
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SourceKind
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.ApplyResult
+import com.tracel.engine.rollback.material.deltas.shortfallOf
+import com.tracel.engine.rollback.material.deltas.withholdUnfunded
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

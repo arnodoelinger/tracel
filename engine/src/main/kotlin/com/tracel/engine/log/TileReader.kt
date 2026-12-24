@@ -1,12 +1,7 @@
 package com.tracel.engine.log
 
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.ChangeSubject
-import com.tracel.model.world.TILE_SHIFT
-import com.tracel.model.world.WorldChange
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.packInTile
+import com.tracel.engine.model.world.*
+import com.tracel.engine.model.world.block.BlockShape
 
 /**
  * Takes the block changes of one tile as they are read, oldest first,

@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.rollback.RollbackGenius
+import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import kotlinx.coroutines.CoroutineScope
@@ -15,11 +15,11 @@ import org.bukkit.event.world.WorldSaveEvent
 internal class WorldSaveListener(
     capture: EventCapture,
     private val scope: CoroutineScope,
-    private val rollbacks: RollbackGenius,
+    private val rollbacks: RollbackFeature,
 ) : TracelListener(capture) {
     @Observes
     fun onSave(event: WorldSaveEvent) {
         if (event.world != Bukkit.getWorlds().firstOrNull()) return
-        scope.launch { rollbacks.worldSaved() }
+        scope.launch { rollbacks.recovery.worldSaved() }
     }
 }

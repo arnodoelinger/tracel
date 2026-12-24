@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.capture
 
-import com.tracel.engine.capture.Capture
+import com.tracel.engine.capture.CaptureFeature
 import com.tracel.engine.capture.CaptureGate
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
@@ -8,24 +8,23 @@ import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.capture.material.WearCapture
 import com.tracel.engine.capture.material.craft.CraftRecorder
 import com.tracel.engine.capture.material.craft.PlayerCraft
+import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.log.WearLog
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.Flow
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.Product
 import com.tracel.engine.store.ContainerSlotLog
-import com.tracel.model.cause.CauseKind
-import com.tracel.platform.common.storage.UnitOfWork
-import com.tracel.model.flow.Flow
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Product
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.item.*
+import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
 import com.tracel.platform.paper.listener.support.drop.TrackedDrops
@@ -36,7 +35,6 @@ import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
-import java.util.*
 
 /**
  * Items, on their way to the ledger.
@@ -58,7 +56,7 @@ class MaterialCapture internal constructor(
     private val gate: CaptureGate,
     private val blockReleases: BlockReleaseQueue,
     private val drops: TrackedDrops,
-) : Capture {
+) : CaptureFeature {
     private val commits = CommitQueue(
         scope = scope,
         unit = unit,

@@ -1,10 +1,11 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
-import com.tracel.model.rollback.Spill
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.toBlockHolder
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.ApplyResult
+import com.tracel.engine.model.rollback.Spill
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.paper.bukkit.item.Experience
 import com.tracel.platform.paper.bukkit.rollback.material.item.stackFor
 import com.tracel.platform.paper.bukkit.rollback.material.item.stacksOf

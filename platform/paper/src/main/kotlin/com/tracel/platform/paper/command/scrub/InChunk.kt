@@ -1,0 +1,23 @@
+package com.tracel.platform.paper.command.scrub
+
+import com.tracel.engine.model.world.chunkKeyX
+import com.tracel.engine.model.world.chunkKeyZ
+import com.tracel.engine.model.world.unpackCellX
+import com.tracel.engine.model.world.unpackCellY
+import com.tracel.engine.model.world.unpackCellZ
+
+/**
+ * The spot of a cell in its chunk, as an `Int` that is never negative.
+ */
+internal object InChunk {
+    private const val FLOOR = 2048
+
+    fun of(cell: Long): Int =
+        ((unpackCellY(cell) + FLOOR) shl 8) or ((unpackCellX(cell) and 15) shl 4) or (unpackCellZ(cell) and 15)
+
+    fun x(chunk: Long, spot: Int): Int = (chunkKeyX(chunk) shl 4) + ((spot shr 4) and 15)
+
+    fun y(spot: Int): Int = (spot shr 8) - FLOOR
+
+    fun z(chunk: Long, spot: Int): Int = (chunkKeyZ(chunk) shl 4) + (spot and 15)
+}

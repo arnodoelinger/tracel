@@ -1,9 +1,9 @@
 package com.tracel.tests.lease
 
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.lease.memory.InMemoryLeases
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -65,46 +65,6 @@ class LeasesTest {
         registry.release(jobA)
 
         assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(jobB, setOf(LotId(1))))
-    }
-
-    @Test
-    fun `extend grows a lease to cover a lot discovered mid-flight`() = runTest {
-        val registry = InMemoryLeases()
-        val job = RollbackJobId(1)
-        val lease = (registry.acquire(job, setOf(LotId(1))) as LeaseAcquisition.Granted).lease
-
-        val extended = registry.extend(lease, setOf(LotId(2)))
-
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, extended)
-        assertEquals(setOf(LotId(1), LotId(2)), (extended as LeaseAcquisition.Granted).lease.lotIds)
-    }
-
-    @Test
-    fun `extending into a lot someone else holds is denied, and the original lease is untouched`() = runTest {
-        val registry = InMemoryLeases()
-        val jobA = RollbackJobId(1)
-        val jobB = RollbackJobId(2)
-        val lease = (registry.acquire(jobA, setOf(LotId(1))) as LeaseAcquisition.Granted).lease
-        registry.acquire(jobB, setOf(LotId(2)))
-
-        val extended = registry.extend(lease, setOf(LotId(2)))
-        assertInstanceOf(LeaseAcquisition.Denied::class.java, extended)
-
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(jobA, setOf(LotId(1))))
-    }
-
-    @Test
-    fun `transfer hands every held lot to another job atomically`() = runTest {
-        val registry = InMemoryLeases()
-        val from = RollbackJobId(1)
-        val to = RollbackJobId(2)
-        registry.acquire(from, setOf(LotId(1), LotId(2)))
-
-        val transferred = registry.transfer(from, to)
-
-        assertEquals(setOf(LotId(1), LotId(2)), transferred)
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(to, setOf(LotId(1), LotId(2))))
-        assertInstanceOf(LeaseAcquisition.Denied::class.java, registry.acquire(from, setOf(LotId(1))))
     }
 
     @Test

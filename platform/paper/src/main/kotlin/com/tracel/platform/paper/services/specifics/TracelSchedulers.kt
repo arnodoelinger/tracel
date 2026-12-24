@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.services.specifics
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.scheduler.TracelSchedulers
 import kotlinx.coroutines.CoroutineDispatcher
 import org.bukkit.plugin.Plugin

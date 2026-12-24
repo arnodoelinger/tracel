@@ -1,11 +1,11 @@
 package com.tracel.platform.paper.integration.worldedit
 
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockEdit
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.packCell
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.packCell
 import com.tracel.platform.paper.cartridges.common.isAirLike
 
 /**

@@ -1,10 +1,10 @@
 package com.tracel.storage.chrono
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.flow.FlowLot
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.flow.FlowLot
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
 import com.tracel.storage.chrono.bits.ByteWriter
 import com.tracel.storage.chrono.bits.SegmentReader
 import java.lang.foreign.MemorySegment

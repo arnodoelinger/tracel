@@ -1,10 +1,10 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackPlan
+import com.tracel.engine.model.rollback.RollbackStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

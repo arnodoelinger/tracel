@@ -4,7 +4,6 @@ import com.tracel.api.admin.*
 import com.tracel.api.result.Res
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
-import com.tracel.platform.paper.command.action.ExportAction.records
 import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.purge.PurgeArgs
 import com.tracel.platform.paper.command.args.purge.PurgeArgument
@@ -22,21 +21,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.time.Instant
 import java.util.*
-import kotlin.collections.ArrayList
-import kotlin.collections.List
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.filterNot
-import kotlin.collections.firstOrNull
-import kotlin.collections.ifEmpty
-import kotlin.collections.isNotEmpty
-import kotlin.collections.iterator
-import kotlin.collections.joinToString
-import kotlin.collections.map
-import kotlin.collections.minus
-import kotlin.collections.mutableListOf
 import kotlin.collections.plusAssign
-import kotlin.collections.toSet
 
 /**
  * `/tracel data purge`: takes history out of the database, all of it or only what the filters name.
@@ -170,7 +155,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
                 "total" to formatCount(locale, tally.total),
             )
         }
-        records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, report.rows))
         lines += Component.empty()
         lines += buttons(command)
@@ -188,7 +173,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
                 "matched" to formatCount(locale, tally.matched),
             )
         }
-        records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, report.rows))
         if (report.bytes > 0) lines += tr("purge.report.freed", "size" to formatMib(locale, report.bytes))
         return newlines(lines)
@@ -200,7 +185,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
             Component.empty(),
             tr("common.label.size", "size" to formatMib(locale, summary.bytes)),
         )
-        records("common.label.records", summary.oldest?.toEpochMilli(), summary.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", summary.oldest?.toEpochMilli(), summary.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, summary.rows))
         return newlines(lines)
     }

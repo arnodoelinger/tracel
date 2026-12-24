@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.material.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.canCarry
 import com.tracel.platform.paper.bukkit.item.carried
 import com.tracel.platform.paper.bukkit.item.toItemKey

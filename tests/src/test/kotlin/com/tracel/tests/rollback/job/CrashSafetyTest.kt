@@ -1,11 +1,11 @@
 package com.tracel.tests.rollback.job
 
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.rollback.journal.memory.InMemoryJournal
-import com.tracel.model.holder.HolderId
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackOutcome
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackOutcome
+import com.tracel.engine.model.rollback.RollbackTarget
+import com.tracel.engine.rollback.journal.memory.InMemoryLedgerJournal
 import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -14,7 +14,8 @@ import com.tracel.tests.support.LedgerHarness
 import com.tracel.tests.support.SimulatedCrash
 import com.tracel.tests.support.run
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CrashSafetyTest {
@@ -36,16 +37,16 @@ class CrashSafetyTest {
         while (true) {
             val (world, chest, root) = scenario()
             val target = RollbackTarget.Uniform(chest)
-            val journal = InMemoryJournal()
+            val journal = InMemoryLedgerJournal()
             val job = world.nextJob()
             val dying = LotLedger(CrashingRepository(world.repo, crashAt))
 
-            val crash = runCatching { world.rollbackCoordinator(journal, dying).run(job, listOf(root), target) }
+            val crash = runCatching { world.rollbackLedger(journal, dying).run(job, listOf(root), target) }
                 .exceptionOrNull() ?: break
             assertTrue(crash is SimulatedCrash, "crash before write $crashAt should have fired, got $crash")
             assertEquals(0L, world.count(chest, diamond), "crash before write $crashAt: nothing was half-done")
 
-            val outcome = world.rollbackCoordinator(journal).run(job, listOf(root), target)
+            val outcome = world.rollbackLedger(journal).run(job, listOf(root), target)
 
             assertTrue(outcome is RollbackOutcome.Applied, "crash before write $crashAt: got $outcome")
             assertEquals(10L, world.count(chest, diamond), "crash before write $crashAt")

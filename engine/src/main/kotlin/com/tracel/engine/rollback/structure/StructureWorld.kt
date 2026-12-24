@@ -1,16 +1,16 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.rollback.SharedSink
+import com.tracel.engine.common.CellSet
+import com.tracel.engine.model.rollback.PreflightResult
+import com.tracel.engine.model.rollback.StructurePass
+import com.tracel.engine.model.rollback.StructureReport
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
-import com.tracel.model.rollback.PreflightResult
-import com.tracel.model.rollback.StructurePass
-import com.tracel.model.rollback.StructureReport
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.common.collection.CellSet
+import com.tracel.engine.rollback.world.SharedSink
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 /**
@@ -87,11 +87,4 @@ public interface StructureWorld<P : Any> {
     public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?, cells: Map<WorldId, CellSet>?)
 
     public suspend fun wakeRedstone(positions: Sequence<BlockPos>)
-}
-
-/**
- * A place of the world kept loaded until [release].
- */
-public fun interface ChunkHold {
-    public fun release()
 }

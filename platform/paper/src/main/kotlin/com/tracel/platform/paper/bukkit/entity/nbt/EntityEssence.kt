@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.entity.nbt
 
 import java.io.ByteArrayOutputStream
-import java.util.UUID
+import java.util.*
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 

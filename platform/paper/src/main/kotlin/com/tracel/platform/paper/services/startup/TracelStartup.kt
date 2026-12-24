@@ -5,21 +5,21 @@ import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.capture.material.WearCapture
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.capture.world.WorldRecorder
+import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.rollback.SignaledRollbacks
-import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.rollback.composer.RollbackComposer
-import com.tracel.engine.rollback.foreign.ForeignRestoration
-import com.tracel.engine.rollback.involution.InvolutionExecutor
-import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.engine.rollback.job.RollbackJobCoordinator
+import com.tracel.engine.rollback.foreign.apply.ForeignRestoration
+import com.tracel.engine.rollback.ledger.apply.RollbackLedger
+import com.tracel.engine.rollback.ledger.apply.RollbackWriter
+import com.tracel.engine.rollback.ledger.undo.UndoLedger
+import com.tracel.engine.rollback.ledger.undo.UndoWriter
+import com.tracel.engine.rollback.signals.SignaledRollbacks
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
-import com.tracel.model.holder.HolderId
 import com.tracel.platform.common.Versions
 import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
-import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.api.TracelBackend
@@ -34,16 +34,11 @@ import com.tracel.platform.paper.api.scrub.PlayerScrubbing
 import com.tracel.platform.paper.api.write.TracelAttribution
 import com.tracel.platform.paper.api.write.TracelQuiet
 import com.tracel.platform.paper.bukkit.item.Experience
+import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
 import com.tracel.platform.paper.bukkit.rollback.preview.PreviewWarmup
 import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.capture.CaptureQueues
-import com.tracel.platform.paper.capture.CommandCapture
-import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.Ignored
-import com.tracel.platform.paper.capture.MaterialCapture
-import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.capture.*
 import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
 import com.tracel.platform.paper.command.action.CoreProtectImportAction
 import com.tracel.platform.paper.command.action.LookupAction
@@ -54,11 +49,7 @@ import com.tracel.platform.paper.command.permission.CommandGuard
 import com.tracel.platform.paper.command.scrub.Scrubs
 import com.tracel.platform.paper.command.suggest.order.CommandOrderListener
 import com.tracel.platform.paper.command.tree.ActionSet
-import com.tracel.platform.paper.config.FileVersions
-import com.tracel.platform.paper.config.ScopeLimits
-import com.tracel.platform.paper.config.Settings
-import com.tracel.platform.paper.config.TomlMigrator
-import com.tracel.platform.paper.config.readSettings
+import com.tracel.platform.paper.config.*
 import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
 import com.tracel.platform.paper.listener.Listeners
@@ -81,14 +72,9 @@ import com.tracel.platform.paper.listener.world.EntityKinds
 import com.tracel.platform.paper.rollback.ForeignRestorer
 import com.tracel.platform.paper.rollback.MaterialRestorer
 import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.rollback.TracelRollback
+import com.tracel.platform.paper.rollback.TracelLiveWorld
 import com.tracel.platform.paper.services.maintenance.*
-import com.tracel.platform.paper.services.monitoring.DiskGuard
-import com.tracel.platform.paper.services.monitoring.StorageGuard
-import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.paper.services.monitoring.TickGovernor
-import com.tracel.platform.paper.services.monitoring.TracelMetrics
-import com.tracel.platform.paper.services.monitoring.WriteRate
+import com.tracel.platform.paper.services.monitoring.*
 import com.tracel.platform.paper.services.specifics.ActorWrites
 import com.tracel.platform.paper.services.specifics.TracelSchedulers
 import com.tracel.platform.paper.util.concurrent.GameClock
@@ -108,12 +94,12 @@ import com.tracel.storage.format.StoreFormat
 import com.tracel.storage.history.*
 import com.tracel.storage.ledger.StoredItemForms
 import com.tracel.storage.ledger.StoredLotRepository
-import com.tracel.storage.ledger.StoredPendingDeliveryRepository
+import com.tracel.storage.ledger.StoredPendingDeliveries
 import com.tracel.storage.ledger.StoredPendingWear
 import com.tracel.storage.rollback.StoredForeignSteps
-import com.tracel.storage.rollback.StoredJournal
 import com.tracel.storage.rollback.StoredLeases
-import com.tracel.storage.rollback.StoredRollbackJobRepository
+import com.tracel.storage.rollback.StoredLedgerJournal
+import com.tracel.storage.rollback.StoredRollbackJobs
 import com.tracel.storage.world.StoredBlockNotes
 import com.tracel.storage.world.StoredGroundPositions
 import com.tracel.storage.world.StoredLiveEntities
@@ -178,13 +164,13 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     val events = StoredEventLog(storage)
     val store = StoredStoreAdmin(storage, chrono)
     val leases = StoredLeases(storage)
-    val jobs = StoredRollbackJobRepository(storage, settings.undoDepth)
-    val rolledBack = StoredRolledBack(storage)
+    val jobs = StoredRollbackJobs(storage, settings.undoDepth)
+    val rolledRecords = StoredRolledRecords(storage)
     val foreign = StoredForeignHistory(storage, worldLog, log, events, counters)
     val foreignSteps = StoredForeignSteps(storage)
     val itemForms = StoredItemForms(storage)
     val containerSlots = StoredContainerSlotLog(storage, counters)
-    val pendingDeliveries = StoredPendingDeliveryRepository(storage, counters)
+    val pendingDeliveries = StoredPendingDeliveries(storage, counters)
     val pendingWear = StoredPendingWear(storage, counters)
 
     // Threads
@@ -305,24 +291,24 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     )
 
     // Rollbacks
-    val rollback = RollbackJobCoordinator(
+    val rollback = RollbackLedger(
         ledger = ledger,
         leases = leases,
-        executor = RollbackExecutor(
+        writer = RollbackWriter(
             ledger = ledger,
             log = log,
-            journal = StoredJournal.forRollback(storage),
+            journal = StoredLedgerJournal.forRollback(storage),
             nextTxnId = counters::nextTxnId,
             nextSeq = counters::nextSeq,
         ),
     )
-    val journal = StoredJournal.forInvolution(storage)
-    val undo = InvolutionJobCoordinator(
+    val journal = StoredLedgerJournal.forUndo(storage)
+    val undo = UndoLedger(
         jobs = jobs,
         ledger = ledger,
         leases = leases,
         journal = journal,
-        executor = InvolutionExecutor(
+        writer = UndoWriter(
             ledger = ledger,
             log = log,
             journal = journal,
@@ -365,35 +351,35 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     )
     val itemNames = ItemNames(unit, log, itemForms)
     val foreignRestorer = ForeignRestorer(
-        scope = scope,
         unit = unit,
         events = events,
-        rolledBack = rolledBack,
-        foreignSteps = foreignSteps,
         itemNames = itemNames,
         extensions = Extensions.live,
     )
-    val host = TracelRollback(
-        scope = scope,
-        unit = unit,
-        counters = counters,
-        ledger = ledger,
-        log = log,
-        worldLog = worldLog,
-        jobs = jobs,
-        rolledBack = rolledBack,
-        foreign = foreign,
-        whereabouts = whereabouts,
-        frozen = frozen,
-        captures = captures,
-        rollback = rollback,
-        undo = undo,
-        journal = journal,
-    )
     val rollbacks = SignaledRollbacks(
         ForeignRestoration(
-            foreignRestorer,
-            RollbackComposer(host, StructureRestoration(structureRestorer), restoration, restoration),
+            world = foreignRestorer,
+            steps = foreignSteps,
+            rolledRecords = rolledRecords,
+            scope = scope,
+            inner = RollbackComposer(
+                scope = scope,
+                ledger = ledger,
+                log = log,
+                worldLog = worldLog,
+                foreign = foreign,
+                counters = counters,
+                jobs = jobs,
+                rolledRecords = rolledRecords,
+                journal = journal,
+                rollbackLedger = rollback,
+                undoLedger = undo,
+                structure = StructureRestoration(structureRestorer),
+                material = restoration,
+                census = restoration,
+                live = TracelLiveWorld(whereabouts, frozen, captures),
+                rules = VanillaWorldRules,
+            ),
         ),
         Extensions.live,
     )
@@ -407,7 +393,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
 
     // Upkeep
     val purging = AtomicBoolean(false)
-    val purgeGate = PurgeGate { rollbacks.isRunning }
+    val purgeGate = PurgeGate { rollbacks.slot.isBusy }
     val autoPurge = AutoPurge(
         store = store,
         gate = purgeGate,
@@ -438,7 +424,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     fun rollbacksFor(by: HolderId?, alive: () -> Boolean) = TracelRollbacks(
         unit = unit,
         jobs = jobs,
-        rolledBack = rolledBack,
+        rolledRecords = rolledRecords,
         rollbacks = rollbacks,
         warmup = warmup,
         purgeGate = purgeGate,
@@ -492,7 +478,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         log = log,
         worldLog = worldLog,
         events = events,
-        rolledBack = rolledBack,
+        rolledRecords = rolledRecords,
         itemNames = itemNames,
     )
     val access = settings.api
@@ -500,7 +486,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         scope = scope,
         itemForms = itemForms,
         actors = actors,
-        rolledBack = rolledBack,
+        rolledRecords = rolledRecords,
         foreignSteps = foreignSteps,
         pending = pending,
         shape = shape,

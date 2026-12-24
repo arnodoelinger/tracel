@@ -7,7 +7,6 @@ import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.query.Hit
 import com.tracel.storage.chrono.query.NewestWalk
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 private const val GROUP_STEP = 64
 

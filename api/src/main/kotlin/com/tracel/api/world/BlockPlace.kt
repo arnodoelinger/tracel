@@ -1,9 +1,9 @@
 package com.tracel.api.world
 
 import com.tracel.api.Unstable
-import java.util.UUID
 import org.bukkit.Location
 import org.bukkit.block.Block
+import java.util.*
 
 /**
  * A block position, copied off the live world the moment it is made.

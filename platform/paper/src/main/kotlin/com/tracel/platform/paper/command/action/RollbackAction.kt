@@ -5,7 +5,7 @@ import com.tracel.api.result.Res
 import com.tracel.api.rollback.ConflictPolicy
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackPlan
-import com.tracel.engine.rollback.composer.FULL_FLUSH_SECONDS
+import com.tracel.engine.rollback.composer.planning.FULL_FLUSH_SECONDS
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.command.action.support.actor

@@ -1,14 +1,12 @@
 package com.tracel.storage.chrono
 
-import com.tracel.model.world.ChangeSubject
 import com.tracel.engine.log.lookup.ChangeMatch
-import it.unimi.dsi.fastutil.ints.IntSet
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet
-import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.Box
-import com.tracel.model.world.LookupRegion
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.Box
+import com.tracel.engine.model.world.ChangeSubject
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.capsule.Capsule
@@ -16,6 +14,8 @@ import com.tracel.storage.chrono.capsule.CapsuleView
 import com.tracel.storage.chrono.query.*
 import com.tracel.storage.history.WorldFilter
 import com.tracel.storage.history.idsFor
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet
+import it.unimi.dsi.fastutil.ints.IntSet
 import java.util.*
 
 /**

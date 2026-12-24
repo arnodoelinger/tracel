@@ -3,16 +3,16 @@ package com.tracel.engine.capture.material
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.log.WearLog
-import com.tracel.model.flow.Flow
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.flow.FlowLot
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.WearMark
-import com.tracel.model.lot.damageNow
-import com.tracel.model.transaction.Transaction
+import com.tracel.engine.model.flow.Flow
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.flow.FlowLot
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.WearMark
+import com.tracel.engine.model.lot.damageNow
+import com.tracel.engine.model.transaction.Transaction
 
 /**
  * A tool wearing down or being repaired, pinned to the lot the ledger holds it as.

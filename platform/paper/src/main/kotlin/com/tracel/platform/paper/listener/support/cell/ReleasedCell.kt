@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.support.cell
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.block.Block

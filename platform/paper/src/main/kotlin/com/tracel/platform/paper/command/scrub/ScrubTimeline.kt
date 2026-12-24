@@ -2,7 +2,8 @@ package com.tracel.platform.paper.command.scrub
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.BlockRecord
-import com.tracel.model.world.packPair
+import com.tracel.engine.model.world.packCell
+import com.tracel.engine.model.world.packPair
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import org.bukkit.block.data.BlockData
 import java.time.Instant
@@ -146,7 +147,7 @@ internal class ScrubTimelineBuilder(
         openSize++
         records++
 
-        val pos = Packed.of(record.place.x, record.place.y, record.place.z)
+        val pos = packCell(record.place.x, record.place.y, record.place.z)
         val before = id(record.before)
         val after = id(record.after)
         val kept = open[pos]

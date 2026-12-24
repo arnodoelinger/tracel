@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.ItemStack
 
@@ -20,26 +20,3 @@ fun Iterable<ItemStack?>.toItemTotals(): Map<ItemKey, Long> {
     }
     return totals
 }
-
-/**
- * Combines item quantities from two views of the same holder.
- */
-fun Map<ItemKey, Long>.mergedWith(other: Map<ItemKey, Long>): Map<ItemKey, Long> {
-    // Not "+" here because on a map that replaces the left side's count instead of
-    // adding to it, which turns a player holding, for example, four planks in the
-    // grid and four in a pocket into a player holding four.
-    if (other.isEmpty()) return this
-    if (isEmpty()) return other
-    val totals = toMutableMap()
-    for ([key, quantity] in other) totals[key] = (totals[key] ?: 0L) + quantity
-    return totals
-}
-
-/**
- * @return the items lost when changing from [this] to [other].
- */
-fun Map<ItemKey, Long>.lostRelativeTo(other: Map<ItemKey, Long>): Map<ItemKey, Long> =
-    keys.mapNotNull { key ->
-        val lost = (this[key] ?: 0L) - (other[key] ?: 0L)
-        if (lost > 0) key to lost else null
-    }.toMap()

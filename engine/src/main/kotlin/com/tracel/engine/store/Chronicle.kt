@@ -1,6 +1,6 @@
 package com.tracel.engine.store
 
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.world.WorldId
 
 /**
  * History by place, told which tiles the server is working on.

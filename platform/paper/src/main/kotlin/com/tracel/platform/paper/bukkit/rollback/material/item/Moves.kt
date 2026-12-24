@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.material.item
 
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.ApplyResult
 import org.bukkit.inventory.ItemStack
 
 /**

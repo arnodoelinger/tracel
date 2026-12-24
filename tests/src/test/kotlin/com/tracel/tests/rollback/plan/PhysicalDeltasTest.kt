@@ -1,16 +1,12 @@
 package com.tracel.tests.rollback.plan
 
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.engine.rollback.plan.physicalDeltas
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Product
-import com.tracel.model.rollback.LotContribution
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.RollbackTarget
-import com.tracel.model.rollback.UnmadeOutput
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.Product
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.rollback.material.deltas.physicalDeltas
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

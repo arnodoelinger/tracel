@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.services.monitoring
 
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
 import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.suspendCancellableCoroutine

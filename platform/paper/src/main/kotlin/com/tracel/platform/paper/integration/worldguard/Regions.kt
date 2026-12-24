@@ -2,7 +2,7 @@ package com.tracel.platform.paper.integration.worldguard
 
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.common.io.failed
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Player

@@ -3,10 +3,10 @@ package com.tracel.engine.log.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.common.SingleWriterGuard
 import com.tracel.engine.log.WearLog
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.WearMark
-import com.tracel.platform.common.concurrency.SingleWriterGuard
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.WearMark
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 

@@ -1,6 +1,6 @@
 package com.tracel.tests.platform
 
-import com.tracel.platform.common.concurrency.SingleWriterGuard
+import com.tracel.engine.common.SingleWriterGuard
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

@@ -5,11 +5,11 @@ import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
 import com.tracel.api.history.What
 import com.tracel.api.world.LookupArea
-import com.tracel.model.event.EventKind
+import com.tracel.engine.model.event.EventKind
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.command.args.action.ActionFilter
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 /**
  * What a lookup command line reads, as the API asks for it: the blocks and entities,

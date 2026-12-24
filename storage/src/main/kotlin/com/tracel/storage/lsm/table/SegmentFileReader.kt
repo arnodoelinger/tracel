@@ -8,10 +8,10 @@ import com.tracel.storage.ffm.MappedFile
 import com.tracel.storage.ffm.SegmentCompare
 import com.tracel.storage.lsm.iter.InternalKeys
 import com.tracel.storage.lsm.seal.Seal
-import java.lang.Long.compareUnsigned as compareUnsignedLongs
 import java.lang.foreign.MemorySegment
 import java.nio.file.Path
 import java.util.zip.CRC32C
+import java.lang.Long.compareUnsigned as compareUnsignedLongs
 
 /**
  * One open [SegmentFileFormat]: the index searched in place, the bloom filter,

@@ -2,9 +2,9 @@ package com.tracel.api.history
 
 import com.tracel.api.Unstable
 import com.tracel.api.world.NamespacedName
-import java.time.Instant
-import java.util.UUID
 import org.bukkit.GameMode
+import java.time.Instant
+import java.util.*
 
 /**
  * What history knows about the players and mobs in the records it has been shown.

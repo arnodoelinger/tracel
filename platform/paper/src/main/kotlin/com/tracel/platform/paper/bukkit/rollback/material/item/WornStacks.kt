@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.material.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import java.util.concurrent.ConcurrentHashMap

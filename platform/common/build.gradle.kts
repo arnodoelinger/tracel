@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    api(project(":model"))
+    api(project(":engine"))
     api(libs.kotlinx.coroutines.core)
 }

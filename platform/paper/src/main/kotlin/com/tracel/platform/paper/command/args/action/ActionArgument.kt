@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.command.args.action
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.event.EventKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.event.EventKind
+import com.tracel.engine.model.world.ActionKind
 
 /**
  * Parses the `action:` / `a:` flag's alias / enum names into an [ActionFilter].

@@ -1,19 +1,13 @@
 package com.tracel.engine.rollback.foreign
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.rollback.RolledBack
-import com.tracel.model.rollback.ForeignStep
-import kotlinx.coroutines.CoroutineScope
+import com.tracel.engine.model.rollback.ForeignStep
 
 /**
- * What taking back records that live outside the world needs from addons
- * the rest of it is [ForeignRestoration].
+ * What taking back records that live outside the world needs from addons.
+ * The rest of it is [com.tracel.engine.rollback.foreign.apply.ForeignRestoration].
  */
 public interface ForeignWorld {
-    public val rolledBack: RolledBack
-    public val steps: ForeignSteps
-    public val scope: CoroutineScope
-
     /**
      * Whether an addon that takes back events of [kind] is installed.
      */
@@ -42,34 +36,4 @@ public interface ForeignWorld {
      * Every event [filter] reaches that an addon takes back, held or not.
      */
     public suspend fun reversibleIn(filter: LookupFilter): List<ForeignStep>
-}
-
-/**
- * What owners of [ForeignStep]s were told, kept across restarts.
- */
-public interface ForeignSteps {
-    /**
-     * Keeps [steps] that are not kept yet, before a rollback that may take them back runs.
-     */
-    public suspend fun stage(steps: List<ForeignStep>)
-
-    /**
-     * Notes that rollback [job] took back the steps at [seqs].
-     */
-    public suspend fun bind(job: Long, seqs: LongArray)
-
-    /**
-     * The steps rollback [job] took back.
-     */
-    public suspend fun ofJob(job: Long): List<ForeignStep>
-
-    /**
-     * Every step of [kind].
-     */
-    public suspend fun ofKind(kind: String): List<ForeignStep>
-
-    /**
-     * Notes that the owner of the step at [seq] was told [undone], for the [generation]th time.
-     */
-    public suspend fun told(seq: Long, undone: Boolean, generation: Int)
 }

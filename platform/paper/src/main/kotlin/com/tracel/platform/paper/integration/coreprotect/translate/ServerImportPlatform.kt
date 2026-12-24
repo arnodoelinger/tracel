@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.integration.coreprotect.translate
 
 import com.destroystokyo.paper.profile.ProfileProperty
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.OpaqueBytes
-import com.tracel.model.world.WorldId
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.OpaqueBytes
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.integration.coreprotect.legacy.LegacyRegistry
 import com.tracel.platform.paper.util.runtime.Tried

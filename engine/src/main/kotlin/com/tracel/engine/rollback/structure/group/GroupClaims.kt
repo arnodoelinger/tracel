@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.StructureStep
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 private const val CLAIM_CHECK_EVERY = 16

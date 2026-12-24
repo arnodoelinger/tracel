@@ -9,7 +9,7 @@ import com.tracel.platform.paper.command.permission.has
 import com.tracel.platform.paper.util.text.say
 import com.tracel.platform.paper.util.text.tr
 import com.tracel.platform.paper.util.version.Version
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -25,11 +25,6 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.logging.Level
 import kotlin.time.Duration.Companion.hours
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Tells operators who join that this `Tracel` is a development build, and what that means.

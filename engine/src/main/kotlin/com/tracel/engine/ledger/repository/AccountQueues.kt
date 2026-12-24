@@ -1,11 +1,11 @@
 package com.tracel.engine.ledger.repository
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.AccountLot
-import com.tracel.model.lot.LotPortion
-import com.tracel.model.transaction.TxnId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.AccountLot
+import com.tracel.engine.model.lot.LotPortion
+import com.tracel.engine.model.transaction.TxnId
 
 /**
  * What each holder holds of each item, oldest lot first, and the consuming of it.

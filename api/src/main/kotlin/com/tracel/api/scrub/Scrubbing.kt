@@ -8,11 +8,11 @@ import com.tracel.api.history.ago
 import com.tracel.api.internal.async
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
-import java.time.Duration as JavaDuration
+import org.bukkit.entity.Player
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
-import org.bukkit.entity.Player
 import kotlin.time.Duration
+import java.time.Duration as JavaDuration
 
 /**
  * Showing a player the past, scrolled with the mouse wheel (what `/tracel scrub` does).

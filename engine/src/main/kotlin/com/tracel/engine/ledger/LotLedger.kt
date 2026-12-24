@@ -3,15 +3,11 @@ package com.tracel.engine.ledger
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Lot
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.LotPortion
-import com.tracel.model.lot.Product
-import com.tracel.model.transaction.TxnId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.*
+import com.tracel.engine.model.transaction.TxnId
 
 /**
  * Which lots sit where, and what happens when an account is withdrawn from.

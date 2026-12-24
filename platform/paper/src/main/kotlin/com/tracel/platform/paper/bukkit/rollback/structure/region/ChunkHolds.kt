@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.region
 
+import com.tracel.engine.common.io.awaitOrNull
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.structure.ChunkHold
-import com.tracel.model.world.BlockPos
-import com.tracel.platform.common.failure.awaitOrNull
 import com.tracel.platform.paper.bukkit.world.releaseTicket
 import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.rollback.StructureRestorer

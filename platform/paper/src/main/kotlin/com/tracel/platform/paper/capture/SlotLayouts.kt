@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.store.ContainerSlotLog
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots
 import org.bukkit.inventory.Inventory

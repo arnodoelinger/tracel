@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.command.args.action
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.event.EventKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.event.EventKind
+import com.tracel.engine.model.world.ActionKind
 
 data class ActionFilter(
     val causes: Set<CauseKind> = emptySet(),

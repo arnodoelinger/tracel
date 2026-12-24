@@ -1,8 +1,8 @@
 package com.tracel.storage.ledger
 
+import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.ledger.repository.*
-import com.tracel.model.lot.LotId
-import com.tracel.platform.common.storage.UnitOfWork
+import com.tracel.engine.model.lot.LotId
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 

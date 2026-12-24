@@ -1,10 +1,6 @@
 package com.tracel.platform.paper.command.args.lookup
 
-import com.tracel.api.addon.Addon
-import com.tracel.api.addon.AddonContext
-import com.tracel.api.addon.QueryPart
-import com.tracel.api.addon.TracelAddon
-import com.tracel.api.addon.flag
+import com.tracel.api.addon.*
 import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
@@ -12,19 +8,17 @@ import com.tracel.platform.paper.api.addon.AddonManager
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.command.args.action.ActionFilter
 import com.tracel.platform.paper.command.args.rollback.RollbackArgument
-import com.tracel.platform.paper.command.suggest.Suggestion
 import com.tracel.platform.paper.command.suggest.SuggestLists
+import com.tracel.platform.paper.command.suggest.Suggestion
 import com.tracel.platform.paper.command.suggest.addonFlags
 import com.tracel.platform.paper.command.suggest.flag.FlagProfile
 import com.tracel.platform.paper.command.suggest.flag.FlagSuggest
-import java.util.UUID
-import java.util.logging.Logger
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.*
+import java.util.logging.Logger
 
 class AddonFlagsTest {
     private val logger = Logger.getAnonymousLogger().apply { useParentHandlers = false }
