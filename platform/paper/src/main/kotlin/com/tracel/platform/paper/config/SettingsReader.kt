@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.config
 
 import com.tracel.api.access.Grant
-import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.StoreLocks
 import com.tracel.engine.store.admin.StoreSettings
@@ -70,7 +70,7 @@ internal fun readSettings(
         else (it as? Number)?.toInt()?.takeIf { limit -> limit >= 0 }
     }
 
-    val undoDepth = rollback.setting("rollback", "undo-depth", RollbackJobRepository.UNDO_DEPTH, complain) {
+    val undoDepth = rollback.setting("rollback", "undo-depth", RollbackJobs.UNDO_DEPTH, complain) {
         (it as? Number)?.toInt()?.takeIf { depth -> depth in 1..MAX_UNDO_DEPTH }
     }
 

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Restoring
 import com.tracel.annotations.Throttled
-import com.tracel.engine.rollback.SharedSink
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.rollback.StructureReport
 import com.tracel.model.rollback.StructureStep
 import com.tracel.platform.paper.bukkit.rollback.structure.StructureRun

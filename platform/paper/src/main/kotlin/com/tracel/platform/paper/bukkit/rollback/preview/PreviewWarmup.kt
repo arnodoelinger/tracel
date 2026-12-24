@@ -3,7 +3,7 @@ package com.tracel.platform.paper.bukkit.rollback.preview
 import com.tracel.annotations.Throttled
 import com.tracel.engine.rollback.material.MaterialRestoration
 import com.tracel.model.holder.HolderId
-import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.engine.rollback.structure.groupByTile
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.Planned
 import com.tracel.model.rollback.StructureStep

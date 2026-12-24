@@ -1,6 +1,6 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.Quantity
@@ -277,7 +277,7 @@ class RollbackJobPersistenceTest {
                 assertEquals(create, read.create)
                 assertEquals(destroy, read.destroy)
                 assertFalse(stack.jobs.isUndoable(RollbackJobId(6)))
-                assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().map { it.id })
+                assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().keys.toList())
             }
         }
 
@@ -372,7 +372,7 @@ class RollbackJobPersistenceTest {
     @Test
     fun `the undo stack keeps twenty jobs and forgets the rest entirely`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            val depth = RollbackJobRepository.UNDO_DEPTH
+            val depth = RollbackJobs.UNDO_DEPTH
             for (i in 1..depth + 5) {
                 stack.jobs.save(
                     RollbackJobRecord(
@@ -439,7 +439,7 @@ class RollbackJobPersistenceTest {
                     by = player(3)
                 )
             )
-            for (id in 2L..(2L + RollbackJobRepository.UNDO_DEPTH)) {
+            for (id in 2L..(2L + RollbackJobs.UNDO_DEPTH)) {
                 stack.jobs.save(
                     RollbackJobRecord(
                         RollbackJobId(id),
@@ -449,7 +449,7 @@ class RollbackJobPersistenceTest {
                     )
                 )
             }
-            assertEquals(RollbackJobRepository.UNDO_DEPTH, stack.jobs.undoableBy(player(2), limit = 100).size)
+            assertEquals(RollbackJobs.UNDO_DEPTH, stack.jobs.undoableBy(player(2), limit = 100).size)
             assertFalse(stack.jobs.isUndoable(RollbackJobId(2)))
             assertTrue(stack.jobs.isUndoable(RollbackJobId(1)))
         }

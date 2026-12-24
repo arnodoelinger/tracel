@@ -68,46 +68,6 @@ class LeasesTest {
     }
 
     @Test
-    fun `extend grows a lease to cover a lot discovered mid-flight`() = runTest {
-        val registry = InMemoryLeases()
-        val job = RollbackJobId(1)
-        val lease = (registry.acquire(job, setOf(LotId(1))) as LeaseAcquisition.Granted).lease
-
-        val extended = registry.extend(lease, setOf(LotId(2)))
-
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, extended)
-        assertEquals(setOf(LotId(1), LotId(2)), (extended as LeaseAcquisition.Granted).lease.lotIds)
-    }
-
-    @Test
-    fun `extending into a lot someone else holds is denied, and the original lease is untouched`() = runTest {
-        val registry = InMemoryLeases()
-        val jobA = RollbackJobId(1)
-        val jobB = RollbackJobId(2)
-        val lease = (registry.acquire(jobA, setOf(LotId(1))) as LeaseAcquisition.Granted).lease
-        registry.acquire(jobB, setOf(LotId(2)))
-
-        val extended = registry.extend(lease, setOf(LotId(2)))
-        assertInstanceOf(LeaseAcquisition.Denied::class.java, extended)
-
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(jobA, setOf(LotId(1))))
-    }
-
-    @Test
-    fun `transfer hands every held lot to another job atomically`() = runTest {
-        val registry = InMemoryLeases()
-        val from = RollbackJobId(1)
-        val to = RollbackJobId(2)
-        registry.acquire(from, setOf(LotId(1), LotId(2)))
-
-        val transferred = registry.transfer(from, to)
-
-        assertEquals(setOf(LotId(1), LotId(2)), transferred)
-        assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(to, setOf(LotId(1), LotId(2))))
-        assertInstanceOf(LeaseAcquisition.Denied::class.java, registry.acquire(from, setOf(LotId(1))))
-    }
-
-    @Test
     fun `reapAbandoned frees every lease older than the given age`() = runTest {
         val registry = InMemoryLeases()
         val stale = RollbackJobId(1)

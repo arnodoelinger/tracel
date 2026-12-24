@@ -13,11 +13,11 @@ import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.SimulatedCrash
 import com.tracel.tests.support.run
-import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 
 class CrashRecoveryTest {
     @Test
@@ -37,14 +37,14 @@ class CrashRecoveryTest {
 
         val crash = Stack(dir).use { stack ->
             val dying = LotLedger(CrashingRepository(stack.repo, crashAt = 1))
-            runCatching { stack.rollbackCoordinator(dying).run(job, listOf(root), target) }.exceptionOrNull()
+            runCatching { stack.rollbackLedger(dying).run(job, listOf(root), target) }.exceptionOrNull()
         }
         assertTrue(crash is SimulatedCrash, "the crash injection must actually have fired, got $crash")
 
         Stack(dir).use { stack ->
             assertEquals(0L, stack.ledger.totalOf(chest, diamond), "nothing was half-done")
 
-            val outcome = stack.rollbackCoordinator().run(job, listOf(root), target)
+            val outcome = stack.rollbackLedger().run(job, listOf(root), target)
 
             assertTrue(outcome is RollbackOutcome.Applied, "got $outcome")
             assertEquals(10L, stack.ledger.totalOf(chest, diamond))
@@ -63,7 +63,7 @@ class CrashRecoveryTest {
 
             val job = RollbackJobId(1)
             val target = RollbackTarget.Uniform(chest)
-            val coordinator = stack.rollbackCoordinator()
+            val coordinator = stack.rollbackLedger()
             val granted = coordinator.reserve(job, listOf(root.id), target) as Reservation.Granted
             val _ = coordinator.apply(granted, target)
             val afterFirst = stack.ledger.totalOf(chest, diamond)

@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
-import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.engine.rollback.structure.groupByTile
 import com.tracel.model.rollback.PackedBlocks
 import com.tracel.model.rollback.StructureStep
 import com.tracel.model.rollback.loose

@@ -1,7 +1,7 @@
 package com.tracel.tests.rollback.plan
 
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.engine.rollback.plan.physicalDeltas
+import com.tracel.engine.rollback.material.deltas.physicalDeltas
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.Quantity

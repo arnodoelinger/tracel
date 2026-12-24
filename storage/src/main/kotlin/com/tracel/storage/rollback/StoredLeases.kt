@@ -1,6 +1,6 @@
 package com.tracel.storage.rollback
 
-import com.tracel.engine.rollback.lease.Leases
+import com.tracel.engine.rollback.ledger.Leases
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.storage.StorageUnit
@@ -65,21 +65,6 @@ class StoredLeases(private val storage: TracelStorage) : Leases() {
             forget(job.raw, held)
             swap(job.raw, null)
         }
-    }
-
-    override suspend fun transfer(from: RollbackJobId, to: RollbackJobId): Set<LotId> = storage.write {
-        load()
-        val moving = jobs[from.raw] ?: return@write emptySet()
-        val before = jobs[to.raw]
-        val lots = LongOpenHashSet(moving.lots.size + (before?.lots?.size ?: 0))
-        before?.lots?.let(lots::addAll)
-        lots.addAll(moving.lots)
-        val now = System.currentTimeMillis()
-        forget(from.raw, moving)
-        swap(from.raw, null)
-        put(Tag.LEASE_SET[to.raw], encode(now, lots))
-        swap(to.raw, Held(lots, now, before?.legacy == true))
-        moving.lots.toLongArray().mapTo(HashSet(), ::LotId)
     }
 
     override suspend fun reapAbandoned(nowMillis: Long, maxAgeMillis: Long): Set<RollbackJobId> = storage.write {

@@ -30,7 +30,7 @@ public sealed interface UndoResult {
         val job: RollbackJobId,
         val structure: StructureReport,
         val material: RestorationReport,
-        val steps: List<InvolutionStep>,
+        val steps: List<UndoStep>,
     ) : UndoResult
 
     public data object NotFound : UndoResult

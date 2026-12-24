@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.rollback.RolledAt
+import com.tracel.engine.rollback.job.RolledAt
 import com.tracel.storage.codec.RolledSet
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 

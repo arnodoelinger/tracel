@@ -1,7 +1,6 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.rollback.SharedSink
-import com.tracel.engine.rollback.structure.space.groupByTile
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.PreflightResult
 import com.tracel.model.rollback.SkippedStep
@@ -43,7 +42,7 @@ public const val NOTHING_TO_HANG_ON: String = "nothing is left for it to hang on
  *
  * Standalone first.
  */
-public class StructureRestoration<P : Any>(private val world: StructureWorld<P>) : StructureHalf {
+public class StructureRestoration<P : Any>(private val world: StructureWorld<P>) : Structures {
     private val logger = Logger.getLogger(StructureRestoration::class.java.name)
 
     override fun preflight(steps: List<StructureStep>): PreflightResult = world.preflight(steps)

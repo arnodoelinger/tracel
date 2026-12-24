@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.bukkit.rollback.structure
 
-import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.group.BlockPlacer
 import com.tracel.engine.rollback.structure.group.WrittenSteps
 import com.tracel.engine.rollback.structure.group.spawnOrder
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.rollback.BlockOutcome.Applied
 import com.tracel.model.rollback.BlockOutcome.AsPlanned
 import com.tracel.model.rollback.BlockOutcome.Refused

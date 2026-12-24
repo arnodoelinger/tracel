@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.rollback
 
-import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.StructureWorld
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.Joined
 import com.tracel.model.rollback.PackedBlocks

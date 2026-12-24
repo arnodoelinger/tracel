@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.structure
 
-import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.rollback.PreflightResult
 import com.tracel.model.rollback.StructurePass
 import com.tracel.model.rollback.StructureReport
@@ -87,11 +87,4 @@ public interface StructureWorld<P : Any> {
     public suspend fun settle(written: List<StructureStep>, asItStood: LookupRegion?, cells: Map<WorldId, CellSet>?)
 
     public suspend fun wakeRedstone(positions: Sequence<BlockPos>)
-}
-
-/**
- * A place of the world kept loaded until [release].
- */
-public fun interface ChunkHold {
-    public fun release()
 }

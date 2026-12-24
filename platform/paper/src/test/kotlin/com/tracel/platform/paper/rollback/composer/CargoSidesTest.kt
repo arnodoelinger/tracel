@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.rollback.composer
 
-import com.tracel.engine.rollback.composer.emptiedByLedger
-import com.tracel.engine.rollback.composer.filledByLedger
+import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
+import com.tracel.engine.rollback.material.deltas.hullsFilledBy
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.tests.support.Fixtures.block
@@ -18,22 +18,22 @@ class CargoSidesTest {
     @Test
     fun `a hull being filled is fed by the ledger and comes back stripped`() {
         val deltas = mapOf<HolderId, Map<ItemKey, Long>>(HolderId.Entity(frame) to mapOf(sword to 1L))
-        assertEquals(setOf(frame), filledByLedger(deltas))
-        assertEquals(emptySet<UUID>(), emptiedByLedger(deltas), "nothing is being taken out of it")
+        assertEquals(setOf(frame), hullsFilledBy(deltas))
+        assertEquals(emptySet<UUID>(), hullsEmptiedBy(deltas), "nothing is being taken out of it")
     }
 
     @Test
     fun `a hull being emptied is the one a removal may refuse over`() {
         val deltas = mapOf<HolderId, Map<ItemKey, Long>>(HolderId.Entity(stand) to mapOf(sword to -1L))
-        assertEquals(setOf(stand), emptiedByLedger(deltas))
-        assertEquals(emptySet<UUID>(), filledByLedger(deltas), "nothing is being delivered into it")
+        assertEquals(setOf(stand), hullsEmptiedBy(deltas))
+        assertEquals(emptySet<UUID>(), hullsFilledBy(deltas), "nothing is being delivered into it")
     }
 
     @Test
     fun `a hull the ledger never mentions belongs to neither side`() {
         val deltas = mapOf<HolderId, Map<ItemKey, Long>>(chest to mapOf(sword to -1L))
-        assertEquals(emptySet<UUID>(), emptiedByLedger(deltas))
-        assertEquals(emptySet<UUID>(), filledByLedger(deltas))
+        assertEquals(emptySet<UUID>(), hullsEmptiedBy(deltas))
+        assertEquals(emptySet<UUID>(), hullsFilledBy(deltas))
     }
 
     @Test
@@ -41,6 +41,6 @@ class CargoSidesTest {
         val deltas = mapOf<HolderId, Map<ItemKey, Long>>(
             HolderId.PlacedEntity(frame) to mapOf(ItemKey("ITEM_FRAME", null) to -1L),
         )
-        assertEquals(emptySet<UUID>(), emptiedByLedger(deltas), "the hull is not the cargo")
+        assertEquals(emptySet<UUID>(), hullsEmptiedBy(deltas), "the hull is not the cargo")
     }
 }

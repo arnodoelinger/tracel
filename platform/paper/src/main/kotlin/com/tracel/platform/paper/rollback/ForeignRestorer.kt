@@ -2,9 +2,7 @@ package com.tracel.platform.paper.rollback
 
 import com.tracel.api.addon.RollbackStep
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.rollback.RolledBack
-import com.tracel.engine.rollback.foreign.ForeignRestoration
-import com.tracel.engine.rollback.foreign.ForeignSteps
+import com.tracel.engine.rollback.foreign.apply.ForeignRestoration
 import com.tracel.engine.rollback.foreign.ForeignWorld
 import com.tracel.engine.store.EventLog
 import com.tracel.model.event.EventKind
@@ -13,7 +11,6 @@ import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.api.addon.EventText
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.api.addon.ItemNames
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * The addons' side of a rollback. Records that live outside the world, kept by addons.
@@ -24,16 +21,11 @@ import kotlinx.coroutines.CoroutineScope
  * What to take back, and when, is decided in [ForeignRestoration].
  */
 internal class ForeignRestorer(
-    override val scope: CoroutineScope,
     private val unit: UnitOfWork,
     private val events: EventLog,
-    override val rolledBack: RolledBack,
-    private val foreignSteps: ForeignSteps,
     private val itemNames: ItemNames,
     private val extensions: Extensions,
 ) : ForeignWorld {
-    override val steps get() = foreignSteps
-
     override fun isInstalled(kind: String): Boolean = kind in extensions.reversibles
 
     override fun tell(

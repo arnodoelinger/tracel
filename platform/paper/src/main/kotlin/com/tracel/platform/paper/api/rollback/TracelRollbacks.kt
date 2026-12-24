@@ -14,9 +14,9 @@ import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.rollback.RollbackGenius
-import com.tracel.engine.rollback.RolledBack
-import com.tracel.engine.rollback.job.RollbackJobRepository
+import com.tracel.engine.rollback.RollbackFeature
+import com.tracel.engine.rollback.job.RollbackJobs
+import com.tracel.engine.rollback.job.RolledRecords
 import com.tracel.model.cause.CauseKind as ModelCause
 import com.tracel.model.holder.HolderId
 import com.tracel.model.rollback.*
@@ -51,9 +51,9 @@ private const val ATTEMPTS = 3
  */
 internal class TracelRollbacks(
     private val unit: UnitOfWork,
-    private val jobs: RollbackJobRepository,
-    private val rolledBack: RolledBack,
-    private val rollbacks: RollbackGenius,
+    private val jobs: RollbackJobs,
+    private val rolledRecords: RolledRecords,
+    private val rollbacks: RollbackFeature,
     private val warmup: PreviewWarmup,
     private val purgeGate: PurgeGate,
     private val limits: RollbackLimits,
@@ -76,14 +76,14 @@ internal class TracelRollbacks(
 
     override suspend fun undoPreview(job: RollbackJobId): Res<UndoPreview, RollbackError> {
         refusal()?.let { return Res.Err(it) }
-        if (!rollbacks.isUndoable(by, ModelJob(job.raw))) return Res.Err(RollbackError.NotUndoable)
+        if (!jobs.isUndoableBy(by, ModelJob(job.raw))) return Res.Err(RollbackError.NotUndoable)
         (val create, val destroy) = unit.atomically { jobs.find(ModelJob(job.raw)) }
             ?: return Res.Err(RollbackError.NotUndoable)
         return Res.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() }), create.size + destroy.size))
     }
 
     override suspend fun latest(): RollbackJobId? =
-        rollbacks.lastUndoable(by)?.let { RollbackJobId(it.raw) }
+        jobs.latestBy(by)?.let { RollbackJobId(it.raw) }
 
     override suspend fun recovered(): Res<List<RecoveredRollback>, RollbackError> {
         refusal()?.let { return Res.Err(it) }
@@ -113,14 +113,14 @@ internal class TracelRollbacks(
     }
 
     private suspend fun <T> gated(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> {
-        if (!rollbacks.claimGate()) return Res.Err(RollbackError.Busy)
+        if (!rollbacks.slot.claim()) return Res.Err(RollbackError.Busy)
         return try {
             safely {
                 purgeGate.awaitSlice()
                 work()
             }
         } finally {
-            rollbacks.releaseGate()
+            rollbacks.slot.release()
         }
     }
 
@@ -131,7 +131,7 @@ internal class TracelRollbacks(
         }) { work() }
 
     private suspend fun undoGated(job: ModelJob): Res<RollbackUndone, RollbackError> {
-        if (!rollbacks.isUndoable(by, job)) return Res.Err(RollbackError.NotUndoable)
+        if (!jobs.isUndoableBy(by, job)) return Res.Err(RollbackError.NotUndoable)
         return when (val outcome = rollbacks.undo(job)) {
             is UndoResult.Done -> Res.Ok(
                 RollbackUndone(
@@ -259,7 +259,7 @@ internal class TracelRollbacks(
                     val items = material.takeCount + material.unmakeCount + material.mintCount
                     if (outcome.structure.count == 0 && items == 0) {
                         unit.atomically { jobs.markUndone(outcome.job) }
-                        rolledBack.restore(outcome.job.raw)
+                        rolledRecords.restore(outcome.job.raw)
                     }
                     Res.Ok(Applied(outcome))
                 }

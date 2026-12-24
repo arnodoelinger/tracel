@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.rollback.material
 
 import com.tracel.annotations.Throttled
-import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.material.HolderRun
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.rollback.ApplyResult

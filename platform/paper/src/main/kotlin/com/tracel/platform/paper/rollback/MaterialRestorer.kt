@@ -5,14 +5,14 @@ import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.ItemForms
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.log.WearLog
-import com.tracel.engine.rollback.SharedSink
-import com.tracel.engine.rollback.job.RollbackJobRepository
-import com.tracel.engine.rollback.material.DeliveryQueue
+import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.material.HolderRun
 import com.tracel.engine.rollback.material.MaterialRestoration
 import com.tracel.engine.rollback.material.MaterialWorld
-import com.tracel.engine.rollback.material.PendingDeliveryRepository
-import com.tracel.engine.rollback.material.PendingWear
+import com.tracel.engine.rollback.material.delivery.DeliveryQueue
+import com.tracel.engine.rollback.material.delivery.PendingDeliveries
+import com.tracel.engine.rollback.material.delivery.PendingWear
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.engine.store.ContainerSlotLog
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.worldId
@@ -60,8 +60,8 @@ class MaterialRestorer internal constructor(
     internal val wear: WearLog,
     internal val containerSlots: ContainerSlotLog,
     internal val itemForms: ItemForms,
-    internal val jobs: RollbackJobRepository,
-    internal val pendingDeliveries: PendingDeliveryRepository,
+    internal val jobs: RollbackJobs,
+    internal val pendingDeliveries: PendingDeliveries,
     internal val pendingWear: PendingWear,
     internal val whereabouts: EntityWhereabouts,
     internal val groundWhereabouts: GroundWhereabouts,

@@ -48,16 +48,6 @@ class StoredLeasesTest {
     }
 
     @Test
-    fun `transfer moves every lot atomically`(@TempDir dir: Path) = runTest {
-        Stack(dir).use { stack ->
-            stack.leases.acquire(RollbackJobId(1), setOf(LotId(1), LotId(2)))
-            assertEquals(setOf(LotId(1), LotId(2)), stack.leases.transfer(RollbackJobId(1), RollbackJobId(2)))
-            assertTrue(stack.leases.acquire(RollbackJobId(3), setOf(LotId(1))) is LeaseAcquisition.Denied)
-            assertTrue(stack.leases.acquire(RollbackJobId(2), setOf(LotId(1), LotId(2))) is LeaseAcquisition.Granted)
-        }
-    }
-
-    @Test
     fun `release frees everything a job held, and is idempotent`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             stack.leases.acquire(RollbackJobId(1), setOf(LotId(1), LotId(2)))

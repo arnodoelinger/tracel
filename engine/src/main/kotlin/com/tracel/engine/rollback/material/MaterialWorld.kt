@@ -1,7 +1,8 @@
 package com.tracel.engine.rollback.material
 
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.rollback.SharedSink
+import com.tracel.engine.rollback.material.deltas.Deltas
+import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.lot.LotId
@@ -20,7 +21,7 @@ import java.util.UUID
 public interface MaterialWorld {
     public val ledger: LotLedger
     public val unit: UnitOfWork
-    public val preflights: List<PreflightCheck<Map<HolderId, Map<ItemKey, Long>>>> // Reasons to refuse before movements
+    public val preflights: List<PreflightCheck<Deltas>> // Reasons to refuse before movements
 
     /**
      * Those of [holders], entities, that are no longer in the world.
@@ -32,17 +33,17 @@ public interface MaterialWorld {
      *
      * Skips the [respawning] ones.
      */
-    public suspend fun locate(deltas: Map<HolderId, Map<ItemKey, Long>>, respawning: Set<UUID>): EntityCensus
+    public suspend fun locate(deltas: Deltas, respawning: Set<UUID>): EntityCensus
 
     /**
      * What each of [holders] has right now, for the containers and piles among them that are there.
      */
-    public suspend fun contents(holders: Set<HolderId>): Map<HolderId, Map<ItemKey, Long>>
+    public suspend fun contents(holders: Set<HolderId>): Deltas
 
     /**
      * The item forms [deltas] mention, as bytes.
      */
-    public suspend fun forms(deltas: Map<HolderId, Map<ItemKey, Long>>): Map<ItemKey, ByteArray>
+    public suspend fun forms(deltas: Deltas): Map<ItemKey, ByteArray>
 
     /**
      * Keeps [spills]: what did not fit where it was meant to go.
@@ -77,42 +78,4 @@ public interface MaterialWorld {
      * and on those [leaving] for good.
      */
     public suspend fun rewear(ends: List<WearEnd>, leaving: List<LotId>, asOf: Long)
-}
-
-/**
- * One restore's hands in the world: what the game does for each kind of holder,
- * with what the run carries along.
- *
- * Each call answers for the holders it was given and never throws a failure it can report.
- */
-public interface HolderRun {
-    /**
-     * Drops lying about, taken from or given to.
-     */
-    public suspend fun ground(
-        holders: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,
-    ): List<Pair<HolderId, ApplyResult>>
-
-    /**
-     * Entities that carry items: stands, frames, mounts.
-     */
-    public suspend fun cargo(holders: Map<HolderId.Entity, Map<ItemKey, Long>>): List<Pair<HolderId, ApplyResult>>
-
-    /**
-     * Holders with the same key can be done together, in one place of the world.
-     */
-    public fun placeOf(holder: HolderId): Any
-
-    /**
-     * What [group] needs where it is: all of one place, a turn at a time, each through [one].
-     */
-    public suspend fun inPlace(
-        group: List<Map.Entry<HolderId, Map<ItemKey, Long>>>,
-        one: suspend (HolderId, Map<ItemKey, Long>) -> Pair<HolderId, ApplyResult>,
-    ): List<Pair<HolderId, ApplyResult>>
-
-    /**
-     * One holder's move, the takes before the gives.
-     */
-    public suspend fun apply(holder: HolderId, deltas: Map<ItemKey, Long>): ApplyResult
 }

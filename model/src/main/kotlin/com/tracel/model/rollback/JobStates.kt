@@ -32,7 +32,7 @@ public sealed interface LeaseAcquisition {
 public sealed interface Reservation {
     /**
      * Every lot the [plan] touches is leased to [job] under [lease], and stays so until
-     * `RollbackJobCoordinator.apply` runs or `RollbackJobCoordinator.cancel` gives them back.
+     * `RollbackLedger.apply` runs or `RollbackLedger.cancel` gives them back.
      */
     public data class Granted(
         public val job: RollbackJobId,
@@ -56,7 +56,7 @@ public sealed interface Reservation {
 }
 
 /**
- * How `RollbackJobCoordinator.run` ended.
+ * How `RollbackLedger.run` ended.
  */
 public sealed interface RollbackOutcome {
     /**
@@ -76,28 +76,28 @@ public sealed interface RollbackOutcome {
 }
 
 /**
- * How `InvolutionJobCoordinator.undo` ended.
+ * How `UndoLedger.undo` ended.
  */
-public sealed interface InvolutionOutcome {
+public sealed interface UndoOutcome {
     /**
      * No job by that id is on an undo stack.
      */
-    public data object NotFound : InvolutionOutcome
+    public data object NotFound : UndoOutcome
 
     /**
      * Some lots are leased to other jobs; [conflicts] says which, and to whom. Nothing was undone.
      */
-    public data class Blocked(public val conflicts: Map<LotId, RollbackJobId>) : InvolutionOutcome
+    public data class Blocked(public val conflicts: Map<LotId, RollbackJobId>) : UndoOutcome
 
     /**
      * Ledger undo finished.
      *
      * Physical restore has not run for this job.
      */
-    public data class Undone(public val steps: List<InvolutionStep>) : InvolutionOutcome
+    public data class Undone(public val steps: List<UndoStep>) : UndoOutcome
 
     /**
      * The journal says it was undone already, so nothing was done.
      */
-    public data object AlreadyUndone : InvolutionOutcome
+    public data object AlreadyUndone : UndoOutcome
 }

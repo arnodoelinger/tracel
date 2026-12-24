@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener
 
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.engine.rollback.RollbackGenius
+import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.engine.store.Chronicle
 import com.tracel.engine.store.Counters
@@ -86,7 +86,7 @@ internal class Listeners(
     private val blockReleases: BlockReleaseQueue,
     private val fluidFreeze: FluidFreeze,
     private val structureRestorer: StructureRestorer,
-    private val rollbacks: RollbackGenius,
+    private val rollbacks: RollbackFeature,
     private val scrubs: Scrubs,
     private val lookup: LookupAction,
     private val restorer: MaterialRestorer,

@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.rollback.structure
 
-import com.tracel.engine.rollback.structure.StructurePlanner
+import com.tracel.engine.rollback.structure.plan.StructurePlanner
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.log.Seq
@@ -8,7 +8,7 @@ import com.tracel.model.rollback.StructureStep
 import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey
 import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.paper.bukkit.world.VanillaWorldRules
+import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
 import com.tracel.platform.paper.bukkit.world.structuralPartnerOf
 import com.tracel.platform.paper.cartridges.common.AIR
 import org.junit.jupiter.api.Assertions.assertEquals

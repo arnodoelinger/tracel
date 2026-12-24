@@ -3,7 +3,7 @@ package com.tracel.engine.rollback.lease.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.rollback.lease.Leases
+import com.tracel.engine.rollback.ledger.Leases
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.platform.common.concurrency.SingleWriterGuard
@@ -33,14 +33,6 @@ class InMemoryLeases(private val clock: () -> Long = System::currentTimeMillis) 
     override suspend fun release(job: RollbackJobId) {
         writer.checkIn()
         holders.keys.removeAll(lotsOf(job))
-    }
-
-    override suspend fun transfer(from: RollbackJobId, to: RollbackJobId): Set<LotId> {
-        writer.checkIn()
-        val now = clock()
-        val moved = lotsOf(from)
-        for (lotId in moved) holders[lotId] = Entry(to, now)
-        return moved
     }
 
     override suspend fun reapAbandoned(nowMillis: Long, maxAgeMillis: Long): Set<RollbackJobId> {

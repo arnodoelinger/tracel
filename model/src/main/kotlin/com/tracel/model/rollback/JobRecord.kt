@@ -1,6 +1,5 @@
 package com.tracel.model.rollback
 
-import com.tracel.annotations.Stored
 import com.tracel.model.holder.HolderId
 
 /**
@@ -18,23 +17,6 @@ public data class RollbackJobRecord(
     public val executedAtMillis: Long = 0L,
     public val by: HolderId? = null,
 )
-
-/**
- * How far a job has got, as long as a crash could still take some of it back.
- */
-@Stored
-public enum class JobStage {
-    BEGUN,
-    READY,
-    UNDOING,
-    DONE,
-    UNDONE,
-}
-
-/**
- * A job a crash could still take a part of.
- */
-public data class CutShort(public val id: RollbackJobId, public val stage: JobStage)
 
 /**
  * What became of a job that was cut short. [unsure] holders may have too much or too little.

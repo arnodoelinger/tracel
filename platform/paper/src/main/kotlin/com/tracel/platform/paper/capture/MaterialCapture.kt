@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.capture
 
-import com.tracel.engine.capture.Capture
+import com.tracel.engine.capture.CaptureFeature
 import com.tracel.engine.capture.CaptureGate
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
@@ -13,7 +13,6 @@ import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.log.WearLog
 import com.tracel.engine.store.ContainerSlotLog
 import com.tracel.model.cause.CauseKind
-import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.flow.HolderDelta
@@ -21,6 +20,7 @@ import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.Product
+import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
@@ -31,12 +31,12 @@ import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
 import com.tracel.platform.paper.listener.support.drop.TrackedDrops
 import com.tracel.platform.paper.listener.support.flow.destroyedFlows
 import com.tracel.platform.paper.listener.support.flow.ignoranceIsPermanent
+import java.util.*
 import kotlinx.coroutines.CoroutineScope
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
-import java.util.*
 
 /**
  * Items, on their way to the ledger.
@@ -58,7 +58,7 @@ class MaterialCapture internal constructor(
     private val gate: CaptureGate,
     private val blockReleases: BlockReleaseQueue,
     private val drops: TrackedDrops,
-) : Capture {
+) : CaptureFeature {
     private val commits = CommitQueue(
         scope = scope,
         unit = unit,

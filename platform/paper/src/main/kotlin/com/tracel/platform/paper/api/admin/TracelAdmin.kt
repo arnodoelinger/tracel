@@ -1,11 +1,13 @@
 package com.tracel.platform.paper.api.admin
 
 import com.tracel.api.admin.*
+import com.tracel.api.admin.PurgeCategory as ApiCategory
+import com.tracel.api.admin.PurgeTally as ApiTally
 import com.tracel.api.result.Res
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
-import com.tracel.engine.rollback.RollbackGenius
+import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.store.admin.ExportSummary as StoredExport
 import com.tracel.engine.store.admin.PurgeCategory as StoredCategory
 import com.tracel.engine.store.admin.PurgeFilter
@@ -27,12 +29,6 @@ import com.tracel.platform.paper.services.maintenance.AutoPurge
 import com.tracel.platform.paper.services.monitoring.LAG_PROBE_MILLIS
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.services.monitoring.WriteRate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import org.bukkit.Bukkit
-import org.bukkit.plugin.Plugin
 import java.nio.file.*
 import java.time.Duration
 import java.time.Instant
@@ -40,8 +36,12 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
-import com.tracel.api.admin.PurgeCategory as ApiCategory
-import com.tracel.api.admin.PurgeTally as ApiTally
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 
 private const val GATE_POLL_MILLIS = 500L
 private const val SNAPSHOT_SUFFIX = ".tracel"
@@ -59,7 +59,7 @@ internal class TracelAdmin(
     private val differ: SnapshotDiffer,
     private val pending: PendingCaptures,
     private val captures: CaptureQueues,
-    private val rollbacks: RollbackGenius,
+    private val rollbacks: RollbackFeature,
     private val purgeGate: PurgeGate,
     private val purging: AtomicBoolean,
     private val autoPurge: AutoPurge,
@@ -106,7 +106,7 @@ internal class TracelAdmin(
     override suspend fun purgeEverything(onWait: () -> Unit): Res<PurgeSummary, AdminError> = exclusive {
         plugin.logger.info("$signer purges all history.")
         var told = false
-        while (!rollbacks.claimGate()) {
+        while (!rollbacks.slot.claim()) {
             if (!told) onWait()
             told = true
             delay(GATE_POLL_MILLIS.milliseconds)
@@ -118,7 +118,7 @@ internal class TracelAdmin(
             LiveProjectile.forgetAll()
             Res.Ok(PurgeSummary(rows, bytes, instant(oldest), instant(newest)))
         } finally {
-            rollbacks.releaseGate()
+            rollbacks.slot.release()
         }
     }
 
@@ -141,7 +141,7 @@ internal class TracelAdmin(
         if (!alive()) return Res.Err(AdminError.Revoked)
         val file = snapshotFile(name) ?: return Res.Err(AdminError.BadName(name))
         if (!claim()) return Res.Err(AdminError.Busy)
-        if (!rollbacks.claimGate()) {
+        if (!rollbacks.slot.claim()) {
             release()
             return Res.Err(AdminError.Busy)
         }
@@ -152,7 +152,7 @@ internal class TracelAdmin(
             if (done is Res.Ok) differ.forgetAll()
             return done
         } finally {
-            rollbacks.releaseGate()
+            rollbacks.slot.release()
             release()
         }
     }
@@ -247,7 +247,7 @@ internal class TracelAdmin(
             diskTotal = database.totalSpace,
             queued = queued,
             writesPerSecond = writeRate.perSecond(),
-            rollbacks = rollbacks.activeRollbacks,
+            rollbacks = rollbacks.slot.applying,
             autoPurge = AutoPurgeStatus(
                 enabled,
                 Duration.ofMillis(intervalMillis),
