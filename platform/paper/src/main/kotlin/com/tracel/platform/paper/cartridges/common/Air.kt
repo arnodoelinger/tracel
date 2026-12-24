@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.cartridges.common
 
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockShape
 
 /**
  * Every kind of air, by its block state.

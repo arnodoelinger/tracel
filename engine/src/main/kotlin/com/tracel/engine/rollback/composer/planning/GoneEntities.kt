@@ -1,9 +1,9 @@
 package com.tracel.engine.rollback.composer.planning
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.namedByEntity
+import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.rollback.material.WorldCensus
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.namedByEntity
-import com.tracel.model.transaction.Transaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 

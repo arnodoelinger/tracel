@@ -1,7 +1,7 @@
 package com.tracel.engine.log.lookup
 
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.entity.EntityShape
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.entity.EntityShape
 
 /**
  * What only the game can read: the words on a sign, the name on a mob.

@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.entity.EntityExtras
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.Bukkit
 import org.bukkit.Location

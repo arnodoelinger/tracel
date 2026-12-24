@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.api.addon
 
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.common.io.failed
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.lang.reflect.InvocationTargetException

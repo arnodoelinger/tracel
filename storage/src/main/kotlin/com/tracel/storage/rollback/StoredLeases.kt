@@ -1,8 +1,8 @@
 package com.tracel.storage.rollback
 
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.ledger.Leases
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.KeyReader

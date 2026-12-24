@@ -1,11 +1,11 @@
 package com.tracel.storage.crash
 
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.rollback.Reservation
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackOutcome
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.rollback.Reservation
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackOutcome
+import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block

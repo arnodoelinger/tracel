@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.listener.support.drop
 
 import com.tracel.annotations.Unstable
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.World
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap

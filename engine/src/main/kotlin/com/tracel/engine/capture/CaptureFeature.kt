@@ -1,10 +1,10 @@
 package com.tracel.engine.capture
 
 import com.tracel.engine.ledger.Ingredient
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.lot.Product
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.lot.Product
 
 /**
  * Everything that can happen to items.

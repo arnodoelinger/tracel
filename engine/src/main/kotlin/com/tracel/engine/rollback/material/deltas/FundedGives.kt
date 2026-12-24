@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.material.deltas
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.rollback.material.deltas.Deltas
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
 
 /**
  * Gives after the takes that funded them fell short: [funded] goes out,

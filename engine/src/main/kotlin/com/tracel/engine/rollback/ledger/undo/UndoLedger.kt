@@ -1,12 +1,12 @@
 package com.tracel.engine.rollback.ledger.undo
 
 import com.tracel.engine.ledger.repository.LotRepository
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.UndoOutcome
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.ledger.Leases
 import com.tracel.engine.rollback.ledger.LedgerJournal
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.UndoOutcome
 
 /**
  * Undoes an applied job in the ledger.

@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
-import com.tracel.model.cause.CauseKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.cargo.JukeboxPlaylist
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.GameEvent
 import org.bukkit.block.Jukebox

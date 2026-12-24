@@ -1,9 +1,9 @@
 package com.tracel.storage.history
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.store.ContainerSlotLog
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters

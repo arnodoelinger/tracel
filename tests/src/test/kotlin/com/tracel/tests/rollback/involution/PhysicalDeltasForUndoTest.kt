@@ -1,12 +1,12 @@
 package com.tracel.tests.rollback.involution
 
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.Product
+import com.tracel.engine.model.rollback.RemakeInput
+import com.tracel.engine.model.rollback.RemakeOutput
+import com.tracel.engine.model.rollback.UndoStep
 import com.tracel.engine.rollback.material.deltas.physicalDeltasForUndo
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.Product
-import com.tracel.model.rollback.RemakeInput
-import com.tracel.model.rollback.RemakeOutput
-import com.tracel.model.rollback.UndoStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

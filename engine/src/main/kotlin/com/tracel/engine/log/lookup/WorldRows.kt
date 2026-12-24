@@ -1,6 +1,6 @@
 package com.tracel.engine.log.lookup
 
-import com.tracel.model.world.WorldChange
+import com.tracel.engine.model.world.WorldChange
 
 public class WorldRows(
     public val size: Int,

@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.structure.plan
 
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.world.BlockPos
 
 /**
  * What to do in one tile.

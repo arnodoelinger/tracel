@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.util.whereabouts
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test

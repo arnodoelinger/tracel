@@ -1,6 +1,6 @@
 package com.tracel.engine.world.memory
 
-import com.tracel.model.world.WorldChange
+import com.tracel.engine.model.world.WorldChange
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.atomic.AtomicReference
 

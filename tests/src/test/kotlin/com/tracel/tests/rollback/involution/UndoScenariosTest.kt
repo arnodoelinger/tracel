@@ -1,10 +1,10 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.UndoStep
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.lot.LotEdge
+import com.tracel.engine.model.rollback.RollbackStep
+import com.tracel.engine.model.rollback.UndoStep
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

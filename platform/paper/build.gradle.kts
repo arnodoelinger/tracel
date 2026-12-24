@@ -17,7 +17,6 @@ kotlin {
 
 dependencies {
     implementation(project(":api"))
-    implementation(project(":model"))
     implementation(project(":engine"))
     implementation(project(":platform:common"))
     implementation(project(":storage"))

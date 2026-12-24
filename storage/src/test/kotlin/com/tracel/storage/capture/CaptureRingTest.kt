@@ -1,7 +1,7 @@
 package com.tracel.storage.capture
 
 import com.tracel.engine.capture.Deed
-import com.tracel.model.cause.CauseKind
+import com.tracel.engine.model.cause.CauseKind
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block

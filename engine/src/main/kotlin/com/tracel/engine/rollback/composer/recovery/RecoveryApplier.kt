@@ -1,5 +1,8 @@
 package com.tracel.engine.rollback.composer.recovery
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.Recovered
+import com.tracel.engine.model.rollback.RollbackJobRecord
 import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.composer.writing.WorldWriting
 import com.tracel.engine.rollback.job.RollbackProgress
@@ -9,9 +12,6 @@ import com.tracel.engine.rollback.material.wear.rewear
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.structure
 import com.tracel.engine.rollback.world.Rules
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.Recovered
-import com.tracel.model.rollback.RollbackJobRecord
 
 /**
  * Writes what a crash kept out of the world, and closes the job.

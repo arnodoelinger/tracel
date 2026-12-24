@@ -1,6 +1,6 @@
 package com.tracel.storage.ledger
 
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock

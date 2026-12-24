@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.shadow
 
 import com.tracel.annotations.Unstable
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.bukkit.server.ServerClass
 import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.World

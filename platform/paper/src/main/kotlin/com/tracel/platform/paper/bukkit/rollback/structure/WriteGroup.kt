@@ -1,12 +1,12 @@
 package com.tracel.platform.paper.bukkit.rollback.structure
 
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.packed
 import com.tracel.engine.rollback.structure.group.GroupLayout
 import com.tracel.engine.rollback.structure.group.joined
 import com.tracel.engine.rollback.structure.group.layoutOf
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.packed
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.SectionDraft
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeFacts

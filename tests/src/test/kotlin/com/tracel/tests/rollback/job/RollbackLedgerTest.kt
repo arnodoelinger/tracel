@@ -2,10 +2,10 @@ package com.tracel.tests.rollback.job
 
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackOutcome
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackOutcome
+import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player

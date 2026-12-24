@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
 import com.tracel.platform.common.geometry.chunkKeyZ

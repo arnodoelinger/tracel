@@ -1,9 +1,9 @@
 package com.tracel.engine.rollback.composer.planning
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackPlan
+import com.tracel.engine.model.rollback.RollbackTarget
 
 /**
  * Everything the material half of a plan needs.

@@ -1,9 +1,9 @@
 package com.tracel.tests.lease
 
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.lease.memory.InMemoryLeases
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf

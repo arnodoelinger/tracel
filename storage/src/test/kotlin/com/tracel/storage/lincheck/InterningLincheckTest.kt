@@ -1,6 +1,6 @@
 package com.tracel.storage.lincheck
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.storage.Interning
 import org.jetbrains.lincheck.datastructures.IntGen
 import org.jetbrains.lincheck.datastructures.ModelCheckingOptions

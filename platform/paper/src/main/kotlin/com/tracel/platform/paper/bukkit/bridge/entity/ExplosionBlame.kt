@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.entity.*
 import org.bukkit.entity.minecart.ExplosiveMinecart

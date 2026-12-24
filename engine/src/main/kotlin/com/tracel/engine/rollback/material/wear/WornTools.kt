@@ -1,16 +1,16 @@
 package com.tracel.engine.rollback.material.wear
 
 import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackPlan
+import com.tracel.engine.model.rollback.RollbackStep
+import com.tracel.engine.model.rollback.RollbackTarget
+import com.tracel.engine.model.rollback.UndoStep
+import com.tracel.engine.model.rollback.WearEnd
+import com.tracel.engine.model.rollback.destinationFor
 import com.tracel.engine.rollback.ledger.plan.asRun
-import com.tracel.model.holder.HolderId
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.RollbackTarget
-import com.tracel.model.rollback.UndoStep
-import com.tracel.model.rollback.WearEnd
-import com.tracel.model.rollback.destinationFor
 
 /**
  * Tools whose damage has to go back: [ends] in their new hands, [leaving] for good.

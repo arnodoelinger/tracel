@@ -1,7 +1,7 @@
 package com.tracel.storage.lsm.table
 
 import com.github.luben.zstd.Zstd
-import com.tracel.platform.common.io.closeQuietly
+import com.tracel.engine.common.io.closeQuietly
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
 import com.tracel.storage.lsm.io.VarintCodec

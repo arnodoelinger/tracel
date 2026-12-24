@@ -2,8 +2,8 @@ package com.tracel.storage.chrono.query
 
 import com.tracel.engine.log.TileReader
 import com.tracel.engine.log.TileReaders
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.storage.chrono.Changes
 import com.tracel.storage.chrono.ChronoKinds
 import com.tracel.storage.chrono.Lane

@@ -1,11 +1,11 @@
 package com.tracel.storage.admin
 
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.store.admin.Around
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.PurgeReport
 import com.tracel.engine.store.admin.PurgeSpec
 import com.tracel.engine.store.admin.PurgeTally
-import com.tracel.model.holder.HolderId
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.Chrono
 import com.tracel.storage.chrono.ChronoKeys

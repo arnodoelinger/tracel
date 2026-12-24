@@ -1,14 +1,14 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
-import com.tracel.model.rollback.BlockOutcome
-import com.tracel.model.rollback.BlockOutcome.Applied
-import com.tracel.model.rollback.BlockOutcome.AsPlanned
-import com.tracel.model.rollback.BlockOutcome.Refused
-import com.tracel.model.rollback.BlockOutcome.Unchanged
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.rollback.BlockOutcome
+import com.tracel.engine.model.rollback.BlockOutcome.Applied
+import com.tracel.engine.model.rollback.BlockOutcome.AsPlanned
+import com.tracel.engine.model.rollback.BlockOutcome.Refused
+import com.tracel.engine.model.rollback.BlockOutcome.Unchanged
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.bridge.block.applyTo
 import com.tracel.platform.paper.bukkit.bridge.block.mayHaveTile

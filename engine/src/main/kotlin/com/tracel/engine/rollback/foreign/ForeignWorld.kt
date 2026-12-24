@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.foreign
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.model.rollback.ForeignStep
+import com.tracel.engine.model.rollback.ForeignStep
 
 /**
  * What taking back records that live outside the world needs from addons.

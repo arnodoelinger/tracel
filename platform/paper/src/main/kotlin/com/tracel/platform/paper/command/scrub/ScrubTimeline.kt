@@ -2,7 +2,7 @@ package com.tracel.platform.paper.command.scrub
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.BlockRecord
-import com.tracel.model.world.packPair
+import com.tracel.engine.model.world.packPair
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import org.bukkit.block.data.BlockData
 import java.time.Instant

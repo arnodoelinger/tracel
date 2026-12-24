@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.ledger
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.bridge.block.mayHaveBlockEntity
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.cartridges.cargo.BookshelfCargo

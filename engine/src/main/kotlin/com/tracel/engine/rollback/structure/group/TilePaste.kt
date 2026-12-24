@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.PackedBlocks
 
 /**
  * Writes blocks that take nothing out of the ordinary, as many at once as it can.

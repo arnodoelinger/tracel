@@ -18,8 +18,6 @@ class ArchitectureTest {
 
     private fun engineScope() = Konsist.scopeFromModule("engine")
 
-    private fun domainScope() = Konsist.scopeFromModule("model") + engineScope()
-
     @Test
     fun `no code touches BukkitScheduler`() {
         sourceFiles().assertFalse(testName = "no BukkitScheduler") { file ->
@@ -211,38 +209,38 @@ class ArchitectureTest {
         text.replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""//.*"""), "")
 
     @Test
-    fun `model and engine properties are never var`() {
-        domainScope()
+    fun `engine properties are never var`() {
+        engineScope()
             .properties()
             .withPublicOrDefaultModifier()
             .assertFalse(testName = "no var properties") { it.isVar }
     }
 
     @Test
-    fun `model and engine properties are never lateinit`() {
-        domainScope()
+    fun `engine properties are never lateinit`() {
+        engineScope()
             .properties()
             .assertFalse(testName = "no lateinit properties") { it.hasLateinitModifier }
     }
 
     @Test
-    fun `model and engine never use the not-null assertion operator`() {
-        domainScope()
+    fun `engine never use the not-null assertion operator`() {
+        engineScope()
             .files
             .assertFalse(testName = "no !!") { it.text.contains("!!") }
     }
 
     @Test
-    fun `public functions in model and engine never return a mutable collection type`() {
-        domainScope()
+    fun `public functions in engine never return a mutable collection type`() {
+        engineScope()
             .functions()
             .withPublicOrDefaultModifier()
             .assertFalse(testName = "no mutable return type") { isMutableCollection(it.returnType?.name) }
     }
 
     @Test
-    fun `public function parameters in model and engine never accept a mutable collection type`() {
-        domainScope()
+    fun `public function parameters in engine never accept a mutable collection type`() {
+        engineScope()
             .functions()
             .withPublicOrDefaultModifier()
             .flatMap { it.parameters }
@@ -250,8 +248,8 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `public properties in model and engine never expose a mutable collection type`() {
-        domainScope()
+    fun `public properties in engine never expose a mutable collection type`() {
+        engineScope()
             .properties()
             .withPublicOrDefaultModifier()
             .assertFalse(testName = "no mutable property type") { isMutableCollection(it.type?.name) }
@@ -323,12 +321,12 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `model and engine know no game`() {
+    fun `engine knows no game`() {
         val game = Regex(
             """minecraft|bukkit|folia|spigot|vanilla|\bnbt\b|chest|piston|painting|item_frame|falling_block|lava""",
             RegexOption.IGNORE_CASE,
         )
-        domainScope().files.assertFalse(testName = "model or engine mentions a game") { game.containsMatchIn(it.text) }
+        engineScope().files.assertFalse(testName = "engine mentions a game") { game.containsMatchIn(it.text) }
     }
 
     @Test
@@ -352,7 +350,7 @@ class ArchitectureTest {
 
     @Test
     fun `nothing below storage knows about it`() {
-        (Konsist.scopeFromModule("model") + Konsist.scopeFromModule("platform/common") + engineScope()).files
+        (Konsist.scopeFromModule("platform/common") + engineScope()).files
             .assertFalse(testName = "a lower layer imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
             }
@@ -361,7 +359,7 @@ class ArchitectureTest {
     @Test
     fun `the plugin keeps only what needs the game`() {
         // A file that imports neither Bukkit nor other plugin code and says nothing about the game belongs in
-        // engine, model or platform. These were found when the rule was written; the list only shrinks.
+        // engine or platform. These were found when the rule was written; the list only shrinks.
         val grandfathered = setOf(
         "ActionAliases.kt", "AddonGuard.kt", "AddonsInstalled.kt", "HandlerBinder.kt", "TomlMigrator.kt", "ActionArgument.kt", "ActionFilter.kt", "ActorHolders.kt", "ActorWrites.kt",
         "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "Borrows.kt", "Bytes.kt",

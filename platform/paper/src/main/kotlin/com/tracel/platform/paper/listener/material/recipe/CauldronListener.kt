@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener.material.recipe
 
 import com.tracel.annotations.Observes
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.flow.causeOr

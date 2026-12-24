@@ -6,8 +6,8 @@ import com.tracel.api.history.What
 import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.model.event.EventKind
-import com.tracel.platform.common.failure.attempt
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.model.event.EventKind
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.api.read.ApiConversions

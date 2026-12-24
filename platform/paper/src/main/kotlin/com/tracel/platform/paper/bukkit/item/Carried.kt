@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.CrossbowMeta

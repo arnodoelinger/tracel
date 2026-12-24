@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.ledger.plan
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
 
 /**
  * Where the material of a lot is now.

@@ -3,9 +3,9 @@ package com.tracel.engine.rollback.journal.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.common.SingleWriterGuard
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.ledger.LedgerJournal
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)

@@ -2,10 +2,10 @@ package com.tracel.engine.rollback.composer.history
 
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.ChangeSubject
 import com.tracel.engine.rollback.structure.setAside
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.ChangeSubject
 
 /**
  * What somebody has changed after a job ran: that is theirs, and is not written over again.

@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.bridge.block
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.cartridges.cargo.DoubleChest
 import org.bukkit.block.Block
 

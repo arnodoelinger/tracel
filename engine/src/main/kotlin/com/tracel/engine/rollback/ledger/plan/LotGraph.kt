@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.ledger.plan
 
 import com.tracel.engine.ledger.repository.LotRepository
-import com.tracel.model.holder.HolderId
-import com.tracel.model.lot.Lot
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.lot.LotId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.lot.Lot
+import com.tracel.engine.model.lot.LotEdge
+import com.tracel.engine.model.lot.LotId
 
 /**
  * Everything that became of some lots, read from the ledger once: what they were split into, what was

@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.structure.plan
 
-import com.tracel.model.log.SeqSet
+import com.tracel.engine.model.log.SeqSet
 
 private const val NOWHERE = Int.MIN_VALUE
 private const val SECTIONS = 256

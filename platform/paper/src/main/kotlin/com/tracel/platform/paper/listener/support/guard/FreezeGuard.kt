@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.listener.support.guard
 
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.listener.session.FreezeGuardListener
 import com.tracel.platform.paper.util.concurrent.RefCount
 import org.bukkit.event.Cancellable

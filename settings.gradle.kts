@@ -25,7 +25,6 @@ dependencyResolutionManagement {
 
 include(
     "api",
-    "model",
     "engine",
     "platform:common",
     "platform:paper",

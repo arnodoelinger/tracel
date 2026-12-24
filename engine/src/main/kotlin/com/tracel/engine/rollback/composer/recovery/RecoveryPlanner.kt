@@ -1,5 +1,11 @@
 package com.tracel.engine.rollback.composer.recovery
 
+import com.tracel.engine.model.rollback.CompositeRollbackPlan
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructurePass
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.inverse
 import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.composer.apply.Layouts
 import com.tracel.engine.rollback.composer.history.TouchedSince
@@ -7,12 +13,6 @@ import com.tracel.engine.rollback.job.RollbackStatus
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.structure.structure
-import com.tracel.model.rollback.CompositeRollbackPlan
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructurePass
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.inverse
 
 /**
  * Steps written in one go.

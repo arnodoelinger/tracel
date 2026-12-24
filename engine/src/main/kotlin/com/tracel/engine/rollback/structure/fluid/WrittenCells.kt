@@ -1,11 +1,11 @@
 package com.tracel.engine.rollback.structure.fluid
 
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.parts
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.packCell
-import com.tracel.platform.common.collection.CellSet
+import com.tracel.engine.common.CellSet
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.parts
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.packCell
 
 private const val SECTION_CELLS = 4096
 private const val ALL = -1L

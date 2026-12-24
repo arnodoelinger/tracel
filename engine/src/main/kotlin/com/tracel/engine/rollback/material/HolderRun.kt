@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.material
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.ApplyResult
 
 /**
  * One restore's hands in the world: what the game does for each kind of holder,

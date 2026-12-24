@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.signals
 
+import com.tracel.engine.model.rollback.Planned
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackResult
+import com.tracel.engine.model.rollback.UndoResult
 import com.tracel.engine.rollback.RollbackFeature
-import com.tracel.model.rollback.Planned
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackResult
-import com.tracel.model.rollback.UndoResult
 
 /**
  * [inner] with [signals] told about every apply and undo, whoever asked for it.

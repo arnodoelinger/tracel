@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.common.geometry.chunkKeyX
 import com.tracel.platform.common.geometry.chunkKeyZ

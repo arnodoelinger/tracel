@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.job
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.ledger.undo.UndoSteps
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructureStep
 
 /**
  * Storage port for [RollbackJobRecord]s, what [UndoSteps] needs to reverse a job.

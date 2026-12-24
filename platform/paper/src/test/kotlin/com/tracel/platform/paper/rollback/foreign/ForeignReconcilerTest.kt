@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.rollback.foreign
 
 import com.tracel.api.addon.RollbackStep
+import com.tracel.engine.model.rollback.ForeignStep
 import com.tracel.engine.rollback.foreign.apply.ForeignReconciler
-import com.tracel.model.rollback.ForeignStep
 import com.tracel.platform.paper.api.addon.AddonGuard
 import com.tracel.platform.paper.api.addon.BoundReversible
 import kotlinx.coroutines.CoroutineScope

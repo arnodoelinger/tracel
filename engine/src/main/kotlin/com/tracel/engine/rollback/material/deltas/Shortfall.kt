@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.material.deltas
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.ApplyResult
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.ApplyResult
 
 /**
  * What each key's takes fell short by, as the holders reported it.

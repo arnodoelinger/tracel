@@ -1,7 +1,7 @@
 package com.tracel.engine.ledger.repository.memory
 
-import com.tracel.model.lot.AccountLot
-import com.tracel.model.lot.LotId
+import com.tracel.engine.model.lot.AccountLot
+import com.tracel.engine.model.lot.LotId
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 

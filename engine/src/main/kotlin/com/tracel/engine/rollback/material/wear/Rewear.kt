@@ -1,9 +1,9 @@
 package com.tracel.engine.rollback.material.wear
 
+import com.tracel.engine.model.rollback.RollbackJobRecord
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.world.Rules
-import com.tracel.model.rollback.RollbackJobRecord
 
 /**
  * Tools [job] moved go back to the damage they had at the time it went back to.

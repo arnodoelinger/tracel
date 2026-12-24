@@ -3,8 +3,8 @@ package com.tracel.platform.paper.capture
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import org.bukkit.Bukkit
 import org.bukkit.Location

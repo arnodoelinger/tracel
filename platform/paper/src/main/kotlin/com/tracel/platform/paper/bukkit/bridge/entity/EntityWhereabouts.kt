@@ -2,8 +2,8 @@ package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.paper.util.whereabouts.Spot

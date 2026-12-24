@@ -1,17 +1,17 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.cartridges.fluid.isFluidShape
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.snowShapeUncached
+import com.tracel.platform.paper.cartridges.fluid.isFluidShape
 import com.tracel.platform.paper.cartridges.fluid.makesBubbles
 import com.tracel.platform.paper.cartridges.fluid.poursLikeFluid
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
+import org.bukkit.block.data.Levelled
+import org.bukkit.block.data.Waterlogged
 import java.util.Collections
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
-import org.bukkit.block.data.Levelled
-import org.bukkit.block.data.Waterlogged
 
 /**
  * What a block state means to a restore, worked out once per distinct state string.

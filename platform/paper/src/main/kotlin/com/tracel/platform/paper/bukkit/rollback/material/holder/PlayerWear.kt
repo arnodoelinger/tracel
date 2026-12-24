@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.rollback.material.item.matches
 import org.bukkit.Material
 import org.bukkit.entity.Player

@@ -1,11 +1,11 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.parts
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.parts
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.block.BlockShape
 
 private enum class Place { STANDALONE, CLEARED, GRAVITY, ATTACHED }
 

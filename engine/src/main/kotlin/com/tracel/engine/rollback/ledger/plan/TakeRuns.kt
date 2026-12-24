@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.ledger.plan
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackStep
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackStep
 
 /**
  * A step that takes lots as a run of them, a single take being a run of one.

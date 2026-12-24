@@ -2,8 +2,8 @@ package com.tracel.platform.paper.bukkit.rollback.material.item
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.PendingItemForms
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.rollback.MaterialRestorer

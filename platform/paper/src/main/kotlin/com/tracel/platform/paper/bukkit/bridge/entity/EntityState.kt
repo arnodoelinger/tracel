@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
-import com.tracel.model.world.entity.EntityExtras
-import com.tracel.platform.common.failure.failed
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.failed
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.bukkit.ledger.entity.emptyCargo
 import com.tracel.platform.paper.util.runtime.Tried

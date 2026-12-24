@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.entity
 
-import com.tracel.model.rollback.Despawn
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.WorldId
-import com.tracel.platform.common.failure.messageOrName
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.rollback.Despawn
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.bukkit.bridge.entity.sittingAt
 import com.tracel.platform.paper.bukkit.bridge.entity.takeOffShoulder
 import com.tracel.platform.paper.bukkit.bridge.entity.unleash

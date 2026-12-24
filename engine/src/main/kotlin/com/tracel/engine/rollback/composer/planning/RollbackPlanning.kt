@@ -1,6 +1,10 @@
 package com.tracel.engine.rollback.composer.planning
 
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.model.rollback.CompositeRollbackPlan
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.Planned
+import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.composer.history.History
 import com.tracel.engine.rollback.composer.history.HistoryReader
 import com.tracel.engine.rollback.material.WorldCensus
@@ -8,10 +12,6 @@ import com.tracel.engine.rollback.structure.plan.StructurePlanner
 import com.tracel.engine.rollback.structure.plan.TilePlanner
 import com.tracel.engine.rollback.world.Rules
 import com.tracel.engine.rollback.world.World
-import com.tracel.model.rollback.CompositeRollbackPlan
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.Planned
-import com.tracel.model.rollback.StructureStep
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds

@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.util.geometry
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.BlockPos
 
 /**
  * Chunk this block sits in. Same key for every block in that chunk, whatever the height.

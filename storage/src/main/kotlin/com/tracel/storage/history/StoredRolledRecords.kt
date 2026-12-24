@@ -1,8 +1,8 @@
 package com.tracel.storage.history
 
+import com.tracel.engine.model.log.SeqSet
 import com.tracel.engine.rollback.job.RolledAt
 import com.tracel.engine.rollback.job.RolledRecords
-import com.tracel.model.log.SeqSet
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.RolledSet
 import com.tracel.storage.codec.Tag

@@ -4,9 +4,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":model"))
     api(project(":engine"))
-    api(project(":platform:common"))
     api(libs.kotlinx.coroutines.test)
     api(libs.konsist)
     api(libs.hdrhistogram)

@@ -1,12 +1,12 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
+import com.tracel.platform.paper.cartridges.common.AIR
+import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.hazard.onlyBurned
 import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.platform.paper.cartridges.common.isAirLike
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 

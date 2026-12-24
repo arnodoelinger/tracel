@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.model.log.SeqSet
+import com.tracel.engine.model.log.SeqSet
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.KeyWriter
 import com.tracel.storage.codec.RolledSet

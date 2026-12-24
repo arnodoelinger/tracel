@@ -3,13 +3,13 @@ package com.tracel.engine.rollback.job.record.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.common.SingleWriterGuard
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.job.RollbackStatus
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructureStep
-import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)

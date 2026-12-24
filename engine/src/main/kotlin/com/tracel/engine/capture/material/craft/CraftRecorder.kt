@@ -3,18 +3,18 @@ package com.tracel.engine.capture.material.craft
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
-import com.tracel.engine.ledger.craftFlows
 import com.tracel.engine.capture.material.unexplainedBy
+import com.tracel.engine.ledger.craftFlows
 import com.tracel.engine.log.WearLog
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.Flow
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.Product
-import com.tracel.model.lot.WearMark
-import com.tracel.model.transaction.Transaction
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.Flow
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.Product
+import com.tracel.engine.model.lot.WearMark
+import com.tracel.engine.model.transaction.Transaction
 
 /**
  * Books a player's craft and everything else the same click did.

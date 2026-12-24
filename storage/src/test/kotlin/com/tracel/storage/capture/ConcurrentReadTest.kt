@@ -2,8 +2,8 @@ package com.tracel.storage.capture
 
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.HolderDelta
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.HolderDelta
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond

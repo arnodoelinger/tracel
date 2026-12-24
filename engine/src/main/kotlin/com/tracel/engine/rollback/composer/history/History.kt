@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.composer.history
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.model.transaction.Transaction
-import com.tracel.model.world.WorldChange
+import com.tracel.engine.model.transaction.Transaction
+import com.tracel.engine.model.world.WorldChange
 import java.util.UUID
 
 /**

@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.approval
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.material.deltas.Deltas
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.StructureStep
 
 /**
  * Something about to be written into the world, and what it needs for that.

@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.structure.group
 
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.entity.leashHolder
-import com.tracel.model.world.entity.vehicle
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.entity.leashHolder
+import com.tracel.engine.model.world.entity.vehicle
 
 /**
  * [spawns] with those that others are tied to first: the leash knot or the vehicle

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.item
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.model.item.ContentHash
+import com.tracel.engine.model.item.ContentHash
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.item.PendingItemForms.seen
 import kotlinx.coroutines.channels.Channel

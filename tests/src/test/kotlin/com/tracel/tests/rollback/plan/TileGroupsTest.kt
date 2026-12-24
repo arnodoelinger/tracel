@@ -1,8 +1,8 @@
 package com.tracel.tests.rollback.plan
 
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.rollback.structure.groupByTile
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.util.*

@@ -2,11 +2,11 @@ package com.tracel.engine.capture.material
 
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.PendingBalances
-import com.tracel.model.flow.Flow
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SourceKind
-import com.tracel.model.item.Quantity
+import com.tracel.engine.model.flow.Flow
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SourceKind
+import com.tracel.engine.model.item.Quantity
 
 /**
  * Mints for everything [flows] take and the ledger does not have.

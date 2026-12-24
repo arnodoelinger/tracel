@@ -1,7 +1,7 @@
 package com.tracel.engine.store
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 
 /**
  * What sat in which slot of a container, as it was every time somebody looked.

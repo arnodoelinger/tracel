@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.services.specifics
 
-import com.tracel.model.holder.HolderId
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.CancellableContinuation

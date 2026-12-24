@@ -1,8 +1,8 @@
 package com.tracel.engine.store
 
-import com.tracel.model.actor.ModeTimeline
-import com.tracel.model.actor.VisitTimeline
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.engine.model.actor.ModeTimeline
+import com.tracel.engine.model.actor.VisitTimeline
+import com.tracel.engine.model.world.entity.EntityTypeKey
 import java.util.*
 
 /**

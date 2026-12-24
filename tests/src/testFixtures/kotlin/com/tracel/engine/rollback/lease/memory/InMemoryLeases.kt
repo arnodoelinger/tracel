@@ -3,10 +3,10 @@ package com.tracel.engine.rollback.lease.memory
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.SingleWriter
 import com.tracel.annotations.ThreadContext
+import com.tracel.engine.common.SingleWriterGuard
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.ledger.Leases
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.platform.common.concurrency.SingleWriterGuard
 
 /**
  * In-memory [Leases].

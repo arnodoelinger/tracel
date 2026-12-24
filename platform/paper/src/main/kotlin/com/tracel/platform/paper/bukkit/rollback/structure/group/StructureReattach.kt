@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.group
 
-import com.tracel.model.world.entity.EntityShape
-import com.tracel.model.world.entity.leashHolder
-import com.tracel.model.world.entity.vehicle
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.model.world.entity.leashHolder
+import com.tracel.engine.model.world.entity.vehicle
 import com.tracel.platform.paper.bukkit.bridge.entity.applyLeash
 import com.tracel.platform.paper.bukkit.bridge.entity.applyVehicle
 import com.tracel.platform.paper.rollback.StructureRestorer

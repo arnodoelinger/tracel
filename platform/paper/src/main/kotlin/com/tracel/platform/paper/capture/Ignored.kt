@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.capture
 
 import com.tracel.engine.capture.material.LeftOut
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.block.BlockEdit
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.config.LoggingSettings
 import org.bukkit.Bukkit

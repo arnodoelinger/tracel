@@ -1,8 +1,8 @@
 package com.tracel.engine.capture.material.craft
 
-import com.tracel.model.flow.HolderDelta
-import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Product
+import com.tracel.engine.model.flow.HolderDelta
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.Product
 
 /**
  * What was made, in the pockets and on the ground together.

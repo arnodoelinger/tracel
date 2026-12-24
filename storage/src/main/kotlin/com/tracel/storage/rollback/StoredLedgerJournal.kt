@@ -1,7 +1,7 @@
 package com.tracel.storage.rollback
 
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.ledger.LedgerJournal
-import com.tracel.model.rollback.RollbackJobId
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.KeyReader
 import com.tracel.storage.codec.Keys

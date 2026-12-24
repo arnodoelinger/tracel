@@ -7,8 +7,8 @@ import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
 import com.squareup.kotlinpoet.ksp.toTypeName
 import com.squareup.kotlinpoet.ksp.writeTo
 
-private val BLOCK_POS = ClassName("com.tracel.model.world", "BlockPos")
-private val HOLDER_ID = ClassName("com.tracel.model.holder", "HolderId")
+private val BLOCK_POS = ClassName("com.tracel.engine.model.world", "BlockPos")
+private val HOLDER_ID = ClassName("com.tracel.engine.model.holder", "HolderId")
 private val WORLD_OF = MemberName("com.tracel.platform.paper.bukkit.world", "worldOf")
 private val THROTTLED_CALL = MemberName("com.tracel.platform.paper.services.monitoring", "throttled")
 private val WITH_CONTEXT = MemberName("kotlinx.coroutines", "withContext")

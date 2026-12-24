@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
 import com.tracel.annotations.Throttled
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.packCell
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.packCell
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.services.monitoring.Throttle

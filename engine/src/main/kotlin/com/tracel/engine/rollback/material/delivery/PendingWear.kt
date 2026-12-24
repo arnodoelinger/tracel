@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.material.delivery
 
-import com.tracel.model.item.ItemKey
-import com.tracel.model.rollback.PendingDelivery
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.rollback.PendingDelivery
 import java.util.UUID
 
 /**

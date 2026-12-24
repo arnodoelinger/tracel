@@ -1,8 +1,8 @@
 package com.tracel.tests.lease
 
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player

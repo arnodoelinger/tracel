@@ -1,6 +1,6 @@
 package com.tracel.storage.chrono.query
 
-import com.tracel.model.world.Box
+import com.tracel.engine.model.world.Box
 import com.tracel.storage.chrono.Cell
 import com.tracel.storage.chrono.Tile
 

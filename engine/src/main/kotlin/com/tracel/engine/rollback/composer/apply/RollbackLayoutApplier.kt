@@ -1,5 +1,13 @@
 package com.tracel.engine.rollback.composer.apply
 
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.CompositeRollbackPlan
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.StructurePass
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.loose
+import com.tracel.engine.model.rollback.packed
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.material.Cargo
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
@@ -8,14 +16,6 @@ import com.tracel.engine.rollback.structure.places
 import com.tracel.engine.rollback.structure.setAside
 import com.tracel.engine.rollback.structure.spawned
 import com.tracel.engine.rollback.world.Rules
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.CompositeRollbackPlan
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.StructurePass
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.loose
-import com.tracel.model.rollback.packed
-import com.tracel.model.world.BlockPos
 import java.util.UUID
 
 /**

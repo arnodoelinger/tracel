@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.cartridges.cargo
 
-import com.tracel.model.world.block.BlockExtras
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockExtras
+import com.tracel.engine.model.world.block.BlockShape
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.block.Banner
 import org.bukkit.block.BlockState

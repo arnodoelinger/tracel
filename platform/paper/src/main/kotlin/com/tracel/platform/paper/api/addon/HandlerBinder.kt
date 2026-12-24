@@ -5,7 +5,7 @@ import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.RecordKind
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.BlockPlace
-import com.tracel.platform.common.failure.failed
+import com.tracel.engine.common.io.failed
 import java.util.logging.Level
 import java.util.logging.Logger
 

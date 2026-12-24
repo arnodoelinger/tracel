@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.integration.coreprotect.translate
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 
 /**
  * What stands in each cell of one world as the import goes, newest cells kept.

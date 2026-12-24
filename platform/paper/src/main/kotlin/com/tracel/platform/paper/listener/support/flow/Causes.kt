@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.listener.support.flow
 
-import com.tracel.model.cause.CauseKind
+import com.tracel.engine.model.cause.CauseKind
 
 /**
  * [CauseKind.PLAYER_ACTION] when somebody [by] is behind it, [otherwise] when nobody is.

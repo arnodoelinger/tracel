@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.listener.world.chronicle
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.store.Chronicle
-import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import kotlinx.coroutines.CoroutineScope

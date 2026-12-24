@@ -1,9 +1,9 @@
 package com.tracel.engine.rollback.ledger
 
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.Lease
-import com.tracel.model.rollback.LeaseAcquisition
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.Lease
+import com.tracel.engine.model.rollback.LeaseAcquisition
+import com.tracel.engine.model.rollback.RollbackJobId
 
 /**
  * Who is allowed to touch which lots.

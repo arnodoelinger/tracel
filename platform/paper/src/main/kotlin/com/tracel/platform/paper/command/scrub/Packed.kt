@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.command.scrub
 
-import com.tracel.model.world.packPair
-import com.tracel.model.world.pairHi
-import com.tracel.model.world.pairLo
+import com.tracel.engine.model.world.packPair
+import com.tracel.engine.model.world.pairHi
+import com.tracel.engine.model.world.pairLo
 
 /**
  * A block position in one `Long`, and a chunk and the spot in it in an `Int`.

@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.composer.recovery
 
+import com.tracel.engine.model.rollback.Recovered
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.rollback.job.RollbackProgress
 import com.tracel.engine.rollback.job.RollbackSlot
 import com.tracel.engine.rollback.job.RollbackStatus
-import com.tracel.model.rollback.Recovered
-import com.tracel.model.rollback.RollbackJobId
 
 /**
  * Jobs a crash cut short, brought to one end or the other.

@@ -4,12 +4,12 @@ import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.ChangeSubject
+import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.rollback.world.Rules
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.ChangeSubject
-import com.tracel.model.world.WorldChange
 import java.util.UUID
 
 /**

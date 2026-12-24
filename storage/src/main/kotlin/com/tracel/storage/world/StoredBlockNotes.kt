@@ -1,6 +1,6 @@
 package com.tracel.storage.world
 
-import com.tracel.model.world.BlockPos
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.table.KeyCodec

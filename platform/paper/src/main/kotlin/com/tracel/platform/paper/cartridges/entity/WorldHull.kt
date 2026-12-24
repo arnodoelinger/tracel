@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.cartridges.entity
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import org.bukkit.Material
 import org.bukkit.entity.*

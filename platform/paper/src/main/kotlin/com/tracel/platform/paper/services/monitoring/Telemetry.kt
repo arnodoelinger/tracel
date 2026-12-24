@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.services.monitoring
 
 import com.tracel.api.rollback.RollbackApplied
-import com.tracel.model.holder.HolderId
-import com.tracel.model.rollback.SkippedStep
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.rollback.SkippedStep
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.scope.LookupScope
 import com.tracel.platform.paper.util.units.MILLIS_PER_DAY

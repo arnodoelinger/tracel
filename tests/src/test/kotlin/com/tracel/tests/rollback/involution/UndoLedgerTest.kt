@@ -1,11 +1,11 @@
 package com.tracel.tests.rollback.involution
 
 import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackStep
+import com.tracel.engine.model.rollback.UndoOutcome
 import com.tracel.engine.rollback.journal.memory.InMemoryLedgerJournal
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.UndoOutcome
 import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond

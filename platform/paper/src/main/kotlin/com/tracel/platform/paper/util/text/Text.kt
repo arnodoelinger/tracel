@@ -2,7 +2,7 @@ package com.tracel.platform.paper.util.text
 
 import com.mojang.brigadier.LiteralMessage
 import com.mojang.brigadier.Message
-import com.tracel.platform.common.failure.messageOrName
+import com.tracel.engine.common.io.messageOrName
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import io.papermc.paper.command.brigadier.MessageComponentSerializer
 import net.kyori.adventure.audience.Audience

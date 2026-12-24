@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.cartridges.cargo
 
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.orLog
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots
 import com.tracel.platform.paper.bukkit.ledger.CargoSurface
 import com.tracel.platform.paper.bukkit.world.push

@@ -7,8 +7,9 @@ public class LongHashSet(expected: Int = 16) {
     private var keys: LongArray
     private var used: BooleanArray
     private var mask: Int
+    private var count = 0
 
-    public var size: Int = 0; private set
+    public val size: Int get() = count
 
     init {
         val capacity = maxOf(16, Integer.highestOneBit(maxOf(expected * 2 - 1, 1)) shl 1)
@@ -36,7 +37,7 @@ public class LongHashSet(expected: Int = 16) {
         }
         keys[slot] = value
         used[slot] = true
-        size++
+        count++
         return true
     }
 
@@ -96,7 +97,7 @@ public class LongHashSet(expected: Int = 16) {
         keys = LongArray(oldKeys.size shl 1)
         used = BooleanArray(oldKeys.size shl 1)
         mask = keys.size - 1
-        size = 0
+        count = 0
         for (i in oldKeys.indices) if (oldUsed[i]) add(oldKeys[i])
     }
 }

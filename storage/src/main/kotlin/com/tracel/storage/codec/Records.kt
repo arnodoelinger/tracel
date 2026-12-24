@@ -1,9 +1,9 @@
 package com.tracel.storage.codec
 
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.FlowKind
-import com.tracel.model.log.LogKind
-import com.tracel.model.world.ActionKind
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.FlowKind
+import com.tracel.engine.model.log.LogKind
+import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.Versions
 import com.tracel.storage.ffm.Bytes.i32
 import com.tracel.storage.ffm.Bytes.i64

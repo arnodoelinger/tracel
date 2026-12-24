@@ -1,7 +1,7 @@
 package com.tracel.platform.common.scheduler
 
 import com.tracel.annotations.RunsOn
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.model.holder.HolderId
 import kotlinx.coroutines.CoroutineDispatcher
 import java.util.*
 

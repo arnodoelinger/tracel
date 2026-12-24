@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.integration.worldedit
 
-import com.tracel.model.world.ActionKind
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.packCell
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.packCell
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.*

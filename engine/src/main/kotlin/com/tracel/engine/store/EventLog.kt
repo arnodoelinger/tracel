@@ -2,8 +2,8 @@ package com.tracel.engine.store
 
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.model.event.ActorEvent
-import com.tracel.model.event.EventKind
+import com.tracel.engine.model.event.ActorEvent
+import com.tracel.engine.model.event.EventKind
 
 /**
  * The event log: what was said, what was typed, who joined and disconnected.

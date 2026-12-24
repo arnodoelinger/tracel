@@ -1,8 +1,8 @@
 package com.tracel.engine.rollback.signals
 
-import com.tracel.model.rollback.Planned
-import com.tracel.model.rollback.RollbackResult
-import com.tracel.model.rollback.UndoResult
+import com.tracel.engine.model.rollback.Planned
+import com.tracel.engine.model.rollback.RollbackResult
+import com.tracel.engine.model.rollback.UndoResult
 
 /**
  * Who hears rollbacks start and end. Must not throw, and must not keep a rollback waiting.

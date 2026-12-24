@@ -1,7 +1,7 @@
 package com.tracel.engine.log
 
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.WearMark
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.WearMark
 
 /**
  * Tool durability over time, told against the lot that holds the tool.

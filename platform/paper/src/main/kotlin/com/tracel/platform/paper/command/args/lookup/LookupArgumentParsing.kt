@@ -2,6 +2,7 @@ package com.tracel.platform.paper.command.args.lookup
 
 import com.tracel.api.addon.FlagInput
 import com.tracel.api.result.Res
+import com.tracel.engine.common.io.messageOrName
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.command.args.scope.ScopeArgument
 import com.tracel.platform.paper.command.args.scope.withScope
@@ -10,7 +11,6 @@ import com.tracel.platform.paper.command.args.time.TimeExpr
 import com.tracel.platform.paper.command.suggest.LookupSuggest
 import com.tracel.platform.paper.command.suggest.SuggestLists
 import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.paper.util.text.said
 import com.tracel.platform.paper.util.text.tr
 import com.tracel.platform.paper.util.units.parseDuration

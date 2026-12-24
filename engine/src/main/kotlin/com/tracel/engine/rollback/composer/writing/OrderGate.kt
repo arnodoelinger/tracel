@@ -1,12 +1,12 @@
 package com.tracel.engine.rollback.composer.writing
 
+import com.tracel.engine.model.rollback.Refused
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.loose
 import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.world.World
-import com.tracel.model.rollback.Refused
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.loose
 
 /**
  * What every [Order] goes through on its way into the world.

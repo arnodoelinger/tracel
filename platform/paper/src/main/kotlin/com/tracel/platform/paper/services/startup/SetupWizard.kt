@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.services.startup
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.common.io.orLog
 import com.tracel.engine.store.admin.PurgeCategory
-import com.tracel.platform.common.failure.orLog
 import com.tracel.platform.paper.command.action.CoreProtectImportAction
 import com.tracel.platform.paper.command.action.support.RollbackLimits
 import com.tracel.platform.paper.command.permission.Permission

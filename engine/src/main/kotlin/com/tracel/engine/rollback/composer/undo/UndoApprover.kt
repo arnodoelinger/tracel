@@ -1,12 +1,12 @@
 package com.tracel.engine.rollback.composer.undo
 
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.UndoResult
 import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.approval.Approver
 import com.tracel.engine.rollback.composer.history.NewerJobs
 import com.tracel.engine.rollback.composer.writing.OrderGate
 import com.tracel.engine.rollback.job.RollbackProgress
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.UndoResult
 
 /**
  * Decides whether a job may be taken back: nothing newer rests on it,

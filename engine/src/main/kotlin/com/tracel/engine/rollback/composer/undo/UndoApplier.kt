@@ -1,5 +1,19 @@
 package com.tracel.engine.rollback.composer.undo
 
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.model.rollback.Blocked
+import com.tracel.engine.model.rollback.RestorationReport
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructurePass
+import com.tracel.engine.model.rollback.StructureReport
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.UndoOutcome
+import com.tracel.engine.model.rollback.UndoResult
+import com.tracel.engine.model.rollback.UndoStep
+import com.tracel.engine.model.rollback.inverse
+import com.tracel.engine.model.rollback.noiseMints
 import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.composer.writing.WorldWriting
@@ -12,20 +26,6 @@ import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
 import com.tracel.engine.rollback.material.deltas.hullsFilledBy
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.spawned
-import com.tracel.model.rollback.Blocked
-import com.tracel.model.rollback.RestorationReport
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructurePass
-import com.tracel.model.rollback.StructureReport
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.UndoOutcome
-import com.tracel.model.rollback.UndoResult
-import com.tracel.model.rollback.UndoStep
-import com.tracel.model.rollback.inverse
-import com.tracel.model.rollback.noiseMints
-import com.tracel.platform.common.failure.attempt
-import com.tracel.platform.common.failure.messageOrName
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 

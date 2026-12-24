@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.bridge.block
 
-import com.tracel.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockDataKey
 import org.bukkit.Bukkit
 import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap

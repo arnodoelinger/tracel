@@ -1,6 +1,6 @@
 package com.tracel.storage.rollback
 
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.storage.support.Stack
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*

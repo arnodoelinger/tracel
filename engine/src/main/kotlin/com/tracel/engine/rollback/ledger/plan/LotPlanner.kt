@@ -5,14 +5,14 @@ import com.tracel.annotations.ThreadContext
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRun
 import com.tracel.engine.ledger.repository.PlacedRuns
-import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
-import com.tracel.model.holder.SourceKind
-import com.tracel.model.lot.LotEdge
-import com.tracel.model.lot.LotId
-import com.tracel.model.rollback.RollbackPlan
-import com.tracel.model.rollback.RollbackStep
-import com.tracel.model.rollback.RollbackTarget
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.SinkKind
+import com.tracel.engine.model.holder.SourceKind
+import com.tracel.engine.model.lot.LotEdge
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.rollback.RollbackPlan
+import com.tracel.engine.model.rollback.RollbackStep
+import com.tracel.engine.model.rollback.RollbackTarget
 
 /**
  * Plans what a rollback has to do in the ledger, without changing it.

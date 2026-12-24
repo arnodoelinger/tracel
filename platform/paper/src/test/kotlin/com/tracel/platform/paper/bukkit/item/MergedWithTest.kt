@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ItemKey
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

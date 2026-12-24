@@ -1,7 +1,7 @@
 package com.tracel.engine.rollback.composer.writing
 
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.LookupRegion
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.LookupRegion
 
 /**
  * What a job wrote into the world, for whoever has to wake it.

@@ -1,10 +1,10 @@
 package com.tracel.storage.history
 
+import com.tracel.engine.model.actor.ModeTimeline
+import com.tracel.engine.model.actor.VisitTimeline
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.store.ActorFacts
-import com.tracel.model.actor.ModeTimeline
-import com.tracel.model.actor.VisitTimeline
-import com.tracel.model.holder.HolderId
-import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.Chrono

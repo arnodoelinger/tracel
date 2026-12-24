@@ -1,11 +1,11 @@
 package com.tracel.engine.rollback.ledger
 
 import com.tracel.engine.log.TransactionLog
-import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.Flow
-import com.tracel.model.log.Seq
-import com.tracel.model.transaction.Transaction
-import com.tracel.model.transaction.TxnId
+import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.model.flow.Flow
+import com.tracel.engine.model.log.Seq
+import com.tracel.engine.model.transaction.Transaction
+import com.tracel.engine.model.transaction.TxnId
 
 /**
  * Logs what a job did to the ledger, in transactions of a size the log can take.

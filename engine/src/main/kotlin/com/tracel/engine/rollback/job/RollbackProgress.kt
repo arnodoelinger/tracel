@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.job
 
+import com.tracel.engine.model.log.SeqSet
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.ledger.LedgerJournal
-import com.tracel.model.log.SeqSet
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.StructureStep
 
 private const val LEDGER_BACK = 0
 private const val ITEMS_BACK = Int.MAX_VALUE

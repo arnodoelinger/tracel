@@ -1,5 +1,11 @@
 package com.tracel.engine.rollback.composer.recovery
 
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.Recovered
+import com.tracel.engine.model.rollback.Refused
+import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
+import com.tracel.engine.model.rollback.UndoResult
 import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.approval.Approver
 import com.tracel.engine.rollback.composer.writing.OrderGate
@@ -8,12 +14,6 @@ import com.tracel.engine.rollback.job.RollbackStatus
 import com.tracel.engine.rollback.ledger.apply.RollbackLedger
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.structure
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.Recovered
-import com.tracel.model.rollback.Refused
-import com.tracel.model.rollback.RollbackJobId
-import com.tracel.model.rollback.RollbackJobRecord
-import com.tracel.model.rollback.UndoResult
 
 /**
  * Finds out what a crash left of a job, and whether anything can be done about it yet.

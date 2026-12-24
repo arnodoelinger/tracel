@@ -1,6 +1,6 @@
 package com.tracel.engine.log.foreign
 
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.engine.model.world.entity.EntityTypeKey
 import java.util.*
 
 /**

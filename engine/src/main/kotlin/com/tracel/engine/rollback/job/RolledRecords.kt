@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.job
 
-import com.tracel.model.log.SeqSet
+import com.tracel.engine.model.log.SeqSet
 
 /**
  * Which log records a rollback took back, and when.

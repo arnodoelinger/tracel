@@ -1,12 +1,12 @@
 package com.tracel.platform.paper.bukkit.rollback.material.apply
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
-import com.tracel.model.lot.LotId
-import com.tracel.model.lot.WearMark
-import com.tracel.model.lot.damageAt
-import com.tracel.model.lot.damageNow
-import com.tracel.model.rollback.WearEnd
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.WearMark
+import com.tracel.engine.model.lot.damageAt
+import com.tracel.engine.model.lot.damageNow
+import com.tracel.engine.model.rollback.WearEnd
 import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
 import com.tracel.platform.paper.bukkit.rollback.material.item.matches
 import com.tracel.platform.paper.bukkit.world.playerOf

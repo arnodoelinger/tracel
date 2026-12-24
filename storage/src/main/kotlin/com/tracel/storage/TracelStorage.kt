@@ -2,9 +2,9 @@ package com.tracel.storage
 
 import com.github.luben.zstd.util.Native
 import com.tracel.annotations.Locked
+import com.tracel.engine.common.SingleWriterGuard
+import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.store.admin.StoreSettings
-import com.tracel.platform.common.concurrency.SingleWriterGuard
-import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.storage.capture.CaptureRing
 import com.tracel.storage.codec.History
 import com.tracel.storage.lsm.LsmEngine

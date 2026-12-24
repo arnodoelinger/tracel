@@ -1,6 +1,6 @@
 package com.tracel.engine.rollback.ledger
 
-import com.tracel.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobId
 
 /**
  * Durable record of which jobs have been applied to the ledger, or undone.

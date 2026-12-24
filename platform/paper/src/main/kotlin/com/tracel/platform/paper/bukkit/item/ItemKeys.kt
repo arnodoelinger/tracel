@@ -2,8 +2,8 @@ package com.tracel.platform.paper.bukkit.item
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.model.item.ContentHash
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.item.ContentHash
+import com.tracel.engine.model.item.ItemKey
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta

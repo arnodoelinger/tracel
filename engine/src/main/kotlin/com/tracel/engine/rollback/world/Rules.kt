@@ -1,10 +1,10 @@
 package com.tracel.engine.rollback.world
 
-import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.block.BlockShape
-import com.tracel.model.world.entity.EntityShape
-import com.tracel.model.world.entity.EntityTypeKey
+import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.model.world.entity.EntityTypeKey
 
 /**
  * What the game knows about its blocks, items and entities, and a rollback has to be told.

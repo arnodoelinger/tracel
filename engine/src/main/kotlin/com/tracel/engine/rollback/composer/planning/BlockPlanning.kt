@@ -1,13 +1,13 @@
 package com.tracel.engine.rollback.composer.planning
 
 import com.tracel.engine.log.WorldLog
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.Box
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.rollback.composer.history.History
 import com.tracel.engine.rollback.structure.plan.PlannedTile
 import com.tracel.engine.rollback.structure.plan.TilePlanner
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.Box
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.TILE_SHIFT
 
 /**
  * Plans the blocks a rollback picks, a tile at a time.

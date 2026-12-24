@@ -1,10 +1,10 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.block
 
-import com.tracel.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
+import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
 import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
 import com.tracel.platform.paper.cartridges.nature.isTreePart
-import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
 import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap
 

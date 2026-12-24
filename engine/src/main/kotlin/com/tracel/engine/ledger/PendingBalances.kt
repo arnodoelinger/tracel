@@ -1,7 +1,7 @@
 package com.tracel.engine.ledger
 
-import com.tracel.model.holder.HolderId
-import com.tracel.model.item.ItemKey
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.item.ItemKey
 
 /**
  * What a list of flows would leave in each account if they were applied in order,

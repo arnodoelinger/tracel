@@ -1,9 +1,9 @@
 package com.tracel.platform.common.geometry
 
-import com.tracel.model.world.TILE_SHIFT
-import com.tracel.model.world.packPair
-import com.tracel.model.world.pairHi
-import com.tracel.model.world.pairLo
+import com.tracel.engine.model.world.TILE_SHIFT
+import com.tracel.engine.model.world.packPair
+import com.tracel.engine.model.world.pairHi
+import com.tracel.engine.model.world.pairLo
 
 /**
  * The chunk a block coordinate falls in, as a `Long`: 32 bits chunk x, 32 bits chunk z.

@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.util.geometry
 
-import com.tracel.model.world.Box
-import com.tracel.model.world.LookupRegion
-import com.tracel.model.world.WorldId
+import com.tracel.engine.model.world.Box
+import com.tracel.engine.model.world.LookupRegion
+import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.paper.command.args.scope.LookupScope
 
 /**

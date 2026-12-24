@@ -1,11 +1,11 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.apply
 
+import com.tracel.engine.common.io.failed
+import com.tracel.engine.model.rollback.PackedBlocks
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.rollback.loose
+import com.tracel.engine.model.rollback.packed
 import com.tracel.engine.rollback.structure.groupByTile
-import com.tracel.model.rollback.PackedBlocks
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.rollback.loose
-import com.tracel.model.rollback.packed
-import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FALLING
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.FOLLOW_UPS_MILLIS
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.SEARCH_UP

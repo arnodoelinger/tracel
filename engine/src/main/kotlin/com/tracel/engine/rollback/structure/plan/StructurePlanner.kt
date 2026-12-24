@@ -3,12 +3,12 @@ package com.tracel.engine.rollback.structure.plan
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.log.readTiles
+import com.tracel.engine.model.rollback.Joined
+import com.tracel.engine.model.rollback.StructureStep
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.ChangeSubject
+import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.rollback.world.Rules
-import com.tracel.model.rollback.Joined
-import com.tracel.model.rollback.StructureStep
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.ChangeSubject
-import com.tracel.model.world.WorldChange
 import java.util.*
 import java.util.UUID
 

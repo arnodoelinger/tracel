@@ -2,12 +2,13 @@ package com.tracel.platform.paper.bukkit.bridge.block
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
-import com.tracel.model.world.block.BlockDataKey
-import com.tracel.model.world.block.BlockExtras
-import com.tracel.model.world.block.BlockShape
-import com.tracel.platform.common.failure.orLog
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.orLog
+import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.block.BlockDataKey
+import com.tracel.engine.model.world.block.BlockExtras
+import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.paper.bukkit.ledger.CargoClaims
 import com.tracel.platform.paper.bukkit.ledger.CargoSnapshot
 import com.tracel.platform.paper.bukkit.server.BlockEntityData
@@ -19,7 +20,6 @@ import com.tracel.platform.paper.cartridges.cargo.NameableExtras
 import com.tracel.platform.paper.cartridges.cargo.SkullExtras
 import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.runtime.Warnings
-import com.tracel.platform.common.failure.messageOrName
 import org.bukkit.Material
 import org.bukkit.Nameable
 import org.bukkit.block.*

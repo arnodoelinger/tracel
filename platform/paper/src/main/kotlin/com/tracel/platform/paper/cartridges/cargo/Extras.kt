@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.cartridges.cargo
 
-import com.tracel.model.world.block.BlockExtras
+import com.tracel.engine.model.world.block.BlockExtras
 import org.bukkit.Material
 import org.bukkit.Nameable
 import org.bukkit.NamespacedKey
