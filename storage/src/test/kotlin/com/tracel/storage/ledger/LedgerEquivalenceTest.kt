@@ -9,6 +9,7 @@ import com.tracel.engine.model.holder.SinkKind
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.LotMove
 import com.tracel.engine.model.lot.Product
 import com.tracel.engine.model.rollback.RollbackPlan
 import com.tracel.engine.model.transaction.TxnId
@@ -108,14 +109,20 @@ class LedgerEquivalenceTest {
                     op < 90 -> both { it.repo.relocate(a, b) }
 
                     op < 95 -> {
-                        val queue = reference.repo.accountQueue(a, item).map { it.lot.id }
-                        if (queue.isNotEmpty()) {
-                            val chosen = if (random.nextBoolean()) queue else queue.filter { random.nextInt(3) != 0 }
-                            if (chosen.isNotEmpty()) both { side ->
-                                val moved = side.ledger.rehomeAll(a, b, chosen)
-                                assertEquals(chosen.toSet(), moved.keys, "every lot asked for is accounted for")
-                            }
+                        val wide = random.nextBoolean()
+                        val placed = (if (wide) holders else listOf(a)).flatMap { reference.repo.accountQueue(it, item) }
+                        val keep = random.nextInt(1, 4)
+                        val moves = placed.filter { random.nextInt(keep) == 0 }.map {
+                            LotMove(it.lot.id, it.holder, if (wide) holders.random(random) else b, it.remaining)
+                        }.toMutableList()
+                        if (wide) moves.shuffle(random)
+                        val good = moves.size
+                        if (moves.isNotEmpty() && random.nextInt(4) == 0) {
+                            val bad = moves.random(random)
+                            moves += if (random.nextBoolean()) bad else bad.copy(quantity = Quantity(bad.quantity.raw + 1))
+                            moves += bad
                         }
+                        both { side -> assertEquals(good, side.ledger.rehomeWhole(moves)) }
                     }
 
                     op < 97 -> {

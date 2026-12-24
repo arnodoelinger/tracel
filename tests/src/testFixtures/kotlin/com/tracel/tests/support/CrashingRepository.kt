@@ -42,9 +42,9 @@ class CrashingRepository(
         return inner.rehome(from, to, lotId)
     }
 
-    override suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> {
+    override suspend fun rehomeWhole(moves: List<LotMove>): Int {
         count()
-        return inner.rehomeAll(from, to, lotIds)
+        return inner.rehomeWhole(moves)
     }
 
     override suspend fun recordEdge(edge: LotEdge) {

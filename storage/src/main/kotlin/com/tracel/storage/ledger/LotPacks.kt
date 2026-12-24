@@ -128,90 +128,83 @@ internal class LotPacks(private val counters: StoredCounters) {
     }
 
     /**
-     * Puts entries, oldest first, into an account's queue.
+     * Puts [entries], oldest first, into an account's queue.
+     *
+     * Packs they land in the middle of are written anew, and so are small ones next to them.
      */
-    fun insert(
-        unit: StorageUnit,
-        holderId: Int,
-        itemKeyId: Int,
-        lots: LongArray,
-        remaining: LongArray,
-        fifo: LongArray
-    ) {
-        if (lots.isEmpty()) return
-        val overlapping = overlapping(unit, holderId, itemKeyId, fifo[0], fifo[fifo.size - 1])
-        if (overlapping.isEmpty()) return chunks(unit, holderId, itemKeyId, lots, remaining, fifo)
-
-        var n = lots.size
-        for (pack in overlapping) n += pack.size
-        val order = arrayOfNulls<LongArray>(n)
-        var k = 0
-        for (i in lots.indices) order[k++] = longArrayOf(fifo[i], lots[i], remaining[i])
-        for (pack in overlapping) {
-            for (i in 0 until pack.size) order[k++] = longArrayOf(pack.fifo[i], pack.lots[i], pack.remaining[i])
-            swap(unit, pack, null)
+    fun insert(unit: StorageUnit, holderId: Int, itemKeyId: Int, entries: PackEntries) {
+        if (entries.size == 0) return
+        val absorbed = ArrayList<LotPack>()
+        val groups = ArrayList<PackEntries>()
+        var group = PackEntries()
+        var at = 0
+        eachPack(unit, holderId, itemKeyId, entries.fifo(0), entries.fifo(entries.size - 1)) { value ->
+            val n = PackRecord.count[value]
+            while (at < entries.size && entries.fifo(at) < PackRecord.fifo[value, 0]) group.add(entries, at++)
+            val between = at < entries.size && entries.fifo(at) < PackRecord.fifo[value, n - 1]
+            if (between || n <= SMALL && group.size > 0) {
+                val pack = decode(holderId, itemKeyId, value)
+                absorbed += pack
+                for (i in 0 until n) {
+                    while (at < entries.size && entries.fifo(at) < pack.fifo[i]) group.add(entries, at++)
+                    group.add(pack, i)
+                }
+            } else if (group.size > 0) {
+                groups += group
+                group = PackEntries()
+            }
         }
-        order.sortBy { it!![0] }
-        chunks(
-            unit, holderId, itemKeyId,
-            LongArray(n) { order[it]!![1] },
-            LongArray(n) { order[it]!![2] },
-            LongArray(n) { order[it]!![0] },
-        )
+        while (at < entries.size) group.add(entries, at++)
+        groups += group
+        for (pack in absorbed) swap(unit, pack, null)
+        for (made in groups) chunks(unit, holderId, itemKeyId, made)
     }
 
     /**
-     * Moves a whole pack to [holderId]: its rows only, unless it would interleave with what is there.
+     * Moves a whole pack to [holderId], see [settle].
      */
     fun move(unit: StorageUnit, pack: LotPack, holderId: Int) {
         if (pack.holderId == holderId) return
-        if (overlapping(unit, holderId, pack.itemKeyId, pack.head, pack.tail).isEmpty()) {
-            swap(unit, pack, pack.at(holderId))
-        } else {
-            swap(unit, pack, null)
-            insert(unit, holderId, pack.itemKeyId, pack.lots, pack.remaining, pack.fifo)
-        }
+        swap(unit, pack, null)
+        settle(unit, pack.at(holderId))
     }
 
-    private fun overlapping(unit: StorageUnit, holderId: Int, itemKeyId: Int, head: Long, tail: Long): List<LotPack> {
-        val row = unit.get(Tag.TOTAL[holderId, itemKeyId]) ?: return emptyList()
+    /**
+     * Puts a whole [pack] that is nowhere into its queue: its rows only, unless it would interleave with what is there.
+     */
+    fun settle(unit: StorageUnit, pack: LotPack) {
+        var alone = true
+        eachPack(unit, pack.holderId, pack.itemKeyId, pack.head, pack.tail) { alone = false }
+        if (alone) write(unit, pack) else insert(unit, pack.holderId, pack.itemKeyId, PackEntries.of(pack))
+    }
+
+    private inline fun eachPack(
+        unit: StorageUnit,
+        holderId: Int,
+        itemKeyId: Int,
+        head: Long,
+        tail: Long,
+        visit: (MemorySegment) -> Unit,
+    ) {
+        val row = unit.get(Tag.TOTAL[holderId, itemKeyId]) ?: return
         val from = maxOf(head, AccountRecord.oldest(row))
         val widest = AccountRecord.widest(row)
         val to = if (widest == Long.MAX_VALUE) null else Tag.PACK_AT[holderId, itemKeyId, tail + widest + 1]
-        var out: ArrayList<LotPack>? = null
         unit.scan(Tag.PACK_AT[holderId, itemKeyId], Tag.PACK_AT[holderId, itemKeyId, from], to).use { cursor ->
             while (cursor.next()) {
                 val value = cursor.value()
                 if (PackRecord.fifo[value, 0] > tail) break
-                (out ?: ArrayList<LotPack>().also { out = it }) += decode(holderId, itemKeyId, value)
+                visit(value)
             }
         }
-        return out ?: emptyList()
     }
 
-    private fun chunks(
-        unit: StorageUnit,
-        holderId: Int,
-        itemKeyId: Int,
-        lots: LongArray,
-        remaining: LongArray,
-        fifo: LongArray
-    ) {
-        var from = 0
-        while (from < lots.size) {
-            val until = minOf(from + PACK_CAP, lots.size)
-            val pack = LotPack(
-                counters.nextPackIdOn(unit),
-                holderId,
-                itemKeyId,
-                lots.copyOfRange(from, until),
-                remaining.copyOfRange(from, until),
-                fifo.copyOfRange(from, until),
-            )
+    private fun chunks(unit: StorageUnit, holderId: Int, itemKeyId: Int, entries: PackEntries) {
+        for (from in 0 until entries.size step PACK_CAP) {
+            val pack = entries.pack(counters.nextPackIdOn(unit), holderId, itemKeyId, from, minOf(from + PACK_CAP, entries.size))
             write(unit, pack)
             val pointer = Scalar.long(pack.id)
             for (lot in pack.lots) unit.put(Tag.LOT_PACK[lot], pointer)
-            from = until
         }
     }
 
@@ -241,5 +234,9 @@ internal class LotPacks(private val counters: StoredCounters) {
         if (total == 0L) return unit.delete(key)
         val oldest = AccountRecord.oldest(row)
         unit.put(key, AccountRecord.of(total, if (first) maxOf(oldest, pack.tail) else oldest, AccountRecord.widest(row)))
+    }
+
+    companion {
+        private const val SMALL = PACK_CAP / 4
     }
 }

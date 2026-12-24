@@ -1,5 +1,7 @@
 package com.tracel.storage.ledger
 
+import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.lot.LotMove
 import com.tracel.storage.codec.Scalar
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
@@ -36,8 +38,8 @@ class LotPackTest {
                 val pointers = stack.rows(Tag.LOT_PACK)
                 assertEquals(1_000, pointers.size)
 
-                val moved = stack.ledger.rehomeAll(thief, chest, lots)
-                assertEquals(1_000, moved.size)
+                val moved = stack.ledger.rehomeWhole(lots.map { LotMove(it, thief, chest, Quantity(1)) })
+                assertEquals(1_000, moved)
                 assertEquals(pointers, stack.rows(Tag.LOT_PACK), "whole packs move; the lots inside them do not")
                 assertEquals(1_000L, stack.ledger.totalOf(chest, diamond))
                 assertEquals(0L, stack.ledger.totalOf(thief, diamond))
