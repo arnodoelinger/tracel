@@ -3,7 +3,7 @@ package com.tracel.engine.model.event
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.log.Seq
 import com.tracel.engine.model.world.BlockPos
-import java.util.UUID
+import java.util.*
 
 /**
  * One entry in the event log: something said, typed, or a session starting or ending.

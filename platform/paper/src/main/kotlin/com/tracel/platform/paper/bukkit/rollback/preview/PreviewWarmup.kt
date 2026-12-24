@@ -6,13 +6,7 @@ import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.orLog
 import com.tracel.engine.common.io.rescueAll
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.rollback.Joined
-import com.tracel.engine.model.rollback.Planned
-import com.tracel.engine.model.rollback.StructureStep
-import com.tracel.engine.model.rollback.eachBlock
-import com.tracel.engine.model.rollback.eachPlace
-import com.tracel.engine.model.rollback.loose
-import com.tracel.engine.model.rollback.packed
+import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.material.MaterialRestoration
 import com.tracel.engine.rollback.structure.groupByTile
 import com.tracel.platform.common.scheduler.TracelSchedulers

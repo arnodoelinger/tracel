@@ -13,13 +13,12 @@ import com.tracel.api.rollback.RollbackJobId
 import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
+import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
-import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.rollback.*
-import com.tracel.engine.model.rollback.Recovered
 import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.job.RollbackJobs

@@ -1,10 +1,6 @@
 package com.tracel.platform.paper.api.scrub
 
-import com.tracel.api.history.BlockRecord
-import com.tracel.api.history.HistoryCursor
-import com.tracel.api.history.HistoryQuery
-import com.tracel.api.history.HistoryReads
-import com.tracel.api.history.RecordKind
+import com.tracel.api.history.*
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.scrub.ScrubError

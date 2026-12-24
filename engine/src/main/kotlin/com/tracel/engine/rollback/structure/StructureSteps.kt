@@ -2,14 +2,9 @@ package com.tracel.engine.rollback.structure
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.holder.blockPos
-import com.tracel.engine.model.rollback.CompositeRollbackPlan
-import com.tracel.engine.model.rollback.Joined
-import com.tracel.engine.model.rollback.PackedBlocks
-import com.tracel.engine.model.rollback.StructureStep
-import com.tracel.engine.model.rollback.loose
-import com.tracel.engine.model.rollback.parts
+import com.tracel.engine.model.rollback.*
 import com.tracel.engine.model.world.BlockPos
-import java.util.UUID
+import java.util.*
 
 internal fun CompositeRollbackPlan.structure(): List<StructureStep> = Joined.of(create, destroy)
 

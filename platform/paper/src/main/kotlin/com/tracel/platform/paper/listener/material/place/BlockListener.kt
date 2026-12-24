@@ -30,7 +30,7 @@ import org.bukkit.block.ShulkerBox
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.block.LeavesDecayEvent
-import java.util.UUID
+import java.util.*
 
 /**
  * Block changes listener.

@@ -15,7 +15,6 @@ import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.drop.ContainerDrop
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.*
-import org.bukkit.event.inventory.InventoryInteractEvent
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.Inventory
 

@@ -12,7 +12,6 @@ import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.model.world.BlockPos
 import java.util.*
-import java.util.UUID
 import kotlin.math.abs
 
 private const val PAIR_BEFORE_MS = 2_000L

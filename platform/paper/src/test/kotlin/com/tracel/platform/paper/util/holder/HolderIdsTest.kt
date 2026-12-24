@@ -1,12 +1,6 @@
 package com.tracel.platform.paper.util.holder
 
-import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.holder.SinkKind
-import com.tracel.engine.model.holder.SourceKind
-import com.tracel.engine.model.holder.blockPos
-import com.tracel.engine.model.holder.carriesCoordinates
-import com.tracel.engine.model.holder.entityUuid
-import com.tracel.engine.model.holder.namedByEntity
+import com.tracel.engine.model.holder.*
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
 import org.junit.jupiter.api.Assertions.*

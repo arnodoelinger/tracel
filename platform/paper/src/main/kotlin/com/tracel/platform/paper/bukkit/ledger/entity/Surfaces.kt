@@ -2,11 +2,7 @@ package com.tracel.platform.paper.bukkit.ledger.entity
 
 import com.tracel.platform.paper.bukkit.ledger.entity.CargoSurfaces.RESYNC_DELAY_TICKS
 import com.tracel.platform.paper.bukkit.ledger.entity.CargoSurfaces.all
-import com.tracel.platform.paper.cartridges.entity.ChestedCargo
-import com.tracel.platform.paper.cartridges.entity.EquipmentAsCargo
-import com.tracel.platform.paper.cartridges.entity.InventoryCargo
-import com.tracel.platform.paper.cartridges.entity.ItemFrameCargo
-import com.tracel.platform.paper.cartridges.entity.MobEquipmentCargo
+import com.tracel.platform.paper.cartridges.entity.*
 import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin

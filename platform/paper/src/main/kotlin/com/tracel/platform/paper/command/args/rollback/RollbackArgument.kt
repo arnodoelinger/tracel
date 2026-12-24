@@ -5,11 +5,7 @@ import com.tracel.platform.paper.command.args.action.ActionArgument
 import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
 import com.tracel.platform.paper.command.args.lookup.partsLimitArea
 import com.tracel.platform.paper.command.args.lookup.rollbackQuery
-import com.tracel.platform.paper.command.args.scope.actionProblems
-import com.tracel.platform.paper.command.args.scope.areaOf
-import com.tracel.platform.paper.command.args.scope.region
-import com.tracel.platform.paper.command.args.scope.scopeProblem
-import com.tracel.platform.paper.command.args.scope.unknownPlace
+import com.tracel.platform.paper.command.args.scope.*
 import com.tracel.platform.paper.config.ScopeLimits
 import com.tracel.platform.paper.util.text.tr
 import net.kyori.adventure.text.Component

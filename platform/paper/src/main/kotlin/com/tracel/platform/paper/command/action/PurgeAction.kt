@@ -4,7 +4,6 @@ import com.tracel.api.admin.*
 import com.tracel.api.result.Res
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
-import com.tracel.platform.paper.command.action.ExportAction.records
 import com.tracel.platform.paper.command.action.support.describe
 import com.tracel.platform.paper.command.args.purge.PurgeArgs
 import com.tracel.platform.paper.command.args.purge.PurgeArgument
@@ -22,21 +21,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.time.Instant
 import java.util.*
-import kotlin.collections.ArrayList
-import kotlin.collections.List
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.filterNot
-import kotlin.collections.firstOrNull
-import kotlin.collections.ifEmpty
-import kotlin.collections.isNotEmpty
-import kotlin.collections.iterator
-import kotlin.collections.joinToString
-import kotlin.collections.map
-import kotlin.collections.minus
-import kotlin.collections.mutableListOf
 import kotlin.collections.plusAssign
-import kotlin.collections.toSet
 
 /**
  * `/tracel data purge`: takes history out of the database, all of it or only what the filters name.

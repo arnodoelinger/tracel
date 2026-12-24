@@ -2,7 +2,6 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
-
 import org.bukkit.World;
 
 import java.util.Arrays;

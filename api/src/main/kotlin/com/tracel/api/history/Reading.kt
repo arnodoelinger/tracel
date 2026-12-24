@@ -3,11 +3,11 @@ package com.tracel.api.history
 import com.tracel.api.TracelDsl
 import com.tracel.api.Unstable
 import com.tracel.api.world.LookupArea
-import java.time.Duration as JavaDuration
 import java.time.Instant
 import java.util.function.Consumer
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
+import java.time.Duration as JavaDuration
 
 /**
  * The receiver of a `read` block.

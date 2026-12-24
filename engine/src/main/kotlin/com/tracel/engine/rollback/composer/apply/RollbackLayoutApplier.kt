@@ -1,12 +1,7 @@
 package com.tracel.engine.rollback.composer.apply
 
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.rollback.CompositeRollbackPlan
-import com.tracel.engine.model.rollback.Joined
-import com.tracel.engine.model.rollback.StructurePass
-import com.tracel.engine.model.rollback.StructureStep
-import com.tracel.engine.model.rollback.loose
-import com.tracel.engine.model.rollback.packed
+import com.tracel.engine.model.rollback.*
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.material.Cargo
 import com.tracel.engine.rollback.material.deltas.Deltas
@@ -16,7 +11,7 @@ import com.tracel.engine.rollback.structure.places
 import com.tracel.engine.rollback.structure.setAside
 import com.tracel.engine.rollback.structure.spawned
 import com.tracel.engine.rollback.world.Rules
-import java.util.UUID
+import java.util.*
 
 /**
  * Which steps go in which wait, and how. Worked out once, before anything moves.

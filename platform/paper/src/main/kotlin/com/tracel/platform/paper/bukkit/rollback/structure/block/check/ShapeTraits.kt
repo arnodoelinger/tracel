@@ -9,8 +9,7 @@ import com.tracel.platform.paper.cartridges.fluid.poursLikeFluid
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import org.bukkit.block.data.Levelled
 import org.bukkit.block.data.Waterlogged
-import java.util.Collections
-import java.util.EnumSet
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**

@@ -2,12 +2,7 @@ package com.tracel.engine.rollback.foreign.apply
 
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.rollback.ForeignStep
-import com.tracel.engine.model.rollback.Planned
-import com.tracel.engine.model.rollback.RollbackJobId
-import com.tracel.engine.model.rollback.RollbackResult
-import com.tracel.engine.model.rollback.UndoResult
-import com.tracel.engine.model.rollback.Unreachable
+import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.engine.rollback.foreign.ForeignWorld

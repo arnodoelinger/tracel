@@ -7,12 +7,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.lot.Product
-import com.tracel.engine.model.rollback.RemakeInput
-import com.tracel.engine.model.rollback.RemakeOutput
-import com.tracel.engine.model.rollback.RollbackJobRecord
-import com.tracel.engine.model.rollback.RollbackStep
-import com.tracel.engine.model.rollback.UndoStep
-import com.tracel.engine.model.rollback.destinationFor
+import com.tracel.engine.model.rollback.*
 
 /**
  * Builds the [UndoStep]s that reverse an applied job, in the opposite order it was applied:

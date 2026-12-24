@@ -9,7 +9,7 @@ import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import com.tracel.platform.paper.services.monitoring.Telemetry
 import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
-import java.util.UUID
+import java.util.*
 
 /**
  * The running server, as a rollback sees it.

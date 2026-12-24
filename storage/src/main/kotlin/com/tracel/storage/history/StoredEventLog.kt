@@ -14,7 +14,7 @@ import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.*
 import com.tracel.storage.chrono.capsule.EntityCapsule
 import com.tracel.storage.chrono.query.*
-import java.util.UUID
+import java.util.*
 
 /**
  * The event log: what was said, what was typed, who joined and disconnected.

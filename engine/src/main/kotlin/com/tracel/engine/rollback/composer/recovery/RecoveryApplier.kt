@@ -10,7 +10,6 @@ import com.tracel.engine.rollback.job.RollbackStatus
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.wear.rewear
 import com.tracel.engine.rollback.structure.Structures
-import com.tracel.engine.rollback.structure.structure
 import com.tracel.engine.rollback.world.Rules
 
 /**

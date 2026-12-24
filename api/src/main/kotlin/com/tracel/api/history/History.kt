@@ -3,8 +3,8 @@ package com.tracel.api.history
 import com.tracel.api.Unstable
 import com.tracel.api.internal.async
 import com.tracel.api.result.Res
-import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.flow.Flow
+import java.util.concurrent.CompletableFuture
 
 /**
  * The answer to one [HistoryQuery], read lazily, newest first.

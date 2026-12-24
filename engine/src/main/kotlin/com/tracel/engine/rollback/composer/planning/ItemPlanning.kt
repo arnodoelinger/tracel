@@ -14,7 +14,7 @@ import com.tracel.engine.model.lot.LotId
 import com.tracel.engine.model.rollback.RollbackTarget
 import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.rollback.ledger.plan.LotPlanner
-import java.util.UUID
+import java.util.*
 
 /**
  * Turns transactions into a [PlannedItems]: where every lot goes home to,

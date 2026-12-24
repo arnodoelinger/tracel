@@ -3,7 +3,7 @@ package com.tracel.engine.rollback.world
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.rollback.SkippedStep
 import com.tracel.engine.model.world.BlockPos
-import java.util.UUID
+import java.util.*
 
 /**
  * The server a rollback runs on, which goes on living meanwhile.

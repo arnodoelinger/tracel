@@ -6,12 +6,10 @@ import com.tracel.api.history.BlockRecord
 import com.tracel.api.history.CauseKind
 import com.tracel.api.history.HistoryCursor
 import com.tracel.api.world.BlockPlace
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 class ScrubTimelineTest {
     private val world = UUID(0, 1)

@@ -13,16 +13,7 @@ import com.tracel.engine.model.world.entity.EntityChange
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.riding
 import com.tracel.engine.model.world.entity.vehicle
-import com.tracel.platform.paper.bukkit.bridge.entity.DamageBlame
-import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
-import com.tracel.platform.paper.bukkit.bridge.entity.SelfManagedLink
-import com.tracel.platform.paper.bukkit.bridge.entity.SpawnKind
-import com.tracel.platform.paper.bukkit.bridge.entity.damageBlame
-import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
-import com.tracel.platform.paper.bukkit.bridge.entity.kind
-import com.tracel.platform.paper.bukkit.bridge.entity.remember
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.entity.toShape
+import com.tracel.platform.paper.bukkit.bridge.entity.*
 import com.tracel.platform.paper.bukkit.command.CommandRun
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.isBlastSource

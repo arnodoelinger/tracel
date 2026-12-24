@@ -3,12 +3,7 @@ package com.tracel.platform.paper.command.suggest.flag
 import com.tracel.platform.paper.command.suggest.quantity.*
 import com.tracel.platform.paper.util.text.joined
 import com.tracel.platform.paper.util.text.tr
-import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
-import com.tracel.platform.paper.util.units.MILLIS_PER_HOUR
-import com.tracel.platform.paper.util.units.MILLIS_PER_MINUTE
-import com.tracel.platform.paper.util.units.MILLIS_PER_SECOND
-import com.tracel.platform.paper.util.units.MILLIS_PER_WEEK
-import com.tracel.platform.paper.util.units.parseDuration
+import com.tracel.platform.paper.util.units.*
 import net.kyori.adventure.text.Component
 
 internal val TIME_PRESETS = listOf("10s", "30s", "1m", "5m", "10m", "30m", "1h", "3h", "6h", "12h", "1d", "3d", "7d")

@@ -16,11 +16,7 @@ import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.rollback.MaterialRestorer
 import com.tracel.platform.paper.util.runtime.Tried
 import io.papermc.paper.block.TileStateInventoryHolder
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import org.bukkit.Location
 import org.bukkit.block.*
 import org.bukkit.inventory.InventoryHolder

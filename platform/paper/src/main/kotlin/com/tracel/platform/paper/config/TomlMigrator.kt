@@ -5,7 +5,7 @@ import org.tomlj.Toml
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.util.Collections
+import java.util.*
 import java.util.logging.Logger
 
 private const val SECTION = "version"

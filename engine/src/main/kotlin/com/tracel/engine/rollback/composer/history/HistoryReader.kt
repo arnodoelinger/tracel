@@ -10,7 +10,7 @@ import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.ChangeSubject
 import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.rollback.world.Rules
-import java.util.UUID
+import java.util.*
 
 /**
  * Reads the [History] a plan is made from. Blocks are not in it: they are read a tile at a time.

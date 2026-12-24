@@ -4,7 +4,7 @@ import com.tracel.platform.paper.command.permission.Permission
 import com.tracel.platform.paper.command.permission.has
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 private const val SETTLE_TICKS = 1L

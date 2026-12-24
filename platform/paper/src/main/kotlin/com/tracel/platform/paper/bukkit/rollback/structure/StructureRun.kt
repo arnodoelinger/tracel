@@ -2,19 +2,9 @@ package com.tracel.platform.paper.bukkit.rollback.structure
 
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.orLog
-import com.tracel.engine.model.rollback.BlockOutcome.Applied
-import com.tracel.engine.model.rollback.BlockOutcome.AsPlanned
+import com.tracel.engine.model.rollback.*
+import com.tracel.engine.model.rollback.BlockOutcome.*
 import com.tracel.engine.model.rollback.BlockOutcome.Refused
-import com.tracel.engine.model.rollback.BlockOutcome.Unchanged
-import com.tracel.engine.model.rollback.Despawn
-import com.tracel.engine.model.rollback.Joined
-import com.tracel.engine.model.rollback.PackedBlocks
-import com.tracel.engine.model.rollback.SkippedStep
-import com.tracel.engine.model.rollback.StructureReport
-import com.tracel.engine.model.rollback.StructureStep
-import com.tracel.engine.model.rollback.loose
-import com.tracel.engine.model.rollback.packed
-import com.tracel.engine.model.rollback.parts
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityShape
@@ -30,9 +20,11 @@ import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.spawnInto
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.toShape
-import com.tracel.platform.paper.bukkit.rollback.structure.block.*
+import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
+import com.tracel.platform.paper.bukkit.rollback.structure.block.SectionDraft
+import com.tracel.platform.paper.bukkit.rollback.structure.block.blockAt
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.*
-import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeFacts
+import com.tracel.platform.paper.bukkit.rollback.structure.block.loadChunks
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.apply
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.place
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.placePlain

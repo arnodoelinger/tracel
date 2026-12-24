@@ -12,7 +12,7 @@ import com.tracel.platform.paper.util.units.parseDuration
 import org.tomlj.TomlArray
 import org.tomlj.TomlTable
 import java.net.URI
-import java.util.TreeMap
+import java.util.*
 
 private val FOREVER = setOf("forever", "never", "off")
 private val UNLIMITED = setOf("unlimited", "none", "off")

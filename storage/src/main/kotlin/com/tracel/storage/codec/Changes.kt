@@ -28,7 +28,6 @@ import com.tracel.storage.ffm.Bytes.i8
 import com.tracel.storage.ffm.Bytes.putI16
 import com.tracel.storage.ffm.Bytes.putI32
 import com.tracel.storage.ffm.Bytes.putI64
-import com.tracel.storage.ffm.Bytes.putI8
 import com.tracel.storage.ffm.Bytes.readBytes
 import java.lang.foreign.MemorySegment
 import java.util.*

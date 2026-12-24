@@ -3,13 +3,11 @@ package com.tracel.platform.paper.config
 import com.tracel.api.access.Grant
 import com.tracel.api.admin.PurgeCategory
 import com.tracel.api.admin.PurgeRequest
-import java.util.UUID
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.tomlj.Toml
+import java.util.*
 
 class ApiSettingsTest {
     private val complaints = ArrayList<String>()

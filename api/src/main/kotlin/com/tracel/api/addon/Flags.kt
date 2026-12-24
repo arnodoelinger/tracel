@@ -4,7 +4,7 @@ import com.tracel.api.Unstable
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
-import java.util.UUID
+import java.util.*
 
 /**
  * What a flag is given: the [value] after `name:`, and where the sender stands, so

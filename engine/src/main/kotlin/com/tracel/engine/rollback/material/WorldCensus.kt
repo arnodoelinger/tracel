@@ -1,7 +1,6 @@
 package com.tracel.engine.rollback.material
 
 import com.tracel.engine.model.holder.HolderId
-import java.util.*
 
 /**
  * All planning needs from the live world: which uuid holders are already gone.

@@ -1,6 +1,6 @@
 package com.tracel.engine.model.actor
 
-import java.util.NavigableMap
+import java.util.*
 
 /**
  * What game mode (as the code it was noted with) a player was in at any moment.

@@ -10,14 +10,7 @@ import com.tracel.engine.model.log.Seq
 import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.model.world.*
-import com.tracel.engine.model.world.Box
-import com.tracel.engine.model.world.EmptyCells
-import com.tracel.engine.model.world.LookupRegion
-import com.tracel.engine.model.world.block.BlockDataKey
-import com.tracel.engine.model.world.block.BlockEdit
-import com.tracel.engine.model.world.block.BlockEdits
-import com.tracel.engine.model.world.block.BlockExtras
-import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.model.world.block.*
 import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey

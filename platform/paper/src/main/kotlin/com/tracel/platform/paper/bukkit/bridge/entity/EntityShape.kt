@@ -4,7 +4,10 @@ import com.tracel.engine.common.io.failed
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.OpaqueBytes
 import com.tracel.engine.model.world.WorldId
-import com.tracel.engine.model.world.entity.*
+import com.tracel.engine.model.world.entity.EntityExtras
+import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.model.world.entity.leashed
+import com.tracel.engine.model.world.entity.riding
 import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.bukkit.ledger.entity.restoreCargoSurfaces
 import com.tracel.platform.paper.bukkit.ledger.entity.shapeCargoSurfaces

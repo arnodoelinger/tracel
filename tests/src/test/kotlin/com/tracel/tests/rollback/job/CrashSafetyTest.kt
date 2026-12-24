@@ -14,7 +14,8 @@ import com.tracel.tests.support.LedgerHarness
 import com.tracel.tests.support.SimulatedCrash
 import com.tracel.tests.support.run
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CrashSafetyTest {

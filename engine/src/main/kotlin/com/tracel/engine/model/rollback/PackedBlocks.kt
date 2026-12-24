@@ -5,7 +5,29 @@ import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.packInTile
-import java.util.BitSet
+import java.util.*
+import kotlin.collections.AbstractList
+import kotlin.collections.LinkedHashMap
+import kotlin.collections.List
+import kotlin.collections.RandomAccess
+import kotlin.collections.Set
+import kotlin.collections.all
+import kotlin.collections.any
+import kotlin.collections.binarySearch
+import kotlin.collections.count
+import kotlin.collections.filter
+import kotlin.collections.filterIndexed
+import kotlin.collections.filterIsInstance
+import kotlin.collections.first
+import kotlin.collections.getOrPut
+import kotlin.collections.groupBy
+import kotlin.collections.indices
+import kotlin.collections.map
+import kotlin.collections.orEmpty
+import kotlin.collections.plus
+import kotlin.collections.sortedBy
+import kotlin.collections.toHashSet
+import kotlin.collections.toList
 
 public class PackedBlocks(
     public val world: WorldId,

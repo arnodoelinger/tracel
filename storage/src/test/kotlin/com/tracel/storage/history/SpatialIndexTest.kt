@@ -11,8 +11,6 @@ import com.tracel.engine.model.log.Seq
 import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.model.world.*
-import com.tracel.engine.model.world.Box
-import com.tracel.engine.model.world.LookupRegion
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.storage.support.Stack

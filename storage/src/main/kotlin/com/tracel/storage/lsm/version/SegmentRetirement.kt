@@ -1,7 +1,7 @@
 package com.tracel.storage.lsm.version
 
-import com.tracel.engine.common.io.orLog
 import com.tracel.engine.common.io.closeQuietly
+import com.tracel.engine.common.io.orLog
 import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.memtable.MemTable

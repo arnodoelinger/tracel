@@ -1,7 +1,6 @@
 package com.tracel.storage.chrono.capsule
 
 import com.tracel.storage.chrono.bits.SegmentReader
-import java.lang.foreign.MemorySegment
 
 /**
  * The two climbing columns every capsule has: sequence, and wall-clock time, both stored as gaps.

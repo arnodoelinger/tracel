@@ -2,18 +2,7 @@ package com.tracel.engine.rollback.composer.apply
 
 import com.tracel.engine.common.io.attempt
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.rollback.EntityCensus
-import com.tracel.engine.model.rollback.Joined
-import com.tracel.engine.model.rollback.Planned
-import com.tracel.engine.model.rollback.Reservation
-import com.tracel.engine.model.rollback.RestorationReport
-import com.tracel.engine.model.rollback.RollbackJobRecord
-import com.tracel.engine.model.rollback.RollbackResult
-import com.tracel.engine.model.rollback.SkippedStep
-import com.tracel.engine.model.rollback.StructurePass
-import com.tracel.engine.model.rollback.StructureReport
-import com.tracel.engine.model.rollback.StructureStep
-import com.tracel.engine.model.rollback.inverse
+import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.composer.writing.WorldWriting
@@ -26,11 +15,7 @@ import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.structure
 import com.tracel.engine.rollback.world.Rules
 import com.tracel.engine.rollback.world.World
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 
 /**
  * A plan, and the items it would move.

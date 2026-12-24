@@ -2,10 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block.write
 
 import com.tracel.engine.common.io.orLog
 import com.tracel.engine.model.rollback.BlockOutcome
-import com.tracel.engine.model.rollback.BlockOutcome.Applied
-import com.tracel.engine.model.rollback.BlockOutcome.AsPlanned
-import com.tracel.engine.model.rollback.BlockOutcome.Refused
-import com.tracel.engine.model.rollback.BlockOutcome.Unchanged
+import com.tracel.engine.model.rollback.BlockOutcome.*
 import com.tracel.engine.model.rollback.PackedBlocks
 import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.world.block.BlockDataKey

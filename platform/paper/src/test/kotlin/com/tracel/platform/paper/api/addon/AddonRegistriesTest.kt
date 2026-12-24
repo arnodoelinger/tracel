@@ -1,15 +1,7 @@
 package com.tracel.platform.paper.api.addon
 
 import com.tracel.api.actor.Actor
-import com.tracel.api.addon.ActorKind
-import com.tracel.api.addon.Addon
-import com.tracel.api.addon.AddonContext
-import com.tracel.api.addon.BlockLens
-import com.tracel.api.addon.CustomEventType
-import com.tracel.api.addon.ItemHolderType
-import com.tracel.api.addon.RegisteredEvent
-import com.tracel.api.addon.RegisteredHolder
-import com.tracel.api.addon.TracelAddon
+import com.tracel.api.addon.*
 import com.tracel.api.history.CauseKind
 import com.tracel.api.history.EventKind
 import com.tracel.api.history.EventRecord
@@ -25,12 +17,10 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 import java.util.logging.Logger
 
 class AddonRegistriesTest {

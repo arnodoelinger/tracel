@@ -10,7 +10,6 @@ import com.tracel.engine.model.world.ChangeSubject
 import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.rollback.world.Rules
 import java.util.*
-import java.util.UUID
 
 @RunsOn(ThreadContext.ASYNC)
 public class StructurePlanner(private val rules: Rules) {

@@ -22,7 +22,7 @@ import org.bukkit.block.TileState
 import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.Item
 import org.bukkit.inventory.InventoryHolder
-import java.util.UUID
+import java.util.*
 
 /**
  * What the containers, the piles and the entities among [holders] have in them,
