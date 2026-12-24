@@ -5,6 +5,7 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.lot.AccountLot
 import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.LotMove
 import com.tracel.engine.model.lot.LotPortion
 
 /**
@@ -56,10 +57,20 @@ public interface Placements {
     public suspend fun rehome(from: HolderId, to: HolderId, lotId: LotId): Quantity
 
     /**
-     * [rehome] for many lots at once. Throws if any is not at [from]; returns what each held.
+     * [rehome] for many lots at once, in order, up to the first that is not there whole
+     * or was already moved by this very call.
+     *
+     * @return how many of [moves] were made.
      */
-    public suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> =
-        lotIds.associateWith { rehome(from, to, it) }
+    public suspend fun rehomeWhole(moves: List<LotMove>): Int {
+        val seen = HashSet<LotId>()
+        for ([index, move] in moves.withIndex()) {
+            (val lotId, val from, val to, val quantity) = move
+            if (!seen.add(lotId) || placementOf(from, lotId)?.remaining != quantity) return index
+            val _ = rehome(from, to, lotId)
+        }
+        return moves.size
+    }
 
     /**
      * Moves every placement at [from] over to [to], lots, quantities, and queue positions intact.

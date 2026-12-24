@@ -14,6 +14,7 @@ import com.tracel.engine.model.holder.SourceKind
 import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.log.Seq
 import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.LotMove
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.rollback.ledger.LedgerJournal
@@ -50,26 +51,26 @@ public class RollbackWriter(
         // The unit holds the storage lock start to end; what it only reads is read before it opens
         ledger.prefetchLots(lotsNamedBy(plan.steps))
         ledger.atomically {
-            for (from in plan.steps.indices step BATCH) {
-                val batch = plan.steps.subList(from, minOf(from + BATCH, plan.steps.size))
-                applyBatch(job, batch) { lot -> target.destinationFor(plan, lot) }
-            }
+            val destinationOf = { lot: LotId -> target.destinationFor(plan, lot) }
+            val batches = plan.steps.chunked(BATCH)
+            val unmade = batches.map { batch -> batch.filterIsInstance<RollbackStep.Unmake>().flatMap { unmake(it) } }
+            takeAll(plan.steps, destinationOf)
+            for ([batch, crafts] in batches.zip(unmade)) finishBatch(job, batch, crafts, destinationOf)
             journal.markCompleted(job, 0, plan.steps.size + 1)
         }
     }
 
-    private suspend fun applyBatch(
+    private suspend fun finishBatch(
         job: RollbackJobId,
         steps: List<RollbackStep>,
+        crafts: List<Flow>,
         destinationOf: (LotId) -> HolderId,
     ) {
         ledger.prefetchLots(lotsNamedBy(steps))
         val txn = nextTxnId()
         val flows = ArrayList<Flow>(steps.size)
-
-        // Crafts first: a take may want an ingredient they give back
-        for (step in steps) if (step is RollbackStep.Unmake) flows += unmake(step)
-        flows += takeAll(steps.mapNotNull { it.asRun() }, destinationOf)
+        flows += crafts
+        for (step in steps) step.asRun()?.let { flows += flowsOf(it, destinationOf) }
         for (step in steps) {
             if (step is RollbackStep.Mint || step is RollbackStep.Debt) {
                 flows += mint(job, step, destinationOf(step.lotId), txn)
@@ -99,33 +100,23 @@ public class RollbackWriter(
         }
     }
 
-    private suspend fun takeAll(
-        runs: List<RollbackStep.TakeRun>,
-        destinationOf: (LotId) -> HolderId,
-    ): List<Flow> {
-        val routes = LinkedHashMap<Pair<HolderId, HolderId>, ArrayList<LotId>>()
-        for (run in runs) {
-            for (k in 0 until run.size) {
+    private suspend fun takeAll(steps: List<RollbackStep>, destinationOf: (LotId) -> HolderId) {
+        val moves = steps.asSequence().mapNotNull { it.asRun() }.flatMap { run ->
+            (0 until run.size).asSequence().map { k ->
                 val lot = run.lotAt(k)
-                routes.getOrPut(run.holder to destinationOf(lot)) { ArrayList() } += lot
+                LotMove(lot, run.holder, destinationOf(lot), Quantity(run.quantities[k]))
             }
         }
+        for (part in moves.chunked(MOVES)) {
+            val made = ledger.rehomeWhole(part)
+            check(made == part.size) { "${part[made]} is not where the plan expected it." }
+        }
+    }
 
-        val moved = HashMap<LotId, Quantity>()
-        for ([route, lots] in routes) moved += ledger.rehomeAll(route.first, route.second, lots)
-
-        return runs.flatMap { run ->
-            for (k in 0 until run.size) {
-                val lot = run.lotAt(k)
-                val held = moved.getValue(lot).raw
-                check(held == run.quantities[k]) {
-                    "Lot $lot holds $held at ${run.holder}, the plan expected ${run.quantities[k]}."
-                }
-            }
-            val itemKey = ledger.lot(run.lotAt(0)).itemKey
-            run.perDestination(destinationOf).map { [to, count] ->
-                Flow(itemKey, Quantity(count), run.holder, to, FlowKind.MOVE)
-            }
+    private suspend fun flowsOf(run: RollbackStep.TakeRun, destinationOf: (LotId) -> HolderId): List<Flow> {
+        val itemKey = ledger.lot(run.lotAt(0)).itemKey
+        return run.perDestination(destinationOf).map { [to, count] ->
+            Flow(itemKey, Quantity(count), run.holder, to, FlowKind.MOVE)
         }
     }
 
@@ -157,5 +148,6 @@ public class RollbackWriter(
 
     companion {
         private const val BATCH = 4096
+        private const val MOVES = 65_536
     }
 }

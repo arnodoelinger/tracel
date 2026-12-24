@@ -9,7 +9,11 @@ import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.log.Seq
 import com.tracel.engine.model.lot.AccountLot
 import com.tracel.engine.model.lot.LotId
+import com.tracel.engine.model.lot.LotMove
 import com.tracel.engine.model.lot.LotPortion
+import com.tracel.engine.model.world.packPair
+import com.tracel.engine.model.world.pairHi
+import com.tracel.engine.model.world.pairLo
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
@@ -130,7 +134,7 @@ internal class StoredPlacements(
         val holderId = interning.internHolder(this, holder)
         val itemKeyId = interning.internItemKey(this, lot.itemKey)
         val fifo = counters.nextFifoSeqOn(this)
-        packs.insert(this, holderId, itemKeyId, longArrayOf(lotId.raw), longArrayOf(quantity.raw), longArrayOf(fifo))
+        packs.insert(this, holderId, itemKeyId, PackEntries().apply { add(lotId.raw, quantity.raw, fifo) })
         cache.changed(this, lotId.raw)
         AccountLot(holder, lot, quantity, Seq(fifo))
     }
@@ -140,22 +144,20 @@ internal class StoredPlacements(
         storage.write {
             val holderId = interning.internHolder(this, holder)
             val seen = LongOpenHashSet(portions.size)
-            val byItem = Int2ObjectLinkedOpenHashMap<Entries>()
+            val byItem = Int2ObjectLinkedOpenHashMap<PackEntries>()
             for ((lotId, quantity) in portions) {
                 check(seen.add(lotId.raw)) { "Lot $lotId is already placed at $holder." }
                 notPlaced(this, lotId)
                 val itemKeyId = interning.internItemKey(this, cache.read(this, lotId).itemKey)
                 var entries = byItem.get(itemKeyId)
                 if (entries == null) {
-                    entries = Entries()
+                    entries = PackEntries()
                     byItem.put(itemKeyId, entries)
                 }
                 entries.add(lotId.raw, quantity.raw, counters.nextFifoSeqOn(this))
             }
             for (entry in byItem.int2ObjectEntrySet()) {
-                val itemKeyId = entry.intKey
-                val entries = entry.value
-                packs.insert(this, holderId, itemKeyId, entries.lots(), entries.remaining(), entries.fifo())
+                packs.insert(this, holderId, entry.intKey, entry.value)
             }
             cache.changed(this, *seen.toLongArray())
         }
@@ -173,56 +175,76 @@ internal class StoredPlacements(
         }
     }
 
-    override suspend fun rehome(from: HolderId, to: HolderId, lotId: LotId): Quantity =
-        rehomeAll(from, to, listOf(lotId)).getValue(lotId)
+    override suspend fun rehome(from: HolderId, to: HolderId, lotId: LotId): Quantity = storage.write {
+        val pack = packs.of(this, lotId.raw)?.takeIf { it.holderId == interning.findHolderId(this, from) }
+            ?: error("Lot $lotId is not currently placed at $from.")
+        val quantity = Quantity(pack.remaining[pack.indexOf(lotId.raw)])
+        val made = rehomeOn(this, listOf(LotMove(lotId, from, to, quantity)))
+        check(made == 1) { "Lot $lotId is not currently placed at $from." }
+        quantity
+    }
 
-    override suspend fun rehomeAll(from: HolderId, to: HolderId, lotIds: List<LotId>): Map<LotId, Quantity> {
-        if (lotIds.isEmpty()) return emptyMap()
-        return storage.write {
-            val fromId = interning.findHolderId(this, from)
-                ?: error("Lot ${lotIds.first()} is not currently placed at $from.")
-            val sorted = rawsOf(lotIds)
-            val packOf = Long2LongOpenHashMap(lotIds.size).apply { defaultReturnValue(NO_PACK) }
-            walkWanted(Tag.LOT_PACK, sorted, 0, sorted.size) { at, cursor ->
-                packOf.put(at, Scalar.asLong(cursor.value()))
+    override suspend fun rehomeWhole(moves: List<LotMove>): Int =
+        if (moves.isEmpty()) 0 else storage.write { rehomeOn(this, moves) }
+
+    private fun rehomeOn(unit: StorageUnit, moves: List<LotMove>): Int {
+        val leaving = Long2ObjectLinkedOpenHashMap<Leaving>()
+        val made = claim(unit, moves, leaving)
+        val whole = ArrayList<LotPack>()
+        val arriving = Long2ObjectLinkedOpenHashMap<PackEntries>()
+        val changed = LongArrayList(made)
+        for (part in leaving.values) {
+            val pack = part.pack
+            val stays = BooleanArray(pack.size) { part.to[it] == STAYS || part.to[it] == pack.holderId }
+            if (stays.all { it }) continue
+            packs.swap(unit, pack, pack.keeping(stays))
+            for (i in 0 until pack.size) if (!stays[i]) changed.add(pack.lots[i])
+
+            if (pack.size >= WORTH_KEEPING && part.to.all { it == part.to[0] }) {
+                whole += pack.at(part.to[0])
+                continue
             }
-            val byPack = Long2ObjectLinkedOpenHashMap<LongArrayList>()
-            for (lotId in lotIds) {
-                val packId = packOf.get(lotId.raw)
-                if (packId == NO_PACK) error("Lot $lotId is not currently placed at $from.")
-                var chosen = byPack.get(packId)
-                if (chosen == null) {
-                    chosen = LongArrayList()
-                    byPack.put(packId, chosen)
+            for (i in 0 until pack.size) if (!stays[i]) {
+                val queue = packPair(part.to[i], pack.itemKeyId)
+                var entries = arriving.get(queue)
+                if (entries == null) {
+                    entries = PackEntries()
+                    arriving.put(queue, entries)
                 }
-                chosen.add(lotId.raw)
+                entries.add(pack, i)
             }
-            val toId = if (from == to) fromId else interning.internHolder(this, to)
-            val moved = HashMap<LotId, Quantity>(lotIds.size * 2)
-            for (entry in byPack.long2ObjectEntrySet()) {
-                val packId = entry.longKey
-                val chosen = entry.value
-                val pack = packs.read(this, packId)?.takeIf { it.holderId == fromId }
-                    ?: error("Lot ${LotId(chosen.getLong(0))} is not currently placed at $from.")
-                val take = BooleanArray(pack.size)
-                for (lot in chosen.toLongArray()) {
-                    val i = pack.indexOf(lot)
-                    check(i >= 0) { "Lot ${LotId(lot)} is not currently placed at $from." }
-                    take[i] = true
-                    moved[LotId(lot)] = Quantity(pack.remaining[i])
-                }
-                if (toId == fromId) continue
-                if (take.all { it }) {
-                    packs.move(this, pack, toId)
-                } else {
-                    packs.swap(this, pack, pack.keeping(BooleanArray(pack.size) { !take[it] }))
-                    val chosenPack = pack.keeping(take)!!
-                    packs.insert(this, toId, pack.itemKeyId, chosenPack.lots, chosenPack.remaining, chosenPack.fifo)
-                }
-            }
-            if (toId != fromId) cache.changed(this, *LongArray(lotIds.size) { lotIds[it].raw })
-            moved
         }
+        for (pack in whole) packs.settle(unit, pack)
+        for (entry in arriving.long2ObjectEntrySet()) {
+            val entries = entry.value
+            entries.sort()
+            packs.insert(unit, pairHi(entry.longKey), pairLo(entry.longKey), entries)
+        }
+        if (changed.isNotEmpty()) cache.changed(unit, *changed.toLongArray())
+        return made
+    }
+
+    private fun claim(unit: StorageUnit, moves: List<LotMove>, leaving: Long2ObjectMap<Leaving>): Int {
+        val packOf = Long2LongOpenHashMap(moves.size).apply { defaultReturnValue(NO_PACK) }
+        val sorted = LongArray(moves.size) { moves[it].lotId.raw }.also { it.sort() }
+        unit.walkWanted(Tag.LOT_PACK, sorted, 0, sorted.size) { at, cursor ->
+            packOf.put(at, Scalar.asLong(cursor.value()))
+        }
+        for ([index, move] in moves.withIndex()) {
+            (val lotId, val from, val to, val quantity) = move
+            val packId = packOf.get(lotId.raw)
+            if (packId == NO_PACK) return index
+            var part = leaving.get(packId)
+            if (part == null) {
+                part = Leaving(packs.read(unit, packId) ?: return index)
+                leaving.put(packId, part)
+            }
+            val i = part.pack.indexOf(lotId.raw)
+            if (i < 0 || part.to[i] != STAYS || part.pack.remaining[i] != quantity.raw) return index
+            if (part.pack.holderId != interning.findHolderId(unit, from)) return index
+            part.to[i] = interning.internHolder(unit, to)
+        }
+        return moves.size
     }
 
     override suspend fun relocate(from: HolderId, to: HolderId) {
@@ -273,23 +295,13 @@ internal class StoredPlacements(
         error("Lot $lotId is already placed at ${interning.resolveHolder(unit, holderId)}.")
     }
 
-    private class Entries {
-        private val lots = LongArrayList()
-        private val remaining = LongArrayList()
-        private val fifo = LongArrayList()
-
-        fun add(lot: Long, left: Long, at: Long) {
-            lots.add(lot)
-            remaining.add(left)
-            fifo.add(at)
-        }
-
-        fun lots(): LongArray = lots.toLongArray()
-        fun remaining(): LongArray = remaining.toLongArray()
-        fun fifo(): LongArray = fifo.toLongArray()
+    private class Leaving(val pack: LotPack) {
+        val to = IntArray(pack.size) { STAYS }
     }
 
     companion {
         private const val NO_PACK = Long.MIN_VALUE
+        private const val STAYS = Int.MIN_VALUE
+        private const val WORTH_KEEPING = PACK_CAP / 4
     }
 }
