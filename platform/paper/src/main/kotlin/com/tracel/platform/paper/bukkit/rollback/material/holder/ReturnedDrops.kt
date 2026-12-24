@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.material.holder
 
 import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.holder.toBlockHolder
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.rollback.ApplyResult
 import com.tracel.engine.model.rollback.Spill

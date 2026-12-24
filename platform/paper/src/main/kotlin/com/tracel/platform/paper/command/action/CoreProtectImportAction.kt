@@ -111,7 +111,7 @@ class CoreProtectImportAction internal constructor(private val scope: CoroutineS
             tr("common.label.database", "file" to location.toString()),
         )
         outlook.span?.let { [oldest, newest] ->
-            records("common.label.records", oldest.toEpochMilli(), newest.toEpochMilli(), locale)?.let { lines += it }
+            ExportAction.records("common.label.records", oldest.toEpochMilli(), newest.toEpochMilli(), locale)?.let { lines += it }
         }
         lines += tr("common.label.rows", "rows" to count(left, locale))
         lines += Component.empty()
@@ -129,7 +129,7 @@ class CoreProtectImportAction internal constructor(private val scope: CoroutineS
         val lines =
             mutableListOf(tr(if (outcome.stopped) "import.coreprotect.paused" else "import.done"), Component.empty())
         lines += tr("import.coreprotect.taken", "count" to count(outcome.taken, locale))
-        records("common.label.records", outcome.oldest?.toEpochMilli(), outcome.newest?.toEpochMilli(), locale)
+        ExportAction.records("common.label.records", outcome.oldest?.toEpochMilli(), outcome.newest?.toEpochMilli(), locale)
             ?.let { lines += it }
         if (outcome.skipped > 0) lines += tr("import.coreprotect.skipped", "count" to count(outcome.skipped, locale))
         lines += tr("common.label.time", "time" to shortSpan(outcome.tookMillis))

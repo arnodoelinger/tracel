@@ -1,6 +1,14 @@
 package com.tracel.platform.paper.command.scrub
 
 import com.tracel.api.actor.Actor
+import com.tracel.engine.model.world.chunkKey
+import com.tracel.engine.model.world.chunkKeyX
+import com.tracel.engine.model.world.chunkKeyZ
+import com.tracel.engine.model.world.packPair
+import com.tracel.engine.model.world.unpackCellX
+import com.tracel.engine.model.world.unpackCellY
+import com.tracel.engine.model.world.unpackCellZ
+import com.tracel.platform.common.collection.IntIntMap
 import com.tracel.platform.paper.util.text.agoText
 import com.tracel.platform.paper.util.text.tr
 import io.papermc.paper.math.Position
@@ -90,7 +98,7 @@ internal class Scrub(
      */
     fun sent(chunkX: Int, chunkZ: Int) {
         if (over.get()) return
-        player.scheduler.runDelayed(plugin, { if (!over.get()) redraw(Packed.chunk(chunkX, chunkZ)) }, null, SENT_TICKS)
+        player.scheduler.runDelayed(plugin, { if (!over.get()) redraw(packPair(chunkX, chunkZ)) }, null, SENT_TICKS)
     }
 
     /**
@@ -142,7 +150,7 @@ internal class Scrub(
         for ([pos, state] in batch) {
             val data = timeline.data(state) ?: continue
             send[at(pos)] = data
-            overlay.getOrPut(Packed.chunkOf(pos)) { IntIntMap() }.put(Packed.local(pos), state)
+            overlay.getOrPut(chunkKey(unpackCellX(pos), unpackCellZ(pos))) { IntIntMap() }.put(InChunk.of(pos), state)
         }
         player.sendMultiBlockChange(send)
         if (!playing) flash.show(Outline.of(batch.keys))
@@ -157,7 +165,7 @@ internal class Scrub(
         val here = player.location
         val chunkX = here.blockX shr 4
         val chunkZ = here.blockZ shr 4
-        for (dx in -NEAR..NEAR) for (dz in -NEAR..NEAR) redraw(Packed.chunk(chunkX + dx, chunkZ + dz))
+        for (dx in -NEAR..NEAR) for (dz in -NEAR..NEAR) redraw(packPair(chunkX + dx, chunkZ + dz))
     }
 
     @Suppress("UnstableApiUsage")
@@ -166,7 +174,7 @@ internal class Scrub(
         val send = HashMap<Position, BlockData>(blocks.size * 2)
         blocks.forEach { local, state ->
             val data = timeline.data(state) ?: return@forEach
-            send[Position.block(Packed.localX(chunk, local), Packed.localY(local), Packed.localZ(chunk, local))] = data
+            send[Position.block(InChunk.x(chunk, local), InChunk.y(local), InChunk.z(chunk, local))] = data
         }
         player.sendMultiBlockChange(send)
     }
@@ -184,16 +192,16 @@ internal class Scrub(
             }
         }
         for ([chunk, locals] in shown) {
-            val chunkX = Packed.chunkX(chunk)
-            val chunkZ = Packed.chunkZ(chunk)
+            val chunkX = chunkKeyX(chunk)
+            val chunkZ = chunkKeyZ(chunk)
             for (batch in locals.asList().chunked(RESYNC_BATCH)) {
                 Bukkit.getRegionScheduler().run(plugin, world, chunkX, chunkZ) {
                     if (!player.isOnline || !world.isChunkLoaded(chunkX, chunkZ)) return@run
                     val real = HashMap<Position, BlockData>(batch.size * 2)
                     for (local in batch) {
-                        val x = Packed.localX(chunk, local)
-                        val y = Packed.localY(local)
-                        val z = Packed.localZ(chunk, local)
+                        val x = InChunk.x(chunk, local)
+                        val y = InChunk.y(local)
+                        val z = InChunk.z(chunk, local)
                         real[Position.block(x, y, z)] = world.getBlockAt(x, y, z).blockData
                     }
                     player.sendMultiBlockChange(real)
@@ -228,7 +236,7 @@ internal class Scrub(
     }
 
     @Suppress("UnstableApiUsage")
-    private fun at(pos: Long): Position = Position.block(Packed.x(pos), Packed.y(pos), Packed.z(pos))
+    private fun at(pos: Long): Position = Position.block(unpackCellX(pos), unpackCellY(pos), unpackCellZ(pos))
 
     companion {
         private const val HOTBAR = 9

@@ -155,7 +155,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
                 "total" to formatCount(locale, tally.total),
             )
         }
-        records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, report.rows))
         lines += Component.empty()
         lines += buttons(command)
@@ -173,7 +173,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
                 "matched" to formatCount(locale, tally.matched),
             )
         }
-        records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", report.oldest?.toEpochMilli(), report.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, report.rows))
         if (report.bytes > 0) lines += tr("purge.report.freed", "size" to formatMib(locale, report.bytes))
         return newlines(lines)
@@ -185,7 +185,7 @@ class PurgeAction internal constructor(private val scope: CoroutineScope, privat
             Component.empty(),
             tr("common.label.size", "size" to formatMib(locale, summary.bytes)),
         )
-        records("common.label.records", summary.oldest?.toEpochMilli(), summary.newest?.toEpochMilli(), locale)?.let { lines += it }
+        ExportAction.records("common.label.records", summary.oldest?.toEpochMilli(), summary.newest?.toEpochMilli(), locale)?.let { lines += it }
         lines += tr("common.label.rows", "rows" to formatCount(locale, summary.rows))
         return newlines(lines)
     }

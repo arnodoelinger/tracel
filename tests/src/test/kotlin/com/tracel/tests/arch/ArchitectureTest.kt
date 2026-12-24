@@ -364,7 +364,7 @@ class ArchitectureTest {
         val grandfathered = setOf(
         "ActionAliases.kt", "AddonGuard.kt", "AddonsInstalled.kt", "HandlerBinder.kt", "TomlMigrator.kt", "ActionArgument.kt", "ActionFilter.kt", "ActorHolders.kt", "ActorWrites.kt",
         "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "Borrows.kt", "Bytes.kt",
-        "Causes.kt", "Checkpoint.kt", "ChunkKeys.kt", "ClickGate.kt", "CommandOrigin.kt", "ConfigEdit.kt",
+        "Causes.kt", "Checkpoint.kt", "ClickGate.kt", "CommandOrigin.kt", "ConfigEdit.kt",
         "ContainerAction.kt", "CoreProtectDatabase.kt", "CoreProtectLocation.kt", "CoreProtectStream.kt",
         "CoreProtectTables.kt", "DetachedConnection.kt", "DiskMirror.kt", "Durations.kt", "EditGroup.kt",
         "EntityWhereabouts.kt", "ExpiringMap.kt", "ExpiringSet.kt", "ExplosionOrigin.kt", "Failures.kt",
@@ -372,7 +372,7 @@ class ArchitectureTest {
         "GroundWhereabouts.kt", "Hotspot.kt", "ImportTally.kt", "ItemAction.kt", "LegacyCatType.kt",
         "LegacyFrogVariant.kt", "LegacyVillagerProfession.kt", "LegacyVillagerType.kt", "LineKey.kt",
         "LineStack.kt", "LookupFeed.kt", "LookupScope.kt", "LookupSuggestContext.kt", "MaterialDeltas.kt",
-        "Outline.kt", "Owned.kt", "Packed.kt", "CommitQueue.kt", "Preset.kt", "Presets.kt",
+        "Outline.kt", "Owned.kt", "InChunk.kt", "CommitQueue.kt", "Preset.kt", "Presets.kt",
         "PrivateBin.kt", "PseudoUsers.kt", "PurgeGate.kt", "RefCount.kt", "RegionKeys.kt", "RowWalk.kt",
         "ScopeArgument.kt", "ScopeValue.kt", "SessionAction.kt", "Shelf.kt", "Shutdown.kt", "SignAction.kt",
         "SignGlow.kt", "Skipped.kt", "SourceRow.kt", "SourceTable.kt", "StackGhosts.kt", "Stackable.kt",

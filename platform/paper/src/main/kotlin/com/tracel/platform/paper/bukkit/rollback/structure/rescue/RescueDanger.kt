@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.rescue
 
-import com.tracel.platform.common.geometry.chunkKey
+import com.tracel.engine.model.world.chunkKey
 import com.tracel.platform.paper.cartridges.hazard.HazardBlock
 import com.tracel.platform.paper.rollback.StructureRestorer
 import org.bukkit.World

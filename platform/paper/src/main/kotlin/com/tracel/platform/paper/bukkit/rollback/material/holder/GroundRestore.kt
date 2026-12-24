@@ -4,7 +4,6 @@ import com.tracel.annotations.Throttled
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescueAll
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.holder.blockPos
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.model.world.BlockPos
@@ -196,10 +195,4 @@ private fun MaterialRestorer.takeOrb(holder: HolderId.ItemEntity, orb: Experienc
     selfManagedSpawns.forget(holder.uuid)
     selfManagedWorld.whileRestoring { orb.remove() }
     return if (remaining == 0L) null else ApplyResult.Failed("short", mapOf(Experience.KEY to -remaining))
-}
-
-internal fun HolderId.toBlockHolder(): HolderId.Block? = when (this) {
-    is HolderId.Block -> this
-    is HolderId.PlacedBlock -> HolderId.Block(world, x, y, z)
-    else -> blockPos()?.let { (val world, val x, val y, val z) -> HolderId.Block(world, x, y, z) }
 }

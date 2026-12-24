@@ -16,6 +16,21 @@ public fun pairHi(key: Long): Int = (key shr 32).toInt()
 public fun pairLo(key: Long): Int = key.toInt()
 
 /**
+ * The chunk a block coordinate falls in, as a `Long`: 32 bits chunk x, 32 bits chunk z.
+ */
+public fun chunkKey(x: Int, z: Int): Long = packPair(x shr TILE_SHIFT, z shr TILE_SHIFT)
+
+/**
+ * X out of a key from [chunkKey].
+ */
+public fun chunkKeyX(key: Long): Int = pairHi(key)
+
+/**
+ * Z out of a key from [chunkKey].
+ */
+public fun chunkKeyZ(key: Long): Int = pairLo(key)
+
+/**
  * A cell's coordinates in one `Long`: 26 bits [x], 26 bits [z], 12 bits [y]. Equal cells, equal keys.
  */
 public fun packCell(x: Int, y: Int, z: Int): Long =

@@ -23,6 +23,11 @@ public fun HolderId.blockPos(): BlockPos? = when (this) {
 }
 
 /**
+ * The block this holder sits in, as a holder of its own.
+ */
+public fun HolderId.toBlockHolder(): HolderId.Block? = blockPos()?.let(HolderId::Block)
+
+/**
  * Which world this holder is in, when it names one.
  */
 public fun HolderId.worldId(): WorldId? = when (this) {

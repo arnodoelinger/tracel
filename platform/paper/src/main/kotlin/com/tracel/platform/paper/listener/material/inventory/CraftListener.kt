@@ -10,6 +10,8 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.model.item.lostRelativeTo
+import com.tracel.engine.model.item.mergedWith
 import com.tracel.engine.model.lot.Product
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos

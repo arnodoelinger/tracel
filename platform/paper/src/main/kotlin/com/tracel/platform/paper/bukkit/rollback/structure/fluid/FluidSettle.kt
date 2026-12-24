@@ -5,9 +5,9 @@ import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.rollback.eachBlock
 import com.tracel.engine.model.world.LookupRegion
 import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.model.world.chunkKey
 import com.tracel.engine.model.world.packCell
 import com.tracel.platform.common.collection.LongHashSet
-import com.tracel.platform.common.geometry.chunkKey
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt

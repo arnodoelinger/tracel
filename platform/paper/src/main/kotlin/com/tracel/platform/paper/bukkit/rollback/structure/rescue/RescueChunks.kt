@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.rollback.structure.rescue
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
-import com.tracel.platform.common.geometry.chunkKey
+import com.tracel.engine.model.world.chunkKey
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.rollback.StructureRestorer
 import kotlinx.coroutines.withContext
