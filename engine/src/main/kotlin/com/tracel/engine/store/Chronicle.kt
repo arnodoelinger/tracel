@@ -1,4 +1,4 @@
-package com.tracel.engine.world
+package com.tracel.engine.store
 
 import com.tracel.model.world.WorldId
 

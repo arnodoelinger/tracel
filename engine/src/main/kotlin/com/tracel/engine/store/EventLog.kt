@@ -1,4 +1,4 @@
-package com.tracel.engine.log
+package com.tracel.engine.store
 
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter

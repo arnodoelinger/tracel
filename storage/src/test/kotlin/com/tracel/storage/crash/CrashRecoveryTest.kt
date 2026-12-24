@@ -1,24 +1,23 @@
 package com.tracel.storage.crash
 
-import com.tracel.engine.rollback.apply.RollbackExecutor
-import com.tracel.engine.rollback.journal.CrashPoint
-import com.tracel.engine.rollback.journal.JournalExecutor
-import com.tracel.engine.rollback.journal.SimulatedCrash
-import com.tracel.engine.rollback.plan.RollbackPlanner
-import com.tracel.model.holder.HolderId
+import com.tracel.engine.ledger.LotLedger
 import com.tracel.model.holder.SinkKind
-import com.tracel.model.rollback.LeaseAcquisition
+import com.tracel.model.rollback.Reservation
 import com.tracel.model.rollback.RollbackJobId
+import com.tracel.model.rollback.RollbackOutcome
 import com.tracel.model.rollback.RollbackTarget
 import com.tracel.storage.support.Stack
+import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
+import com.tracel.tests.support.SimulatedCrash
+import com.tracel.tests.support.run
+import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 
 class CrashRecoveryTest {
     @Test
@@ -34,35 +33,22 @@ class CrashRecoveryTest {
         }
 
         val job = RollbackJobId(1)
+        val target = RollbackTarget.Uniform(chest)
 
         val crash = Stack(dir).use { stack ->
-            val plan = RollbackPlanner(stack.repo).plan(listOf(root))
-            val lease = (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease
-            runCatching {
-                JournalExecutor(
-                    RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
-                    stack.journal,
-                    stack.leases,
-                    stack.counters::nextTxnId,
-                ).execute(lease, plan, target = RollbackTarget.Uniform(chest), crashPoint = CrashPoint.before(1))
-            }.exceptionOrNull()
+            val dying = LotLedger(CrashingRepository(stack.repo, crashAt = 1))
+            runCatching { stack.rollbackCoordinator(dying).run(job, listOf(root), target) }.exceptionOrNull()
         }
         assertTrue(crash is SimulatedCrash, "the crash injection must actually have fired, got $crash")
 
         Stack(dir).use { stack ->
-            val plan = RollbackPlanner(stack.repo).plan(listOf(root))
-            val lease = (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease
+            assertEquals(0L, stack.ledger.totalOf(chest, diamond), "nothing was half-done")
 
-            JournalExecutor(
-                RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
-                stack.journal,
-                stack.leases,
-                stack.counters::nextTxnId,
-            ).execute(lease, plan, target = RollbackTarget.Uniform(chest))
+            val outcome = stack.rollbackCoordinator().run(job, listOf(root), target)
 
-            assertEquals(10L, stack.ledger.totalAt(chest, diamond)?.raw)
+            assertTrue(outcome is RollbackOutcome.Applied, "got $outcome")
+            assertEquals(10L, stack.ledger.totalOf(chest, diamond))
             assertEquals(10L, stack.ledger.census(diamond), "no duplication, no loss, across a real restart")
-            assertNull(stack.ledger.totalAt(HolderId.Escrow(job), diamond), "escrow must drain once the job completes")
         }
     }
 
@@ -75,32 +61,19 @@ class CrashRecoveryTest {
             val root = stack.mint(chest, diamond, 10)
             stack.move(chest, steve, diamond, 6)
 
-            val plan = RollbackPlanner(stack.repo).plan(listOf(root.id))
-            val executor = JournalExecutor(
-                RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
-                stack.journal,
-                stack.leases,
-                stack.counters::nextTxnId,
-            )
-
             val job = RollbackJobId(1)
-            executor.execute(
-                (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease,
-                plan,
-                target = RollbackTarget.Uniform(chest),
-            )
-            val afterFirst = stack.ledger.totalAt(chest, diamond)?.raw
+            val target = RollbackTarget.Uniform(chest)
+            val coordinator = stack.rollbackCoordinator()
+            val granted = coordinator.reserve(job, listOf(root.id), target) as Reservation.Granted
+            val _ = coordinator.apply(granted, target)
+            val afterFirst = stack.ledger.totalOf(chest, diamond)
             val censusAfterFirst = stack.ledger.census(diamond)
 
-            executor.execute(
-                (stack.leases.acquire(job, plan.touchedLots) as LeaseAcquisition.Granted).lease,
-                plan,
-                target = RollbackTarget.Uniform(chest),
-            )
+            val _ = coordinator.apply(granted, target)
 
             assertEquals(
                 afterFirst,
-                stack.ledger.totalAt(chest, diamond)?.raw,
+                stack.ledger.totalOf(chest, diamond),
                 "a rollback is idempotent or it is a dupe machine"
             )
             assertEquals(censusAfterFirst, stack.ledger.census(diamond))

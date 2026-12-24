@@ -11,6 +11,7 @@ import com.tracel.platform.paper.bukkit.ledger.entity.shapeCargoSurfaces
 import com.tracel.platform.paper.listener.world.EntityKinds
 import com.tracel.platform.paper.util.runtime.Warnings
 import io.papermc.paper.entity.EntitySerializationFlag
+import org.bukkit.Location
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
@@ -25,8 +26,12 @@ private val logger = Logger.getLogger("EntityShapes")
 /**
  * Block this entity occupies. Used as the world-log coordinate, not the exact pose.
  */
-fun Entity.toBlockPos(): BlockPos =
-    BlockPos(WorldId(world.uid), location.blockX, location.blockY, location.blockZ)
+fun Entity.toBlockPos(): BlockPos = location.toBlockPos()
+
+/**
+ * The block this location is in.
+ */
+fun Location.toBlockPos(): BlockPos = BlockPos(WorldId(world.uid), blockX, blockY, blockZ)
 
 /**
  * Pose for the world log: type, location, facing, `NBT` without cargo.

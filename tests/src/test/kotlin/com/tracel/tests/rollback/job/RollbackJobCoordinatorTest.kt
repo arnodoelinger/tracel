@@ -1,5 +1,8 @@
 package com.tracel.tests.rollback.job
 
+import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.ledger.repository.LotRepository
+import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackOutcome
 import com.tracel.model.rollback.RollbackTarget
@@ -7,6 +10,7 @@ import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.LedgerHarness
+import com.tracel.tests.support.run
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -77,7 +81,7 @@ class RollbackJobCoordinatorTest {
             version
         }
 
-        val outcome = world.rollbackCoordinator(ledgerVersion = witness).run(RollbackJobId(1), listOf(root.id), uniform)
+        val outcome = world.rollbackCoordinator(ledger = watched(witness)).run(RollbackJobId(1), listOf(root.id), uniform)
 
         assertInstanceOf(RollbackOutcome.Stale::class.java, outcome)
     }
@@ -87,7 +91,7 @@ class RollbackJobCoordinatorTest {
         val root = world.mint(chest, diamond, 10)
         world.move(chest, steve, diamond, 10)
         var readings = 0
-        val coordinator = world.rollbackCoordinator(ledgerVersion = { readings++; 7L })
+        val coordinator = world.rollbackCoordinator(ledger = watched { readings++; 7L })
 
         assertInstanceOf(
             RollbackOutcome.Applied::class.java,
@@ -95,4 +99,10 @@ class RollbackJobCoordinatorTest {
         )
         assertEquals(2, readings, "the witness is read once after planning and once after reserving")
     }
+
+    private fun watched(version: suspend () -> Long): LotLedger = LotLedger(object : LotRepository by world.repo {
+        override suspend fun version(): Long = version()
+
+        override suspend fun changedSince(lots: Collection<LotId>, witness: Long): Boolean = version() != witness
+    })
 }

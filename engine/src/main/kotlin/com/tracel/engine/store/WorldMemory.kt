@@ -1,7 +1,5 @@
-package com.tracel.engine.world
+package com.tracel.engine.store
 
-import com.tracel.engine.store.KeySet
-import com.tracel.engine.store.KeyedTable
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.BlockPos
 import java.util.UUID

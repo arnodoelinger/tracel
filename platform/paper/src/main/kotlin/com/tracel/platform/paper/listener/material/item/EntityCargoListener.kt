@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -101,12 +102,7 @@ class EntityCargoListener(
             add(HolderDelta(entity.toPlacedEntityId(), itemKey, 1L))
             if (ledgered) add(HolderDelta(playerHolder, itemKey, -1L))
         }
-        material.positioned(
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = playerHolder,
-            at = entity.location,
-            deltas = deltas
-        )
+        material.changeNow(Deed(CauseKind.PLAYER_ACTION, playerHolder, entity.toBlockPos()), deltas)
     }
 
     @Observes
@@ -169,23 +165,11 @@ class EntityCargoListener(
         if (hull != null) {
             hullDrops.expect(entity.location, entity.toPlacedEntityId(), hull, causedBy)
         } else {
-            material.released(
-                cause = cause,
-                causedBy = causedBy,
-                from = entity.toPlacedEntityId(),
-                to = DESTROYED_SINK,
-                epochMillis = epochMillis,
-            )
+            material.empty(Deed(cause, causedBy, millis = epochMillis), entity.toPlacedEntityId(), DESTROYED_SINK)
         }
 
         if (entity is AbstractVillager) {
-            material.released(
-                cause = cause,
-                causedBy = causedBy,
-                from = entity.toCargoHolderId(),
-                to = DESTROYED_SINK,
-                epochMillis = epochMillis,
-            )
+            material.empty(Deed(cause, causedBy, millis = epochMillis), entity.toCargoHolderId(), DESTROYED_SINK)
             return
         }
         val cargo = entity is InventoryHolder || entity is ItemFrame || entity is ArmorStand
@@ -198,12 +182,10 @@ class EntityCargoListener(
         val removed = entity.cargoStacks()
         entity.emptyCargo()
         material.dropping(
+            deed = Deed(cause, causedBy, millis = epochMillis),
             holder = entity.toCargoHolderId(),
             at = entity.location,
-            cause = cause,
-            causedBy = causedBy,
-            epochMillis = epochMillis,
-            removed = removed
+            removed = removed,
         )
     }
 
@@ -231,12 +213,12 @@ class EntityCargoListener(
     }
 
     private fun cargoChanged(player: Player, entity: Entity, totals: () -> Map<ItemKey, Long>) {
-        material.seedOnOpen(entity.toCargoHolderId(), totals(), entity.toBlockPos())
+        material.opened(Deed(CauseKind.NATURAL, at = entity.toBlockPos()), entity.toCargoHolderId(), totals())
         later(entity) {
             val cargo = totals()
             val holder = entity.toCargoHolderId()
             later(player) {
-                material.reconcile(
+                material.reads.reconcile(
                     inventories = listOf(player.inventory),
                     player = player,
                     extra = mapOf(holder to cargo)

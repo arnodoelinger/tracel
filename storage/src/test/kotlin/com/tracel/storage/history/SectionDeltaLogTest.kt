@@ -1,5 +1,6 @@
 package com.tracel.storage.history
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
@@ -43,7 +44,12 @@ class SectionDeltaLogTest {
 
     private suspend fun blast(stack: Stack, edits: List<BlockEdit>) {
         assertTrue(
-            stack.gate.blocks(CauseKind.EXPLOSION, ActionKind.BLOCK_BREAK, steve, 1_700_000_000_000L, world, edits),
+            stack.gate.blocks(
+                deed = Deed(CauseKind.EXPLOSION, steve, millis = 1_700_000_000_000L),
+                action = ActionKind.BLOCK_BREAK,
+                world = world,
+                edits = edits,
+            ),
             "the ring refused ${edits.size} edits",
         )
         stack.drain()
@@ -161,8 +167,10 @@ class SectionDeltaLogTest {
             blast(stack, section(SECTION_RING))
             assertTrue(
                 stack.gate.blocks(
-                    CauseKind.PLAYER_ACTION, ActionKind.BLOCK_CHANGE, steve, 1_700_000_001_000L, world,
-                    listOf(BlockEdit(at, TestShapes.AIR, dirt)),
+                    deed = Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_700_000_001_000L),
+                    action = ActionKind.BLOCK_CHANGE,
+                    world = world,
+                    edits = listOf(BlockEdit(at, TestShapes.AIR, dirt)),
                 )
             )
             stack.drain()
@@ -298,8 +306,10 @@ class SectionDeltaLogTest {
             blast(stack, section(SECTION_RING))
             assertTrue(
                 stack.gate.blocks(
-                    CauseKind.PLAYER_ACTION, ActionKind.BLOCK_CHANGE, steve, 1_700_000_001_000L, world,
-                    listOf(BlockEdit(TestShapes.AIR.let { _ -> at }, TestShapes.AIR, dirt)),
+                    deed = Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_700_000_001_000L),
+                    action = ActionKind.BLOCK_CHANGE,
+                    world = world,
+                    edits = listOf(BlockEdit(TestShapes.AIR.let { _ -> at }, TestShapes.AIR, dirt)),
                 )
             )
             stack.drain()
@@ -320,8 +330,10 @@ class SectionDeltaLogTest {
             val alex = player(2)
             assertTrue(
                 stack.gate.blocks(
-                    CauseKind.EXPLOSION, ActionKind.BLOCK_BREAK, steve, 1_700_000_000_000L, world,
-                    (0 until 64).map {
+                    deed = Deed(CauseKind.EXPLOSION, steve, millis = 1_700_000_000_000L),
+                    action = ActionKind.BLOCK_BREAK,
+                    world = world,
+                    edits = (0 until 64).map {
                         BlockEdit(
                             BlockPos(world, it and 15, 64 + (it shr 4), 0),
                             stone,
@@ -332,8 +344,10 @@ class SectionDeltaLogTest {
             )
             assertTrue(
                 stack.gate.blocks(
-                    CauseKind.EXPLOSION, ActionKind.BLOCK_BREAK, alex, 1_700_000_001_000L, world,
-                    (0 until 64).map {
+                    deed = Deed(CauseKind.EXPLOSION, alex, millis = 1_700_000_001_000L),
+                    action = ActionKind.BLOCK_BREAK,
+                    world = world,
+                    edits = (0 until 64).map {
                         BlockEdit(
                             BlockPos(world, it and 15, 64 + (it shr 4), 1),
                             stone,

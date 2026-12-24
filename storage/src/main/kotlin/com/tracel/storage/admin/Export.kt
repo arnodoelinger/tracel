@@ -2,8 +2,8 @@ package com.tracel.storage.admin
 
 import com.github.luben.zstd.ZstdInputStream
 import com.github.luben.zstd.ZstdOutputStream
-import com.tracel.engine.store.ExportSummary
-import com.tracel.engine.store.StoppedByRequest
+import com.tracel.engine.store.admin.ExportSummary
+import com.tracel.engine.store.admin.StoppedByRequest
 import com.tracel.platform.common.Versions
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.alone

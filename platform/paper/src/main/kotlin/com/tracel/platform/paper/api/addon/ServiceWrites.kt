@@ -9,6 +9,8 @@ import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
+import com.tracel.engine.capture.Deed
+import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.rollback.RolledBack
 import com.tracel.engine.rollback.foreign.ForeignReconciler
 import com.tracel.engine.rollback.foreign.ForeignSteps
@@ -95,15 +97,15 @@ internal class ServiceWrites(
             }
             val at = player?.toBlockPos() ?: bound.place?.let(ApiConversions::pos)
             booking("read ${holder.kind} before a move.") {
-                bound.read()?.let { material.seedOnOpen(id, it.toItemTotals(), at, baseline = true) }
+                bound.read()?.let { material.opened(Deed(CauseKind.NATURAL, at = at), id, it.toItemTotals(), true) }
             }
             val result = action()
             booking("write down a move in ${holder.kind}") {
                 val after = bound.read()?.toItemTotals().orEmpty()
                 if (player != null) {
-                    material.reconcile(listOf(player.inventory), player, extra = mapOf(id to after))
+                    material.reads.reconcile(listOf(player.inventory), player, extra = mapOf(id to after))
                 } else {
-                    material.reconcile(id, after, CauseKind.PLUGIN, null, at)
+                    material.reads.reconcile(Deed(CauseKind.PLUGIN, at = at), id, after)
                 }
             }
             return result

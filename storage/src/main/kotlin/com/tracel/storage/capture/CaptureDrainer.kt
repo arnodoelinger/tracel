@@ -1,7 +1,7 @@
 package com.tracel.storage.capture
 
 import com.tracel.annotations.Locked
-import com.tracel.engine.capture.PlacedDeltas
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -20,7 +20,6 @@ import com.tracel.storage.spi.WritesStopped
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicLong
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -35,10 +34,9 @@ class CaptureDrainer(
     private val interning: Interning,
     private val maxBatch: Int = DEFAULT_MAX_BATCH,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
-    private val sink: suspend (List<HolderDelta>, Long, CauseKind, HolderId?) -> Unit,
-    private val releaseSink: suspend (HolderId, HolderId, Long, CauseKind, HolderId?) -> Unit,
+    private val sink: suspend (Deed, List<HolderDelta>) -> Unit,
+    private val releaseSink: suspend (Deed, HolderId, HolderId) -> Unit,
     private val worldSink: suspend (BlockEdits) -> Unit,
-    private val placedSink: suspend (PlacedDeltas) -> Unit = { sink(it.deltas, it.epochMillis, it.cause, it.causedBy) },
     private val rawWorldSink: (suspend (RawBlockEdits) -> Unit)? = null,
 ) {
     private val logger = Logger.getLogger(CaptureDrainer::class.java.name)
@@ -144,7 +142,7 @@ class CaptureDrainer(
                     try {
                         when (parked) {
                             is BlockEdits -> worldSink(parked)
-                            is PlacedDeltas -> placedSink(parked)
+                            is PlacedDeltas -> sink(parked.deed, parked.deltas)
                         }
                         storage.read { release(mark) }
                         drainedEvents.incrementAndGet()
@@ -183,7 +181,6 @@ class CaptureDrainer(
     }
 
     private suspend fun apply(event: RingEvent) {
-        val cause = CauseKind.entries[event.cause]
         when (event) {
             is RingEvent.World -> {
                 if (rawWorldSink != null) {
@@ -193,6 +190,7 @@ class CaptureDrainer(
                 }
                 val edits = storage.read { resolve(this, event) }
                 if (edits.isNotEmpty()) {
+                    val cause = CauseKind.entries[event.cause]
                     worldSink(
                         BlockEdits(ActionKind.entries[event.action], cause, causedBy(event), event.epochMillis, edits)
                     )
@@ -202,12 +200,12 @@ class CaptureDrainer(
             is RingEvent.Release -> {
                 val from = storage.read { resolveHolder(this, event.fromHolderId) } ?: return
                 val to = storage.read { resolveHolder(this, event.toHolderId) } ?: return
-                releaseSink(from, to, event.epochMillis, cause, causedBy(event))
+                releaseSink(deedOf(event), from, to)
             }
 
             is RingEvent.Items -> {
                 val deltas = storage.read { resolve(this, event) }
-                if (deltas.isNotEmpty()) sink(deltas, event.epochMillis, cause, causedBy(event))
+                if (deltas.isNotEmpty()) sink(deedOf(event), deltas)
             }
         }
     }
@@ -277,6 +275,12 @@ class CaptureDrainer(
         }
         return deltas
     }
+
+    private suspend fun deedOf(event: RingEvent): Deed = Deed(
+        cause = CauseKind.entries[event.cause],
+        by = causedBy(event),
+        millis = event.epochMillis,
+    )
 
     private suspend fun causedBy(event: RingEvent): HolderId? {
         if (event.causedBy == 0) return null

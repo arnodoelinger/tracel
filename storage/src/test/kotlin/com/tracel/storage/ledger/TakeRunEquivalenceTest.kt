@@ -1,13 +1,11 @@
 package com.tracel.storage.ledger
 
 import com.tracel.engine.ledger.Ingredient
+import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.ledger.repository.PlacedRuns
-import com.tracel.engine.rollback.apply.RollbackExecutor
 import com.tracel.engine.rollback.involution.InvolutionExecutor
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
-import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.engine.rollback.journal.JournalExecutor
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
@@ -24,14 +22,15 @@ import com.tracel.model.rollback.destinationFor
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.player
+import com.tracel.tests.support.run
+import java.nio.file.Path
+import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import java.nio.file.Path
-import kotlin.random.Random
 
 class TakeRunEquivalenceTest {
     private val holders: List<HolderId> = listOf(
@@ -52,7 +51,7 @@ class TakeRunEquivalenceTest {
             val a = holders.random(random)
             val b = (holders - a).random(random)
             val item = items.random(random)
-            val have = stack.ledger.totalAt(a, item)?.raw ?: 0L
+            val have = stack.ledger.totalOf(a, item)
             when (random.nextInt(100)) {
                 in 0 until 30 -> repeat(random.nextInt(1, 30)) {
                     made += stack.ledger.mint(a, item, Quantity(random.nextLong(1, 5)), stack.counters.nextTxnId()).id
@@ -63,11 +62,11 @@ class TakeRunEquivalenceTest {
                 }
 
                 in 70 until 80 -> if (have > 0) {
-                    stack.ledger.burn(
+                    stack.ledger.move(
                         a,
+                        HolderId.Sink(SinkKind.HAZARD),
                         item,
                         Quantity(random.nextLong(1, have + 1)),
-                        SinkKind.HAZARD,
                         stack.counters.nextTxnId()
                     )
                 }
@@ -86,26 +85,18 @@ class TakeRunEquivalenceTest {
         return made
     }
 
-    private fun coordinator(stack: Stack, repo: LotRepository) = RollbackJobCoordinator(
-        repo,
-        stack.leases,
-        JournalExecutor(
-            RollbackExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
-            stack.journal,
-            stack.leases,
-            stack.counters::nextTxnId,
-        ),
-        stack.jobs,
-        ledgerVersion = stack.counters::peekTxnId,
-    )
-
     private fun undoer(stack: Stack) = InvolutionJobCoordinator(
-        stack.jobs,
-        stack.repo,
-        stack.leases,
-        InvolutionExecutor(stack.ledger, stack.log, stack.counters::nextSeq),
-        stack.involutionJournal,
-        stack.counters::nextTxnId,
+        jobs = stack.jobs,
+        ledger = stack.ledger,
+        leases = stack.leases,
+        journal = stack.involutionJournal,
+        executor = InvolutionExecutor(
+            ledger = stack.ledger,
+            log = stack.log,
+            journal = stack.involutionJournal,
+            nextTxnId = stack.counters::nextTxnId,
+            nextSeq = stack.counters::nextSeq,
+        ),
     )
 
     private fun expanded(plan: RollbackPlan, target: RollbackTarget): Set<String> =
@@ -143,8 +134,9 @@ class TakeRunEquivalenceTest {
                     RollbackTarget.PerRoot(roots.associateWith { holders.random(random) })
                 }
 
-                val fast = coordinator(runs, runs.repo).run(RollbackJobId(1), roots, target)
-                val slow = coordinator(walked, Walked(walked.repo)).run(RollbackJobId(1), roots, target)
+                val fast = runs.rollbackCoordinator().run(RollbackJobId(1), roots, target, runs.jobs)
+                val slow = walked.rollbackCoordinator(LotLedger(Walked(walked.repo)))
+                    .run(RollbackJobId(1), roots, target, walked.jobs)
                 assertTrue(fast is RollbackOutcome.Applied, "seed $seed: $fast")
                 assertTrue(slow is RollbackOutcome.Applied, "seed $seed: $slow")
                 val fastPlan = (fast as RollbackOutcome.Applied).plan

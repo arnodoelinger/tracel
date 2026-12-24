@@ -1,6 +1,6 @@
 package com.tracel.storage.format
 
-import com.tracel.engine.store.StoreFormatException
+import com.tracel.engine.store.admin.StoreFormatException
 import com.tracel.platform.common.Versions
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage

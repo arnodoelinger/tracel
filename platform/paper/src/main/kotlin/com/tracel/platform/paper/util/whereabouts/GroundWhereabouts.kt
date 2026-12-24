@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.util.whereabouts
 
-import com.tracel.engine.world.GroundPositions
+import com.tracel.engine.store.GroundPositions
 import com.tracel.model.holder.HolderId
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap

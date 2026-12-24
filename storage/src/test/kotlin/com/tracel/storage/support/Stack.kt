@@ -1,9 +1,10 @@
 package com.tracel.storage.support
 
 import com.tracel.engine.capture.material.Recorder
-import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.rollback.apply.RollbackExecutor
+import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
@@ -48,7 +49,7 @@ class Stack(
     val worldLog: StoredWorldLog = StoredWorldLog(storage)
     val containerSlots: StoredContainerSlotLog = StoredContainerSlotLog(storage, counters)
     val worldCapture: WorldRecorder =
-        WorldRecorder(worldLog, counters::nextSeq, counters::nextSeqRange)
+        WorldRecorder(worldLog, counters::nextSeqRange)
     val leases: StoredLeases = StoredLeases(storage)
     val jobs: StoredRollbackJobRepository = StoredRollbackJobRepository(storage)
     val journal: StoredJournal = StoredJournal.forRollback(storage)
@@ -61,12 +62,21 @@ class Stack(
         storage = storage,
         ring = storage.ring,
         interning = storage.interning,
-        sink = { deltas, epochMillis, cause, causedBy -> capture.record(deltas, epochMillis, cause, causedBy) },
-        releaseSink = { from, to, epochMillis, cause, causedBy ->
-            val flows = ledger.releaseFlows(from, to)
-            if (flows.isNotEmpty()) capture.recordDirect(flows, epochMillis, cause, causedBy)
-        },
+        sink = { deed, deltas -> capture.record(deed, deltas) },
+        releaseSink = { deed, from, to -> capture.empty(deed, from, to) },
         worldSink = { edits -> worldCapture.record(edits) },
+    )
+
+    fun rollbackCoordinator(ledger: LotLedger = this.ledger): RollbackJobCoordinator = RollbackJobCoordinator(
+        ledger = ledger,
+        leases = leases,
+        executor = RollbackExecutor(
+            ledger = ledger,
+            log = log,
+            journal = journal,
+            nextTxnId = counters::nextTxnId,
+            nextSeq = counters::nextSeq,
+        ),
     )
 
     suspend fun mint(at: HolderId, item: ItemKey, amount: Long): Lot =
@@ -77,7 +87,7 @@ class Stack(
     }
 
     suspend fun burn(at: HolderId, item: ItemKey, amount: Long, reason: SinkKind = SinkKind.HAZARD) {
-        ledger.burn(at, item, Quantity(amount), reason, counters.nextTxnId())
+        ledger.move(at, HolderId.Sink(reason), item, Quantity(amount), counters.nextTxnId())
     }
 
     suspend fun drain(): Int {

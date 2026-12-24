@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.command.action
 
-import com.tracel.engine.store.StoreAdmin
+import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.platform.common.failure.messageOrName
 import com.tracel.platform.common.failure.rescueAll
 import com.tracel.platform.paper.capture.CaptureQueues

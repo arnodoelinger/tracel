@@ -2,7 +2,6 @@ package com.tracel.storage.capture
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.capture.PlacedDeltas
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey

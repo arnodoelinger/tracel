@@ -24,7 +24,7 @@ internal class CommitQueue(
     private val unit: UnitOfWork,
     private val pending: PendingCaptures,
 ) {
-    private class Commit(val what: String, val ticket: Long, val work: suspend () -> Unit)
+    private class Commit(val what: Any, val ticket: Long, val work: suspend () -> Unit)
 
     private val commits = Channel<Commit>(Channel.UNLIMITED)
     private val committer = AtomicBoolean()
@@ -32,7 +32,7 @@ internal class CommitQueue(
     /**
      * Queues [work] for the next batch. [what] names it in the log if it fails.
      */
-    fun committing(what: String, work: suspend () -> Unit) {
+    fun committing(what: Any, work: suspend () -> Unit) {
         val ticket = pending.owed()
         if (committer.compareAndSet(false, true)) startCommitter()
         if (commits.trySend(Commit(what, ticket, work)).isFailure) pending.done(ticket)

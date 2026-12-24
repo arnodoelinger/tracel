@@ -1,6 +1,6 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.store.ImportInterrupted
+import com.tracel.engine.store.admin.ImportInterrupted
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.spi.MutationBatch

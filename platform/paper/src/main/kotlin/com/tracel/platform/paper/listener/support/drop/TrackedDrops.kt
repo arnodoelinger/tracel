@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener.support.drop
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -19,7 +19,6 @@ import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemStacks
 import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.listener.support.flow.releaseFlows
-import com.tracel.platform.paper.listener.support.flow.worldgenMintFlows
 import com.tracel.platform.paper.listener.support.guard.SpawnGuard
 import com.tracel.platform.paper.util.runtime.Warnings
 import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
@@ -97,16 +96,15 @@ internal class TrackedDrops(
 
     @Suppress("IfThenToElvis")
     fun release(
+        deed: Deed,
         holder: HolderId,
         at: Location,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        epochMillis: Long,
         removed: List<ItemStack>? = null,
         andThen: (suspend () -> Unit)? = null,
     ) {
         val worldId = at.world.uid
         val where = BlockPos(WorldId(worldId), at.blockX, at.blockY, at.blockZ)
+        val placed = Deed(deed.cause, deed.by, where, deed.millis)
         val region = HolderId.Block(WorldId(worldId), at.blockX, at.blockY, at.blockZ)
         val physical = removed?.filter { !it.type.isAir && it.amount > 0 }
 
@@ -138,8 +136,8 @@ internal class TrackedDrops(
                     val flows = releaseFlows(holder, believed, release, spawned)
                     val [mints, rest] = flows.partition { it.kind == FlowKind.MINT }
                     unit.atomically {
-                        if (mints.isNotEmpty()) recorder.recordDirect(mints, epochMillis - 1, CauseKind.NATURAL, null, where)
-                        if (rest.isNotEmpty()) recorder.recordDirect(rest, epochMillis, cause, causedBy, where)
+                        recorder.book(placed.unseen(), mints)
+                        recorder.book(placed, rest)
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -163,56 +161,30 @@ internal class TrackedDrops(
         }
     }
 
-    fun recordAt(
-        cause: CauseKind,
-        causedBy: HolderId?,
-        epochMillis: Long,
-        at: Location,
-        deltas: List<HolderDelta>,
-        mintShortfallAt: HolderId? = null,
-    ) {
+    fun recordAt(deed: Deed, deltas: List<HolderDelta>, giver: HolderId? = null) {
         if (deltas.isEmpty()) return
-        val where = BlockPos(WorldId(at.world.uid), at.blockX, at.blockY, at.blockZ)
         // Owed before launch: click-then-rollback flush used to skip this write
         pending.launch {
             try {
                 unit.atomically {
-                    if (mintShortfallAt != null) mintUnseen(mintShortfallAt, deltas, epochMillis, where)
-                    recorder.record(deltas, epochMillis, cause, causedBy, where)
+                    if (giver != null) {
+                        val leaving = LinkedHashMap<ItemKey, Long>()
+                        for ([holder, item, delta] in deltas) {
+                            if (holder == giver && delta < 0L) leaving.merge(item, -delta, Long::plus)
+                        }
+                        val missing = recorder.topUp(deed.unseen(), giver, leaving)
+                        for ([item, amount] in missing) differ.adjust(giver, item, amount)
+                    }
+                    recorder.record(deed, deltas)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: IllegalStateException) {
-                Warnings.once(logger, "untracked:$cause:${causedBy ?: where}") {
-                    "Material in $cause at $where is not on the ledger's books (${e.message}). It was not recorded, " +
+                Warnings.once(logger, "untracked:${deed.cause}:${deed.by ?: deed.at}") {
+                    "Material in $deed is not on the ledger's books (${e.message}). It was not recorded, " +
                             "and a rollback cannot put back what was never written down."
                 }
             }
         }
-    }
-
-    private suspend fun mintUnseen(
-        holder: HolderId,
-        deltas: List<HolderDelta>,
-        epochMillis: Long,
-        where: BlockPos,
-    ) {
-        val leaving = LinkedHashMap<ItemKey, Long>()
-        for ([holder1, itemKey, delta1] in deltas) {
-            if (holder1 != holder || delta1 >= 0L) continue
-            leaving.merge(itemKey, -delta1, Long::plus)
-        }
-        if (leaving.isEmpty()) return
-
-        val believed = ledger.totalsAt(holder).mapValues { it.value.raw }
-        val shortfall = LinkedHashMap<ItemKey, Long>()
-        for ([itemKey, amount] in leaving) {
-            val missing = amount - (believed[itemKey] ?: 0L)
-            if (missing > 0L) shortfall[itemKey] = missing
-        }
-        if (shortfall.isEmpty()) return
-
-        for ([itemKey, amount] in shortfall) differ.adjust(holder, itemKey, amount)
-        recorder.recordDirect(worldgenMintFlows(shortfall, holder), epochMillis - 1, CauseKind.NATURAL, null, where)
     }
 }

@@ -1,5 +1,6 @@
 package com.tracel.tests.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.log.memory.InMemoryTransactionLog
@@ -40,13 +41,13 @@ class RecorderTest {
         val deltas = listOf(HolderDelta(chest, diamond, -4L), HolderDelta(steve, diamond, 4L))
 
         val transaction =
-            coordinator.record(deltas, epochMillis = 1_000L, cause = CauseKind.PLAYER_ACTION, causedBy = steve)
+            coordinator.record(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L), deltas)
 
         checkNotNull(transaction)
         assertEquals(1, transaction.flows.size)
         assertEquals(FlowKind.MOVE, transaction.flows.single().kind)
-        assertEquals(6L, world.ledger.totalAt(chest, diamond)?.raw)
-        assertEquals(4L, world.ledger.totalAt(steve, diamond)?.raw)
+        assertEquals(6L, world.ledger.totalOf(chest, diamond))
+        assertEquals(4L, world.ledger.totalOf(steve, diamond))
         assertEquals(transaction, log.find(transaction.id))
     }
 
@@ -59,19 +60,17 @@ class RecorderTest {
         val coordinator = Recorder(world.ledger, log, world::nextTxn) { Seq(nextSeqRaw++) }
 
         val transaction = coordinator.record(
-            listOf(HolderDelta(steve, diamond, 3L)),
-            epochMillis = 1_000L,
-            cause = CauseKind.UNKNOWN,
-            causedBy = null,
+            deed = Deed(CauseKind.UNKNOWN, millis = 1_000L),
+            deltas = listOf(HolderDelta(steve, diamond, 3L)),
         )
 
         checkNotNull(transaction)
         assertEquals(FlowKind.MINT, transaction.flows.single().kind)
-        assertEquals(3L, world.ledger.totalAt(steve, diamond)?.raw)
+        assertEquals(3L, world.ledger.totalOf(steve, diamond))
     }
 
     @Test
-    fun `recordCraft consumes ingredients and produces the output as one transaction`() = runTest {
+    fun `craft consumes ingredients and produces the output as one transaction`() = runTest {
         val world = LedgerHarness()
         val log = InMemoryTransactionLog()
         val steve = player(1)
@@ -81,16 +80,17 @@ class RecorderTest {
 
         world.ledger.mint(steve, diamond, Quantity(2), world.nextTxn())
 
-        val transaction = coordinator.recordCraft(
-            ingredients = listOf(Ingredient(steve, diamond, Quantity(2))),
-            product = Product(steve, stick, Quantity(4)),
-            epochMillis = 1_000L,
-            causedBy = steve,
+        val transaction = requireNotNull(
+            coordinator.craft(
+                deed = Deed(CauseKind.CRAFT, steve, millis = 1_000L),
+                ingredients = listOf(Ingredient(steve, diamond, Quantity(2))),
+                product = Product(steve, stick, Quantity(4)),
+            )
         )
 
         assertEquals(CauseKind.CRAFT, transaction.cause)
-        assertEquals(0L, world.ledger.totalAt(steve, diamond)?.raw ?: 0L)
-        assertEquals(4L, world.ledger.totalAt(steve, stick)?.raw)
+        assertEquals(0L, world.ledger.totalOf(steve, diamond))
+        assertEquals(4L, world.ledger.totalOf(steve, stick))
 
         val transformIn = transaction.flows.single { it.kind == FlowKind.TRANSFORM_IN }
         assertEquals(diamond, transformIn.itemKey)
@@ -117,12 +117,12 @@ class RecorderTest {
 
         world.ledger.mint(steve, diamond, Quantity(2), world.nextTxn())
 
-        val transaction = coordinator.recordCraft(
-            ingredients = listOf(Ingredient(steve, diamond, Quantity(2))),
-            product = Product(steve, stick, Quantity(4)),
-            epochMillis = 1_000L,
-            causedBy = steve,
-            at = bench,
+        val transaction = requireNotNull(
+            coordinator.craft(
+                deed = Deed(CauseKind.CRAFT, steve, at = bench, millis = 1_000L),
+                ingredients = listOf(Ingredient(steve, diamond, Quantity(2))),
+                product = Product(steve, stick, Quantity(4)),
+            )
         )
 
         assertEquals(bench, transaction.at)
@@ -130,7 +130,7 @@ class RecorderTest {
     }
 
     @Test
-    fun `recordDirect bypasses the balancer, using exactly the sink kind the caller chose`() = runTest {
+    fun `book bypasses the balancer, using exactly the sink kind the caller chose`() = runTest {
         val world = LedgerHarness()
         val log = InMemoryTransactionLog()
         val ground = itemEntity(1)
@@ -141,24 +141,24 @@ class RecorderTest {
 
         val flow = Flow(diamond, Quantity(5), ground, HolderId.Sink(SinkKind.DESPAWN), FlowKind.BURN)
         val transaction =
-            coordinator.recordDirect(listOf(flow), epochMillis = 1_000L, cause = CauseKind.NATURAL, causedBy = null)
+            coordinator.book(Deed(CauseKind.NATURAL, millis = 1_000L), listOf(flow))
 
         checkNotNull(transaction)
         assertEquals(CauseKind.NATURAL, transaction.cause)
         assertEquals(flow, transaction.flows.single())
-        assertEquals(0L, world.ledger.totalAt(ground, diamond)?.raw ?: 0L)
+        assertEquals(0L, world.ledger.totalOf(ground, diamond))
         assertEquals(transaction, log.find(transaction.id))
     }
 
     @Test
-    fun `recordDirect with no flows records nothing`() = runTest {
+    fun `book with no flows records nothing`() = runTest {
         val world = LedgerHarness()
         val log = InMemoryTransactionLog()
         var nextSeqRaw = 1L
         val coordinator = Recorder(world.ledger, log, world::nextTxn) { Seq(nextSeqRaw++) }
 
         val transaction =
-            coordinator.recordDirect(emptyList(), epochMillis = 1_000L, cause = CauseKind.NATURAL, causedBy = null)
+            coordinator.book(Deed(CauseKind.NATURAL, millis = 1_000L), emptyList())
 
         assertNull(transaction)
     }
@@ -171,7 +171,7 @@ class RecorderTest {
         val coordinator = Recorder(world.ledger, log, world::nextTxn) { Seq(nextSeqRaw++) }
 
         val transaction =
-            coordinator.record(emptyList(), epochMillis = 1_000L, cause = CauseKind.UNKNOWN, causedBy = null)
+            coordinator.record(Deed(CauseKind.UNKNOWN, millis = 1_000L), emptyList())
 
         assertNull(transaction)
     }
@@ -189,16 +189,16 @@ class RecorderTest {
         val deltas = listOf(HolderDelta(steve, stone, 3L), HolderDelta(chest, diamond, -5L))
 
         assertThrows<IllegalStateException> {
-            coordinator.record(deltas, epochMillis = 1_000L, cause = CauseKind.PLAYER_ACTION, causedBy = steve)
+            coordinator.record(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L), deltas)
         }
 
-        assertNull(world.ledger.totalAt(steve, stone), "the satisfiable half must not have been applied on its own")
+        assertEquals(0L, world.ledger.totalOf(steve, stone), "the satisfiable half must not have been applied on its own")
         assertEquals(0L, world.ledger.census(stone))
         assertTrue(log.all().isEmpty(), "nothing may be applied without a transaction recording it")
     }
 
     @Test
-    fun `recordDirect refuses a flow set it cannot fully apply, leaving the ledger untouched`() = runTest {
+    fun `book refuses a flow set it cannot fully apply, leaving the ledger untouched`() = runTest {
         val world = LedgerHarness()
         val log = InMemoryTransactionLog()
         val ground = itemEntity(7)
@@ -214,11 +214,11 @@ class RecorderTest {
         )
 
         assertThrows<IllegalStateException> {
-            coordinator.recordDirect(flows, epochMillis = 1_000L, cause = CauseKind.NATURAL, causedBy = null)
+            coordinator.book(Deed(CauseKind.NATURAL, millis = 1_000L), flows)
         }
 
-        assertEquals(2L, world.ledger.totalAt(ground, diamond)?.raw, "the ground item keeps everything it had")
-        assertNull(world.ledger.totalAt(steve, diamond), "the first flow must not have landed on its own")
+        assertEquals(2L, world.ledger.totalOf(ground, diamond), "the ground item keeps everything it had")
+        assertEquals(0L, world.ledger.totalOf(steve, diamond), "the first flow must not have landed on its own")
         assertTrue(log.all().isEmpty())
     }
 
@@ -240,11 +240,11 @@ class RecorderTest {
         )
 
         val transaction =
-            coordinator.recordDirect(flows, epochMillis = 1_000L, cause = CauseKind.NATURAL, causedBy = null)
+            coordinator.book(Deed(CauseKind.NATURAL, millis = 1_000L), flows)
 
         checkNotNull(transaction)
-        assertEquals(5L, world.ledger.totalAt(ground, diamond)?.raw)
-        assertNull(world.ledger.totalAt(steve, diamond))
+        assertEquals(5L, world.ledger.totalOf(ground, diamond))
+        assertEquals(0L, world.ledger.totalOf(steve, diamond))
     }
 
     @Test
@@ -259,16 +259,14 @@ class RecorderTest {
         val deltas = listOf(HolderDelta(steve, diamond, -2L), HolderDelta(ground, diamond, 2L))
 
         val transaction = coordinator.record(
-            deltas,
-            epochMillis = 1_000L,
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = steve,
-            mintShortfall = { it is HolderId.Player },
+            deed = Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L),
+            deltas = deltas,
+            mintable = { it is HolderId.Player },
         )
 
         checkNotNull(transaction)
-        assertEquals(2L, world.ledger.totalAt(ground, diamond)?.raw, "the diamonds end up on the floor")
-        assertNull(world.ledger.totalAt(steve, diamond), "and none of them stay on Steve")
+        assertEquals(2L, world.ledger.totalOf(ground, diamond), "the diamonds end up on the floor")
+        assertEquals(0L, world.ledger.totalOf(steve, diamond), "and none of them stay on Steve")
         val mint = transaction.flows.first()
         assertEquals(FlowKind.MINT, mint.kind, "the mint is logged, and logged before the move that needs it")
         assertEquals(SourceKind.UNATTRIBUTED, (mint.source as HolderId.Source).kind)
@@ -287,12 +285,9 @@ class RecorderTest {
         val deltas = listOf(HolderDelta(ground, diamond, -2L), HolderDelta(steve, diamond, 2L))
 
         assertThrows<IllegalStateException> {
-            coordinator.record(
-                deltas, epochMillis = 1_000L, cause = CauseKind.PLAYER_ACTION, causedBy = steve,
-                mintShortfall = { it is HolderId.Player },
-            )
+            coordinator.record(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L), deltas, { it is HolderId.Player })
         }
-        assertNull(world.ledger.totalAt(steve, diamond), "nothing was handed over")
+        assertEquals(0L, world.ledger.totalOf(steve, diamond), "nothing was handed over")
     }
 
     @Test
@@ -307,7 +302,7 @@ class RecorderTest {
         val deltas = listOf(HolderDelta(steve, diamond, -2L), HolderDelta(ground, diamond, 2L))
 
         assertThrows<IllegalStateException> {
-            coordinator.record(deltas, epochMillis = 1_000L, cause = CauseKind.PLAYER_ACTION, causedBy = steve)
+            coordinator.record(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L), deltas)
         }
     }
 
@@ -326,10 +321,10 @@ class RecorderTest {
         )
 
         val transaction =
-            coordinator.recordDirect(flows, epochMillis = 1_000L, cause = CauseKind.PLAYER_ACTION, causedBy = steve)
+            coordinator.book(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L), flows)
 
-        assertEquals(3L, world.ledger.totalAt(steve, diamond)?.raw, "the material ends up in the hand")
-        assertNull(world.ledger.totalAt(bush, diamond), "and none of it is left behind in the plant")
+        assertEquals(3L, world.ledger.totalOf(steve, diamond), "the material ends up in the hand")
+        assertEquals(0L, world.ledger.totalOf(bush, diamond), "and none of it is left behind in the plant")
         assertEquals(1, log.all().size, "one transaction, not a mint and a move filed separately")
         assertEquals(2, transaction?.flows?.size)
     }

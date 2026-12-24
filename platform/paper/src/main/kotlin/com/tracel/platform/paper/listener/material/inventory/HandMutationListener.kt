@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -23,7 +24,7 @@ import org.bukkit.inventory.InventoryHolder
 class HandMutationListener(capture: EventCapture, private val logging: LoggingSettings) : TracelListener(capture) {
     @Observes
     fun onReturn(event: PlayerChangedWorldEvent) {
-        if (!logging.at(event.from).items) material.scheduleRebaseline(event.player)
+        if (!logging.at(event.from).items) material.reads.scheduleRebaseline(event.player)
     }
 
     @Observes
@@ -36,7 +37,7 @@ class HandMutationListener(capture: EventCapture, private val logging: LoggingSe
         val holder = HolderId.Player(player.uniqueId)
         val itemKey = event.brokenItem.toItemKey()
         material.adjust(holder, itemKey, -1L)
-        material.moved(CauseKind.PLAYER_ACTION, holder, itemKey, holder, DESTROYED_SINK, 1L, at = player.toBlockPos())
+        material.move(Deed(CauseKind.PLAYER_ACTION, holder, player.toBlockPos()), itemKey, 1L, holder, DESTROYED_SINK)
     }
 
     @Observes(ignoreCancelled = false)
@@ -79,16 +80,16 @@ class HandMutationListener(capture: EventCapture, private val logging: LoggingSe
             blocks = listOf(lectern),
         )
         val inventory = (lectern.getState(false) as? InventoryHolder)?.inventory
-        material.scheduleReconcile(player, listOfNotNull(inventory, player.inventory))
+        material.reads.scheduleReconcile(player, listOfNotNull(inventory, player.inventory))
     }
 
     @Observes
     fun onGameMode(event: PlayerGameModeChangeEvent) {
-        material.scheduleRebaseline(event.player)
+        material.reads.scheduleRebaseline(event.player)
     }
 
     private fun afterTick(player: Player) {
         if (!player.isLedgeredHolder()) return
-        material.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player)
     }
 }

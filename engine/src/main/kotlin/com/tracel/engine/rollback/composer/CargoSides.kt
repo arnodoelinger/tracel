@@ -20,12 +20,6 @@ public fun filledByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> 
 public fun emptiedByLedger(deltas: Map<HolderId, Map<ItemKey, Long>>): Set<UUID> =
     hullsWhere(deltas) { it < 0L }
 
-private fun hullsWhere(deltas: Map<HolderId, Map<ItemKey, Long>>, moves: (Long) -> Boolean): Set<UUID> =
-    deltas.asSequence()
-        .filter { [_, moved] -> moved.values.any(moves) }
-        .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
-        .toHashSet()
-
 /**
  * Hulls among [uuids] the ledger still credits.
  */
@@ -81,3 +75,9 @@ public suspend fun RollbackHost.leftHolding(
     }
     return left
 }
+
+private fun hullsWhere(deltas: Map<HolderId, Map<ItemKey, Long>>, moves: (Long) -> Boolean): Set<UUID> =
+    deltas.asSequence()
+        .filter { [_, moved] -> moved.values.any(moves) }
+        .mapNotNull { [holder, _] -> (holder as? HolderId.Entity)?.uuid }
+        .toHashSet()

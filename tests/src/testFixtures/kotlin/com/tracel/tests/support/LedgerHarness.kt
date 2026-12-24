@@ -10,7 +10,6 @@ import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
 import com.tracel.engine.rollback.job.record.memory.InMemoryRollbackJobRepository
 import com.tracel.engine.rollback.journal.Journal
-import com.tracel.engine.rollback.journal.JournalExecutor
 import com.tracel.engine.rollback.journal.memory.InMemoryJournal
 import com.tracel.engine.rollback.lease.memory.InMemoryLeases
 import com.tracel.engine.rollback.plan.RollbackPlanner
@@ -25,6 +24,7 @@ import com.tracel.model.lot.Product
 import com.tracel.model.rollback.InvolutionOutcome
 import com.tracel.model.rollback.Lease
 import com.tracel.model.rollback.LeaseAcquisition
+import com.tracel.model.rollback.Reservation
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackOutcome
 import com.tracel.model.rollback.RollbackPlan
@@ -54,7 +54,7 @@ class LedgerHarness {
     }
 
     suspend fun burn(at: HolderId, item: ItemKey, amount: Long, reason: SinkKind = SinkKind.HAZARD) {
-        ledger.burn(at, item, Quantity(amount), reason, nextTxn())
+        ledger.move(at, HolderId.Sink(reason), item, Quantity(amount), nextTxn())
     }
 
     suspend fun craft(at: HolderId, input: ItemKey, used: Long, output: ItemKey, produced: Long) {
@@ -65,7 +65,7 @@ class LedgerHarness {
         )
     }
 
-    suspend fun count(at: HolderId, item: ItemKey): Long = ledger.totalAt(at, item)?.raw ?: 0L
+    suspend fun count(at: HolderId, item: ItemKey): Long = ledger.totalOf(at, item)
 
     suspend fun census(item: ItemKey): Long = ledger.census(item)
 
@@ -80,21 +80,48 @@ class LedgerHarness {
         structural = structural,
     )
 
-    fun journalExecutor(journal: Journal = InMemoryJournal()): JournalExecutor =
-        JournalExecutor(RollbackExecutor(ledger, log, ::nextSeq), journal, leases, ::nextTxn)
-
     fun rollbackCoordinator(
-        journalExecutor: JournalExecutor = journalExecutor(),
-        ledgerVersion: (suspend () -> Long)? = null,
-    ): RollbackJobCoordinator =
-        RollbackJobCoordinator(repo, leases, journalExecutor, jobs, ledgerVersion = ledgerVersion)
+        journal: Journal = InMemoryJournal(),
+        ledger: LotLedger = this.ledger,
+    ): RollbackJobCoordinator = RollbackJobCoordinator(
+        ledger = ledger,
+        leases = leases,
+        executor = RollbackExecutor(
+            ledger = ledger,
+            log = log,
+            journal = journal,
+            nextTxnId = ::nextTxn,
+            nextSeq = ::nextSeq,
+        ),
+    )
 
-    fun involutionCoordinator(journal: Journal = InMemoryJournal()): InvolutionJobCoordinator =
-        InvolutionJobCoordinator(jobs, repo, leases, InvolutionExecutor(ledger, log, ::nextSeq), journal, ::nextTxn)
+    fun involutionCoordinator(
+        journal: Journal = InMemoryJournal(),
+        ledger: LotLedger = this.ledger,
+    ): InvolutionJobCoordinator = InvolutionJobCoordinator(
+        jobs = jobs,
+        ledger = ledger,
+        leases = leases,
+        journal = journal,
+        executor = InvolutionExecutor(
+            ledger = ledger,
+            log = log,
+            journal = journal,
+            nextTxnId = ::nextTxn,
+            nextSeq = ::nextSeq,
+        ),
+    )
+
+    /**
+     * Applies [plan] as it is, with no planning before it.
+     */
+    suspend fun apply(job: RollbackJobId, plan: RollbackPlan, target: RollbackTarget) {
+        val _ = rollbackCoordinator().apply(Reservation.Granted(job, acquireLease(job, plan), plan), target)
+    }
 
     suspend fun rollback(roots: List<LotId>, target: RollbackTarget): AppliedRollback {
         val job = nextJob()
-        val outcome = rollbackCoordinator().run(job, roots, target)
+        val outcome = rollbackCoordinator().run(job, roots, target, jobs)
         return AppliedRollback(
             job,
             (outcome as? RollbackOutcome.Applied ?: error("rollback not applied: $outcome")).plan

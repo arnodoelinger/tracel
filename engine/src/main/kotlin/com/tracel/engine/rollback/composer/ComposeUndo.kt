@@ -46,7 +46,7 @@ public suspend fun RollbackComposer.undoTracked(job: RollbackJobId): UndoResult 
 
     val takeAwayAll = record.create.inverse()
 
-    val materialSteps = InvolutionPlanner(host.repo).plan(record)
+    val materialSteps = InvolutionPlanner(host.ledger).plan(record)
     val noise = record.plan.noiseMints()
     val undoDeltas = materialHalf.deltasForUndo(materialSteps, noise)
 

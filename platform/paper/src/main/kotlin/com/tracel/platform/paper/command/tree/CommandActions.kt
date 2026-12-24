@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.command.tree
 
-import com.tracel.engine.store.StoreAdmin
+import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.api.CommandApi
 import com.tracel.platform.paper.bukkit.shadow.GenesisAudit

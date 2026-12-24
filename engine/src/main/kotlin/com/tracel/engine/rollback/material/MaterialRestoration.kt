@@ -1,6 +1,5 @@
 package com.tracel.engine.rollback.material
 
-import com.tracel.engine.ledger.compensationOf
 import com.tracel.engine.rollback.SharedSink
 import com.tracel.engine.rollback.involution.physicalDeltasForUndo
 import com.tracel.engine.rollback.plan.physicalDeltas
@@ -94,7 +93,7 @@ public class MaterialRestoration(private val world: MaterialWorld) : MaterialHal
                             fresh = ends[lot]?.fresh == true
                         )
                     }
-                    is RollbackStep.Mint, is RollbackStep.Debt -> world.ledger.compensationOf(step.lotId, job)?.let {
+                    is RollbackStep.Mint, is RollbackStep.Debt -> world.ledger.findCompensateEdge(step.lotId, job)?.child?.let {
                         ends[it] = WearEnd(
                             history = step.lotId,
                             lot = it,

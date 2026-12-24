@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -24,7 +25,7 @@ class DeathListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onPlayerDeath(event: PlayerDeathEvent) {
         val player = event.entity
-        material.died(player.uniqueId)
+        material.reads.died(player.uniqueId)
         if (!player.isLedgeredHolder()) return
 
         val dropped = event.drops.totals()
@@ -35,10 +36,8 @@ class DeathListener(capture: EventCapture) : TracelListener(capture) {
         val killer = player.killer?.let { HolderId.Player(it.uniqueId) }
 
         material.releasing(
+            deed = Deed(CauseKind.PLAYER_ACTION, killer ?: holder, player.toBlockPos()),
             releases = listOf(BlockRelease(holder, at.world, at.blockX, at.blockY, at.blockZ, dropped)),
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = killer ?: holder,
-            at = player.toBlockPos(),
         )
     }
 
@@ -52,6 +51,7 @@ class DeathListener(capture: EventCapture) : TracelListener(capture) {
         val killer = entity.killer?.let { HolderId.Player(it.uniqueId) } ?: HitActor.of(entity)
 
         material.releasing(
+            deed = Deed(causeOr(killer, CauseKind.NATURAL), killer, entity.toBlockPos()),
             releases = listOf(
                 BlockRelease(
                     HolderId.Entity(entity.uniqueId),
@@ -61,9 +61,6 @@ class DeathListener(capture: EventCapture) : TracelListener(capture) {
                     at.blockZ
                 )
             ),
-            cause = causeOr(killer, CauseKind.NATURAL),
-            causedBy = killer,
-            at = entity.toBlockPos(),
         )
     }
 

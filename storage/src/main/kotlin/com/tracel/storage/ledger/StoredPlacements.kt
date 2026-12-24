@@ -56,22 +56,6 @@ internal class StoredPlacements(
         total
     }
 
-    override suspend fun allPlacements(itemKey: ItemKey): List<AccountLot> = storage.read {
-        val itemKeyId = interning.findItemKeyId(this, itemKey) ?: return@read emptyList()
-        val slots = ArrayList<Pair<Int, Long>>()
-        eachRow(Tag.PACK_ITEM[itemKeyId]) { cursor ->
-            slots += KeyReader.u32(cursor.key(), 5) to KeyReader.u64(cursor.key(), 9)
-        }
-        val out = ArrayList<AccountLot>()
-        for ([holderId, tail] in slots) {
-            val slot = get(Tag.PACK_AT[holderId, itemKeyId, tail]) ?: continue
-            val pack = packs.decode(holderId, itemKeyId, slot)
-            val holder = interning.resolveHolder(this, holderId)
-            for (i in 0 until pack.size) out += cache.accountLot(this, holder, pack, i)
-        }
-        out
-    }
-
     override suspend fun currentHolderOf(lotId: LotId): HolderId? = storage.read {
         val pointer = get(Tag.LOT_PACK[lotId.raw]) ?: return@read null
         packs.holderIdOf(this, Scalar.asLong(pointer))?.let { interning.resolveHolder(this, it) }

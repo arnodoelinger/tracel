@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.config
 
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.StoreSettings
-import com.tracel.engine.store.StoreSync
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.StoreSettings
+import com.tracel.engine.store.admin.StoreSync
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.tomlj.Toml

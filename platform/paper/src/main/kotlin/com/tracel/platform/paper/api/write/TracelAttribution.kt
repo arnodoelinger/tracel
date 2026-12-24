@@ -8,8 +8,9 @@ import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
 import com.tracel.api.write.WriteError
-import com.tracel.engine.log.EventLog
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.store.Counters
+import com.tracel.engine.store.EventLog
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
@@ -95,7 +96,7 @@ internal class TracelAttribution(
                     val holder = HolderId.Player(player.uniqueId)
                     material.adjust(holder, key, put)
                     val flow = Flow(key, Quantity(put), HolderId.Source(SourceKind.PLUGIN), holder, FlowKind.MINT)
-                    material.direct(listOf(flow), CauseKind.PLUGIN, causedBy, player.toBlockPos())
+                    material.book(Deed(CauseKind.PLUGIN, causedBy, player.toBlockPos()), listOf(flow))
                 }
                 Res.Ok(left)
             }

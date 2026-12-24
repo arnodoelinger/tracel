@@ -4,9 +4,13 @@ import com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent
 import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
+import com.tracel.model.flow.Flow
+import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
+import com.tracel.model.item.Quantity
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.capture.EventCapture
@@ -34,7 +38,7 @@ class ExperienceListener(
         val orb = event.entity as? ExperienceOrb ?: return
         if (selfManagedSpawns.isSelfManagedSpawn || restoring) return
         groundWhereabouts.remember(orb)
-        material.toppedUp(orb.holder(), Experience.KEY, orb.experience.toLong(), orb.toBlockPos())
+        material.found(Deed(CauseKind.NATURAL, at = orb.toBlockPos()), orb.holder(), orb.points())
     }
 
     @Observes
@@ -44,12 +48,10 @@ class ExperienceListener(
         selfManagedSpawns.forget(source.uniqueId)
         groundWhereabouts.remember(source)
         groundWhereabouts.remember(target)
-        material.releasedPile(
-            CauseKind.NATURAL, null, Experience.KEY,
-            source.holder(), source.experience.toLong(),
-            target.holder(), target.experience.toLong(),
-            source.toBlockPos(),
-        )
+        val deed = Deed(CauseKind.NATURAL, at = source.toBlockPos())
+        material.found(deed.unseen(), source.holder(), source.points())
+        material.found(deed.unseen(), target.holder(), target.points())
+        material.empty(deed, source.holder(), target.holder())
     }
 
     @Observes(priority = Priority.HIGHEST)
@@ -63,9 +65,11 @@ class ExperienceListener(
         val points = orb.experience.toLong()
         if (points <= 0L) return
         groundWhereabouts.remember(orb)
-        val at = orb.toBlockPos()
         val player = HolderId.Player(event.player.uniqueId)
-        material.movedFromPile(CauseKind.PLAYER_ACTION, player, Experience.KEY, orb.holder(), player, points, at)
+        val deed = Deed(CauseKind.PLAYER_ACTION, player, orb.toBlockPos())
+        // Through the ring the move could overtake the mint of its own pile
+        material.found(deed.unseen(), orb.holder(), orb.points())
+        material.book(deed, listOf(Flow(Experience.KEY, Quantity(points), orb.holder(), player, FlowKind.MOVE)))
     }
 
     @Observes(ignoreCancelled = false)
@@ -75,15 +79,14 @@ class ExperienceListener(
         if (restoring) return
         val sink = sinkFor(event.cause) ?: return
         groundWhereabouts.remember(orb)
-        material.releasedPile(
-            CauseKind.NATURAL, null, Experience.KEY,
-            orb.holder(), orb.experience.toLong(),
-            HolderId.Sink(sink), 0L,
-            orb.toBlockPos(),
-        )
+        val deed = Deed(CauseKind.NATURAL, at = orb.toBlockPos())
+        material.found(deed.unseen(), orb.holder(), orb.points())
+        material.empty(deed, orb.holder(), HolderId.Sink(sink))
     }
 
     private fun ExperienceOrb.holder() = HolderId.ItemEntity(uniqueId)
+
+    private fun ExperienceOrb.points() = mapOf(Experience.KEY to experience.toLong())
 
     private fun sinkFor(cause: EntityRemoveEvent.Cause): SinkKind? = when (cause) {
         EntityRemoveEvent.Cause.DESPAWN -> SinkKind.DESPAWN

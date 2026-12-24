@@ -151,23 +151,6 @@ internal data class RepositoryState(
     }
 
     /**
-     * Every entry of every queue that [keys] name, each key turned into an account by [account];
-     * empty when there are none.
-     */
-    fun <T> collectPlacements(keys: PersistentSet<T>?, account: (T) -> AccountKey?): List<AccountLot> {
-        if (keys.isNullOrEmpty()) return emptyList()
-        var out: ArrayList<AccountLot>? = null
-        for (key in keys) {
-            val accountKey = account(key) ?: continue
-            val queue = queues[accountKey] ?: continue
-            if (queue.isEmpty()) continue
-            val dest = out ?: ArrayList<AccountLot>(queue.size).also { out = it }
-            dest.addAll(queue)
-        }
-        return out ?: emptyList()
-    }
-
-    /**
      * Removes [inner] from the map under [key], and [key] too when that leaves it empty.
      */
     private fun <K, I, V> dropNested(

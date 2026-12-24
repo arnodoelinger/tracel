@@ -1,6 +1,8 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
+import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.cargo.JukeboxPlaylist
@@ -44,7 +46,7 @@ class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
                 ContainerDrop.expect(player.uniqueId, from, stack.toItemKey())
             }
         }
-        material.scheduleReconcile(
+        material.reads.scheduleReconcile(
             player = player,
             inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
         )
@@ -59,7 +61,7 @@ class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
     private fun reconcile(event: InventoryInteractEvent) {
         val player = event.whoClicked as? Player ?: return
         val view = event.view
-        material.scheduleReconcile(
+        material.reads.scheduleReconcile(
             player = player,
             inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
         )
@@ -71,13 +73,13 @@ class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
         if (top is CraftingInventory || top.transientInputs() != null) return
         val holder = top.toHolderId() ?: return
         if (holder !is HolderId.Block && holder !is HolderId.Entity) return
-        material.seedOnOpen(holder, top.toItemTotals(), top.location?.block?.toBlockPos())
+        material.opened(Deed(CauseKind.NATURAL, at = top.location?.block?.toBlockPos()), holder, top.toItemTotals())
     }
 
     @Observes
     fun onClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
-        material.scheduleReconcile(
+        material.reads.scheduleReconcile(
             player = player,
             inventories = listOfNotNull(event.view.topInventory, player.inventory, event.view.topInventory.playlistJukebox())
         )

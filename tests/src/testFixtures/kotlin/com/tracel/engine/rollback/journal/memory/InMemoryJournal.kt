@@ -23,7 +23,4 @@ class InMemoryJournal : Journal {
 
     override suspend fun isCompleted(job: RollbackJobId, stepIndex: Int): Boolean =
         completed[job]?.contains(stepIndex) == true
-
-    override suspend fun completed(job: RollbackJobId, count: Int): Set<Int> =
-        completed[job]?.filterTo(mutableSetOf()) { it < count }.orEmpty()
 }

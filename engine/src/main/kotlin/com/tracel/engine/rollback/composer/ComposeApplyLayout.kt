@@ -14,7 +14,9 @@ import com.tracel.model.world.BlockPos
 import java.util.*
 
 /**
- * Which steps go in which wait, and whose cargo the ledger owns. Worked out once, before anything moves.
+ * Which steps go in which wait, and whose cargo the ledger owns.
+ *
+ * Worked out once, before anything moves.
  */
 public class ApplyLayout(
     public val respawning: Set<UUID>,
@@ -92,7 +94,9 @@ public suspend fun RollbackComposer.layoutOf(
 }
 
 /**
- * The steps [leaves] picks, and the rest. In a tile only the cells in [places] are asked about.
+ * The steps [leaves] picks, and the rest.
+ *
+ * In a tile only the cells in [places] are asked about.
  */
 internal inline fun List<StructureStep>.setAside(
     places: Set<BlockPos>,

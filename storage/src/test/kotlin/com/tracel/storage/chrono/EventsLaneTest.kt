@@ -1,9 +1,9 @@
 package com.tracel.storage.chrono
 
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.PurgeFilter
-import com.tracel.engine.store.PurgeSpec
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.PurgeFilter
+import com.tracel.engine.store.admin.PurgeSpec
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 import com.tracel.model.log.Seq

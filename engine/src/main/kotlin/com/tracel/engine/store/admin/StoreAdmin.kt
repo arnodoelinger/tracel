@@ -1,20 +1,16 @@
-package com.tracel.engine.store
+package com.tracel.engine.store.admin
 
 import java.nio.file.Path
 
 /**
- * What an operator can do to the stored history besides reading and appending it: look at it, shrink it,
- * move it in and out, and shut it down.
+ * What an operator can do to the stored history besides reading and appending it: look at it,
+ * shrink it, move it in and out, and shut it down.
  */
 public interface StoreAdmin {
     public val capture: CaptureHealth
-
     public val liveBytes: Long
-
     public val formatVersion: String
-
     public val writesStopped: WritesStop? get() = null
-
     public val workbench: StoreWorkbench? get() = null
 
     /**
@@ -30,8 +26,8 @@ public interface StoreAdmin {
     public suspend fun previewPurge(spec: PurgeSpec): PurgeReport
 
     /**
-     * Takes what [spec] says out of the history. Every piece goes through [around], where a caller makes it
-     * wait out whatever must not run beside it.
+     * Takes what [spec] says out of the history. Every piece goes through [around],
+     * where a caller makes it wait out whatever must not run beside it.
      */
     public suspend fun purgeSome(spec: PurgeSpec, around: Around = { it() }): PurgeReport
 
@@ -46,8 +42,8 @@ public interface StoreAdmin {
     public suspend fun exportTo(to: Path, stopped: () -> Boolean = { false }): ExportSummary
 
     /**
-     * Replaces the history with what [from] holds. Destructive: the store is wiped first. [commit] is asked once the
-     * file has been checked, and says whether to go on.
+     * Replaces the history with what [from] holds. Destructive: the store is wiped first.
+     * [commit] is asked once the file has been checked, and says whether to go on.
      */
     public suspend fun importFrom(
         from: Path,
@@ -56,8 +52,8 @@ public interface StoreAdmin {
     ): ExportSummary
 
     /**
-     * Runs [last] to its end or for [timeoutMillis], whichever comes first, then closes. Blocks the caller, so
-     * shutdown only.
+     * Runs [last] to its end or for [timeoutMillis], whichever comes first, then closes.
+     * Blocks the caller, so shutdown only.
      *
      * @return whether [last] finished in time.
      */

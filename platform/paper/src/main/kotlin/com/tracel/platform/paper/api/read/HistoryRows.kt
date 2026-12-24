@@ -7,13 +7,13 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
-import com.tracel.engine.log.EventLog
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.HistoryWalk
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.engine.rollback.RolledBack
+import com.tracel.engine.store.EventLog
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.world.WorldChange

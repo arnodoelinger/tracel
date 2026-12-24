@@ -49,15 +49,10 @@ public abstract class Leases {
     /**
      * Runs [block] and gives [job]'s lots back when it is over.
      */
-    public suspend fun <R> holdingFor(job: RollbackJobId, block: suspend () -> R): R {
-        val held = try {
-            block()
-        } catch (failure: Throwable) {
-            if (failure !is KeepsLease) release(job)
-            throw failure
-        }
+    public suspend fun <R> holdingFor(job: RollbackJobId, block: suspend () -> R): R = try {
+        block()
+    } finally {
         release(job)
-        return held
     }
 
     private suspend fun reserve(job: RollbackJobId, lotIds: Set<LotId>): LeaseAcquisition {
@@ -69,8 +64,3 @@ public abstract class Leases {
         }
     }
 }
-
-/**
- * A failure that leaves the lease where it is.
- */
-public interface KeepsLease

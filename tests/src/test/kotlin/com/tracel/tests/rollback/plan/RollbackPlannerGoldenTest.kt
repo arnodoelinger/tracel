@@ -44,7 +44,7 @@ class RollbackPlannerGoldenTest {
         golden(plan, listOf(take(1, 10, steve)), mapOf(LotId(1) to LotId(1)))
         assertEquals(
             mapOf(steve to mapOf(diamond to -10L), chest to mapOf(diamond to 10L)),
-            physicalDeltas(plan, chest, world.ledger),
+            physicalDeltas(plan, RollbackTarget.Uniform(chest), world.ledger),
         )
         apply(world, plan)
         assertEquals(mapOf(diamond to Quantity(10)), world.ledger.totalsAt(chest))
@@ -110,7 +110,7 @@ class RollbackPlannerGoldenTest {
         val world = LedgerHarness()
         val root = world.ledger.mint(steve, log, Quantity(16), world.nextTxn())
         world.craft(steve, log, 16, planks, 64)
-        world.ledger.burn(steve, planks, Quantity(32), SinkKind.HAZARD, world.nextTxn())
+        world.ledger.move(steve, HolderId.Sink(SinkKind.HAZARD), planks, Quantity(32), world.nextTxn())
 
         val plan = world.planner().plan(listOf(root.id))
 
@@ -235,7 +235,7 @@ class RollbackPlannerGoldenTest {
 
     private suspend fun apply(world: LedgerHarness, plan: RollbackPlan) {
         val job = world.nextJob()
-        world.journalExecutor().execute(world.acquireLease(job, plan), plan, RollbackTarget.Uniform(chest))
+        world.apply(job, plan, RollbackTarget.Uniform(chest))
         assertEquals(emptyMap<ItemKey, Quantity>(), world.ledger.totalsAt(HolderId.Escrow(job)))
     }
 }

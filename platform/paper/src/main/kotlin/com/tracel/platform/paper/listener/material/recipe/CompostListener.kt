@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.recipe
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
@@ -27,19 +28,18 @@ class CompostListener(capture: EventCapture) : TracelListener(capture) {
         if (item.type.isAir || item.amount <= 0) return
         val block = event.block
         shape.reread(ActionKind.BLOCK_CHANGE, CauseKind.NATURAL, null, listOf(block))
-        material.moved(
-            cause = CauseKind.NATURAL,
-            causedBy = null,
-            itemKey = item.toItemKey(),
+        material.move(
+            deed = Deed(CauseKind.NATURAL),
+            item = item.toItemKey(),
+            count = item.amount.toLong(),
             from = block.toHolderId(),
             to = DESTROYED_SINK,
-            quantity = item.amount.toLong(),
         )
     }
 
     @Observes
     fun onEntityCompost(event: EntityCompostItemEvent) {
         val player = event.entity as? Player ?: return
-        material.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player)
     }
 }

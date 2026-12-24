@@ -2,7 +2,6 @@ package com.tracel.engine.rollback
 
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import java.util.BitSet
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
@@ -23,7 +22,3 @@ public class SharedSink<T> private constructor(
 internal fun MutableMap<HolderId, MutableMap<ItemKey, Long>>.addDelta(holder: HolderId, itemKey: ItemKey, amount: Long) {
     getOrPut(holder) { mutableMapOf() }.merge(itemKey, amount, Long::plus)
 }
-
-/** The journal's [completed] entries below [count], as bits. */
-internal fun doneBits(completed: Set<Int>, count: Int): BitSet =
-    BitSet(count).also { bits -> for (index in completed) if (index in 0 until count) bits.set(index) }

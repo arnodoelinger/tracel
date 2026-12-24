@@ -1,5 +1,6 @@
 package com.tracel.storage.crash
 
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.item.Quantity
 import com.tracel.storage.support.Stack
@@ -27,7 +28,13 @@ object CrashHarness {
 
                 var moved = 0
                 while (moved < TOTAL) {
-                    stack.gate.move(CauseKind.MACHINE, null, System.currentTimeMillis(), diamond, chest, steve, 1)
+                    stack.gate.move(
+                        deed = Deed(CauseKind.MACHINE, millis = System.currentTimeMillis()),
+                        item = diamond,
+                        count = 1,
+                        from = chest,
+                        to = steve,
+                    )
                     val drained = stack.drain()
                     if (drained == 0) continue
                     moved += drained

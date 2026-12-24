@@ -1,5 +1,6 @@
 package com.tracel.storage.crash
 
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures
@@ -47,7 +48,7 @@ class KillNineRecoveryTest {
         assertTrue(process.exitValue() != 0, "the process was supposed to be killed, not to finish")
 
         Stack(ledgerDir).use { stack ->
-            val survived = stack.ledger.totalAt(player(1), diamond)?.raw ?: 0L
+            val survived = stack.ledger.totalOf(player(1), diamond)
             assertTrue(
                 survived >= acknowledged,
                 "the process acknowledged $acknowledged durable moves but only $survived survived — " +
@@ -59,20 +60,18 @@ class KillNineRecoveryTest {
                 "no unit may be created or lost by a crash: the census must still be exactly what was minted",
             )
 
-            val before = stack.ledger.totalAt(player(1), diamond)?.raw ?: 0L
+            val before = stack.ledger.totalOf(player(1), diamond)
             stack.gate.move(
-                CauseKind.MACHINE,
-                null,
-                System.currentTimeMillis(),
-                diamond,
-                Fixtures.block(0, 64, 0),
-                player(1),
-                1,
+                deed = Deed(CauseKind.MACHINE, millis = System.currentTimeMillis()),
+                item = diamond,
+                count = 1,
+                from = Fixtures.block(0, 64, 0),
+                to = player(1),
             )
             stack.drain()
             assertEquals(
                 before + 1,
-                stack.ledger.totalAt(player(1), diamond)?.raw,
+                stack.ledger.totalOf(player(1), diamond),
                 "the recovered store must still accept writes"
             )
         }

@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.support.Stack
@@ -23,7 +24,7 @@ class BackpressureTest {
         TracelStorage.open(dir, ringSlots = 64, overflowSlots = 0).use { storage ->
             val gate = CaptureGate(storage.ring)
             val elapsed = measureNanoTime {
-                repeat(10_000) { gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1) }
+                repeat(10_000) { gate.move(Deed(CauseKind.MACHINE, millis = it.toLong()), diamond, 1, chest, steve) }
             }
             assertTrue(
                 elapsed < 500_000_000,
@@ -32,7 +33,7 @@ class BackpressureTest {
             val dropped = gate.dropped
             assertTrue(dropped > 9_000, "a 64-slot ring must have refused most of 10 000 events")
 
-            repeat(100) { gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1) }
+            repeat(100) { gate.move(Deed(CauseKind.MACHINE, millis = it.toLong()), diamond, 1, chest, steve) }
             assertTrue(gate.dropped >= dropped)
         }
     }
@@ -44,7 +45,7 @@ class BackpressureTest {
 
             var accepted = 0L
             repeat(200_000) {
-                if (stack.gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1)) accepted++
+                if (stack.gate.move(Deed(CauseKind.MACHINE, millis = it.toLong()), diamond, 1, chest, steve)) accepted++
                 if (it % 4_096 == 0) stack.drainer.drainOnce()
             }
             stack.drain()
@@ -52,7 +53,7 @@ class BackpressureTest {
             assertTrue(stack.gate.dropped > 0, "200 000 events past a 64 Ki-slot ring must have overflowed it")
             assertEquals(
                 accepted,
-                stack.ledger.totalAt(steve, diamond)?.raw,
+                stack.ledger.totalOf(steve, diamond),
                 "every accepted event must land, and no refused one may",
             )
             assertEquals(
@@ -70,13 +71,13 @@ class BackpressureTest {
 
             var accepted = 0L
             repeat(300) {
-                if (stack.gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1)) accepted++
+                if (stack.gate.move(Deed(CauseKind.MACHINE, millis = it.toLong()), diamond, 1, chest, steve)) accepted++
             }
             assertEquals(300L, accepted, "nothing was refused: what the ring could not hold waited outside it")
             assertEquals(0L, stack.gate.dropped, "and nothing was lost")
 
             assertEquals(300, stack.drain(), "the drain applied the ring, then what waited")
-            assertEquals(300L, stack.ledger.totalAt(steve, diamond)?.raw)
+            assertEquals(300L, stack.ledger.totalOf(steve, diamond))
             assertEquals(100_000L, stack.ledger.census(diamond))
         }
     }
@@ -88,7 +89,7 @@ class BackpressureTest {
 
             var accepted = 0L
             repeat(100) {
-                if (stack.gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1)) accepted++
+                if (stack.gate.move(Deed(CauseKind.MACHINE, millis = it.toLong()), diamond, 1, chest, steve)) accepted++
             }
             assertTrue(stack.gate.dropped > 0, "the ring and the waiting room together cannot hold 100 events")
             assertEquals(100L, accepted + stack.gate.dropped, "every event was either kept or counted as lost")
@@ -96,7 +97,7 @@ class BackpressureTest {
             stack.drain()
             assertEquals(
                 accepted,
-                stack.ledger.totalAt(steve, diamond)?.raw,
+                stack.ledger.totalOf(steve, diamond),
                 "what was kept landed, what was lost did not"
             )
         }

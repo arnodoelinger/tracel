@@ -22,7 +22,6 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.min
 
 /**
  * In-memory [LotRepository], the reference the stored one is checked against.
@@ -89,14 +88,10 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         return null
     }
 
-    override suspend fun accountQueue(holder: HolderId, itemKey: ItemKey, limit: Int): List<AccountLot> {
-        if (limit <= 0) return emptyList()
+    override suspend fun accountQueue(holder: HolderId, itemKey: ItemKey): List<AccountLot> {
         val s = state.get()
         val key = s.keyOrNull(holder, itemKey) ?: return emptyList()
-        val queue = s.queues[key] ?: return emptyList()
-        if (queue.isEmpty()) return emptyList()
-        if (limit >= queue.size) return queue
-        return queue.subList(0, min(limit, queue.size))
+        return s.queues[key] ?: emptyList()
     }
 
     override suspend fun takeFifo(
@@ -129,15 +124,15 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         return s.remainingAt[key] ?: 0L
     }
 
-    override suspend fun totalsAt(holder: HolderId): Map<ItemKey, Long> {
+    override suspend fun totalsAt(holder: HolderId): Map<ItemKey, Quantity> {
         val s = state.get()
         val items = s.itemsAt[holder] ?: return emptyMap()
         if (items.isEmpty()) return emptyMap()
-        val out = HashMap<ItemKey, Long>(items.size)
+        val out = HashMap<ItemKey, Quantity>(items.size)
         for (itemKey in items) {
             val key = s.keyOrNull(holder, itemKey) ?: continue
             val total = s.remainingAt[key] ?: continue
-            if (total != 0L) out[itemKey] = total
+            if (total != 0L) out[itemKey] = Quantity(total)
         }
         return if (out.isEmpty()) emptyMap() else out
     }
@@ -156,11 +151,6 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
             total += s.remainingAt[key] ?: 0L
         }
         return total
-    }
-
-    override suspend fun allPlacements(itemKey: ItemKey): List<AccountLot> {
-        val s = state.get()
-        return s.collectPlacements(s.holdersOf[itemKey]) { holder -> s.keyOrNull(holder, itemKey) }
     }
 
     override suspend fun currentHolderOf(lotId: LotId): HolderId? = state.get().holderOf[lotId]

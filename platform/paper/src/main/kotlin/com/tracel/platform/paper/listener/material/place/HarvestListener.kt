@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.place
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -49,11 +50,8 @@ class HarvestListener(capture: EventCapture) : TracelListener(capture) {
         )
 
         material.releasing(
+            deed = Deed(CauseKind.PLAYER_ACTION, player, at, epochMillis),
             releases = listOf(BlockRelease(bush, block.world, block.x, block.y, block.z, totals)),
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = player,
-            at = at,
-            epochMillis = epochMillis
         )
     }
 
@@ -119,10 +117,8 @@ class HarvestListener(capture: EventCapture) : TracelListener(capture) {
         val totals = drops.toItemTotals()
         if (totals.isEmpty()) return
         material.releasing(
+            deed = Deed(cause, causedBy, at),
             releases = listOf(BlockRelease(holder, world, x, y, z, totals)),
-            cause = cause,
-            causedBy = causedBy,
-            at = at
         )
     }
 }

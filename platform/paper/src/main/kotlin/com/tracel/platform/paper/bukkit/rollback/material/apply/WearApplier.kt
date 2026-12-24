@@ -39,7 +39,7 @@ internal suspend fun MaterialRestorer.applyWear(ends: List<WearEnd>, leaving: Li
     val [rewears, produced] = unit.atomically {
         val keys = HashMap<LotId, ItemKey>()
         for (lot in ends.map { it.history } + leaving) {
-            val itemKey = ledger.itemKeyOf(lot)
+            val itemKey = ledger.lot(lot).itemKey
             if (WornStacks.wears(itemKey)) keys[lot] = itemKey
         }
         val marks = wear.marksOf(keys.keys)

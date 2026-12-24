@@ -36,7 +36,7 @@ class PendingDeliveryListener(
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onRespawn(event: PlayerRespawnEvent) {
         val player = event.player
-        material.respawned(player.uniqueId)
+        material.reads.respawned(player.uniqueId)
         later(player, RESPAWN_SETTLE_TICKS) { deliver(player) }
     }
 

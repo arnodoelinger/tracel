@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
@@ -67,20 +68,19 @@ class DispenseListener(
             val wearer = if (target is Player) HolderId.Player(target.uniqueId) else HolderId.Entity(target.uniqueId)
             material.adjust(dispenser, itemKey, -quantity)
             material.adjust(wearer, itemKey, quantity)
-            material.positioned(
-                cause = cause,
-                causedBy = by,
-                at = block.location,
+            material.changeNow(
+                deed = Deed(cause, by, block.toBlockPos()),
                 deltas = listOf(
                     HolderDelta(dispenser, itemKey, -quantity),
                     HolderDelta(wearer, itemKey, quantity)
                 ),
-                mintShortfallAt = dispenser,
+                giver = dispenser,
             )
             return
         }
 
         material.releasing(
+            deed = Deed(cause, by, block.toBlockPos()),
             releases = listOf(
                 BlockRelease(
                     holder = dispenser,
@@ -88,9 +88,6 @@ class DispenseListener(
                     contents = mapOf(itemKey to quantity),
                 ),
             ),
-            cause = cause,
-            causedBy = by,
-            at = block.toBlockPos(),
         )
     }
 }

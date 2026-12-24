@@ -7,7 +7,7 @@ import com.tracel.api.world.LookupArea
 import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.lookup.LookupFilter
-import com.tracel.engine.store.StoreAdmin
+import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.*
 import com.tracel.model.world.block.BlockDataKey

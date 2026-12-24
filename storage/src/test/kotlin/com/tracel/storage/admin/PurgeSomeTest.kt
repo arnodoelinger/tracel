@@ -1,9 +1,9 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.PurgeFilter
-import com.tracel.engine.store.PurgeReport
-import com.tracel.engine.store.PurgeSpec
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.PurgeFilter
+import com.tracel.engine.store.admin.PurgeReport
+import com.tracel.engine.store.admin.PurgeSpec
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind

@@ -68,7 +68,7 @@ class LedgerEquivalenceTest {
                     }
 
                     op < 50 -> {
-                        val have = reference.ledger.totalAt(a, item)?.raw ?: 0L
+                        val have = reference.ledger.totalOf(a, item)
                         if (have > 0) {
                             val q = Quantity(random.nextLong(1, have + 1))
                             both { it.ledger.move(a, b, item, q, it.next()) }
@@ -76,10 +76,10 @@ class LedgerEquivalenceTest {
                     }
 
                     op < 64 -> {
-                        val have = reference.ledger.totalAt(a, item)?.raw ?: 0L
+                        val have = reference.ledger.totalOf(a, item)
                         if (have > 0) {
                             val q = Quantity(random.nextLong(1, have + 1))
-                            both { it.ledger.burn(a, item, q, SinkKind.HAZARD, it.next()) }
+                            both { it.ledger.move(a, HolderId.Sink(SinkKind.HAZARD), item, q, it.next()) }
                         }
                     }
 
@@ -89,7 +89,7 @@ class LedgerEquivalenceTest {
                             val lot = placed.random(random)
                             val from = reference.repo.currentHolderOf(lot)!!
                             val to = holders.random(random)
-                            both { it.ledger.moveExact(from, to, lot) }
+                            both { it.ledger.rehome(from, to, lot) }
                         }
                     }
 
@@ -99,8 +99,8 @@ class LedgerEquivalenceTest {
                             val lot = placed.random(random)
                             val from = reference.repo.currentHolderOf(lot)!!
                             both { side ->
-                                val portion = side.ledger.withdrawExact(from, lot)
-                                side.ledger.deposit(b, listOf(portion))
+                                val portion = side.ledger.takeLot(from, lot)
+                                side.ledger.placeAll(b, listOf(portion))
                             }
                         }
                     }
@@ -112,7 +112,7 @@ class LedgerEquivalenceTest {
                         if (queue.isNotEmpty()) {
                             val chosen = if (random.nextBoolean()) queue else queue.filter { random.nextInt(3) != 0 }
                             if (chosen.isNotEmpty()) both { side ->
-                                val moved = side.ledger.moveExactAll(a, b, chosen)
+                                val moved = side.ledger.rehomeAll(a, b, chosen)
                                 assertEquals(chosen.toSet(), moved.keys, "every lot asked for is accounted for")
                             }
                         }
@@ -128,7 +128,7 @@ class LedgerEquivalenceTest {
                     }
 
                     else -> {
-                        val have = reference.ledger.totalAt(a, item)?.raw ?: 0L
+                        val have = reference.ledger.totalOf(a, item)
                         if (have > 0) {
                             val q = Quantity(random.nextLong(1, have + 1))
                             var lot: LotId? = null

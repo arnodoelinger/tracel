@@ -90,14 +90,14 @@ public sealed interface InvolutionOutcome {
     public data class Blocked(public val conflicts: Map<LotId, RollbackJobId>) : InvolutionOutcome
 
     /**
-     * Ledger undo finished (or resumed).
+     * Ledger undo finished.
      *
      * Physical restore has not run for this job.
      */
     public data class Undone(public val steps: List<InvolutionStep>) : InvolutionOutcome
 
     /**
-     * The journal says every step ran already, so nothing was done; [steps] is what the undo consisted of.
+     * The journal says it was undone already, so nothing was done.
      */
-    public data class AlreadyUndone(public val steps: List<InvolutionStep>) : InvolutionOutcome
+    public data object AlreadyUndone : InvolutionOutcome
 }

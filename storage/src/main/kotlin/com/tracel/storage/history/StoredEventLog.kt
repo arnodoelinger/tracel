@@ -1,8 +1,8 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.log.lookup.ChangeMatch
-import com.tracel.engine.log.EventLog
 import com.tracel.engine.log.lookup.LookupFilter
+import com.tracel.engine.store.EventLog
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 import com.tracel.model.holder.HolderId

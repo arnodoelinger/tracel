@@ -8,7 +8,6 @@ import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Scalar
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.util.eachRow
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet
 import java.lang.foreign.MemorySegment
 
 /**
@@ -32,16 +31,6 @@ class StoredJournal(private val storage: TracelStorage, private val kind: Byte) 
             if (first <= stepIndex && stepIndex < untilOf(first, cursor.value())) hit = true
         }
         hit
-    }
-
-    override suspend fun completed(job: RollbackJobId, count: Int): Set<Int> = storage.read {
-        val out = IntOpenHashSet()
-        eachRow(Tag.APPLIED[kind, job.raw]) { cursor ->
-            val first = KeyReader.u32(cursor.key(), 10)
-            val until = minOf(untilOf(first, cursor.value()), count)
-            for (index in first until until) out.add(index)
-        }
-        out
     }
 
     private fun untilOf(first: Int, value: MemorySegment): Int =

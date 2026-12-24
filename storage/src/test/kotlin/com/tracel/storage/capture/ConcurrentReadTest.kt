@@ -1,9 +1,9 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
-import com.tracel.model.holder.HolderId
 import com.tracel.storage.support.Stack
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -38,22 +38,17 @@ class ConcurrentReadTest {
 
                     val writer = async {
                         repeat(200) { i ->
-                            stack.capture.record(
-                                listOf(
+                            stack.capture.record(Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_000L + i), listOf(
                                     HolderDelta(chest, diamond, -1),
                                     HolderDelta(steve, diamond, 1),
-                                ),
-                                1_000L + i,
-                                CauseKind.PLAYER_ACTION,
-                                steve as HolderId,
-                            )
+                                ))
                         }
                     }
 
                     (readers + writer).awaitAll()
                 }
 
-                assertEquals(200L, stack.ledger.totalAt(steve, diamond)?.raw)
+                assertEquals(200L, stack.ledger.totalOf(steve, diamond))
             }
         }
     }

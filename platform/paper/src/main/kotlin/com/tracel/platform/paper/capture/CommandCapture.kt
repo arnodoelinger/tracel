@@ -2,6 +2,7 @@ package com.tracel.platform.paper.capture
 
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.context.CommandContext
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.platform.paper.cartridges.entity.logsWorldShape
 import com.tracel.platform.paper.bukkit.shadow.AreaDiff
@@ -158,8 +159,8 @@ internal class CommandCapture(
         val block = world.getBlockAt(pos.blockX, pos.blockY, pos.blockZ)
         val inventory = (block.getState(false) as? Container)?.inventory ?: return null
         val holder = inventory.toHolderId() ?: return null
-        material.seedOnOpen(holder, inventory.toItemTotals(), block.toBlockPos())
-        return { material.reconcile(holder, inventory.toItemTotals(), run.cause, run.who, block.toBlockPos()) }
+        material.opened(Deed(CauseKind.NATURAL, at = block.toBlockPos()), holder, inventory.toItemTotals())
+        return { material.reads.reconcile(Deed(run.cause, run.who, block.toBlockPos()), holder, inventory.toItemTotals()) }
     }
 
     /**
@@ -176,12 +177,12 @@ internal class CommandCapture(
         // Whatever drifted before is not this command's doing
         for (player in players) {
             if (ownsChunkAt(player.toBlockPos())) {
-                material.reconcile(listOf(player.inventory), player, CauseKind.NATURAL, anonymous = true)
+                material.reads.reconcile(listOf(player.inventory), player, CauseKind.NATURAL, anonymous = true)
             }
         }
         return { _ ->
             for (player in players) {
-                val read = { material.reconcile(listOf(player.inventory), player, command = run) }
+                val read = { material.reads.reconcile(listOf(player.inventory), player, command = run) }
                 if (ownsChunkAt(player.toBlockPos())) read() else pending.later(player, work = read)
             }
         }
@@ -202,13 +203,17 @@ internal class CommandCapture(
         val shapes = mobs.map { if (logging.at(it.world).entities && it.logsWorldShape()) it.toShape() else null }
         for (mob in mobs) {
             if (!logging.at(mob.world).items) continue
-            material.seedOnOpen(mob.toCargoHolderId(), mob.cargoStacks().toItemTotals(), mob.toBlockPos())
+            material.opened(
+                deed = Deed(CauseKind.NATURAL, at = mob.toBlockPos()),
+                holder = mob.toCargoHolderId(),
+                totals = mob.cargoStacks().toItemTotals(),
+            )
         }
         return { _ ->
             mobs.forEachIndexed { i, mob ->
                 if (logging.at(mob.world).items) {
                     val carried = mob.cargoStacks().toItemTotals()
-                    material.reconcile(mob.toCargoHolderId(), carried, run.cause, run.who, mob.toBlockPos())
+                    material.reads.reconcile(Deed(run.cause, run.who, mob.toBlockPos()), mob.toCargoHolderId(), carried)
                 }
                 val before = shapes[i] ?: return@forEachIndexed
                 val after = mob.toShape()
@@ -254,11 +259,9 @@ internal class CommandCapture(
             val removed = target.cargoStacks()
             target.emptyCargo()
             material.dropping(
+                deed = Deed(CauseKind.ENTITY_ACTION, run.who, millis = epochMillis),
                 holder = target.toCargoHolderId(),
                 at = target.location,
-                cause = CauseKind.ENTITY_ACTION,
-                causedBy = run.who,
-                epochMillis = epochMillis,
                 removed = removed,
             )
         }

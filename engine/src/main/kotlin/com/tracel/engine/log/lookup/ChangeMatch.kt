@@ -8,6 +8,8 @@ import com.tracel.model.world.entity.EntityShape
  */
 public interface ChangeMatch {
     public fun block(shape: BlockShape): Boolean
+
     public fun entity(shape: EntityShape): Boolean
+
     public fun event(text: String): Boolean
 }

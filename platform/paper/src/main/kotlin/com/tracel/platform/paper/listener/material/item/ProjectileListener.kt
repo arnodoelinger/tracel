@@ -1,11 +1,13 @@
 package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
+import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.ledger.entity.toPlacedEntityId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.entity.isReclaimable
@@ -66,10 +68,8 @@ class ProjectileListener(
             itemKey = itemKey,
             delta = -1L
         )
-        material.positioned(
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = playerHolder,
-            at = projectile.location,
+        material.changeNow(
+            deed = Deed(CauseKind.PLAYER_ACTION, playerHolder, projectile.toBlockPos()),
             deltas = listOf(HolderDelta(holder, itemKey, 1L), HolderDelta(playerHolder, itemKey, -1L)),
         )
         LiveProjectile.add(projectile.uniqueId)
@@ -95,14 +95,7 @@ class ProjectileListener(
         groundWhereabouts.remember(arrow)
 
         if (!player.isLedgeredHolder()) {
-            material.moved(
-                cause = CauseKind.PLAYER_ACTION,
-                causedBy = playerHolder,
-                itemKey = itemKey,
-                from = holder,
-                to = CREATIVE_SINK,
-                quantity = 1L
-            )
+            material.move(Deed(CauseKind.PLAYER_ACTION, playerHolder), itemKey, 1L, holder, CREATIVE_SINK)
             return
         }
         LiveProjectile.remove(arrow.uniqueId)
@@ -111,14 +104,7 @@ class ProjectileListener(
             itemKey = itemKey,
             delta = 1L
         )
-        material.moved(
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = playerHolder,
-            itemKey = itemKey,
-            from = holder,
-            to = playerHolder,
-            quantity = 1L
-        )
+        material.move(Deed(CauseKind.PLAYER_ACTION, playerHolder), itemKey, 1L, holder, playerHolder)
     }
 
     @Observes(ignoreCancelled = false)
@@ -136,12 +122,7 @@ class ProjectileListener(
         }
         LiveProjectile.remove(projectile.uniqueId)
         groundWhereabouts.remember(projectile)
-        material.released(
-            cause = CauseKind.NATURAL,
-            causedBy = null,
-            from = projectile.toPlacedEntityId(),
-            to = DESTROYED_SINK,
-        )
+        material.empty(Deed(CauseKind.NATURAL), projectile.toPlacedEntityId(), DESTROYED_SINK)
     }
 
 }

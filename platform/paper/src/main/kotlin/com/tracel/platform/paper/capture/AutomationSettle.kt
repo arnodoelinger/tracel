@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
@@ -60,15 +61,14 @@ internal class AutomationSettle(
 
     private fun settle(batch: Map<HolderId, Inventory>, cause: CauseKind) {
         val totals = batch.mapValues { [_, inventory] -> inventory.toItemTotals() }
-        val epochMillis = System.currentTimeMillis()
+        val deed = Deed(cause)
         if (totals.keys.all { differ.seeded(it) }) {
             val deltas = totals.entries.flatMap { [holder, now] -> differ.diffIfSeeded(holder, now).orEmpty() }
-            capture.many(cause, null, deltas, epochMillis)
+            capture.change(deed, deltas)
             return
         }
-        commits.committing("$cause settle of ${totals.size} holders") {
-            val deltas = totals.entries.flatMap { [holder, now] -> differ.diff(holder, now) }
-            if (deltas.isNotEmpty()) recorder.record(deltas, epochMillis, cause, null)
+        commits.committing(deed) {
+            recorder.record(deed, totals.entries.flatMap { [holder, now] -> differ.diff(holder, now) })
         }
     }
 }

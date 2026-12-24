@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.listener.world.chronicle
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.world.Chronicle
+import com.tracel.engine.store.Chronicle
 import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener

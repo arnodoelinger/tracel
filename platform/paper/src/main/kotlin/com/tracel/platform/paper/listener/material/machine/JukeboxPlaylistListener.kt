@@ -21,7 +21,7 @@ class JukeboxPlaylistListener(capture: EventCapture) : TracelListener(capture) {
         val block = event.location.block
         val chest = JukeboxPlaylist.source(block) ?: return
         val jukebox = block.getState(false) as? Jukebox ?: return
-        material.settleLater(
+        material.automation.settleLater(
             block.location,
             CauseKind.MACHINE,
             mapOf(block.toHolderId() to jukebox.inventory, chest.block.toHolderId() to chest.inventory),

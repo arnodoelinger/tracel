@@ -2,13 +2,12 @@ package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
-import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.damageBlame
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
@@ -118,7 +117,11 @@ class ItemEntityListener(
             // Never real
             if (item.pickupDelay == FAKE_ITEM_DELAY) return
             // What did not fit, addressed by the game to whom it was meant for
-            if (item.owner != null) return material.spilled(run, spawn.ground, item.itemStack.totalsOf(spawn.qty), item.toBlockPos())
+            if (item.owner != null) return material.reads.spilled(
+                deed = Deed(run.cause, run.who, item.toBlockPos()),
+                holder = spawn.ground,
+                totals = item.itemStack.totalsOf(spawn.qty),
+            )
         }
         if (creditedDrop(spawn) || framePop(spawn) || hullDrop(spawn) || blockDrop(spawn)) return
         val thrower = item.thrower
@@ -186,9 +189,8 @@ class ItemEntityListener(
 
         // Coordinate only needed when the pile is gone; dying is rarer than spawn
         groundWhereabouts.remember(event.entity)
-        material.released(
-            cause = CauseKind.NATURAL,
-            causedBy = null,
+        material.empty(
+            deed = Deed(CauseKind.NATURAL),
             from = HolderId.ItemEntity(event.entity.uniqueId),
             to = HolderId.Sink(SinkKind.DESPAWN),
         )
@@ -207,9 +209,8 @@ class ItemEntityListener(
     fun onMerge(event: ItemMergeEvent) {
         selfManagedSpawns.forget(event.entity.uniqueId)
         groundWhereabouts.remember(event.entity)
-        material.released(
-            cause = CauseKind.NATURAL,
-            causedBy = null,
+        material.empty(
+            deed = Deed(CauseKind.NATURAL),
             from = HolderId.ItemEntity(event.entity.uniqueId),
             to = HolderId.ItemEntity(event.target.uniqueId),
         )
@@ -278,7 +279,7 @@ class ItemEntityListener(
     fun onFish(event: PlayerFishEvent) {
         if (event.state != PlayerFishEvent.State.CAUGHT_FISH) return
         val player = event.player
-        material.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player)
     }
 
     @Observes
@@ -289,29 +290,20 @@ class ItemEntityListener(
         val input = event.input
         if (!input.type.isAir && input.amount > 0) {
             material.adjust(holder, input.toItemKey(), -input.amount.toLong())
-            material.moved(
-                cause = CauseKind.NATURAL,
-                causedBy = null,
-                itemKey = input.toItemKey(),
-                from = holder,
-                to = DESTROYED_SINK,
-                quantity = input.amount.toLong()
-            )
+            material.move(Deed(CauseKind.NATURAL), input.toItemKey(), input.amount.toLong(), holder, DESTROYED_SINK)
         }
         val outcome = event.outcome.toItemTotals()
         if (outcome.isEmpty()) return
         material.releasing(
+            deed = Deed(CauseKind.NATURAL, at = piglin.toBlockPos()),
             releases = listOf(BlockRelease(holder, at.world, at.blockX, at.blockY, at.blockZ, outcome)),
-            cause = CauseKind.NATURAL,
-            causedBy = null,
-            at = piglin.toBlockPos(),
         )
     }
 
     @Observes
     fun onPickupArrow(event: PlayerPickupArrowEvent) {
         val player = event.player
-        material.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player)
     }
 
     @Observes(ignoreCancelled = false)
@@ -322,12 +314,7 @@ class ItemEntityListener(
         if (event.cause != EntityRemoveEvent.Cause.UNLOAD) selfManagedSpawns.forget(item.uniqueId)
         if (restoring) return
         val sink = sinkFor(event.cause) ?: return
-        material.released(
-            cause = CauseKind.NATURAL,
-            causedBy = null,
-            from = HolderId.ItemEntity(item.uniqueId),
-            to = HolderId.Sink(sink)
-        )
+        material.empty(Deed(CauseKind.NATURAL), HolderId.ItemEntity(item.uniqueId), HolderId.Sink(sink))
     }
 
     private fun creditedDrop(spawn: Spawned): Boolean {
@@ -389,13 +376,9 @@ class ItemEntityListener(
     }
 
     private fun naturalSpawn(spawn: Spawned) {
-        for ([key, amount] in spawn.item.itemStack.totalsOf(spawn.qty)) material.single(
-            CauseKind.NATURAL,
-            null,
-            key,
-            spawn.ground,
-            amount,
-            spawn.epochMillis
+        for ([key, amount] in spawn.item.itemStack.totalsOf(spawn.qty)) material.change(
+            deed = Deed(CauseKind.NATURAL, millis = spawn.epochMillis),
+            deltas = listOf(HolderDelta(spawn.ground, key, amount)),
         )
     }
 
@@ -407,7 +390,7 @@ class ItemEntityListener(
             return
         }
         if (CraftDrop.expecting(thrower)) {
-            CraftDrop.add(thrower, CraftDrop.Thrown(spawn.ground, spawn.itemKey, spawn.qty))
+            CraftDrop.add(thrower, HolderDelta(spawn.ground, spawn.itemKey, spawn.qty))
             return
         }
 
@@ -429,16 +412,13 @@ class ItemEntityListener(
     }
 
     private fun moveToGround(spawn: Spawned, from: HolderId, cause: CauseKind, causedBy: HolderId?) {
-        material.positioned(
-            cause = cause,
-            causedBy = causedBy,
-            at = spawn.item.location,
+        material.changeNow(
+            deed = Deed(cause, causedBy, spawn.item.toBlockPos(), spawn.epochMillis),
             deltas = listOf(
                 HolderDelta(from, spawn.itemKey, -spawn.qty),
                 HolderDelta(spawn.ground, spawn.itemKey, spawn.qty),
             ),
-            epochMillis = spawn.epochMillis,
-            mintShortfallAt = from,
+            giver = from,
         )
     }
 
@@ -454,7 +434,10 @@ class ItemEntityListener(
             try {
                 val claimed = blockDrops.claim(spawnedAt.world, spawnedAt.x, spawnedAt.y, spawnedAt.z, itemKey, qty, groundHolder)
                 val unclaimed = qty - claimed
-                if (unclaimed > 0) material.single(CauseKind.NATURAL, null, itemKey, groundHolder, unclaimed, epochMillis)
+                if (unclaimed > 0) material.change(
+                    deed = Deed(CauseKind.NATURAL, millis = epochMillis),
+                    deltas = listOf(HolderDelta(groundHolder, itemKey, unclaimed)),
+                )
             } finally {
                 blockReleases.claimed(window)
             }
@@ -508,19 +491,9 @@ class ItemEntityListener(
         epochMillis: Long = System.currentTimeMillis(),
         at: Location? = null,
     ) {
-        val where = at?.takeIf { causedBy is HolderId.Player }
-            ?.let { BlockPos(WorldId(it.world.uid), it.blockX, it.blockY, it.blockZ) }
+        val where = at?.takeIf { causedBy is HolderId.Player }?.toBlockPos()
         for ([key, amount] in stack.totalsOf(quantity)) {
-            material.moved(
-                cause = cause,
-                causedBy = causedBy,
-                itemKey = key,
-                from = from,
-                to = to,
-                quantity = amount,
-                epochMillis = epochMillis,
-                at = where
-            )
+            material.move(Deed(cause, causedBy, where, epochMillis), key, amount, from, to)
         }
     }
 
@@ -532,13 +505,15 @@ class ItemEntityListener(
         epochMillis: Long,
         at: Location,
         causedBy: HolderId = from,
-    ) = material.positioned(
-        cause = if (causedBy is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.ENTITY_ACTION,
-        causedBy = causedBy,
-        at = at,
+    ) = material.changeNow(
+        deed = Deed(
+            cause = if (causedBy is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.ENTITY_ACTION,
+            by = causedBy,
+            at = at.toBlockPos(),
+            millis = epochMillis,
+        ),
         deltas = listOf(HolderDelta(from, itemKey, -qty), HolderDelta(ground, itemKey, qty)),
-        epochMillis = epochMillis,
-        mintShortfallAt = from,
+        giver = from,
     )
 
     companion {

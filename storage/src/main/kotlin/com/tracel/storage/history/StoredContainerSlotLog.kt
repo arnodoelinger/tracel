@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.log.ContainerSlotLog
+import com.tracel.engine.store.ContainerSlotLog
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.world.BlockPos

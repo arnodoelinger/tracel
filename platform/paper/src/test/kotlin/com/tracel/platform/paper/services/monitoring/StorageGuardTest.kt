@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.services.monitoring
 
-import com.tracel.engine.store.WritesStop
+import com.tracel.engine.store.admin.WritesStop
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

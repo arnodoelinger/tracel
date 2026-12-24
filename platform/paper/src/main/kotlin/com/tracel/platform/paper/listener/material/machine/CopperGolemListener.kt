@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -42,7 +43,7 @@ class CopperGolemListener(capture: EventCapture) : TracelListener(capture) {
         val chest = block.inventoryTotals() ?: return
         val holder = block.toHolderId()
         val pos = block.toBlockPos()
-        material.seedOnOpen(holder, chest, pos, baseline = true)
+        material.opened(Deed(CauseKind.NATURAL, at = pos), holder, chest, baseline = true)
         visits.put(holder, Visit(golem.uniqueId, chest, golem.handTotals()))
     }
 
@@ -66,14 +67,12 @@ class CopperGolemListener(capture: EventCapture) : TracelListener(capture) {
             }
             val taken = moved > 0L
             material.adjust(holder, key, -moved)
-            material.moved(
-                cause = CauseKind.ENTITY_ACTION,
-                causedBy = by,
-                itemKey = key,
+            material.move(
+                deed = Deed(CauseKind.ENTITY_ACTION, by, pos),
+                item = key,
+                count = if (taken) moved else -moved,
                 from = if (taken) holder else by,
                 to = if (taken) by else holder,
-                quantity = if (taken) moved else -moved,
-                at = pos,
             )
         }
     }

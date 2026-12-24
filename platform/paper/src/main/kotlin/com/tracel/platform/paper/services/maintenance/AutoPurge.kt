@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.services.maintenance
 
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.PurgeFilter
-import com.tracel.engine.store.PurgeSpec
-import com.tracel.engine.store.StoreAdmin
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.PurgeFilter
+import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.paper.command.action.support.PurgeGate

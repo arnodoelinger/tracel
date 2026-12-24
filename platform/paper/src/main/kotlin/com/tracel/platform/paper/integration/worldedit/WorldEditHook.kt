@@ -15,6 +15,7 @@ import com.sk89q.worldedit.world.World as WeWorld
 import com.sk89q.worldedit.world.block.BaseBlock
 import com.sk89q.worldedit.world.block.BlockStateHolder
 import com.sk89q.worldedit.world.block.BlockType
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -229,7 +230,7 @@ internal class WorldEditHook(
             val slots = block.cargoSlots()
             val cargo = if (slots != null && slots.holdsAnything()) {
                 val holder = block.toHolderId()
-                material.captureSlotLayout(holder, slots)
+                material.layouts.capture(holder, slots)
                 block.cargoTotals()?.takeIf { it.isNotEmpty() }?.let { Cargo(holder, it) }
             } else {
                 null
@@ -240,11 +241,9 @@ internal class WorldEditHook(
         private fun note(x: Int, y: Int, z: Int, before: Before, after: BlockShape) {
             if (before.cargo != null && before.shape.data != after.data) {
                 material.destroyed(
+                    deed = Deed(CauseKind.PLAYER_ACTION, by, BlockPos(worldId, x, y, z)),
                     holder = before.cargo.holder,
                     present = before.cargo.totals,
-                    at = BlockPos(worldId, x, y, z),
-                    cause = CauseKind.PLAYER_ACTION,
-                    causedBy = by,
                 )
             }
             val full: Boolean

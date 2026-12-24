@@ -54,7 +54,7 @@ public suspend fun RollbackComposer.ledgerAndStructure(
                     throw failure
                 }
                 if (reservation is Reservation.Granted) {
-                    host.rollback.apply(reservation, planned.target, recordsOwnJob = false)
+                    host.rollback.apply(reservation, planned.target)
                 } else null
             }
         }

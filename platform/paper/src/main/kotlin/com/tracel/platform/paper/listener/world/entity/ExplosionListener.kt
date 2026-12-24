@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.world.entity
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -119,7 +120,11 @@ class ExplosionListener(
         for (block in blocks) {
             if (block.state is ShulkerBox) {
                 val drop = runCatching { block.drops }.getOrNull()?.firstOrNull { it.type == block.type }
-                if (drop != null) material.packedShulker(block, drop, CauseKind.EXPLOSION, causedBy)
+                if (drop != null) material.packedShulker(
+                    deed = Deed(CauseKind.EXPLOSION, causedBy, block.toBlockPos()),
+                    block = block,
+                    drop = drop,
+                )
                 continue
             }
             val slots = block.cargoSlots() ?: continue
@@ -127,20 +132,16 @@ class ExplosionListener(
             val at = block.location.add(0.5, 0.5, 0.5)
             val removed = slots.takeAll()
             material.dropping(
+                deed = Deed(CauseKind.EXPLOSION, causedBy, millis = epochMillis),
                 holder = holder,
                 at = at,
-                cause = CauseKind.EXPLOSION,
-                causedBy = causedBy,
-                epochMillis = epochMillis,
-                removed = removed
+                removed = removed,
             )
         }
 
         material.releasing(
-            blocks.map { BlockRelease(it.toPlacedBlockId(), it) },
-            cause = CauseKind.EXPLOSION,
-            causedBy = causedBy,
-            epochMillis = epochMillis,
+            deed = Deed(CauseKind.EXPLOSION, causedBy, millis = epochMillis),
+            releases = blocks.map { BlockRelease(it.toPlacedBlockId(), it) },
         )
 
         val toWatch = LinkedHashSet<Block>(blocks.size * 3)

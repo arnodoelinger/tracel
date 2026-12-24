@@ -97,7 +97,7 @@ class LotRepositoryTest {
     }
 
     @Test
-    fun `allPlacements filters by item key across holders`(@TempDir dir: Path) = runTest {
+    fun `census counts one item key across holders`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val chest = block(0, 64, 0)
             val steve = player(1)
@@ -106,7 +106,7 @@ class LotRepositoryTest {
             stack.repo.place(chest, diamondLot.id, Quantity(4))
             stack.repo.place(steve, blockLot.id, Quantity(1))
 
-            assertEquals(listOf(diamondLot.id), stack.repo.allPlacements(diamond).map { it.lot.id })
+            assertEquals(4L, stack.repo.census(diamond))
         }
     }
 
@@ -202,8 +202,8 @@ class LotRepositoryTest {
 
             stack.repo.relocate(from, to)
 
-            assertNull(stack.ledger.totalAt(from, diamond), "nothing is left at the old address")
-            assertEquals(8L, stack.ledger.totalAt(to, diamond)?.raw)
+            assertEquals(0L, stack.ledger.totalOf(from, diamond), "nothing is left at the old address")
+            assertEquals(8L, stack.ledger.totalOf(to, diamond))
             assertEquals(
                 listOf(first.id, second.id),
                 stack.repo.accountQueue(to, diamond).map { it.lot.id },
@@ -240,7 +240,7 @@ class LotRepositoryTest {
             stack.repo.relocate(block(9, 9, 9), here)
             stack.repo.relocate(here, here)
 
-            assertEquals(2L, stack.ledger.totalAt(here, diamond)?.raw)
+            assertEquals(2L, stack.ledger.totalOf(here, diamond))
         }
     }
 

@@ -91,14 +91,19 @@ public class SnapshotDiffer(
         previous: Map<ItemKey, Long>,
         current: Map<ItemKey, Long>,
         fromGap: Boolean,
-    ): List<HolderDelta> =
-        (previous.keys + current.keys).mapNotNull { key ->
-            val delta = current.getOrDefault(key, 0L) - previous.getOrDefault(key, 0L)
-            if (delta == 0L) null else HolderDelta(
+    ): List<HolderDelta> {
+        val deltas = ArrayList<HolderDelta>()
+        fun changed(key: ItemKey, delta: Long) {
+            if (delta == 0L) return
+            deltas += HolderDelta(
                 holder = holder,
                 itemKey = key,
                 delta = delta,
                 fromGap = fromGap,
             )
         }
+        for ([key, had] in previous) changed(key, (current[key] ?: 0L) - had)
+        for ([key, has] in current) if (key !in previous) changed(key, has)
+        return deltas
+    }
 }

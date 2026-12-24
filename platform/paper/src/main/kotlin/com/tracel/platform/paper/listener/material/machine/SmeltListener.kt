@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.ledger.cargoTotals
@@ -53,15 +54,9 @@ class SmeltListener(capture: EventCapture, private val frozen: FreezeGuard) : Tr
         later(block.location) {
             queued.remove(holder)
 
-            if (material.reconcilePending(holder)) return@later
+            if (material.reads.reconcilePending(holder)) return@later
             val totals = block.cargoTotals()
-            if (totals != null) material.reconcile(
-                holder = holder,
-                totals = totals,
-                cause = cause,
-                causedBy = null,
-                at = at
-            )
+            if (totals != null) material.reads.reconcile(Deed(cause, at = at), holder, totals)
         }
     }
 }

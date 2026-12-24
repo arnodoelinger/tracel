@@ -31,15 +31,14 @@ internal class StoredAccountQueues(
 ) : AccountQueues {
     private val interning: Interning get() = storage.interning
 
-    override suspend fun accountQueue(holder: HolderId, itemKey: ItemKey, limit: Int): List<AccountLot> = storage.read {
+    override suspend fun accountQueue(holder: HolderId, itemKey: ItemKey): List<AccountLot> = storage.read {
         val holderId = interning.findHolderId(this, holder) ?: return@read emptyList()
         val itemKeyId = interning.findItemKeyId(this, itemKey) ?: return@read emptyList()
         val out = ArrayList<AccountLot>()
         packs.queue(this, holderId, itemKeyId).use { cursor ->
-            while (out.size < limit && cursor.next()) {
+            while (cursor.next()) {
                 val pack = packs.decode(holderId, itemKeyId, cursor.value())
-                var i = 0
-                while (i < pack.size && out.size < limit) out += cache.accountLot(this, holder, pack, i++)
+                for (i in 0 until pack.size) out += cache.accountLot(this, holder, pack, i)
             }
         }
         out
@@ -115,12 +114,12 @@ internal class StoredAccountQueues(
         get(Tag.TOTAL[holderId, itemKeyId])?.let { AccountRecord.total[it] } ?: 0L
     }
 
-    override suspend fun totalsAt(holder: HolderId): Map<ItemKey, Long> = storage.read {
+    override suspend fun totalsAt(holder: HolderId): Map<ItemKey, Quantity> = storage.read {
         val holderId = interning.findHolderId(this, holder) ?: return@read emptyMap()
-        val out = LinkedHashMap<ItemKey, Long>()
+        val out = LinkedHashMap<ItemKey, Quantity>()
         eachRow(Tag.TOTAL[holderId]) { cursor ->
             val total = AccountRecord.total[cursor.value()]
-            if (total > 0) out[interning.resolveItemKey(this, KeyReader.u32(cursor.key(), 5))] = total
+            if (total > 0) out[interning.resolveItemKey(this, KeyReader.u32(cursor.key(), 5))] = Quantity(total)
         }
         out
     }

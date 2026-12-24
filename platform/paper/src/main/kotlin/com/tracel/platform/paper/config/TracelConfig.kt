@@ -2,8 +2,8 @@ package com.tracel.platform.paper.config
 
 import com.tracel.api.access.Grant
 import com.tracel.engine.rollback.job.RollbackJobRepository
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.StoreSettings
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.StoreSettings
 import com.tracel.model.world.WorldId
 import com.tracel.platform.paper.integration.privatebin.PrivateBin
 import com.tracel.platform.paper.services.monitoring.GovernorSettings

@@ -1,7 +1,6 @@
 package com.tracel.engine.ledger.repository
 
 import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.isPseudo
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.AccountLot
@@ -18,21 +17,9 @@ public interface Placements {
     public suspend fun placementOf(holder: HolderId, lotId: LotId): AccountLot?
 
     /**
-     * Every current placement of [itemKey], across every holder — including
-     * the `Source` / `Sink` / `Escrow` pseudo-holders, since they are ordinary
-     * holders to this repository.
-     *
-     * This is the raw material for a census: sum it up and you get "how many
-     * units of this item exist anywhere right now," independent of and a check
-     * against whatever the ledger's own bookkeeping claims.
+     * How many units of [itemKey] exist: all that is placed anywhere but on a source or a sink.
      */
-    public suspend fun allPlacements(itemKey: ItemKey): List<AccountLot>
-
-    /**
-     * Units of [itemKey] sitting on real holders and escrow, not `Source` / `Sink`.
-     */
-    public suspend fun census(itemKey: ItemKey): Long =
-        allPlacements(itemKey).sumOf { if (it.holder.isPseudo()) 0L else it.remaining.raw }
+    public suspend fun census(itemKey: ItemKey): Long
 
     /**
      * Where [lotId] currently sits, or `null` if nothing places it anywhere right now.
@@ -47,7 +34,7 @@ public interface Placements {
     }
 
     /**
-     * Appends a fresh queue entry for [lotId] at [holder], newest position.
+     * Puts [lotId] at [holder] as the newest entry of its queue. Throws if it is placed anywhere already.
      */
     public suspend fun place(holder: HolderId, lotId: LotId, quantity: Quantity): AccountLot
 

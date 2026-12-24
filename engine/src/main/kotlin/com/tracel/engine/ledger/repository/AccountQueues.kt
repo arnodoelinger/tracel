@@ -12,18 +12,17 @@ import com.tracel.model.transaction.TxnId
  */
 public interface AccountQueues {
     /**
-     * [holder]'s queue for [itemKey], oldest first, at most [limit] entries.
-     *
-     * [limit] exists because a withdrawal almost never needs the whole queue: it takes from the
-     * oldest lots until it has enough, and an account that has accumulated a few thousand
-     * placements should not cost a few thousand rows to take one coin out of.
-     *
-     * Callers that genuinely want the whole queue — a provenance walk. Say, simply leave it alone.
+     * [holder]'s queue for [itemKey], oldest first.
      */
-    public suspend fun accountQueue(holder: HolderId, itemKey: ItemKey, limit: Int = Int.MAX_VALUE): List<AccountLot>
+    public suspend fun accountQueue(holder: HolderId, itemKey: ItemKey): List<AccountLot>
 
     /**
-     * FIFO-consume [quantity] from the live queue, oldest first, splitting the last lot.
+     * Takes [quantity] out of the queue, oldest lots first, splitting the last one if it
+     * holds more than is needed.
+     *
+     * Throws if there is not enough, and then nothing is taken.
+     *
+     * @return the portions taken. They are nowhere until somebody places them.
      */
     public suspend fun takeFifo(
         holder: HolderId,
@@ -38,7 +37,7 @@ public interface AccountQueues {
     public suspend fun totalOf(holder: HolderId, itemKey: ItemKey): Long
 
     /**
-     * Everything [holder] holds, summed per item key. The whole-account form of [totalOf].
+     * Everything [holder] holds, per item key. Items it holds none of are left out.
      */
-    public suspend fun totalsAt(holder: HolderId): Map<ItemKey, Long>
+    public suspend fun totalsAt(holder: HolderId): Map<ItemKey, Quantity>
 }

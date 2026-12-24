@@ -3,6 +3,7 @@ package com.tracel.platform.paper.capture
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.capture.CaptureGate
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.log.WorldLog
@@ -80,7 +81,7 @@ class ShapeCapture internal constructor(
         if (real.isEmpty()) return
 
         if (real.none { (val before, val after) -> before.extras != null || after.extras != null }) {
-            if (gate.blocks(cause, action, causedBy, epochMillis, world, real)) return
+            if (gate.blocks(Deed(cause, causedBy, millis = epochMillis), action, world, real)) return
         }
         val batch = BlockEdits(action, cause, causedBy, epochMillis, real)
         if (gate.parkedBlocks(batch)) return

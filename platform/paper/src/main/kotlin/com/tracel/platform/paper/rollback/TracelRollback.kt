@@ -1,7 +1,6 @@
 package com.tracel.platform.paper.rollback
 
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.foreign.ForeignHistory
@@ -43,7 +42,6 @@ class TracelRollback internal constructor(
     override val scope: CoroutineScope,
     override val unit: UnitOfWork,
     override val counters: Counters,
-    override val repo: LotRepository,
     override val ledger: LotLedger,
     override val log: TransactionLog,
     override val worldLog: WorldLog,

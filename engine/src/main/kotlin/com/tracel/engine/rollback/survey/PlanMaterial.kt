@@ -87,10 +87,10 @@ public suspend fun RollbackComposer.planMaterial(
         null
     )
 
-    val witness = host.repo.version()
+    val witness = host.ledger.version()
     var vanished = checked
     fun plannerNow() = RollbackPlanner(
-        host.repo,
+        host.ledger,
         vanished = vanished,
         structural = structural,
         covered = covered,
@@ -143,12 +143,12 @@ private fun MutableMap<LotId, HolderId>.rootedByTxn(txn: Transaction, lots: List
 }
 
 private suspend fun RollbackComposer.inheritBurns(byRoot: LinkedHashMap<LotId, HolderId>): List<HolderId> {
-    val holders = host.repo.currentHoldersOf(byRoot.keys)
+    val holders = host.ledger.currentHoldersOf(byRoot.keys)
     val parentOf = HashMap<LotId, LotId>()
     var frontier: Collection<LotId> = byRoot.keys.filter { holders[it] is HolderId.Sink }
     val seenLots = HashSet<LotId>()
     while (frontier.isNotEmpty()) {
-        val into = host.repo.edgesIntoAll(frontier.filter { seenLots.add(it) })
+        val into = host.ledger.edgesIntoAll(frontier.filter { seenLots.add(it) })
         val next = ArrayList<LotId>()
         for ([child, edges] in into) {
             val split = edges.filterIsInstance<LotEdge.Split>().firstOrNull() ?: continue

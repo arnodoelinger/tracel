@@ -3,7 +3,6 @@ package com.tracel.platform.paper.services.startup
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.capture.material.WearCapture
-import com.tracel.engine.capture.material.releaseFlows
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.capture.world.WorldRecorder
 import com.tracel.engine.ledger.LotLedger
@@ -14,7 +13,6 @@ import com.tracel.engine.rollback.foreign.ForeignRestoration
 import com.tracel.engine.rollback.involution.InvolutionExecutor
 import com.tracel.engine.rollback.involution.InvolutionJobCoordinator
 import com.tracel.engine.rollback.job.RollbackJobCoordinator
-import com.tracel.engine.rollback.journal.JournalExecutor
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.model.holder.HolderId
@@ -172,8 +170,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     storage.interning.entityKinds = entityKinds
     val unit: UnitOfWork = storage
     val counters = StoredCounters(storage)
-    val repo = StoredLotRepository(storage, counters)
-    val ledger = LotLedger(repo)
+    val ledger = LotLedger(StoredLotRepository(storage, counters))
     val log = StoredTransactionLog(storage)
     val worldLog = StoredWorldLog(storage, chrono)
     val wear = StoredWearLog(storage, counters)
@@ -218,8 +215,8 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         ledger.totalsAt(holder).filterKeys { !Experience.isExperience(it) }.mapValues { it.value.raw }
     }
     val recorder = Recorder(ledger, log, counters::nextTxnId, ignored, counters::nextSeq)
-    val wearCapture = WearCapture(repo, log, wear, counters::nextTxnId, counters::nextSeq)
-    val worldCapture = WorldRecorder(worldLog, counters::nextSeq, counters::nextSeqRange)
+    val wearCapture = WearCapture(ledger, recorder, wear)
+    val worldCapture = WorldRecorder(worldLog, counters::nextSeqRange)
     val entityCapture = EntityCaptureQueue(worldCapture, unit, waits = { store.writesStopped != null })
     val unseen = if (!logging.anywhere { it.blocks && it.unseen }) null else UnseenChanges.of(plugin.logger) { handles ->
         UnseenChanges(
@@ -282,7 +279,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     val material = MaterialCapture(
         scope = scope,
         unit = unit,
-        repo = repo,
         ledger = ledger,
         wear = wear,
         containerSlots = containerSlots,
@@ -295,7 +291,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         blockReleases = blockReleases,
         drops = drops,
     )
-    val drainer = captureDrainer(storage, ledger, recorder, worldCapture, worldLog, counters)
+    val drainer = captureDrainer(storage, recorder, worldCapture, worldLog, counters)
     val captures = CaptureQueues(
         scope = scope,
         pending = pending,
@@ -309,27 +305,30 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
     )
 
     // Rollbacks
-    val journal = StoredJournal.forInvolution(storage)
     val rollback = RollbackJobCoordinator(
-        repo,
-        leases,
-        JournalExecutor(
-            RollbackExecutor(ledger, log, counters::nextSeq),
-            StoredJournal.forRollback(storage),
-            leases,
-            counters::nextTxnId,
+        ledger = ledger,
+        leases = leases,
+        executor = RollbackExecutor(
+            ledger = ledger,
+            log = log,
+            journal = StoredJournal.forRollback(storage),
+            nextTxnId = counters::nextTxnId,
+            nextSeq = counters::nextSeq,
         ),
-        jobs,
-        ledgerVersion = repo::version,
-        changedSince = repo::changedSince,
     )
+    val journal = StoredJournal.forInvolution(storage)
     val undo = InvolutionJobCoordinator(
-        jobs,
-        repo,
-        leases,
-        InvolutionExecutor(ledger, log, counters::nextSeq),
-        journal,
-        counters::nextTxnId,
+        jobs = jobs,
+        ledger = ledger,
+        leases = leases,
+        journal = journal,
+        executor = InvolutionExecutor(
+            ledger = ledger,
+            log = log,
+            journal = journal,
+            nextTxnId = counters::nextTxnId,
+            nextSeq = counters::nextSeq,
+        ),
     )
     val restorer = MaterialRestorer(
         plugin = plugin,
@@ -378,7 +377,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         scope = scope,
         unit = unit,
         counters = counters,
-        repo = repo,
         ledger = ledger,
         log = log,
         worldLog = worldLog,
@@ -582,7 +580,7 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         unit = unit,
         logging = logging,
         counters = counters,
-        repo = repo,
+        repo = ledger,
         events = events,
         chronicle = chronicle,
         redstoneTriggers = redstoneTriggers,
@@ -597,7 +595,6 @@ internal fun enableTracel(plugin: TracelPlugin): TracelRuntime {
         unseen = unseen,
         genesis = genesis,
         differ = differ,
-        recorder = recorder,
         pending = pending,
         blockReleases = blockReleases,
         fluidFreeze = fluidFreeze,
@@ -710,7 +707,6 @@ private fun loadSettings(plugin: TracelPlugin, setup: SetupState): Settings {
  */
 private fun captureDrainer(
     storage: TracelStorage,
-    ledger: LotLedger,
     recorder: Recorder,
     worldCapture: WorldRecorder,
     worldLog: StoredWorldLog,
@@ -719,25 +715,10 @@ private fun captureDrainer(
     storage = storage,
     ring = storage.ring,
     interning = storage.interning,
-    sink = { deltas, epochMillis, cause, causedBy ->
-        recorder.record(deltas, epochMillis, cause, causedBy, mintShortfall = ::ignoranceIsPermanent)
-    },
-    releaseSink = { from, to, epochMillis, cause, causedBy ->
-        val flows = ledger.releaseFlows(from, to)
-        if (flows.isNotEmpty()) recorder.recordDirect(flows, epochMillis, cause, causedBy)
-    },
+    sink = { deed, deltas -> recorder.record(deed, deltas, ::ignoranceIsPermanent) },
+    releaseSink = { deed, from, to -> recorder.empty(deed, from, to) },
     worldSink = { edits -> worldCapture.record(edits) },
     rawWorldSink = { raw -> worldLog.appendRaw(raw, counters::nextSeqRange) },
-    placedSink = { placed ->
-        recorder.record(
-            placed.deltas,
-            placed.epochMillis,
-            placed.cause,
-            placed.causedBy,
-            placed.at,
-            ::ignoranceIsPermanent,
-        )
-    },
 )
 
 /**

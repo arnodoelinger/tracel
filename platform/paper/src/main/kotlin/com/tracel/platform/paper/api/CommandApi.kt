@@ -5,8 +5,8 @@ import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
-import com.tracel.engine.actor.ActorFacts as StoredActors
 import com.tracel.engine.ledger.ItemForms
+import com.tracel.engine.store.ActorFacts as StoredActors
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.api.read.HistoryRows
 import com.tracel.platform.paper.api.read.TracelReads

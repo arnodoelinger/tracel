@@ -1,15 +1,18 @@
 package com.tracel.tests.rollback.job
 
-import com.tracel.engine.rollback.journal.CrashPoint
-import com.tracel.engine.rollback.journal.SimulatedCrash
+import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.rollback.journal.memory.InMemoryJournal
 import com.tracel.model.holder.HolderId
 import com.tracel.model.lot.LotId
+import com.tracel.model.rollback.RollbackOutcome
 import com.tracel.model.rollback.RollbackTarget
+import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.LedgerHarness
+import com.tracel.tests.support.SimulatedCrash
+import com.tracel.tests.support.run
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -28,31 +31,27 @@ class CrashSafetyTest {
     }
 
     @Test
-    fun `a crash before any step still resumes to a correct final state`() = runTest {
-        val probe = scenario()
-        val points = probe.world.planner().plan(listOf(probe.root)).steps.size + 1 // the final release is a step too
-
-        for (crashAt in 0 until points) {
+    fun `a crash before any write leaves the ledger as it was, and the next run does it all`() = runTest {
+        var crashAt = 0
+        while (true) {
             val (world, chest, root) = scenario()
-            val plan = world.planner().plan(listOf(root))
+            val target = RollbackTarget.Uniform(chest)
             val journal = InMemoryJournal()
             val job = world.nextJob()
-            val lease = world.acquireLease(job, plan)
-            val target = RollbackTarget.Uniform(chest)
+            val dying = LotLedger(CrashingRepository(world.repo, crashAt))
 
-            val crash = runCatching {
-                world.journalExecutor(journal).execute(lease, plan, target, CrashPoint.before(crashAt))
-            }.exceptionOrNull()
-            assertTrue(crash is SimulatedCrash, "crash before step $crashAt should have fired, got $crash")
+            val crash = runCatching { world.rollbackCoordinator(journal, dying).run(job, listOf(root), target) }
+                .exceptionOrNull() ?: break
+            assertTrue(crash is SimulatedCrash, "crash before write $crashAt should have fired, got $crash")
+            assertEquals(0L, world.count(chest, diamond), "crash before write $crashAt: nothing was half-done")
 
-            world.journalExecutor(journal).execute(lease, plan, target)
+            val outcome = world.rollbackCoordinator(journal).run(job, listOf(root), target)
 
-            assertEquals(10L, world.count(chest, diamond), "crash before step $crashAt")
-            assertEquals(10L, world.census(diamond), "crash before step $crashAt: no duplication, no loss")
-            assertNull(
-                world.ledger.totalAt(HolderId.Escrow(job), diamond),
-                "crash before step $crashAt: escrow drained"
-            )
+            assertTrue(outcome is RollbackOutcome.Applied, "crash before write $crashAt: got $outcome")
+            assertEquals(10L, world.count(chest, diamond), "crash before write $crashAt")
+            assertEquals(10L, world.census(diamond), "crash before write $crashAt: no duplication, no loss")
+            crashAt++
         }
+        assertTrue(crashAt > 0, "no write was ever interrupted")
     }
 }

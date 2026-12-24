@@ -1,4 +1,4 @@
-package com.tracel.engine.store
+package com.tracel.engine.store.admin
 
 /**
  * How often the write-ahead log is forced to stable storage.

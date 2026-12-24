@@ -1,4 +1,4 @@
-package com.tracel.engine.actor
+package com.tracel.engine.store
 
 import com.tracel.model.actor.ModeTimeline
 import com.tracel.model.actor.VisitTimeline

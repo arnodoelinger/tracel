@@ -1,7 +1,7 @@
 package com.tracel.storage.lsm
 
-import com.tracel.engine.store.StoreSettings
-import com.tracel.engine.store.StoreSync
+import com.tracel.engine.store.admin.StoreSettings
+import com.tracel.engine.store.admin.StoreSync
 import com.tracel.storage.lsm.seal.Vault
 import com.tracel.storage.lsm.table.SegmentClassifier
 import com.tracel.storage.lsm.table.SegmentFileFormat

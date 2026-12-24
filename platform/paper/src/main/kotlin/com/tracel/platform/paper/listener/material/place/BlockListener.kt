@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.material.place
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
@@ -47,25 +48,22 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
         val ledgered = event.player.isLedgeredHolder()
         if (ledgered) material.adjust(playerHolder, itemKey, -1L)
 
-        material.moved(
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = playerHolder,
-            itemKey = itemKey,
+        material.move(
+            deed = Deed(CauseKind.PLAYER_ACTION, playerHolder),
+            item = itemKey,
+            count = 1L,
             from = if (ledgered) playerHolder else CREATIVE_SOURCE,
             to = placedHolder,
-            quantity = 1L,
         )
 
         val placed = event.blockPlaced
         if (placed.state is ShulkerBox) {
             val carried = placed.cargoSlots()?.snapshot()?.toItemTotals().orEmpty()
             if (carried.isNotEmpty()) {
-                material.seedOnOpen(
-                    placed.toHolderId(),
-                    carried,
-                    placed.toBlockPos(),
-                    cause = CauseKind.PLAYER_ACTION,
-                    causedBy = playerHolder,
+                material.opened(
+                    deed = Deed(CauseKind.PLAYER_ACTION, playerHolder, placed.toBlockPos()),
+                    holder = placed.toHolderId(),
+                    totals = carried,
                 )
             }
         }
@@ -82,22 +80,14 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
         val epochMillis = System.currentTimeMillis()
 
         if (!event.player.isLedgeredHolder()) {
-            material.released(
-                cause = CauseKind.BLOCK_BREAK,
-                causedBy = causedBy,
-                from = placedHolder,
-                to = CREATIVE_SINK,
-                epochMillis = epochMillis
-            )
+            material.empty(Deed(CauseKind.BLOCK_BREAK, causedBy, millis = epochMillis), placedHolder, CREATIVE_SINK)
             return
         }
 
         ReleasedCell.claim(block)
         material.releasing(
+            deed = Deed(CauseKind.BLOCK_BREAK, causedBy, millis = epochMillis),
             releases = listOf(BlockRelease(placedHolder, block)),
-            cause = CauseKind.BLOCK_BREAK,
-            causedBy = causedBy,
-            epochMillis = epochMillis
         )
     }
 
@@ -121,10 +111,8 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
         val block = event.block
         ReleasedCell.claim(block)
         material.releasing(
+            deed = Deed(CauseKind.NATURAL, at = block.toBlockPos()),
             releases = listOf(BlockRelease(block.toPlacedBlockId(), block)),
-            cause = CauseKind.NATURAL,
-            causedBy = null,
-            at = block.toBlockPos(),
         )
     }
 
@@ -146,10 +134,8 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
         val releases = mutableListOf(BlockRelease(block.toPlacedBlockId(), block))
         if (block.cargoSlots() != null) releases += BlockRelease(block.toHolderId(), block)
         material.releasing(
+            deed = Deed(causeOr(by, CauseKind.NATURAL), by?.let(HolderId::Player), block.toBlockPos()),
             releases = releases,
-            cause = causeOr(by, CauseKind.NATURAL),
-            causedBy = by?.let(HolderId::Player),
-            at = block.toBlockPos(),
         )
     }
 }

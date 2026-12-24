@@ -2,10 +2,10 @@ package com.tracel.platform.paper.services.monitoring
 
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.store.Counters
-import com.tracel.engine.store.StoreAdmin
-import com.tracel.engine.store.StoreReport
-import com.tracel.engine.store.StoreSettings
-import com.tracel.engine.store.StoreSync
+import com.tracel.engine.store.admin.StoreAdmin
+import com.tracel.engine.store.admin.StoreReport
+import com.tracel.engine.store.admin.StoreSettings
+import com.tracel.engine.store.admin.StoreSync
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.paper.config.DEFAULT_PASTE_URL
 import com.tracel.platform.paper.config.Settings

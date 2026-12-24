@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.support.Stack
@@ -23,7 +24,7 @@ class CaptureRingTest {
 
     private suspend fun warm(stack: Stack) {
         stack.mint(chest, diamond, 10_000_000)
-        stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1)
+        stack.gate.move(Deed(CauseKind.MACHINE, millis = 1L), diamond, 1, chest, steve)
         stack.drain()
     }
 
@@ -31,11 +32,11 @@ class CaptureRingTest {
     fun `an event survives the ring intact`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             warm(stack)
-            val before = stack.ledger.totalAt(steve, diamond)?.raw ?: 0L
+            val before = stack.ledger.totalOf(steve, diamond)
 
-            assertTrue(stack.gate.move(CauseKind.MACHINE, null, 5L, diamond, chest, steve, 7))
+            assertTrue(stack.gate.move(Deed(CauseKind.MACHINE, millis = 5L), diamond, 7, chest, steve))
             assertEquals(1, stack.drain())
-            assertEquals(before + 7, stack.ledger.totalAt(steve, diamond)?.raw)
+            assertEquals(before + 7, stack.ledger.totalOf(steve, diamond))
         }
     }
 
@@ -43,12 +44,12 @@ class CaptureRingTest {
     fun `a release resolves what the holder actually had, on the storage thread`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             warm(stack)
-            stack.gate.move(CauseKind.MACHINE, null, 5L, diamond, chest, steve, 20)
+            stack.gate.move(Deed(CauseKind.MACHINE, millis = 5L), diamond, 20, chest, steve)
             stack.drain()
 
-            assertTrue(stack.gate.release(CauseKind.NATURAL, null, 6L, steve, chest))
+            assertTrue(stack.gate.empty(Deed(CauseKind.NATURAL, millis = 6L), steve, chest))
             assertEquals(1, stack.drain())
-            assertEquals(null, stack.ledger.totalAt(steve, diamond), "everything Steve held moved back")
+            assertEquals(0L, stack.ledger.totalOf(steve, diamond), "everything Steve held moved back")
         }
     }
 
@@ -57,7 +58,13 @@ class CaptureRingTest {
         TracelStorage.open(dir, ringSlots = 16, overflowSlots = 0).use { storage ->
             val gate = CaptureGate(storage.ring)
             var accepted = 0
-            repeat(100) { if (gate.move(CauseKind.MACHINE, null, it.toLong(), diamond, chest, steve, 1)) accepted++ }
+            repeat(100) { if (gate.move(
+                deed = Deed(CauseKind.MACHINE, millis = it.toLong()),
+                item = diamond,
+                count = 1,
+                from = chest,
+                to = steve,
+            )) accepted++ }
 
             assertEquals(5, accepted, "16 slots hold five three-slot events")
             assertEquals(95L, gate.dropped, "every refusal is counted, none of them waited")
@@ -78,13 +85,11 @@ class CaptureRingTest {
                     start.await()
                     repeat(each) { i ->
                         stack.gate.move(
-                            CauseKind.MACHINE,
-                            null,
-                            (p * each + i).toLong(),
-                            diamond,
-                            chest,
-                            steve,
-                            1
+                            deed = Deed(CauseKind.MACHINE, millis = (p * each + i).toLong()),
+                            item = diamond,
+                            count = 1,
+                            from = chest,
+                            to = steve,
                         )
                     }
                     done.countDown()
@@ -120,9 +125,10 @@ class CaptureRingTest {
             var allocated = -1L
             val worker = Thread {
                 val id = Thread.currentThread().threadId()
-                repeat(2_000) { stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1) }
+                val deed = Deed(CauseKind.MACHINE, millis = 1L)
+                repeat(2_000) { stack.gate.move(deed, diamond, 1, chest, steve) }
                 val before = threads.getThreadAllocatedBytes(id)
-                repeat(10_000) { stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1) }
+                repeat(10_000) { stack.gate.move(deed, diamond, 1, chest, steve) }
                 allocated = threads.getThreadAllocatedBytes(id) - before
             }
             worker.start()

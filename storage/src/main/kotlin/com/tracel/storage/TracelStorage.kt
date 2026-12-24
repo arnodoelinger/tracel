@@ -2,7 +2,7 @@ package com.tracel.storage
 
 import com.github.luben.zstd.util.Native
 import com.tracel.annotations.Locked
-import com.tracel.engine.store.StoreSettings
+import com.tracel.engine.store.admin.StoreSettings
 import com.tracel.platform.common.concurrency.SingleWriterGuard
 import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.storage.capture.CaptureRing
@@ -13,7 +13,6 @@ import com.tracel.storage.lsm.toLsmOptions
 import com.tracel.storage.spi.KeyValueEngine
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.nio.file.Path
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean

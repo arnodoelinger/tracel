@@ -1,6 +1,6 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.store.PurgeSummary
+import com.tracel.engine.store.admin.PurgeSummary
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.alone

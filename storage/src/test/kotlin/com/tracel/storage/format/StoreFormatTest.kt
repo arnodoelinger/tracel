@@ -1,6 +1,6 @@
 package com.tracel.storage.format
 
-import com.tracel.engine.store.StoreFormatException
+import com.tracel.engine.store.admin.StoreFormatException
 import com.tracel.storage.TracelStorage
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*

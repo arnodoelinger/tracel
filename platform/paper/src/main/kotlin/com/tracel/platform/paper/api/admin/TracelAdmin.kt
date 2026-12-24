@@ -6,11 +6,14 @@ import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
 import com.tracel.engine.rollback.RollbackGenius
-import com.tracel.engine.store.PurgeFilter
-import com.tracel.engine.store.PurgeSpec
-import com.tracel.engine.store.StoppedByRequest
-import com.tracel.engine.store.StoreAdmin
-import com.tracel.engine.store.StoreLocks
+import com.tracel.engine.store.admin.ExportSummary as StoredExport
+import com.tracel.engine.store.admin.PurgeCategory as StoredCategory
+import com.tracel.engine.store.admin.PurgeFilter
+import com.tracel.engine.store.admin.PurgeReport as StoredReport
+import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.store.admin.StoppedByRequest
+import com.tracel.engine.store.admin.StoreAdmin
+import com.tracel.engine.store.admin.StoreLocks
 import com.tracel.model.world.WorldId
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.failure.messageOrName
@@ -39,9 +42,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import com.tracel.api.admin.PurgeCategory as ApiCategory
 import com.tracel.api.admin.PurgeTally as ApiTally
-import com.tracel.engine.store.ExportSummary as StoredExport
-import com.tracel.engine.store.PurgeCategory as StoredCategory
-import com.tracel.engine.store.PurgeReport as StoredReport
 
 private const val GATE_POLL_MILLIS = 500L
 private const val SNAPSHOT_SUFFIX = ".tracel"

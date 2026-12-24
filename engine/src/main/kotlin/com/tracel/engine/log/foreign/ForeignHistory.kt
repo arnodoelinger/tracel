@@ -11,15 +11,12 @@ public data class ImportMark(public val rows: List<Long>, public val records: Lo
 
 /**
  * What an import has to fit into.
- *
- * @property ownSince when this store's own history starts; a foreign record from
- * then on is not taken
- * @property mark where the last import of the same source stopped
  */
 public data class ImportRoom(public val ownSince: Long?, public val mark: ImportMark?)
 
 /**
- * The store numbered its own history from one, so there is nowhere older history could go.
+ * The store numbered its own history from one, so there is nowhere older history
+ * could go.
  */
 public class NoRoomForImport : IllegalStateException("This database numbers its own history from the start.")
 
@@ -28,7 +25,8 @@ public class NoRoomForImport : IllegalStateException("This database numbers its 
  */
 public interface ForeignHistory {
     /**
-     * Makes sure there is room below our own history, and says how much of [source] is already in.
+     * Makes sure there is room below our own history, and says how much of [source]
+     * is already in.
      */
     public suspend fun room(source: Long): ImportRoom
 

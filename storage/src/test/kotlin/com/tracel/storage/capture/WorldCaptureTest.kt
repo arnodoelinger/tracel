@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.world.ActionKind
@@ -34,8 +35,10 @@ class WorldCaptureTest {
             val at = BlockPos(world, 10, 70, -3)
             assertTrue(
                 stack.gate.blocks(
-                    CauseKind.PLAYER_ACTION, ActionKind.BLOCK_BREAK, steve, 1_700_000_000_000L, world,
-                    listOf(BlockEdit(at, stone, TestShapes.AIR)),
+                    deed = Deed(CauseKind.PLAYER_ACTION, steve, millis = 1_700_000_000_000L),
+                    action = ActionKind.BLOCK_BREAK,
+                    world = world,
+                    edits = listOf(BlockEdit(at, stone, TestShapes.AIR)),
                 )
             )
             stack.drain()
@@ -54,7 +57,7 @@ class WorldCaptureTest {
         Stack(dir).use { stack ->
             val edits = (0 until 40).map { broke(it, 70, 0) }
             assertTrue(
-                stack.gate.blocks(CauseKind.EXPLOSION, ActionKind.BLOCK_BREAK, null, 1L, world, edits)
+                stack.gate.blocks(Deed(CauseKind.EXPLOSION, millis = 1L), ActionKind.BLOCK_BREAK, world, edits)
             )
             stack.drain()
 
@@ -67,8 +70,10 @@ class WorldCaptureTest {
     fun `a block that did not actually change is not written down`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             stack.gate.blocks(
-                CauseKind.NATURAL, ActionKind.BLOCK_CHANGE, null, 1L, world,
-                listOf(BlockEdit(BlockPos(world, 1, 1, 1), stone, stone)),
+                deed = Deed(CauseKind.NATURAL, millis = 1L),
+                action = ActionKind.BLOCK_CHANGE,
+                world = world,
+                edits = listOf(BlockEdit(BlockPos(world, 1, 1, 1), stone, stone)),
             )
             stack.drain()
 
@@ -83,8 +88,10 @@ class WorldCaptureTest {
                 val sign = BlockShape(BlockDataKey("minecraft:oak_sign"), BlockExtras.Opaque(byteArrayOf(1, 2, 3)))
                 assertFalse(
                     stack.gate.blocks(
-                        CauseKind.PLAYER_ACTION, ActionKind.BLOCK_BREAK, steve, 1L, world,
-                        listOf(BlockEdit(BlockPos(world, 0, 0, 0), sign, TestShapes.AIR)),
+                        deed = Deed(CauseKind.PLAYER_ACTION, steve, millis = 1L),
+                        action = ActionKind.BLOCK_BREAK,
+                        world = world,
+                        edits = listOf(BlockEdit(BlockPos(world, 0, 0, 0), sign, TestShapes.AIR)),
                     ),
                     "a variable-length shape does not fit a 24-byte slot and must say so",
                 )
@@ -100,15 +107,17 @@ class WorldCaptureTest {
             stack.mint(block(4, 64, 4), diamond, 3)
 
             stack.gate.blocks(
-                CauseKind.BLOCK_BREAK, ActionKind.BLOCK_BREAK, steve, 10L, world,
-                listOf(BlockEdit(at, BlockShape(BlockDataKey("minecraft:chest[facing=north]")), TestShapes.AIR)),
+                deed = Deed(CauseKind.BLOCK_BREAK, steve, millis = 10L),
+                action = ActionKind.BLOCK_BREAK,
+                world = world,
+                edits = listOf(BlockEdit(at, BlockShape(BlockDataKey("minecraft:chest[facing=north]")), TestShapes.AIR)),
             )
-            stack.gate.move(CauseKind.BLOCK_BREAK, steve, 11L, diamond, block(4, 64, 4), steve, 3)
+            stack.gate.move(Deed(CauseKind.BLOCK_BREAK, steve, millis = 11L), diamond, 3, block(4, 64, 4), steve)
             stack.drain()
 
             assertEquals(1, stack.worldLog.at(at).size, "the shape change is in the world log")
             assertEquals(1, stack.log.query(LookupFilter(holders = setOf(steve))).size, "the material is in the other")
-            assertEquals(3L, stack.ledger.totalAt(steve, diamond)?.raw)
+            assertEquals(3L, stack.ledger.totalOf(steve, diamond))
         }
     }
 }

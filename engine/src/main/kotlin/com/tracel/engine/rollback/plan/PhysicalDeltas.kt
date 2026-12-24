@@ -5,98 +5,63 @@ import com.tracel.engine.rollback.addDelta
 import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.ItemKey
-import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.rollback.RollbackStep
 import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.rollback.destinationFor
 
 /**
- * Net physical change per real holder a [plan] (applied with [restoreTo] as the final
- * destination) implies — independent of re-reading the transaction log, since [plan] plus
- * [restoreTo] already carries everything needed.
+ * What applying [plan] changes in every real holder.
  *
- * A holder that is both a source and [restoreTo] (rolling back to yourself) nets to zero via the
- * merge.
- */
-public suspend fun physicalDeltas(
-    plan: RollbackPlan,
-    restoreTo: HolderId,
-    ledger: LotLedger
-): Map<HolderId, Map<ItemKey, Long>> =
-    physicalDeltas(plan, RollbackTarget.Uniform(restoreTo), ledger)
-
-/**
- * The same, for a rollback whose reclaimed material does not all go to one place.
+ * Material that comes back to the holder it is taken from nets to zero.
  */
 public suspend fun physicalDeltas(
     plan: RollbackPlan,
     target: RollbackTarget,
-    ledger: LotLedger
-): Map<HolderId, Map<ItemKey, Long>> =
-    ledger.reading {
-        val deltas = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
-        val taken = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
+    ledger: LotLedger,
+): Map<HolderId, Map<ItemKey, Long>> = ledger.reading {
+    val deltas = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
+    val delivered = mutableMapOf<HolderId, MutableMap<ItemKey, Long>>()
 
-        fun add(holder: HolderId, itemKey: ItemKey, amount: Long) = deltas.addDelta(holder, itemKey, amount)
-
-        fun destinationFor(lotId: LotId): HolderId = target.destinationFor(plan, lotId)
-
-        fun takenAdd(holder: HolderId, itemKey: ItemKey, amount: Long) = taken.addDelta(holder, itemKey, amount)
-
-        // A run's lots share one item and, mostly, one destination: summed per destination
-        fun RollbackStep.TakeRun.perDestination(): Map<HolderId, Long> {
-            val out = LinkedHashMap<HolderId, Long>()
-            for (k in 0 until size) out.merge(destinationFor(lotAt(k)), quantities[k], Long::plus)
-            return out
+    for (step in plan.steps) {
+        val run = step.asRun() ?: continue
+        val itemKey = ledger.lot(run.lotAt(0)).itemKey
+        for ([to, count] in run.perDestination { target.destinationFor(plan, it) }) {
+            deltas.addDelta(run.holder, itemKey, -count)
+            deltas.addDelta(to, itemKey, count)
+            delivered.addDelta(to, itemKey, count)
         }
-
-        val runs = HashMap<RollbackStep.TakeRun, Pair<ItemKey, Map<HolderId, Long>>>()
-        for (step in plan.steps) {
-            if (step is RollbackStep.Take) takenAdd(
-                destinationFor(step.lotId),
-                ledger.itemKeyOf(step.lotId),
-                step.quantity.raw
-            )
-            if (step is RollbackStep.TakeRun) {
-                val run = ledger.itemKeyOf(step.lotAt(0)) to step.perDestination()
-                runs[step] = run
-                for ([dest, quantity] in run.second) takenAdd(dest, run.first, quantity)
-            }
-        }
-
-        for (step in plan.steps) {
-            when (step) {
-                is RollbackStep.Take -> {
-                    val key = ledger.itemKeyOf(step.lotId)
-                    add(step.holder, key, -step.quantity.raw)
-                    add(destinationFor(step.lotId), key, step.quantity.raw)
-                }
-                is RollbackStep.TakeRun -> {
-                    val [key, byDest] = runs.getValue(step)
-                    for ([dest, quantity] in byDest) {
-                        add(step.holder, key, -quantity)
-                        add(dest, key, quantity)
-                    }
-                }
-                is RollbackStep.Mint -> {
-                    val key = ledger.itemKeyOf(step.lotId)
-                    val dest = destinationFor(step.lotId)
-                    val covered = if (step.reason != SinkKind.UNATTRIBUTED) 0L else minOf(
-                        taken[dest]?.get(key) ?: 0L,
-                        step.quantity.raw
-                    )
-                    if (covered > 0L) takenAdd(dest, key, -covered)
-                    if (step.quantity.raw > covered) add(dest, key, step.quantity.raw - covered)
-                }
-                is RollbackStep.Debt -> add(destinationFor(step.lotId), ledger.itemKeyOf(step.lotId), step.quantity.raw)
-                is RollbackStep.Unmake -> {
-                    for ((lotId, holder) in step.outputs) {
-                        add(holder, ledger.itemKeyOf(lotId), -ledger.quantityOf(lotId).raw)
-                    }
-                    for ((lotId, quantity) in step.inputs) add(step.holder, ledger.itemKeyOf(lotId), quantity.raw)
-                }
-            }
-        }
-        deltas
     }
+
+    for (step in plan.steps) {
+        when (step) {
+            is RollbackStep.Take, is RollbackStep.TakeRun -> Unit
+            is RollbackStep.Mint -> {
+                val itemKey = ledger.lot(step.lotId).itemKey
+                val to = target.destinationFor(plan, step.lotId)
+
+                // Nobody saw it go: a stack of the same item delivered there is most likely the lost one
+                val known = if (step.reason == SinkKind.UNATTRIBUTED) delivered[to]?.get(itemKey) ?: 0L else 0L
+                val covered = minOf(known, step.quantity.raw)
+                if (covered > 0L) delivered.addDelta(to, itemKey, -covered)
+                if (step.quantity.raw > covered) deltas.addDelta(to, itemKey, step.quantity.raw - covered)
+            }
+
+            is RollbackStep.Debt -> {
+                val to = target.destinationFor(plan, step.lotId)
+                deltas.addDelta(to, ledger.lot(step.lotId).itemKey, step.quantity.raw)
+            }
+
+            is RollbackStep.Unmake -> {
+                for ((lotId, holder) in step.outputs) {
+                    (val itemKey, val quantity) = ledger.lot(lotId)
+                    deltas.addDelta(holder, itemKey, -quantity.raw)
+                }
+                for ((lotId, quantity) in step.inputs) {
+                    deltas.addDelta(step.holder, ledger.lot(lotId).itemKey, quantity.raw)
+                }
+            }
+        }
+    }
+    deltas
+}

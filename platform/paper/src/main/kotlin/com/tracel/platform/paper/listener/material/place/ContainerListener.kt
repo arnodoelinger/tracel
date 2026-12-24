@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.place
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.bridge.block.accountMovesTo
@@ -41,7 +42,7 @@ class ContainerListener(capture: EventCapture) : TracelListener(capture) {
         val dropLocation = event.block.location.add(0.5, 0.5, 0.5)
 
         // Where each stack lay
-        material.captureSlotLayout(holder, slots)
+        material.layouts.capture(holder, slots)
 
         // Clear now: the ledger read is too late for vanilla's spill.
         // Read first; respawning only ledgered lots deleted chests nobody had opened since plugin start.
@@ -50,11 +51,9 @@ class ContainerListener(capture: EventCapture) : TracelListener(capture) {
 
         val movesTo = event.block.accountMovesTo()
         material.dropping(
+            deed = Deed(CauseKind.BLOCK_BREAK, causedBy, millis = epochMillis),
             holder = holder,
             at = dropLocation,
-            cause = CauseKind.BLOCK_BREAK,
-            causedBy = causedBy,
-            epochMillis = epochMillis,
             removed = removed,
             andThen = movesTo?.let { to -> { material.relocate(holder, to) } },
         )
@@ -63,6 +62,10 @@ class ContainerListener(capture: EventCapture) : TracelListener(capture) {
     private fun packShulker(event: BlockBreakEvent) {
         val drop = runCatching { event.block.getDrops(event.player.inventory.itemInMainHand, event.player) }.getOrNull()
             ?.firstOrNull { it.type == event.block.type } ?: return
-        material.packedShulker(event.block, drop, CauseKind.BLOCK_BREAK, HolderId.Player(event.player.uniqueId))
+        material.packedShulker(
+            deed = Deed(CauseKind.BLOCK_BREAK, HolderId.Player(event.player.uniqueId), event.block.toBlockPos()),
+            block = event.block,
+            drop = drop,
+        )
     }
 }

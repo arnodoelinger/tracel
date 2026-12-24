@@ -2,19 +2,16 @@ package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.Deed
+import com.tracel.engine.capture.material.craft.PlayerCraft
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.model.cause.CauseKind
-import com.tracel.model.flow.Flow
-import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.Product
 import com.tracel.model.world.BlockPos
-import com.tracel.platform.common.failure.Then
-import com.tracel.platform.common.failure.failed
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
@@ -26,7 +23,6 @@ import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.drop.CraftDrop
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import com.tracel.platform.paper.listener.support.guard.FreezeGuard
-import kotlinx.coroutines.CancellationException
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.Container
@@ -37,8 +33,6 @@ import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.meta.Damageable
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Craft listener.
@@ -47,10 +41,7 @@ class CraftListener(
     capture: EventCapture,
     private val frozen: FreezeGuard,
     private val differ: SnapshotDiffer,
-    private val recorder: Recorder,
 ) : TracelListener(capture) {
-    private val logger = Logger.getLogger(CraftListener::class.java.name)
-
     @Observes
     fun onCraft(event: CraftItemEvent) {
         val player = event.whoClicked as? Player ?: return
@@ -67,7 +58,7 @@ class CraftListener(
         val where = event.inventory.location?.block?.toBlockPos() ?: player.toBlockPos()
         if (event.click == ClickType.DROP || event.click == ClickType.CONTROL_DROP) CraftDrop.expect(player.uniqueId)
 
-        material.craftOwed(player.uniqueId)
+        material.reads.craftOwed(player.uniqueId)
         later(player) {
             try {
                 book(
@@ -80,7 +71,7 @@ class CraftListener(
                     productDamage = productDamage
                 )
             } finally {
-                material.craftBooked(player.uniqueId)
+                material.reads.craftBooked(player.uniqueId)
             }
         }
     }
@@ -113,6 +104,7 @@ class CraftListener(
             ?.toHolderId()
         if (into == null) {
             material.releasing(
+                deed = Deed(CauseKind.CRAFT, at = at, millis = epochMillis),
                 releases = listOf(
                     BlockRelease(
                         holder = holder,
@@ -123,10 +115,6 @@ class CraftListener(
                         contents = mapOf(productKey to productQty)
                     )
                 ),
-                cause = CauseKind.CRAFT,
-                causedBy = null,
-                at = at,
-                epochMillis = epochMillis,
             )
         }
 
@@ -136,36 +124,7 @@ class CraftListener(
             if (consumed.isEmpty()) return@later
             val ingredients = consumed.map { [key, qty] -> Ingredient(holder, key, Quantity(qty)) }
             val product = Product(holder, productKey, Quantity(productQty))
-            owing {
-                try {
-                    material.crafted(
-                        ingredients = ingredients,
-                        product = product,
-                        causedBy = null,
-                        at = at,
-                        epochMillis = epochMillis,
-                    )
-                    if (into != null) {
-                        material.adjust(into, productKey, productQty)
-                        recorder.recordDirect(
-                            flows = listOf(Flow(productKey, Quantity(productQty), holder, into, FlowKind.MOVE)),
-                            epochMillis = epochMillis,
-                            cause = CauseKind.CRAFT,
-                            causedBy = null,
-                            at = at,
-                        )
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: IllegalStateException) {
-                    logger.failed(
-                        "Untracked ingredients in the crafter at $at",
-                        e,
-                        Then.NOT_RECORDED,
-                        Level.FINE,
-                    )
-                }
-            }
+            material.craft(Deed(CauseKind.CRAFT, at = at, millis = epochMillis), ingredients, product, into)
         }
     }
 
@@ -186,41 +145,17 @@ class CraftListener(
         // Grid is part of the player snapshot (cursor too)
         val totals = player.inventory.toItemTotals().mergedWith(matrix).withCursor(player)
         val ingredients = consumed.map { [key, qty] -> Ingredient(playerHolder, key, Quantity(qty)) }
-        val epochMillis = System.currentTimeMillis()
-
-        // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
-        val seeded = differ.diffIfSeeded(playerHolder, totals)
-
-        owing {
-            try {
-                material.craftedByPlayer(
-                    player = playerHolder,
-                    totals = totals,
-                    seeded = seeded,
-                    produced = produced,
-                    ingredients = ingredients,
-                    thrown = thrown,
-                    at = where,
-                    epochMillis = epochMillis,
-                    productDamage = productDamage
-                ) { gains ->
-                    logger.log(
-                        Level.FINE,
-                        "Craft by $playerHolder produced $gains item kinds, and none uniquely matched " +
-                                "${produced ?: "an unknown recipe"}. Not recorded.",
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: IllegalStateException) {
-                logger.failed(
-                    "Untracked ingredients in a craft by $playerHolder",
-                    e,
-                    Then.NOT_RECORDED,
-                    Level.FINE,
-                )
-            }
-        }
+        val craft = PlayerCraft(
+            player = playerHolder,
+            ingredients = ingredients,
+            recipeMakes = produced,
+            pockets = totals,
+            // Diffed here, in click order: on the storage thread a second craft had already moved the snapshot on
+            changes = differ.diffIfSeeded(playerHolder, totals),
+            thrown = thrown,
+            damage = productDamage,
+        )
+        material.craft(Deed(CauseKind.CRAFT, playerHolder, where), craft)
     }
 }
 

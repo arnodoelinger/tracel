@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
@@ -53,23 +54,23 @@ class HopperListener(capture: EventCapture, private val frozen: FreezeGuard) : T
             val from = event.source.real()
             val into = event.destination.real()
             later(at) {
-                if (seedSource) material.seedOnOpen(
-                    source,
-                    from.toItemTotals().shifted(moved, +1),
-                    pos,
-                    baseline = true
+                if (seedSource) material.opened(
+                    deed = Deed(CauseKind.NATURAL, at = pos),
+                    holder = source,
+                    totals = from.toItemTotals().shifted(moved, +1),
+                    baseline = true,
                 )
-                if (seedDestination) material.seedOnOpen(
-                    destination,
-                    into.toItemTotals().shifted(moved, -1),
-                    pos,
-                    baseline = true
+                if (seedDestination) material.opened(
+                    deed = Deed(CauseKind.NATURAL, at = pos),
+                    holder = destination,
+                    totals = into.toItemTotals().shifted(moved, -1),
+                    baseline = true,
                 )
                 seeding -= source
                 seeding -= destination
             }
         }
-        material.settleLater(at, CauseKind.HOPPER, mapOf(source to event.source, destination to event.destination))
+        material.automation.settleLater(at, CauseKind.HOPPER, mapOf(source to event.source, destination to event.destination))
     }
 }
 

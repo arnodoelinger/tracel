@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.listener.support.lectern
 
-import com.tracel.engine.world.BlockNotes
+import com.tracel.engine.store.BlockNotes
 import com.tracel.model.world.BlockPos
 import com.tracel.platform.paper.util.concurrent.DiskMirror
 

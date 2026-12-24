@@ -1,6 +1,6 @@
 package com.tracel.storage.chrono
 
-import com.tracel.engine.world.Chronicle
+import com.tracel.engine.store.Chronicle
 import com.tracel.model.world.WorldId
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.diagenesis.Hint

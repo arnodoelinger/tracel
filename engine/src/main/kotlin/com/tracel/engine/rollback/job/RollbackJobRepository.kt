@@ -24,7 +24,9 @@ public interface RollbackJobRepository {
     public suspend fun save(record: RollbackJobRecord)
 
     /**
-     * Writes down what a job is about to do, before it does it. Not on the undo stack until [finish].
+     * Writes down what a job is about to do, before it does it.
+     *
+     * Not on the undo stack until [finish].
      */
     public suspend fun begin(record: RollbackJobRecord) {}
 
@@ -34,7 +36,8 @@ public interface RollbackJobRepository {
     public suspend fun rehearse(steps: List<StructureStep>) {}
 
     /**
-     * Everything [id] needs to be finished after a crash is on disk: from here on the books may move.
+     * Everything [id] needs to be finished after a crash is on disk: from here on
+     * the books may move.
      */
     public suspend fun ready(id: RollbackJobId) {}
 
@@ -56,7 +59,8 @@ public interface RollbackJobRepository {
     public suspend fun stays(id: RollbackJobId) {}
 
     /**
-     * Takes [id] off the undo stack. Its record stays until the world is saved without it, see [settled].
+     * Takes [id] off the undo stack. Its record stays until the world is saved
+     * without it, see [settled].
      */
     public suspend fun undone(id: RollbackJobId) {
         markUndone(id)
@@ -73,7 +77,8 @@ public interface RollbackJobRepository {
     public suspend fun settled(job: CutShort) {}
 
     /**
-     * Job by [id], while its record is kept: [markUndone] and eviction past [depth] forget it.
+     * Job by [id], while its record is kept: [markUndone] and eviction
+     * past [depth] forget it.
      */
     public suspend fun find(id: RollbackJobId): RollbackJobRecord?
 
@@ -93,7 +98,8 @@ public interface RollbackJobRepository {
     public suspend fun isUndoable(id: RollbackJobId): Boolean
 
     /**
-     * Takes [id] off the undo stack and forgets its record. An undone job has nothing left to undo.
+     * Takes [id] off the undo stack and forgets its record. An undone job has
+     * nothing left to undo.
      */
     public suspend fun markUndone(id: RollbackJobId)
 

@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.log.EventLog
 import com.tracel.engine.store.Counters
+import com.tracel.engine.store.EventLog
 import com.tracel.model.event.ActorEvent
 import com.tracel.model.event.EventKind
 import com.tracel.model.holder.HolderId

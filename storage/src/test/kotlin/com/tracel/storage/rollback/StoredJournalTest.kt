@@ -28,13 +28,13 @@ class StoredJournalTest {
         }
 
     @Test
-    fun `completed is the marked steps, not a probe of every index up to count`(@TempDir dir: Path) = runTest {
+    fun `only the marked steps of the job are completed`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             val job = RollbackJobId(9)
             stack.journal.markCompleted(job, 0)
             stack.journal.markCompleted(job, 7)
-            assertEquals(setOf(0, 7), stack.journal.completed(job, 10_000))
-            assertEquals(emptySet<Int>(), stack.journal.completed(RollbackJobId(8), 10_000))
+            assertEquals(setOf(0, 7), (0 until 10).filterTo(HashSet()) { stack.journal.isCompleted(job, it) })
+            assertFalse(stack.journal.isCompleted(RollbackJobId(8), 0))
         }
     }
 

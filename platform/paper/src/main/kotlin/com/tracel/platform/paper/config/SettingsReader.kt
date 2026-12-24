@@ -2,10 +2,10 @@ package com.tracel.platform.paper.config
 
 import com.tracel.api.access.Grant
 import com.tracel.engine.rollback.job.RollbackJobRepository
-import com.tracel.engine.store.PurgeCategory
-import com.tracel.engine.store.StoreLocks
-import com.tracel.engine.store.StoreSettings
-import com.tracel.engine.store.StoreSync
+import com.tracel.engine.store.admin.PurgeCategory
+import com.tracel.engine.store.admin.StoreLocks
+import com.tracel.engine.store.admin.StoreSettings
+import com.tracel.engine.store.admin.StoreSync
 import com.tracel.platform.paper.services.monitoring.GovernorSettings
 import com.tracel.platform.paper.util.units.parseBytes
 import com.tracel.platform.paper.util.units.parseDuration

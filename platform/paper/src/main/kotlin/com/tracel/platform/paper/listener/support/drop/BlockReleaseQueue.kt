@@ -1,20 +1,19 @@
 package com.tracel.platform.paper.listener.support.drop
 
 import com.tracel.annotations.Unstable
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
-import com.tracel.model.world.BlockPos
+import com.tracel.model.item.Quantity
 import com.tracel.platform.common.failure.Then
 import com.tracel.platform.common.failure.failed
 import com.tracel.platform.common.storage.UnitOfWork
 import com.tracel.platform.paper.listener.support.flow.flowsFor
-import com.tracel.platform.paper.listener.support.flow.worldgenMintFlows
 import com.tracel.platform.paper.util.concurrent.GameClock
 import com.tracel.platform.paper.util.concurrent.RefCount
 import com.tracel.platform.common.failure.messageOrName
@@ -51,22 +50,13 @@ class BlockReleaseQueue(
     private class Batch(
         val releases: List<BlockRelease>,
         val tokens: LongArray,
-        val cause: CauseKind,
-        val causedBy: HolderId?,
-        val epochMillis: Long,
-        val at: BlockPos?,
+        val deed: Deed,
         val closesAt: Long,
     ) {
         var believed: List<Map<ItemKey, Long>>? = null
     }
 
-    private class FollowUp(
-        val flow: Flow,
-        val cause: CauseKind,
-        val causedBy: HolderId?,
-        val epochMillis: Long,
-        val at: BlockPos?
-    )
+    private class FollowUp(val deed: Deed, val flow: Flow)
 
     /**
      * [drop] spawned inside the window [token] belongs to; whatever happens to it waits for that window,
@@ -86,48 +76,34 @@ class BlockReleaseQueue(
     }
 
     /**
-     * Queues [flow] behind the window [flow]'s source drop is waiting for.
+     * Queues a move behind the window its source drop is waiting for.
      *
      * A hopper under a farm or a player standing on the block picks the drop up in a tick or two; booked
      * at once that pickup found no lot and was rejected, and the item went off the books for good.
      *
-     * @return `false` when the drop waits for nothing and the flow can go straight to the ledger.
+     * @return `false` when the drop waits for nothing and the move can go straight to the ledger.
      */
-    fun afterRelease(
-        flow: Flow,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        epochMillis: Long,
-        at: BlockPos? = null
-    ): Boolean {
-        val token = waitingOn[flow.source] ?: return false
-        followUps.computeIfAbsent(token) { ConcurrentLinkedQueue() } += FollowUp(flow, cause, causedBy, epochMillis, at)
+    fun afterRelease(deed: Deed, item: ItemKey, count: Long, from: HolderId, to: HolderId): Boolean {
+        val token = waitingOn[from] ?: return false
+        followUps.computeIfAbsent(token) { ConcurrentLinkedQueue() } +=
+            FollowUp(deed, Flow(item, Quantity(count), from, to, FlowKind.MOVE))
         return true
     }
 
     /**
      * Region-thread open: the claim window must exist before the next tick's vanilla spawn.
      */
-    fun open(
-        releases: List<BlockRelease>,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        epochMillis: Long,
-        at: BlockPos? = null,
-    ) {
+    fun open(deed: Deed, releases: List<BlockRelease>) {
         if (releases.isEmpty()) return
         val tokens = LongArray(releases.size) { i ->
             (val world, val x, val y, val z) = releases[i]
             blockDrops.open(world, x, y, z)
         }
         open += Batch(
-            releases,
-            tokens,
-            cause,
-            causedBy,
-            epochMillis,
-            at,
-            GameClock.now() + CLAIM_WINDOW_TICKS
+            releases = releases,
+            tokens = tokens,
+            deed = deed,
+            closesAt = GameClock.now() + CLAIM_WINDOW_TICKS,
         )
     }
 
@@ -207,78 +183,39 @@ class BlockReleaseQueue(
                         batch.believed?.getOrNull(i).orEmpty(),
                         results[i]
                     )
-                    val ledger = ledger.totalsAt(release.holder).mapValues { it.value.raw }
-                    val unseen = contents.mapValues { [key, qty] -> qty - (ledger[key] ?: 0L) }.filterValues { it > 0L }
-                    if (unseen.isNotEmpty()) recorder.recordDirect(
-                        worldgenMintFlows(unseen, release.holder),
-                        batch.epochMillis - 1,
-                        CauseKind.NATURAL,
-                        null,
-                        batch.at
-                    )
+                    recorder.topUp(batch.deed.unseen(), release.holder, contents)
                     flowsFor(release.holder, contents, results[i])
                 }
                 batch to flows
             }
             for ([batch, flows] in work) {
-                if (flows.isEmpty()) continue
-                // Savepoint per batch: one unseen-material failure must not unwind the rest of the commit
-                val mark = unit.mark()
-                try {
-                    val [mints, rest] = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
-                    if (mints.isNotEmpty()) recorder.recordDirect(
-                        mints,
-                        batch.epochMillis - 1,
-                        CauseKind.NATURAL,
-                        null,
-                        batch.at
-                    )
-                    if (rest.isNotEmpty()) recorder.recordDirect(
-                        rest,
-                        batch.epochMillis,
-                        batch.cause,
-                        batch.causedBy,
-                        batch.at
-                    )
-                    unit.release(mark)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: IllegalStateException) {
-                    unit.rollbackTo(mark)
-                    logger.failed(
-                        "Block release touched untracked material",
-                        e,
-                        Then.NOT_RECORDED,
-                        Level.FINE,
-                    )
+                val [mints, rest] = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
+                attempting("Block release touched untracked material") {
+                    recorder.book(batch.deed.unseen(), mints)
+                    recorder.book(batch.deed, rest)
                 }
             }
             for (follow in after) {
-                val mark = unit.mark()
-                try {
-                    recorder.recordDirect(
-                        listOf(follow.flow),
-                        follow.epochMillis,
-                        follow.cause,
-                        follow.causedBy,
-                        follow.at
-                    )
-                    unit.release(mark)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: IllegalStateException) {
-                    unit.rollbackTo(mark)
-                    logger.failed(
-                        "Move off a claimed drop found nothing to move",
-                        e,
-                        Then.NOT_RECORDED,
-                        Level.FINE,
-                    )
+                attempting("Move off a claimed drop found nothing to move") {
+                    recorder.book(follow.deed, listOf(follow.flow))
                 }
             }
         }
 
         for ([batch, _] in finished) batch.releases.forEach { differ.forget(it.holder) }
+    }
+
+    private suspend fun attempting(failed: String, work: suspend () -> Unit) {
+        val mark = unit.mark()
+        try {
+            work()
+            unit.release(mark)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: IllegalStateException) {
+            unit.rollbackTo(mark)
+            logger.failed(failed, e, Then.NOT_RECORDED, Level.FINE)
+        }
     }
 
     companion {

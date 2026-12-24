@@ -1,7 +1,6 @@
 package com.tracel.engine.rollback
 
 import com.tracel.engine.ledger.LotLedger
-import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
 import com.tracel.engine.log.foreign.ForeignHistory
@@ -28,7 +27,6 @@ import java.util.UUID
 public interface RollbackHost {
     public val worldLog: WorldLog
     public val log: TransactionLog
-    public val repo: LotRepository
     public val ledger: LotLedger
     public val counters: Counters
     public val jobs: RollbackJobRepository

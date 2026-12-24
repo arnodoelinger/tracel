@@ -4,7 +4,6 @@ import com.tracel.model.item.Quantity
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.diamondBlock
-import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.LedgerHarness
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
@@ -27,7 +26,7 @@ class LotLedgerTest {
     @Test
     fun `totalsAt drops an item key once it is withdrawn to zero`() = runTest {
         world.mint(chest, diamond, 4)
-        world.ledger.withdraw(chest, diamond, Quantity(4), world.nextTxn())
+        world.ledger.takeFifo(chest, diamond, Quantity(4), world.nextTxn())
 
         assertEquals(emptyMap<Any, Any>(), world.ledger.totalsAt(chest))
     }
@@ -45,7 +44,7 @@ class LotLedgerTest {
         val older = world.mint(chest, diamond, 3)
         world.mint(chest, diamond, 5)
 
-        val taken = world.ledger.withdraw(chest, diamond, Quantity(3), world.nextTxn())
+        val taken = world.ledger.takeFifo(chest, diamond, Quantity(3), world.nextTxn())
 
         assertEquals(listOf(older.id), taken.map { it.lotId })
         assertEquals(5L, world.count(chest, diamond))
@@ -56,10 +55,10 @@ class LotLedgerTest {
         world.mint(chest, diamond, 10)
         world.mint(chest, diamond, 4)
 
-        world.ledger.withdraw(chest, diamond, Quantity(3), world.nextTxn())
+        world.ledger.takeFifo(chest, diamond, Quantity(3), world.nextTxn())
         assertEquals(listOf(7L, 4L), world.repo.accountQueue(chest, diamond).map { it.remaining.raw })
 
-        val second = world.ledger.withdraw(chest, diamond, Quantity(7), world.nextTxn())
+        val second = world.ledger.takeFifo(chest, diamond, Quantity(7), world.nextTxn())
         assertEquals(7L, second.single().quantity.raw)
         assertEquals(4L, world.count(chest, diamond))
     }
@@ -68,7 +67,7 @@ class LotLedgerTest {
     fun `a withdrawal larger than the account holds destroys nothing`() = runTest {
         world.mint(chest, diamond, 4)
 
-        assertThrows<IllegalStateException> { world.ledger.withdraw(chest, diamond, Quantity(10), world.nextTxn()) }
+        assertThrows<IllegalStateException> { world.ledger.takeFifo(chest, diamond, Quantity(10), world.nextTxn()) }
 
         assertEquals(mapOf(diamond to Quantity(4)), world.ledger.totalsAt(chest))
         assertEquals(4L, world.census(diamond))
@@ -79,7 +78,7 @@ class LotLedgerTest {
         world.mint(chest, diamond, 3)
         world.mint(chest, diamond, 3)
 
-        assertThrows<IllegalStateException> { world.ledger.withdraw(chest, diamond, Quantity(7), world.nextTxn()) }
+        assertThrows<IllegalStateException> { world.ledger.takeFifo(chest, diamond, Quantity(7), world.nextTxn()) }
 
         assertEquals(mapOf(diamond to Quantity(6)), world.ledger.totalsAt(chest))
         assertEquals(2, world.repo.accountQueue(chest, diamond).size)
@@ -93,6 +92,6 @@ class LotLedgerTest {
 
         world.repo.relocate(chest, to)
 
-        assertEquals(older.id, world.ledger.withdraw(to, diamond, Quantity(1), world.nextTxn()).single().lotId)
+        assertEquals(older.id, world.ledger.takeFifo(to, diamond, Quantity(1), world.nextTxn()).single().lotId)
     }
 }

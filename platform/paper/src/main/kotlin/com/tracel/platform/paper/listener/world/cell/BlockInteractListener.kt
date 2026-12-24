@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
@@ -117,7 +118,8 @@ class BlockInteractListener(capture: EventCapture, private val differ: SnapshotD
         if (event.action == Action.RIGHT_CLICK_BLOCK && ejected != null && !ejected.isEmpty) {
             val holder = block.toHolderId()
             material.releasing(
-                listOf(
+                deed = Deed(CauseKind.PLAYER_ACTION, HolderId.Player(player.uniqueId), block.toBlockPos()),
+                releases = listOf(
                     BlockRelease(
                         holder,
                         block.world,
@@ -127,9 +129,6 @@ class BlockInteractListener(capture: EventCapture, private val differ: SnapshotD
                         mapOf(ejected.toItemKey() to ejected.amount.toLong())
                     )
                 ),
-                CauseKind.PLAYER_ACTION,
-                HolderId.Player(player.uniqueId),
-                at = block.toBlockPos(),
             )
             later(block.location) { differ.rebaseline(holder, emptyMap()) }
         } else if (cargo) {
@@ -185,21 +184,19 @@ class BlockInteractListener(capture: EventCapture, private val differ: SnapshotD
         later(block.location, ticks = 2L) {
             cargoScheduled.remove(key)
             val holder = block.toHolderId()
-            runCatching { block.cargoSlots() }.getOrNull()?.let { material.captureSlotLayout(holder, it) }
+            runCatching { block.cargoSlots() }.getOrNull()?.let { material.layouts.capture(holder, it) }
             val after = totalsOf(block, discInHand[player.uniqueId])
             val gained = before?.let { creativeGains(it, after) }.orEmpty()
             val creative = player.gameMode == GameMode.CREATIVE && gained.isNotEmpty()
             val causedBy = HolderId.Player(player.uniqueId)
             if (creative) {
-                material.direct(
-                    gained.map { [itemKey, qty] -> Flow(itemKey, Quantity(qty), CREATIVE_SOURCE, holder, FlowKind.MINT) },
-                    CauseKind.PLAYER_ACTION,
-                    causedBy,
-                    block.toBlockPos(),
+                material.book(
+                    deed = Deed(CauseKind.PLAYER_ACTION, causedBy, block.toBlockPos()),
+                    flows = gained.map { [itemKey, qty] -> Flow(itemKey, Quantity(qty), CREATIVE_SOURCE, holder, FlowKind.MINT) },
                 )
                 differ.rebaseline(holder, after)
             }
-            material.reconcile(
+            material.reads.reconcile(
                 inventories = listOf(player.inventory),
                 player = player,
                 extra = if (creative) emptyMap() else mapOf(holder to after),

@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.services.monitoring
 
 import com.tracel.engine.capture.world.EntityCaptureQueue
-import com.tracel.engine.store.StoreAdmin
-import com.tracel.engine.store.WritesStop
+import com.tracel.engine.store.admin.StoreAdmin
+import com.tracel.engine.store.admin.WritesStop
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.bukkit.server.killServer
 import kotlinx.coroutines.CoroutineScope

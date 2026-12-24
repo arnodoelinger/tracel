@@ -5,7 +5,7 @@ import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.isPseudo
 import com.tracel.model.item.ItemKey
 import com.tracel.model.item.Quantity
-import com.tracel.model.lot.Lot
+import com.tracel.model.lot.AccountLot
 import com.tracel.model.lot.LotEdge
 import com.tracel.model.lot.LotId
 import com.tracel.model.lot.LotPortion
@@ -16,12 +16,8 @@ import com.tracel.model.transaction.TxnId
  * Sends [quantity] of [itemKey] that came from [lotId] back to [to], the way
  * a rollback gives material back.
  *
- * What happens depends on what [from] still holds of that lot:
- *
- * - Exactly [quantity]: the placement moves whole
- * - More: [quantity] is split off the lot and moved
- * - Less, or nothing because it was split or moved on: the pieces the lot split into are followed,
- *   and only what they cannot cover is taken by FIFO
+ * A lot that is still whole keeps its place in the queue. One that was split or moved on
+ * is followed, see [takeBack].
  */
 internal suspend fun LotLedger.moveBack(
     from: HolderId,
@@ -31,21 +27,15 @@ internal suspend fun LotLedger.moveBack(
     quantity: Quantity,
     txn: TxnId,
 ): Unit = atomically {
-    val traced = repo.placementOf(from, lotId)?.remaining?.raw ?: 0L
-    when {
-        traced > quantity.raw -> deposit(to, listOf(takeExactly(from, lotId, quantity, txn)))
-        traced == quantity.raw -> repo.rehome(from, to, lotId)
-
-        // Moved or split since: follow its pieces, as a withdrawal does, before any FIFO fallback
-        else -> deposit(to, withdrawBack(from, lotId, itemKey, quantity, txn))
+    if (placementOf(from, lotId)?.remaining == quantity) {
+        val _ = rehome(from, to, lotId)
+    } else {
+        placeAll(to, takeBack(from, lotId, itemKey, quantity, txn))
     }
 }
 
 /**
- * Burns [quantity] of [itemKey] that came from [lotId] where it sits at [from], following
- * split pieces and falling back to FIFO for what they cannot cover.
- *
- * The burn-side twin of [moveBack].
+ * Burns [quantity] of [itemKey] that came from [lotId]. The burn-side twin of [moveBack].
  */
 internal suspend fun LotLedger.burnBack(
     from: HolderId,
@@ -55,17 +45,16 @@ internal suspend fun LotLedger.burnBack(
     reason: SinkKind,
     txn: TxnId,
 ): Unit = atomically {
-    deposit(HolderId.Sink(reason), withdrawBack(from, lotId, itemKey, quantity, txn))
+    placeAll(HolderId.Sink(reason), takeBack(from, lotId, itemKey, quantity, txn))
 }
 
 /**
- * Does a craft again that a rollback unmade: the exact inverse of the [withdrawExact]
- * and [restore] pair an unmake does.
+ * Does a craft again that a rollback unmade: [inputs] are consumed at [holder] and every one of
+ * [outputs] is put back where it was.
  *
- * [inputs] are consumed at [holder], following split pieces. Pieces other than the original
- * lot, such as a split part or a stand-in taken by FIFO, are linked to what the craft made
- * by a [LotEdge.Transform]; without that edge a later rollback of the piece's own history found
- * nothing to put back. Then every output is [restore]d where it was.
+ * What was consumed can differ from last time: a split part, a stand-in taken by FIFO.
+ * The edges to the product follow it; without them a later rollback of the piece's own history
+ * found it gone and put nothing back.
  */
 internal suspend fun LotLedger.recraft(
     holder: HolderId,
@@ -73,21 +62,19 @@ internal suspend fun LotLedger.recraft(
     inputs: List<Pair<LotId, Quantity>>,
     txn: TxnId,
 ): Unit = atomically {
-    val taken = inputs.flatMap { [lotId, quantity] -> withdrawBack(holder, lotId, repo.lot(lotId).itemKey, quantity, txn) }
-    val output = outputs.firstOrNull()?.second?.lotId?.let { madeAs(it) }
-    if (output != null) {
+    val taken = inputs.flatMap { [lotId, quantity] -> takeBack(holder, lotId, lot(lotId).itemKey, quantity, txn) }
+    val made = outputs.firstOrNull()?.let { [_, portion] -> madeAs(portion.lotId) }
+    if (made != null) {
         val before = inputs.mapTo(HashSet()) { it.first }
         val now = taken.mapTo(HashSet()) { it.lotId }
-
-        for (lotId in before - now) repo.removeEdge(lotId, output)
-
-        // A split piece or a FIFO stand-in went into the remade output too: without the edge it just
-        // vanished, and a later rollback of its own history found it gone and put nothing back.
-        for ([piece, amount] in taken) {
-            if (piece !in before) repo.recordEdge(LotEdge.Transform(output, piece, amount, txn, holder))
+        for (lotId in before - now) removeEdge(lotId, made)
+        for ((lotId, quantity) in taken) {
+            if (lotId !in before) recordEdge(LotEdge.Transform(made, lotId, quantity, txn, holder))
         }
     }
-    for ([at, portion] in outputs) restore(at, portion.lotId, portion.quantity)
+    for ([at, portion] in outputs) {
+        val _ = place(at, portion.lotId, portion.quantity)
+    }
 }
 
 /**
@@ -99,41 +86,22 @@ internal suspend fun LotLedger.compensate(
     originalLotId: LotId,
     quantity: Quantity,
     txn: TxnId,
-    job: RollbackJobId
-): Lot =
-    atomically {
-        val itemKey = repo.lot(originalLotId).itemKey
-        val lot = repo.createLot(itemKey, quantity, txn)
-        repo.place(holder, lot.id, quantity)
-        repo.recordEdge(LotEdge.Compensate(lot.id, originalLotId, quantity, job))
-        lot
-    }
-
-/**
- * The lot [job] created in place of [originalLotId], or `null` if it created none.
- */
-internal suspend fun LotLedger.compensationOf(originalLotId: LotId, job: RollbackJobId): LotId? =
-    repo.findCompensateEdge(originalLotId, job)?.child
-
-/**
- * Forgets the [LotEdge.Compensate] that [job] recorded for [originalLotId], if there is one.
- * The stand-in lot stays.
- */
-internal suspend fun LotLedger.uncompensate(originalLotId: LotId, job: RollbackJobId): Unit = atomically {
-    (val child, val parent) = repo.findCompensateEdge(originalLotId, job) ?: return@atomically
-    repo.removeEdge(parent, child)
+    job: RollbackJobId,
+): Unit = atomically {
+    val standIn = mint(holder, lot(originalLotId).itemKey, quantity, txn)
+    recordEdge(LotEdge.Compensate(standIn.id, originalLotId, quantity, job))
 }
 
 private suspend fun LotLedger.madeAs(piece: LotId): LotId {
     var lot = piece
     while (true) {
-        val into = repo.edgesInto(lot)
+        val into = edgesInto(lot)
         if (into.any { it is LotEdge.Transform }) return lot
         lot = into.firstNotNullOfOrNull { (it as? LotEdge.Split)?.parent } ?: return piece
     }
 }
 
-private suspend fun LotLedger.withdrawBack(
+private suspend fun LotLedger.takeBack(
     from: HolderId,
     lotId: LotId,
     itemKey: ItemKey,
@@ -147,28 +115,26 @@ private suspend fun LotLedger.withdrawBack(
     while (owed > 0L && frontier.isNotEmpty()) {
         val id = frontier.removeFirst()
         if (!seen.add(id)) continue
-        val placed = repo.placementOf(from, id)?.remaining
+        val placed = placementOf(from, id)
         if (placed == null) {
-            for (edge in repo.edgesFrom(id)) if (edge is LotEdge.Split) frontier += edge.child
-        } else if (placed.raw <= owed) {
-            taken += withdrawExact(from, id)
-            owed -= placed.raw
-        } else {
-            taken += takeExactly(from, id, Quantity(owed), txn)
-            owed = 0L
+            for (edge in edgesFrom(id)) if (edge is LotEdge.Split) frontier += edge.child
+            continue
         }
+        val portion = if (placed.remaining.raw <= owed) takeLot(from, id) else takePart(placed, Quantity(owed), txn)
+        taken += portion
+        owed -= portion.quantity.raw
     }
-    if (owed > 0L && !from.isPseudo()) taken += withdraw(from, itemKey, Quantity(owed), txn)
+    if (owed > 0L && !from.isPseudo()) taken += takeFifo(from, itemKey, Quantity(owed), txn)
     return taken
 }
 
-private suspend fun LotLedger.takeExactly(holder: HolderId, lotId: LotId, quantity: Quantity, txn: TxnId): LotPortion {
-    (val lot, val remaining) = repo.placementOf(holder, lotId) ?: error("Lot $lotId is not currently placed at $holder.")
-    val left = (remaining - quantity) ?: return withdrawExact(holder, lotId)
-    val taken = repo.createLot(lot.itemKey, quantity, txn)
-    val kept = repo.createLot(lot.itemKey, left, txn)
-    repo.recordEdge(LotEdge.Split(taken.id, lotId, quantity))
-    repo.recordEdge(LotEdge.Split(kept.id, lotId, left))
-    repo.replace(holder, lotId, kept.id, left)
+private suspend fun LotLedger.takePart(placed: AccountLot, quantity: Quantity, txn: TxnId): LotPortion {
+    (val id, val itemKey) = placed.lot
+    val left = checkNotNull(placed.remaining - quantity) { "Taking all of lot $id is not a split." }
+    val taken = createLot(itemKey, quantity, txn)
+    val kept = createLot(itemKey, left, txn)
+    recordEdge(LotEdge.Split(taken.id, id, quantity))
+    recordEdge(LotEdge.Split(kept.id, id, left))
+    replace(placed.holder, id, kept.id, left)
     return LotPortion(taken.id, quantity)
 }

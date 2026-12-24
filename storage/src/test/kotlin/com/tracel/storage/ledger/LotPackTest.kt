@@ -36,11 +36,11 @@ class LotPackTest {
                 val pointers = stack.rows(Tag.LOT_PACK)
                 assertEquals(1_000, pointers.size)
 
-                val moved = stack.ledger.moveExactAll(thief, chest, lots)
+                val moved = stack.ledger.rehomeAll(thief, chest, lots)
                 assertEquals(1_000, moved.size)
                 assertEquals(pointers, stack.rows(Tag.LOT_PACK), "whole packs move; the lots inside them do not")
-                assertEquals(1_000L, stack.ledger.totalAt(chest, diamond)?.raw)
-                assertEquals(null, stack.ledger.totalAt(thief, diamond))
+                assertEquals(1_000L, stack.ledger.totalOf(chest, diamond))
+                assertEquals(0L, stack.ledger.totalOf(thief, diamond))
                 assertEquals(
                     lots,
                     stack.repo.accountQueue(chest, diamond).map { it.lot.id },

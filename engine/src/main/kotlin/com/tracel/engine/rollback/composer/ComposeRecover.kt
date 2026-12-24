@@ -51,10 +51,6 @@ private suspend fun RollbackComposer.recover(cut: CutShort): Recovered {
     }
 }
 
-/**
- * [record] without what somebody changed after it: that is theirs,
- * whichever of the two the world has.
- */
 private suspend fun RollbackComposer.withoutTouched(record: RollbackJobRecord): RollbackJobRecord {
     val later = host.worldLog.query(LookupFilter(since = record.executedAtMillis, limit = Int.MAX_VALUE))
         .filter { it.causedBy != null }

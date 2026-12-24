@@ -1,7 +1,5 @@
 package com.tracel.tests.lease
 
-import com.tracel.engine.rollback.journal.CrashPoint
-import com.tracel.engine.rollback.journal.SimulatedCrash
 import com.tracel.model.rollback.LeaseAcquisition
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackTarget
@@ -14,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class JournalExecutorLeaseTest {
+class RollbackLeaseTest {
     private val world = LedgerHarness()
     private val chest = block(0, 64, 0)
     private val steve = player(1)
@@ -30,32 +28,18 @@ class JournalExecutorLeaseTest {
     fun `a completed job releases its lease`() = runTest {
         val plan = planned()
 
-        world.journalExecutor().execute(world.acquireLease(job, plan), plan, RollbackTarget.Uniform(chest))
+        world.apply(job, plan, RollbackTarget.Uniform(chest))
 
         assertInstanceOf(LeaseAcquisition.Granted::class.java, world.leases.acquire(rival, plan.touchedLots))
     }
 
     @Test
-    fun `a job interrupted mid-flight keeps its lease`() = runTest {
-        val plan = planned()
-        val lease = world.acquireLease(job, plan)
-
-        val crash = runCatching {
-            world.journalExecutor().execute(lease, plan, RollbackTarget.Uniform(chest), CrashPoint.before(0))
-        }.exceptionOrNull()
-
-        assertTrue(crash is SimulatedCrash)
-        assertInstanceOf(LeaseAcquisition.Denied::class.java, world.leases.acquire(rival, plan.touchedLots))
-    }
-
-    @Test
     fun `a job that fails gives its lease back`() = runTest {
         val plan = planned()
-        val lease = world.acquireLease(job, plan)
         world.burn(steve, diamond, 10)
 
         val failure = runCatching {
-            world.journalExecutor().execute(lease, plan, RollbackTarget.Uniform(chest))
+            world.apply(job, plan, RollbackTarget.Uniform(chest))
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalStateException, "the step should have failed, got $failure")

@@ -2,6 +2,7 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.ActionKind
@@ -297,10 +298,8 @@ class BlockChangeListener(
         val plants = touched.filter { it.type in WaterPlant.materials }
         if (plants.isNotEmpty()) {
             material.releasing(
+                deed = Deed(cause, by, event.block.toBlockPos()),
                 releases = plants.map { BlockRelease(it.toPlacedBlockId(), it) },
-                cause = cause,
-                causedBy = by,
-                at = event.block.toBlockPos()
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.holder.HolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
@@ -9,6 +10,7 @@ import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.listener.support.flow.worldgenMintFlows
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.flow.causeOr
 import org.bukkit.entity.Player
@@ -27,13 +29,8 @@ class LootCaptureListener(capture: EventCapture) : TracelListener(capture) {
         if (totals.isEmpty()) return
         val by = (event.entity as? Player)?.let { HolderId.Player(it.uniqueId) }
         val at = inventory.location?.block?.toBlockPos()
-        material.minted(
-            totals = totals,
-            into = holder,
-            cause = causeOr(by, CauseKind.NATURAL),
-            causedBy = by,
-            at = at,
-        )
+        for ([item, count] in totals) material.adjust(holder, item, count)
+        material.book(Deed(causeOr(by, CauseKind.NATURAL), by, at), worldgenMintFlows(totals, holder))
     }
 
     @Observes
@@ -43,10 +40,8 @@ class LootCaptureListener(capture: EventCapture) : TracelListener(capture) {
         val block = event.block
         val by = event.player?.let { HolderId.Player(it.uniqueId) }
         material.releasing(
+            deed = Deed(causeOr(by, CauseKind.NATURAL), by, block.toBlockPos()),
             releases = listOf(BlockRelease(block.toHolderId(), block.world, block.x, block.y, block.z, totals)),
-            cause = causeOr(by, CauseKind.NATURAL),
-            causedBy = by,
-            at = block.toBlockPos(),
         )
     }
 }

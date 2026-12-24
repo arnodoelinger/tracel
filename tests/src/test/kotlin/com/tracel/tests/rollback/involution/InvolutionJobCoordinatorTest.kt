@@ -1,16 +1,17 @@
 package com.tracel.tests.rollback.involution
 
-import com.tracel.engine.rollback.journal.CrashPoint
-import com.tracel.engine.rollback.journal.SimulatedCrash
+import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.rollback.journal.memory.InMemoryJournal
 import com.tracel.model.lot.LotId
 import com.tracel.model.rollback.InvolutionOutcome
 import com.tracel.model.rollback.RollbackJobId
 import com.tracel.model.rollback.RollbackStep
+import com.tracel.tests.support.CrashingRepository
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
 import com.tracel.tests.support.Fixtures.player
 import com.tracel.tests.support.LedgerHarness
+import com.tracel.tests.support.SimulatedCrash
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -77,23 +78,25 @@ class InvolutionJobCoordinatorTest {
     }
 
     @Test
-    fun `a crash before any undo step still resumes to a correct final state`() = runTest {
-        val probe = rolledBack()
-        val stepCount = probe.world.undo(probe.job).steps.size
-
-        for (crashAt in 0 until stepCount) {
+    fun `a crash before any write of an undo leaves the ledger as it was, and the next one does it all`() = runTest {
+        var crashAt = 0
+        while (true) {
             val [world, _, job] = rolledBack()
             val journal = InMemoryJournal()
+            val dying = LotLedger(CrashingRepository(world.repo, crashAt))
 
-            val crash = runCatching { world.involutionCoordinator(journal).undo(job, CrashPoint.before(crashAt)) }
-            assertTrue(crash.exceptionOrNull() is SimulatedCrash, "crash before undo step $crashAt did not fire")
+            val crash = runCatching { world.involutionCoordinator(journal, dying).undo(job) }.exceptionOrNull() ?: break
+            assertTrue(crash is SimulatedCrash, "crash before write $crashAt should have fired, got $crash")
+            assertEquals(10L, world.count(chest, diamond), "crash before write $crashAt: nothing was half-done")
 
-            val resumed = world.involutionCoordinator(journal).undo(job)
+            val outcome = world.involutionCoordinator(journal).undo(job)
 
-            assertInstanceOf(InvolutionOutcome.Undone::class.java, resumed)
-            assertEquals(0L, world.count(chest, diamond), "crash before undo step $crashAt")
-            assertEquals(6L, world.count(steve, diamond), "crash before undo step $crashAt")
-            assertEquals(6L, world.census(diamond), "crash before undo step $crashAt: no duplication, no loss")
+            assertInstanceOf(InvolutionOutcome.Undone::class.java, outcome)
+            assertEquals(0L, world.count(chest, diamond), "crash before write $crashAt")
+            assertEquals(6L, world.count(steve, diamond), "crash before write $crashAt")
+            assertEquals(6L, world.census(diamond), "crash before write $crashAt: no duplication, no loss")
+            crashAt++
         }
+        assertTrue(crashAt > 0, "no write was ever interrupted")
     }
 }

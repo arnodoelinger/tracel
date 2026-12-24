@@ -1,24 +1,27 @@
 package com.tracel.engine.capture.material
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.ledger.craftFlows
+import com.tracel.engine.ledger.used
 import com.tracel.engine.log.TransactionLog
-import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
 import com.tracel.model.flow.FlowLot
 import com.tracel.model.flow.HolderDelta
 import com.tracel.model.holder.HolderId
-import com.tracel.model.holder.SinkKind
 import com.tracel.model.holder.SourceKind
+import com.tracel.model.item.ItemKey
+import com.tracel.model.item.Quantity
 import com.tracel.model.log.Seq
+import com.tracel.model.lot.LotPortion
 import com.tracel.model.lot.Product
 import com.tracel.model.transaction.Transaction
 import com.tracel.model.transaction.TxnId
-import com.tracel.model.world.BlockPos
 
 /**
- * Balances inventory deltas, applies them to the ledger, and logs one [Transaction].
+ * Applies what moved to the ledger and logs it as one [Transaction].
  */
 public class Recorder(
     private val ledger: LotLedger,
@@ -28,163 +31,118 @@ public class Recorder(
     private val nextSeq: suspend () -> Seq,
 ) {
     /**
-     * @return `null` when nothing moved — an empty diff is not a transaction.
+     * Works out who gave to whom and books it.
      *
-     * [mintShortfall] is for callers stating physical truth they watched happen. It names
+     * [mintable] is for callers stating physical truth they watched happen. It names
      * the holders whose ignorance is permanent.
      *
-     * @see shortfallMints
+     * @return `null` when nothing moved.
+     *
+     * @see coverShortfall
      */
     public suspend fun record(
+        deed: Deed,
         deltas: List<HolderDelta>,
-        epochMillis: Long,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        at: BlockPos? = null,
-        mintShortfall: ((HolderId) -> Boolean)? = null,
-    ): Transaction? =
-        recordDirect(deltas.toFlows(), epochMillis, cause, causedBy, at, mintShortfall)
+        mintable: (HolderId) -> Boolean = { false },
+    ): Transaction? = book(deed, deltas.toFlows(), mintable)
 
     /**
-     * [recordCraft] without what is left out. A product left out leaves only its
+     * Books [flows] as they are, but for what is left out. All of them or none.
+     */
+    public suspend fun book(
+        deed: Deed,
+        flows: List<Flow>,
+        mintable: (HolderId) -> Boolean = { false },
+    ): Transaction? {
+        val kept = if (deed.cause.isBookkeeping) flows else flows.mapNotNull(leftOut::trim)
+        if (kept.isEmpty()) return null
+        return ledger.atomically {
+            // Mints go first: the withdrawal needs them, and the row then says where the material came from
+            val all = ledger.coverShortfall(kept, mintable) + kept
+            val txn = nextTxnId()
+            val lots = all.flatMapIndexed { i, flow -> lotsOf(i, apply(flow, txn)) }
+            append(txn, deed, all, lots)
+        }
+    }
+
+    /**
+     * Everything [from] had is now at [to].
+     */
+    public suspend fun empty(deed: Deed, from: HolderId, to: HolderId): Transaction? {
+        val kind = if (to is HolderId.Sink) FlowKind.BURN else FlowKind.MOVE
+        return book(deed, ledger.totalsAt(from).map { [item, count] -> Flow(item, count, from, to, kind) })
+    }
+
+    /**
+     * Turns [ingredients] into [product]. A product left out leaves only its
      * ingredients, used up.
      *
-     * @return `null` when there was nothing left to record. The product's lot is the last one otherwise.
+     * @return `null` when there was nothing left to record.
      */
-    public suspend fun recordKeptCraft(
-        ingredients: List<Ingredient>,
-        product: Product,
-        epochMillis: Long,
-        causedBy: HolderId?,
-        at: BlockPos? = null,
-        cause: CauseKind = CauseKind.CRAFT,
-    ): Transaction? {
-        val kept = ingredients.filterNot { leftOut.item(it.itemKey) || leftOut.holder(it.holder) }
-        if (!leftOut.item(product.itemKey) && !leftOut.holder(product.holder)) {
-            return recordCraft(
-                ingredients = kept,
-                product = product,
-                epochMillis = epochMillis,
-                causedBy = causedBy?.takeUnless(leftOut::holder),
-                at = at,
-                cause = cause,
-            )
+    public suspend fun craft(deed: Deed, ingredients: List<Ingredient>, product: Product): Transaction? {
+        val kept = ingredients.filterNot { leftOut.covers(it.holder, it.itemKey) }
+        if (leftOut.covers(product.holder, product.itemKey)) return book(deed, kept.map { it.used(FlowKind.BURN) })
+
+        return ledger.atomically {
+            val txn = nextTxnId()
+            (val output, val consumed) = ledger.craft(kept, product, txn)
+            val lots = consumed.flatMapIndexed(::lotsOf) + FlowLot(kept.size, output.id, product.quantity)
+            append(txn, deed, craftFlows(kept, product), lots)
         }
-        val used = kept.map { (val holder, val itemKey, val quantity) ->
-            Flow(
-                itemKey = itemKey,
-                quantity = quantity,
-                source = holder,
-                destination = HolderId.Sink(SinkKind.CRAFT_CONSUME),
-                kind = FlowKind.BURN,
-            )
-        }
-        return recordDirect(used, epochMillis, cause, causedBy, at)
     }
 
     /**
-     * Crafts through the ledger. Ingredients are already resolved, so
-     * the balancer is skipped.
+     * [holder] really has [actual]: what the ledger does not know of was the world's.
+     *
+     * @return what was missing.
      */
-    public suspend fun recordCraft(
-        ingredients: List<Ingredient>,
-        product: Product,
-        epochMillis: Long,
-        causedBy: HolderId?,
-        at: BlockPos? = null,
-        cause: CauseKind = CauseKind.CRAFT,
-    ): Transaction =
-        ledger.atomically {
-            val txn = nextTxnId()
-            (val output, val consumed) = ledger.craft(ingredients, product, txn)
-
-            val lots = consumed.flatMapIndexed { i, portions ->
-                portions.map { FlowLot(i, it.lotId, it.quantity) }
-            } + FlowLot(ingredients.size, output.id, product.quantity)
-
-            Transaction(
-                id = txn,
-                seq = nextSeq(),
-                epochMillis = epochMillis,
-                cause = cause,
-                causedBy = causedBy,
-                flows = craftFlows(ingredients, product),
-                lots = lots,
-                at = at,
-            ).also { log.append(it) }
-        }
+    public suspend fun topUp(deed: Deed, holder: HolderId, actual: Map<ItemKey, Long>): Map<ItemKey, Long> {
+        val known = ledger.totalsAt(holder)
+        val missing = actual.mapValues { [item, count] -> count - (known[item]?.raw ?: 0L) }.filterValues { it > 0L }
+        val source = HolderId.Source(SourceKind.WORLDGEN)
+        book(deed, missing.map { [item, count] -> Flow(item, Quantity(count), source, holder, FlowKind.MINT) })
+        return missing
+    }
 
     /**
-     * Logs [flows] as-is, but for what is left out. Use when the caller already knows the moves and
-     * balancing would get them wrong.
+     * Logs a row about [lots] without touching the ledger.
      */
-    public suspend fun recordDirect(
-        flows: List<Flow>,
-        epochMillis: Long,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        at: BlockPos? = null,
-        mintShortfall: ((HolderId) -> Boolean)? = null,
-    ): Transaction? {
-        if (cause.isBookkeeping) return append(flows, epochMillis, cause, causedBy, at, mintShortfall)
-        return append(
-            flows = flows.mapNotNull(leftOut::trim),
-            epochMillis = epochMillis,
-            cause = cause,
-            causedBy = causedBy?.takeUnless(leftOut::holder),
-            at = at,
-            mintShortfall = mintShortfall,
+    internal suspend fun note(deed: Deed, flows: List<Flow>, lots: List<FlowLot>): Transaction =
+        append(nextTxnId(), deed, flows, lots)
+
+    // The flow says how many, the lots say which ones
+    private suspend fun apply(flow: Flow, txn: TxnId): List<LotPortion> = when (flow.kind) {
+        FlowKind.MOVE, FlowKind.BURN -> ledger.move(
+            from = flow.source,
+            to = flow.destination,
+            itemKey = flow.itemKey,
+            quantity = flow.quantity,
+            txn = txn,
         )
+
+        FlowKind.MINT -> {
+            val lot = ledger.mint(flow.destination, flow.itemKey, flow.quantity, txn)
+            listOf(LotPortion(lot.id, flow.quantity))
+        }
+
+        FlowKind.TRANSFORM_IN, FlowKind.TRANSFORM_OUT -> error("A craft is not a flow to apply, it has craft().")
     }
 
-    private suspend fun append(
-        flows: List<Flow>,
-        epochMillis: Long,
-        cause: CauseKind,
-        causedBy: HolderId?,
-        at: BlockPos?,
-        mintShortfall: ((HolderId) -> Boolean)?,
-    ): Transaction? =
-        if (flows.isEmpty()) null else ledger.atomically {
-            // Prepended: the mint has to land before the withdrawal that needs it,
-            // and it belongs in the logged flows so the row says where the material came from.
-            val all = if (mintShortfall == null) flows else ledger.shortfallMints(flows, mintShortfall) + flows
-            ledger.checkAllWithdrawalsSatisfiable(all)
-
-            val txn = nextTxnId()
-            val lots = all.flatMapIndexed { i, flow ->
-                ledger.apply(flow, txn).map { FlowLot(i, it.lotId, it.quantity) }
-            }
-
-            Transaction(
-                id = txn,
-                seq = nextSeq(),
-                epochMillis = epochMillis,
-                cause = cause,
-                causedBy = causedBy,
-                flows = all,
-                lots = lots,
-                at = at,
-            ).also { log.append(it) }
-        }
+    private suspend fun append(txn: TxnId, deed: Deed, flows: List<Flow>, lots: List<FlowLot>): Transaction {
+        val transaction = Transaction(
+            id = txn,
+            seq = nextSeq(),
+            epochMillis = deed.millis,
+            cause = deed.cause,
+            causedBy = deed.by?.takeUnless { !deed.cause.isBookkeeping && leftOut.holder(it) },
+            flows = flows,
+            lots = lots,
+            at = deed.at,
+        )
+        log.append(transaction)
+        return transaction
+    }
 }
 
-/**
- * Flows a craft would log: ingredients consumed, product minted.
- */
-private fun craftFlows(ingredients: List<Ingredient>, product: Product): List<Flow> =
-    ingredients.map { (val holder, val itemKey, val quantity) ->
-        Flow(
-            itemKey = itemKey,
-            quantity = quantity,
-            source = holder,
-            destination = HolderId.Sink(SinkKind.CRAFT_CONSUME),
-            kind = FlowKind.TRANSFORM_IN
-        )
-    } + Flow(
-        itemKey = product.itemKey,
-        quantity = product.quantity,
-        source = HolderId.Source(SourceKind.CRAFT),
-        destination = product.holder,
-        kind = FlowKind.TRANSFORM_OUT
-    )
+private fun lotsOf(flow: Int, portions: List<LotPortion>): List<FlowLot> =
+    portions.map { FlowLot(flow, it.lotId, it.quantity) }

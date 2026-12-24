@@ -1,6 +1,6 @@
 package com.tracel.storage.history
 
-import com.tracel.engine.actor.EntityKindSource
+import com.tracel.engine.store.EntityKindSource
 import com.tracel.model.holder.HolderId
 import com.tracel.model.world.entity.EntityTypeKey
 import com.tracel.storage.admin.purgeAll

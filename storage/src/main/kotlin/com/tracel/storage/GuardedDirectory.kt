@@ -1,6 +1,6 @@
 package com.tracel.storage
 
-import com.tracel.engine.store.StoreLocks
+import com.tracel.engine.store.admin.StoreLocks
 import com.tracel.storage.lsm.LsmEngine
 import com.tracel.storage.lsm.LsmOptions
 import com.tracel.storage.lsm.io.LocalDisk

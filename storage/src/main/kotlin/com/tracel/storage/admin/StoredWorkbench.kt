@@ -1,6 +1,6 @@
 package com.tracel.storage.admin
 
-import com.tracel.engine.store.StoreWorkbench
+import com.tracel.engine.store.admin.StoreWorkbench
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.Chrono
 import kotlinx.coroutines.Dispatchers

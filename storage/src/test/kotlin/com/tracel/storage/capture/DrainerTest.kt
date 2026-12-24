@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.item.Quantity
@@ -31,13 +32,13 @@ class DrainerTest {
     fun `a whole batch of events becomes one unit of work`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             seed(stack, 500)
-            repeat(400) { stack.gate.move(CauseKind.MACHINE, null, 1000L + it, diamond, chest, steve, 1) }
+            repeat(400) { stack.gate.move(Deed(CauseKind.MACHINE, millis = 1000L + it), diamond, 1, chest, steve) }
 
             val before = stack.storage.engine.stats().writes
             assertEquals(400, stack.drain())
             val commits = stack.storage.engine.stats().writes - before
 
-            assertEquals(400L, stack.ledger.totalAt(steve, diamond)?.raw)
+            assertEquals(400L, stack.ledger.totalOf(steve, diamond))
             assertTrue(commits <= 4, "400 events must not cost 400 commits, took $commits")
         }
     }
@@ -47,14 +48,14 @@ class DrainerTest {
         Stack(dir).use { stack ->
             seed(stack, 10)
 
-            stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 3)
-            stack.gate.move(CauseKind.MACHINE, null, 2L, diamondBlock, chest, steve, 99)
-            stack.gate.move(CauseKind.MACHINE, null, 3L, diamond, chest, steve, 4)
+            stack.gate.move(Deed(CauseKind.MACHINE, millis = 1L), diamond, 3, chest, steve)
+            stack.gate.move(Deed(CauseKind.MACHINE, millis = 2L), diamondBlock, 99, chest, steve)
+            stack.gate.move(Deed(CauseKind.MACHINE, millis = 3L), diamond, 4, chest, steve)
 
             stack.drain()
 
-            assertEquals(7L, stack.ledger.totalAt(steve, diamond)?.raw, "both possible moves must have landed")
-            assertEquals(null, stack.ledger.totalAt(steve, diamondBlock), "the impossible one must have landed nowhere")
+            assertEquals(7L, stack.ledger.totalOf(steve, diamond), "both possible moves must have landed")
+            assertEquals(0L, stack.ledger.totalOf(steve, diamondBlock), "the impossible one must have landed nowhere")
             assertEquals(1L, stack.drainer.refused)
             assertEquals(2L, stack.drainer.events)
         }
@@ -68,7 +69,7 @@ class DrainerTest {
                 val scope = CoroutineScope(SupervisorJob() + EmptyCoroutineContext)
                 val job: Job = stack.drainer.start(scope)
 
-                repeat(50) { stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1) }
+                repeat(50) { stack.gate.move(Deed(CauseKind.MACHINE, millis = 1L), diamond, 1, chest, steve) }
                 withTimeout(10_000.milliseconds) {
                     while (stack.drainer.events < 50L) delay(5.milliseconds)
                 }
@@ -78,7 +79,7 @@ class DrainerTest {
                 assertTrue(job.isCancelled, "cancellation has to actually work")
 
                 val settled = stack.drainer.events
-                stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1)
+                stack.gate.move(Deed(CauseKind.MACHINE, millis = 1L), diamond, 1, chest, steve)
                 delay(100.milliseconds)
                 assertEquals(settled, stack.drainer.events)
                 scope.cancel()
@@ -99,13 +100,11 @@ class DrainerTest {
                         val writer = async {
                             repeat(3_000) {
                                 stack.gate.move(
-                                    CauseKind.MACHINE,
-                                    null,
-                                    System.currentTimeMillis(),
-                                    diamond,
-                                    chest,
-                                    steve,
-                                    1
+                                    deed = Deed(CauseKind.MACHINE, millis = System.currentTimeMillis()),
+                                    item = diamond,
+                                    count = 1,
+                                    from = chest,
+                                    to = steve,
                                 )
                                 if (it % 200 == 0) delay(1.milliseconds)
                             }
@@ -115,8 +114,8 @@ class DrainerTest {
                                 var reads = 0
                                 while (reads < 100) {
                                     val total = stack.storage.atomically {
-                                        (stack.ledger.totalAt(steve, diamond)?.raw ?: 0L) +
-                                                (stack.ledger.totalAt(chest, diamond)?.raw ?: 0L)
+                                        stack.ledger.totalOf(steve, diamond) +
+                                                stack.ledger.totalOf(chest, diamond)
                                     }
                                     assertEquals(5_000L, total, "a reader saw a torn intermediate state")
                                     reads++
@@ -138,7 +137,7 @@ class DrainerTest {
     fun `a captured event reaches the log as a queryable transaction`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
             seed(stack, 100)
-            stack.gate.move(CauseKind.MACHINE, steve, 1_700_000_000_000L, diamond, chest, steve, 5)
+            stack.gate.move(Deed(CauseKind.MACHINE, steve, millis = 1_700_000_000_000L), diamond, 5, chest, steve)
             stack.drain()
 
             val found = stack.log.query(LookupFilter(holders = setOf(steve)))
@@ -198,7 +197,7 @@ class DrainerTest {
 
                 val trickled = 20
                 repeat(trickled) {
-                    stack.gate.move(CauseKind.MACHINE, null, 1L, diamond, chest, steve, 1)
+                    stack.gate.move(Deed(CauseKind.MACHINE, millis = 1L), diamond, 1, chest, steve)
                     delay(20.milliseconds)
                 }
                 withTimeout(10_000.milliseconds) {

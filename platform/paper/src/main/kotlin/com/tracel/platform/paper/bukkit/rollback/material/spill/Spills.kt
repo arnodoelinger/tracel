@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.rollback.material.spill
 
+import com.tracel.engine.capture.Deed
 import com.tracel.model.cause.CauseKind
 import com.tracel.model.flow.Flow
 import com.tracel.model.flow.FlowKind
@@ -75,13 +76,7 @@ private suspend fun MaterialRestorer.recordSpillGroup(holder: HolderId, at: Bloc
     val flows = spills.map { Flow(it.delta.itemKey, Quantity(it.delta.delta), holder, it.delta.holder, FlowKind.MOVE) }
     attempt {
         unit.atomically {
-            recorder.recordDirect(
-                flows,
-                System.currentTimeMillis(),
-                CauseKind.ROLLBACK,
-                null,
-                at
-            ) { it == holder }
+            recorder.book(Deed(CauseKind.ROLLBACK, at = at), flows) { it == holder }
         }
     }.onFailure {
         logger.failed("Material spilled onto the ground, but the move could not be recorded", it)

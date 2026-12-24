@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.capture
 
-import com.tracel.engine.log.ContainerSlotLog
+import com.tracel.engine.store.ContainerSlotLog
 import com.tracel.model.holder.HolderId
 import com.tracel.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.toItemKey
@@ -39,6 +39,6 @@ internal class SlotLayouts(private val containerSlots: ContainerSlotLog, private
         }
         if (lastSeenSlots.put(holder, slots) == slots) return
         val epochMillis = System.currentTimeMillis()
-        commits.committing("container slots at $holder") { containerSlots.record(holder, epochMillis, slots) }
+        commits.committing(holder) { containerSlots.record(holder, epochMillis, slots) }
     }
 }

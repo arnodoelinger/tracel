@@ -22,35 +22,60 @@ public fun List<HolderDelta>.toFlows(): List<Flow> =
         .groupBy { it.itemKey }
         .flatMap { [item, deltas] -> flowsOfOneItem(item, deltas) }
 
+/**
+ * What is left of [holder]'s changes once the [known] flows are taken out, so nothing is booked twice.
+ */
+internal fun List<HolderDelta>.unexplainedBy(known: List<Flow>, holder: HolderId): List<HolderDelta> {
+    val left = LinkedHashMap<ItemKey, Long>()
+    for ((val itemKey, val delta) in this) left.merge(itemKey, delta, Long::plus)
+    for ((val itemKey, val quantity, val source, val destination) in known) {
+        if (source == holder) left.merge(itemKey, quantity.raw, Long::plus)
+        if (destination == holder) left.merge(itemKey, -quantity.raw, Long::plus)
+    }
+    return left.map { [item, delta] -> HolderDelta(holder, item, delta) }
+}
+
 private fun flowsOfOneItem(item: ItemKey, deltas: List<HolderDelta>): List<Flow> {
-    // Below, delta is the unpaired remainder, positive on both sides
-    val [got, lost] = deltas.sortedWith(compareBy(HolderOrder) { it.holder }).partition { it.delta > 0 }
-    val receivers = got.toMutableList()
-    val givers = lost.mapTo(ArrayList()) { it.copy(delta = -it.delta) }
+    val sorted = deltas.sortedWith(compareBy(HolderOrder) { it.holder })
+    val givers = sorted.filter { it.delta < 0 }.mapTo(ArrayDeque()) { it.copy(delta = -it.delta) }
+    val takers = ArrayDeque<HolderDelta>()
     val flows = ArrayList<Flow>()
 
-    fun MutableList<HolderDelta>.explain(one: HolderDelta, count: Long) {
-        val at = indexOf(one)
-        if (one.delta == count) removeAt(at) else this[at] = one.copy(delta = one.delta - count)
-    }
-
-    // No giver means a mint, no receiver means a burn
-    fun settle(giver: HolderDelta?, receiver: HolderDelta?) {
-        val count = minOf(giver?.delta ?: Long.MAX_VALUE, receiver?.delta ?: Long.MAX_VALUE)
-        val gap = (giver ?: receiver)?.fromGap == true
-        flows += Flow(
-            itemKey = item,
-            quantity = Quantity(count),
-            source = giver?.holder ?: HolderId.Source(if (gap) SourceKind.UNTRACKED_GAP else SourceKind.UNATTRIBUTED),
-            destination = receiver?.holder ?: HolderId.Sink(if (gap) SinkKind.UNTRACKED_GAP else SinkKind.UNATTRIBUTED),
-            kind = if (giver == null) FlowKind.MINT else if (receiver == null) FlowKind.BURN else FlowKind.MOVE,
-        )
-        giver?.let { givers.explain(it, count) }
-        receiver?.let { receivers.explain(it, count) }
-    }
-
     // Equal amounts are most likely one move
-    for (receiver in got) settle(givers.firstOrNull { it.delta == receiver.delta } ?: continue, receiver)
-    while (givers.isNotEmpty() || receivers.isNotEmpty()) settle(givers.firstOrNull(), receivers.firstOrNull())
+    for (taker in sorted.filter { it.delta > 0 }) {
+        val giver = givers.firstOrNull { it.delta == taker.delta }
+        if (giver == null) {
+            takers += taker
+        } else {
+            givers -= giver
+            flows += move(item, taker.delta, giver, taker)
+        }
+    }
+
+    // The rest go in order, and whoever is not done yet stays first in line
+    while (givers.isNotEmpty() && takers.isNotEmpty()) {
+        val giver = givers.removeFirst()
+        val taker = takers.removeFirst()
+        val count = minOf(giver.delta, taker.delta)
+        flows += move(item, count, giver, taker)
+        if (giver.delta > count) givers.addFirst(giver.copy(delta = giver.delta - count))
+        if (taker.delta > count) takers.addFirst(taker.copy(delta = taker.delta - count))
+    }
+
+    givers.mapTo(flows) { burn(item, it) }
+    takers.mapTo(flows) { mint(item, it) }
     return flows
+}
+
+private fun move(item: ItemKey, count: Long, giver: HolderDelta, taker: HolderDelta): Flow =
+    Flow(item, Quantity(count), giver.holder, taker.holder, FlowKind.MOVE)
+
+private fun burn(item: ItemKey, giver: HolderDelta): Flow {
+    val kind = if (giver.fromGap) SinkKind.UNTRACKED_GAP else SinkKind.UNATTRIBUTED
+    return Flow(item, Quantity(giver.delta), giver.holder, HolderId.Sink(kind), FlowKind.BURN)
+}
+
+private fun mint(item: ItemKey, taker: HolderDelta): Flow {
+    val kind = if (taker.fromGap) SourceKind.UNTRACKED_GAP else SourceKind.UNATTRIBUTED
+    return Flow(item, Quantity(taker.delta), HolderId.Source(kind), taker.holder, FlowKind.MINT)
 }

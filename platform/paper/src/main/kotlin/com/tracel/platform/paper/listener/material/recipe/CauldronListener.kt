@@ -26,6 +26,6 @@ class CauldronListener(capture: EventCapture) : TracelListener(capture) {
             blocks = listOf(event.block),
         )
         if (player == null) return
-        material.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player)
     }
 }

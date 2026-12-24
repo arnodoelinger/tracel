@@ -12,8 +12,8 @@ import com.tracel.api.result.andThen
 import com.tracel.api.result.getOrElse
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.place
-import com.tracel.engine.actor.ActorFacts as StoredActors
 import com.tracel.engine.ledger.ItemForms
+import com.tracel.engine.store.ActorFacts as StoredActors
 import com.tracel.platform.paper.api.addon.Extensions
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.CaptureQueues

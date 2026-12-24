@@ -2,12 +2,14 @@ package com.tracel.tests.rollback.plan
 
 import com.tracel.engine.ledger.Ingredient
 import com.tracel.engine.rollback.plan.physicalDeltas
+import com.tracel.model.holder.HolderId
 import com.tracel.model.holder.SinkKind
 import com.tracel.model.item.Quantity
 import com.tracel.model.lot.Product
 import com.tracel.model.rollback.LotContribution
 import com.tracel.model.rollback.RollbackPlan
 import com.tracel.model.rollback.RollbackStep
+import com.tracel.model.rollback.RollbackTarget
 import com.tracel.model.rollback.UnmadeOutput
 import com.tracel.tests.support.Fixtures.block
 import com.tracel.tests.support.Fixtures.diamond
@@ -31,7 +33,7 @@ class PhysicalDeltasTest {
 
         assertEquals(
             mapOf(chest to mapOf(diamond to -5L), steve to mapOf(diamond to 5L)),
-            physicalDeltas(plan, steve, world.ledger),
+            physicalDeltas(plan, RollbackTarget.Uniform(steve), world.ledger),
         )
     }
 
@@ -50,7 +52,7 @@ class PhysicalDeltasTest {
             )
         )
 
-        assertEquals(mapOf(steve to mapOf(diamond to 4L)), physicalDeltas(plan, steve, world.ledger))
+        assertEquals(mapOf(steve to mapOf(diamond to 4L)), physicalDeltas(plan, RollbackTarget.Uniform(steve), world.ledger))
     }
 
     @Test
@@ -78,7 +80,7 @@ class PhysicalDeltasTest {
 
         assertEquals(
             mapOf(steve to mapOf(diamondBlock to -1L, diamond to 9L)),
-            physicalDeltas(plan, bob, world.ledger),
+            physicalDeltas(plan, RollbackTarget.Uniform(bob), world.ledger),
         )
     }
 
@@ -90,7 +92,7 @@ class PhysicalDeltasTest {
         val live = world.ledger.mint(chest, diamond, Quantity(64), world.nextTxn())
         world.ledger.move(chest, ground, diamond, Quantity(64), world.nextTxn())
         val burned = world.ledger.mint(chest, diamond, Quantity(64), world.nextTxn())
-        world.ledger.burn(chest, diamond, Quantity(64), SinkKind.UNATTRIBUTED, world.nextTxn())
+        world.ledger.move(chest, HolderId.Sink(SinkKind.UNATTRIBUTED), diamond, Quantity(64), world.nextTxn())
 
         val plan = RollbackPlan(
             listOf(
@@ -101,7 +103,7 @@ class PhysicalDeltasTest {
 
         assertEquals(
             mapOf(ground to mapOf(diamond to -64L), chest to mapOf(diamond to 64L)),
-            physicalDeltas(plan, chest, world.ledger),
+            physicalDeltas(plan, RollbackTarget.Uniform(chest), world.ledger),
         )
     }
 
@@ -113,6 +115,6 @@ class PhysicalDeltasTest {
 
         val plan = RollbackPlan(listOf(RollbackStep.Take(lot.id, Quantity(2), steve)))
 
-        assertEquals(mapOf(steve to mapOf(diamond to 0L)), physicalDeltas(plan, steve, world.ledger))
+        assertEquals(mapOf(steve to mapOf(diamond to 0L)), physicalDeltas(plan, RollbackTarget.Uniform(steve), world.ledger))
     }
 }
