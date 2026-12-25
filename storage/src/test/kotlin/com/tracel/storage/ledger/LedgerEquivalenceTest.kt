@@ -14,10 +14,10 @@ import com.tracel.engine.model.lot.Product
 import com.tracel.engine.model.rollback.RollbackPlan
 import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.rollback.ledger.plan.LotPlanner
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -112,8 +112,8 @@ class LedgerEquivalenceTest {
                         val wide = random.nextBoolean()
                         val placed = (if (wide) holders else listOf(a)).flatMap { reference.repo.accountQueue(it, item) }
                         val keep = random.nextInt(1, 4)
-                        val moves = placed.filter { random.nextInt(keep) == 0 }.map {
-                            LotMove(it.lot.id, it.holder, if (wide) holders.random(random) else b, it.remaining)
+                        val moves = placed.filter { random.nextInt(keep) == 0 }.map { (val holder, val lot, val remaining) ->
+                            LotMove(lot.id, holder, if (wide) holders.random(random) else b, remaining)
                         }.toMutableList()
                         if (wide) moves.shuffle(random)
                         val good = moves.size
@@ -178,7 +178,7 @@ class LedgerEquivalenceTest {
     }
 
     private suspend fun queue(side: Side, holder: HolderId, item: ItemKey) =
-        side.repo.accountQueue(holder, item).map { it.lot.id to it.remaining }
+        side.repo.accountQueue(holder, item).map { (val lot, val remaining) -> lot.id to remaining }
 
     @Test
     fun `two fresh stores running the same history plan identical rollbacks`(@TempDir dir: Path) = runTest {

@@ -5,9 +5,9 @@ import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.*
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -65,9 +65,9 @@ class SectionDeltaLogTest {
                 assertEquals(CauseKind.EXPLOSION, cause)
                 assertEquals(steve, causedBy)
                 assertEquals(1_700_000_000_000L, epochMillis)
-                val subject = subject1 as ChangeSubject.Block
-                assertEquals(stone, subject.before)
-                assertEquals(TestShapes.AIR, subject.after)
+                (val before, val after) = subject1 as ChangeSubject.Block
+                assertEquals(stone, before)
+                assertEquals(TestShapes.AIR, after)
             }
             assertEquals(SECTION_FULL, read.map { it.seq.raw }.toSet().size)
         }

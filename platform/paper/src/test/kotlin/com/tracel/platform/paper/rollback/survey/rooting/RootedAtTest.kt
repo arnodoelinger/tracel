@@ -9,7 +9,7 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.composer.planning.awayFromAirToAir
 import com.tracel.engine.rollback.composer.planning.inheritMintedBurns
 import com.tracel.engine.rollback.composer.planning.rootedAt
-import com.tracel.tests.support.Fixtures
+import com.tracel.engine.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

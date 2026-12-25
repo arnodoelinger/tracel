@@ -84,7 +84,7 @@ class TomlMigratorTest {
 
     @Test
     fun `a file from a newer version is left as it is`() {
-        val newer = legacy + "\n[version]\nversion = 5\n"
+        val newer = "$legacy\n[version]\nversion = 5\n"
         val out = TomlMigrator.migrate(newer, 2, emptyList())
         assertFalse(out.changed)
         assertEquals(newer, out.text)

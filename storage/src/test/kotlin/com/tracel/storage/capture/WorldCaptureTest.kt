@@ -10,11 +10,11 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockExtras
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -27,6 +27,7 @@ class WorldCaptureTest {
     private val stone = BlockShape(BlockDataKey("minecraft:stone"))
     private val steve = player(1)
 
+    @Suppress("SameParameterValue")
     private fun broke(x: Int, y: Int, z: Int) = BlockEdit(BlockPos(world, x, y, z), stone, TestShapes.AIR)
 
     @Test
@@ -43,12 +44,12 @@ class WorldCaptureTest {
             )
             stack.drain()
 
-            val change = stack.worldLog.at(at).single()
-            assertEquals(ActionKind.BLOCK_BREAK, change.action)
-            assertEquals(CauseKind.PLAYER_ACTION, change.cause)
-            assertEquals(steve, change.causedBy)
-            assertEquals(1_700_000_000_000L, change.epochMillis)
-            assertEquals(at, change.at)
+            (val action, val cause, val causedBy, val epochMillis, val at1 = at) = stack.worldLog.at(at).single()
+            assertEquals(ActionKind.BLOCK_BREAK, action)
+            assertEquals(CauseKind.PLAYER_ACTION, cause)
+            assertEquals(steve, causedBy)
+            assertEquals(1_700_000_000_000L, epochMillis)
+            assertEquals(at, at1)
         }
     }
 

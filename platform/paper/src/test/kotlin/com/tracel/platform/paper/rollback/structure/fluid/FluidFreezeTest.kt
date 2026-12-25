@@ -10,8 +10,8 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.tests.support.Fixtures
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test

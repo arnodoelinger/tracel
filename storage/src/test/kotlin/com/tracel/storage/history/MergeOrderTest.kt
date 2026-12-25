@@ -10,9 +10,9 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

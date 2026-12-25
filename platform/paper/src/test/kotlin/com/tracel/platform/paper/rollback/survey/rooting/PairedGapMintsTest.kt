@@ -36,6 +36,7 @@ class PairedGapMintsTest {
         )
     }
 
+    @Suppress("SameParameterValue")
     private fun burn(at: Long, lot: Long) =
         txn(at, Flow(tunic, Quantity(1), player, unattributed, FlowKind.BURN), lot)
 

@@ -4,8 +4,8 @@ import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.packCell
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 

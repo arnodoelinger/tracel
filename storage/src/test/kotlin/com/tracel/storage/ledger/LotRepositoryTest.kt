@@ -5,16 +5,16 @@ import com.tracel.engine.model.lot.LotEdge
 import com.tracel.engine.model.lot.LotId
 import com.tracel.engine.model.rollback.RollbackJobId
 import com.tracel.engine.model.transaction.TxnId
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.diamondBlock
+import com.tracel.engine.support.Fixtures.placedBlock
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.admin.rebuildTotals
 import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.diamondBlock
-import com.tracel.tests.support.Fixtures.placedBlock
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
@@ -57,10 +57,10 @@ class LotRepositoryTest {
             val kept = stack.repo.createLot(diamond, Quantity(6), TxnId(1))
             stack.repo.replace(chest, original.id, kept.id, Quantity(6))
 
-            val after = stack.repo.accountQueue(chest, diamond).single()
-            assertEquals(before.fifoSeq, after.fifoSeq, "replace must not move the entry to the back of the queue")
-            assertEquals(kept.id, after.lot.id)
-            assertEquals(6L, after.remaining.raw)
+            (val lot, val remaining, val fifoSeq) = stack.repo.accountQueue(chest, diamond).single()
+            assertEquals(before.fifoSeq, fifoSeq, "replace must not move the entry to the back of the queue")
+            assertEquals(kept.id, lot.id)
+            assertEquals(6L, remaining.raw)
             assertEquals(6L, stack.repo.totalOf(chest, diamond), "the running total must follow the replacement")
         }
     }
@@ -251,7 +251,7 @@ class LotRepositoryTest {
             val repo = stack.repo
             val chest = block(0, 64, 0)
             val parents = ArrayList<LotId>()
-            repeat(200) { i ->
+            repeat(200) {
                 val parent = repo.createLot(diamond, Quantity(4), TxnId(1))
                 val child = repo.createLot(diamond, Quantity(2), TxnId(1))
                 repo.recordEdge(LotEdge.Split(child.id, parent.id, Quantity(2)))

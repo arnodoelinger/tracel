@@ -12,10 +12,10 @@ import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.PurgeFilter
 import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.admin.purgeSome
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -119,10 +119,10 @@ class ChronoWorldLogTest {
         }
 
         private suspend fun blast() {
-            val center = pos()
+            (val world, val x, val y, val z) = pos()
             val edits = ArrayList<BlockEdit>()
             for (dx in -2..2) for (dz in -2..2) for (dy in -1..1) {
-                val at = BlockPos(center.world, center.x + dx, center.y + dy, center.z + dz)
+                val at = BlockPos(world, x + dx, y + dy, z + dz)
                 edits += BlockEdit(at, now(at), air)
             }
             val by = who()
@@ -138,7 +138,7 @@ class ChronoWorldLogTest {
             ) { n ->
                 stack.counters.nextSeqRange(n).also { base = it.raw }
             }
-            val real = edits.filter { it.before != it.after }
+            val real = edits.filter { (val before, val after) -> before != after }
             assertEquals(real.size, written)
             val order = PlaceOrder.of(real.size, { real[it].at.x }, { real[it].at.y }, { real[it].at.z })
             for ([i, e] in order.map { real[it] }.withIndex()) {
@@ -262,6 +262,7 @@ class ChronoWorldLogTest {
         )
     }
 
+    @Suppress("DestructuringDeclaration")
     private fun ends(changes: List<WorldChange>): Set<Long> = changes.groupBy { c ->
         when (val s = c.subject) {
             is ChangeSubject.Entity -> s.entity

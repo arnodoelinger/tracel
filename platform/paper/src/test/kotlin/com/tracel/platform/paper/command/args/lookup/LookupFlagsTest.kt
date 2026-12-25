@@ -47,9 +47,9 @@ class LookupFlagsTest {
 
     @Test
     fun `scope block is the block you stand on, not a world`() {
-        val parsed = parseLookupArgs(listOf("scope:block"), NOW)
-        assertEquals(LookupScope.CurrentBlock, parsed.scope)
-        assertEquals(null, parsed.world)
+        (val scope, val world) = parseLookupArgs(listOf("scope:block"), NOW)
+        assertEquals(LookupScope.CurrentBlock, scope)
+        assertEquals(null, world)
     }
 
     @Test
@@ -71,12 +71,12 @@ class LookupFlagsTest {
         for (bare in listOf("10m", "20b", "2c", "block", "Steve", "kill", "10")) {
             assertTrue(parseLookupArgs(listOf(bare), NOW).errors.isNotEmpty(), "$bare should not parse on its own")
         }
-        val parsed = parseLookupArgs(listOf("t:10m", "s:20b", "u:Steve", "a:kill"), NOW)
-        assertEquals(NOW - 600_000, parsed.since)
-        assertEquals(LookupScope.Blocks(20), parsed.scope)
-        assertEquals(setOf("Steve"), parsed.users)
-        assertEquals(setOf("kill"), parsed.actions)
-        assertTrue(parsed.errors.isEmpty())
+        (val users, val actions, val since, val scope, val errors) = parseLookupArgs(listOf("t:10m", "s:20b", "u:Steve", "a:kill"), NOW)
+        assertEquals(NOW - 600_000, since)
+        assertEquals(LookupScope.Blocks(20), scope)
+        assertEquals(setOf("Steve"), users)
+        assertEquals(setOf("kill"), actions)
+        assertTrue(errors.isEmpty())
     }
 
     @Test
@@ -87,27 +87,27 @@ class LookupFlagsTest {
 
     @Test
     fun `a world and a radius are different fields, in either order`() {
-        val worldFirst = parseLookupArgs(listOf("scope:nether", "scope:20b"), NOW)
-        val radiusFirst = parseLookupArgs(listOf("scope:20b", "scope:nether"), NOW)
+        (val scope, val world) = parseLookupArgs(listOf("scope:nether", "scope:20b"), NOW)
+        (val scope1 = scope, val world1 = world) = parseLookupArgs(listOf("scope:20b", "scope:nether"), NOW)
 
-        assertEquals(LookupScope.Blocks(20), worldFirst.scope)
-        assertEquals("nether", worldFirst.world)
-        assertEquals(worldFirst.scope, radiusFirst.scope)
-        assertEquals(worldFirst.world, radiusFirst.world)
+        assertEquals(LookupScope.Blocks(20), scope)
+        assertEquals("nether", world)
+        assertEquals(scope, scope1)
+        assertEquals(world, world1)
     }
 
     @Test
     fun `scope naming a world lands in the world field, not the radius`() {
-        val parsed = parseLookupArgs(listOf("scope:the_end"), NOW)
-        assertNull(parsed.scope)
-        assertEquals("the_end", parsed.world)
+        (val scope, val world) = parseLookupArgs(listOf("scope:the_end"), NOW)
+        assertNull(scope)
+        assertEquals("the_end", world)
     }
 
     @Test
     fun `an oversized radius is still a radius, so the command layer can refuse it`() {
-        val parsed = parseLookupArgs(listOf("scope:99999b"), NOW)
-        assertEquals(LookupScope.Blocks(99999), parsed.scope)
-        assertTrue(parsed.errors.isEmpty())
+        (val scope, val errors) = parseLookupArgs(listOf("scope:99999b"), NOW)
+        assertEquals(LookupScope.Blocks(99999), scope)
+        assertTrue(errors.isEmpty())
     }
 
     @Test
@@ -172,58 +172,58 @@ class LookupFlagsTest {
 class ActionFilterTest {
     @Test
     fun `no action filter selects both halves`() {
-        val filter = ActionArgument.parse(emptySet())
-        assertTrue(filter.structural)
-        assertTrue(filter.material)
+        (val structural, val material) = ActionArgument.parse(emptySet())
+        assertTrue(structural)
+        assertTrue(material)
     }
 
     @Test
     fun `a block filter leaves the ledger alone`() {
-        val filter = ActionArgument.parse(setOf("block"))
-        assertTrue(filter.structural)
-        assertFalse(filter.material)
+        (val actions, val structural, val material) = ActionArgument.parse(setOf("block"))
+        assertTrue(structural)
+        assertFalse(material)
         assertEquals(
             setOf(ActionKind.BLOCK_PLACE, ActionKind.BLOCK_BREAK, ActionKind.BLOCK_CHANGE, ActionKind.BLOCK_GROW),
-            filter.actions,
+            actions,
         )
     }
 
     @Test
     fun `a container filter leaves the world alone`() {
-        val filter = ActionArgument.parse(setOf("container"))
-        assertTrue(filter.material)
-        assertFalse(filter.structural)
-        assertTrue(CauseKind.PLAYER_ACTION in filter.causes)
+        (val causes, val structural, val material) = ActionArgument.parse(setOf("container"))
+        assertTrue(material)
+        assertFalse(structural)
+        assertTrue(CauseKind.PLAYER_ACTION in causes)
     }
 
     @Test
     fun `an explosion is both a crater and the chests in it`() {
-        val filter = ActionArgument.parse(setOf("explosion"))
-        assertTrue(filter.structural)
-        assertTrue(filter.material)
+        (val structural, val material) = ActionArgument.parse(setOf("explosion"))
+        assertTrue(structural)
+        assertTrue(material)
     }
 
     @Test
     fun `naming one of each keeps both`() {
-        val filter = ActionArgument.parse(setOf("block", "container"))
-        assertTrue(filter.structural)
-        assertTrue(filter.material)
+        (val structural, val material) = ActionArgument.parse(setOf("block", "container"))
+        assertTrue(structural)
+        assertTrue(material)
     }
 
     @Test
     fun `an unknown action is reported and changes neither half`() {
-        val filter = ActionArgument.parse(setOf("wat"))
-        assertEquals(listOf("wat"), filter.unknown)
-        assertTrue(filter.structural)
-        assertTrue(filter.material)
+        (val unknown, val structural, val material) = ActionArgument.parse(setOf("wat"))
+        assertEquals(listOf("wat"), unknown)
+        assertTrue(structural)
+        assertTrue(material)
     }
 
     @Test
     fun `a raw cause name narrows both logs`() {
-        val filter = ActionArgument.parse(setOf("hopper"))
-        assertTrue(CauseKind.HOPPER in filter.causes)
-        assertTrue(filter.structural)
-        assertTrue(filter.material)
+        (val causes, val structural, val material) = ActionArgument.parse(setOf("hopper"))
+        assertTrue(CauseKind.HOPPER in causes)
+        assertTrue(structural)
+        assertTrue(material)
     }
 }
 

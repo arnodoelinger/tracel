@@ -16,23 +16,23 @@ class PurgeArgumentTest {
 
     @Test
     fun `filters mix in any order`() {
-        val args = parse("world world_nether older 30d category blocks,items player Steve")
+        (val categories, val olderMillis, val world, val player, val confirmed, val errors) = parse("world world_nether older 30d category blocks,items player Steve")
 
-        assertEquals(setOf(PurgeCategory.BLOCKS, PurgeCategory.ITEMS), args.categories)
-        assertEquals(30L * 86_400_000, args.olderMillis)
-        assertEquals("world_nether", args.world)
-        assertEquals("Steve", args.player)
-        assertEquals(emptyList<Any>(), args.errors)
-        assertFalse(args.confirmed)
+        assertEquals(setOf(PurgeCategory.BLOCKS, PurgeCategory.ITEMS), categories)
+        assertEquals(30L * 86_400_000, olderMillis)
+        assertEquals("world_nether", world)
+        assertEquals("Steve", player)
+        assertEquals(emptyList<Any>(), errors)
+        assertFalse(confirmed)
     }
 
     @Test
     fun `a confirm can come last, and keywords are not case sensitive`() {
-        val args = parse("OLDER 12h #confirm")
+        (val olderMillis, val confirmed, val errors) = parse("OLDER 12h #confirm")
 
-        assertEquals(12L * 3_600_000, args.olderMillis)
-        assertTrue(args.confirmed)
-        assertEquals(emptyList<Any>(), args.errors)
+        assertEquals(12L * 3_600_000, olderMillis)
+        assertTrue(confirmed)
+        assertEquals(emptyList<Any>(), errors)
     }
 
     @Test

@@ -11,10 +11,10 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.PurgeFilter
 import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.admin.purgeSome
 import com.tracel.storage.history.StoredEventLog
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -90,9 +90,9 @@ class EventsLaneTest {
             ),
         )
         for ([i, f] in filters.withIndex()) {
-            val want = written.filter { admits(f, kinds, it) }
+            val want = written.asSequence().filter { admits(f, kinds, it) }
                 .sortedWith(compareByDescending<ActorEvent> { it.epochMillis }.thenByDescending { it.seq.raw })
-                .drop(f.offset).take(f.limit).map { it.copy(entity = null) }
+                .drop(f.offset).take(f.limit).map { it.copy(entity = null) }.toList()
             assertEquals(want, log.query(f, kinds), "$label: filter $i")
         }
         val one = setOf(written.first().kind)

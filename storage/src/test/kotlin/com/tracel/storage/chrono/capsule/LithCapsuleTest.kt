@@ -8,6 +8,8 @@ import com.tracel.storage.chrono.lith.Voids
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.lang.foreign.MemorySegment
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 class LithCapsuleTest {
@@ -56,6 +58,7 @@ class LithCapsuleTest {
         }
     }
 
+    @Suppress("SameParameterValue")
     private fun blasts(seed: Int, count: Int): Rows {
         val random = Random(seed)
         val world = HashMap<Int, Int>()
@@ -179,17 +182,18 @@ class LithCapsuleTest {
         })
     }
 
+    @Suppress("SameParameterValue")
     private fun blast(seed: Int, cx: Double, cy: Double, cz: Double, power: Float): Map<Tile, Rows> {
         val random = Random(seed)
         val broken = LinkedHashSet<Triple<Int, Int, Int>>()
         for (i in 0..15) for (j in 0..15) for (k in 0..15) {
             if (i != 0 && i != 15 && j != 0 && j != 15 && k != 0 && k != 15) continue
             var dx = i / 15.0 * 2 - 1; var dy = j / 15.0 * 2 - 1; var dz = k / 15.0 * 2 - 1
-            val len = Math.sqrt(dx * dx + dy * dy + dz * dz); dx /= len; dy /= len; dz /= len
+            val len = sqrt(dx * dx + dy * dy + dz * dz); dx /= len; dy /= len; dz /= len
             var force = power * (0.7f + random.nextFloat() * 0.6f)
             var x = cx; var y = cy; var z = cz
             while (force > 0f) {
-                val bx = Math.floor(x).toInt(); val by = Math.floor(y).toInt(); val bz = Math.floor(z).toInt()
+                val bx = floor(x).toInt(); val by = floor(y).toInt(); val bz = floor(z).toInt()
                 if (solid(bx, by, bz)) {
                     force -= (0.6f + 0.3f) * 0.3f
                     if (force > 0f) broken += Triple(bx, by, bz)

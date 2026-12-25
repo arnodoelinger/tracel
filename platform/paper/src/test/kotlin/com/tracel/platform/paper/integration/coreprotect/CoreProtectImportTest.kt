@@ -1,3 +1,5 @@
+@file:Suppress("SqlResolve", "SqlSourceToSinkFlow")
+
 package com.tracel.platform.paper.integration.coreprotect
 
 import com.tracel.engine.log.lookup.LookupFilter
@@ -12,6 +14,7 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockExtras
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityExtras
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocation
@@ -26,7 +29,6 @@ import com.tracel.storage.history.StoredActorFacts
 import com.tracel.storage.history.StoredEventLog
 import com.tracel.storage.history.StoredTransactionLog
 import com.tracel.storage.history.StoredWorldLog
-import com.tracel.tests.support.Fixtures
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -150,6 +152,7 @@ class CoreProtectImportTest {
     ) =
         "INSERT INTO co_container VALUES ($time, $user, 1, $x, 64, 0, $type, 0, $amount, ${blob(metadata)}, $action, 0)"
 
+    @Suppress("SameParameterValue")
     private fun item(time: Long, type: Int, amount: Int, action: Int) =
         "INSERT INTO co_item VALUES ($time, 1, 1, 0, 64, 0, $type, NULL, $amount, $action, 0)"
 
@@ -202,9 +205,9 @@ class CoreProtectImportTest {
             assertEquals(ActionKind.BLOCK_CLICK, click.action)
             assertEquals(click.block().before, click.block().after, "a click leaves the block as it was")
 
-            val pig = store.at(6).single()
-            assertEquals(ActionKind.ENTITY_REMOVE, pig.action)
-            assertEquals("minecraft:pig", (pig.subject as ChangeSubject.Entity).type.value)
+            (val action, val subject) = store.at(6).single()
+            assertEquals(ActionKind.ENTITY_REMOVE, action)
+            assertEquals("minecraft:pig", (subject as ChangeSubject.Entity).type.value)
 
             assertEquals(0, store.import(location).tally.rows, "the marks are past every row")
             assertEquals(3, store.at(1).size)
@@ -274,10 +277,10 @@ class CoreProtectImportTest {
         Store(dir.resolve("tracel")).use { store ->
             val tally = store.import(location).tally
             assertEquals(mapOf(Taken.BLOCKS to 3L, Taken.ENTITIES to 2L, Taken.DEATHS to 1L), tally.taken.toMap())
-            val death = store.events.query(LookupFilter(), setOf(EventKind.DEATH)).single()
+            (val by, val text) = store.events.query(LookupFilter(), setOf(EventKind.DEATH)).single()
             assertEquals(
                 HolderId.Player(steve) to "tnt",
-                death.by to death.text,
+                by to text,
                 "a player killed is a row of its own kind"
             )
 
@@ -285,9 +288,9 @@ class CoreProtectImportTest {
             val [blown, placed] = store.transactions.query(LookupFilter(holders = setOf(box)))
             assertEquals(
                 mapOf("DIAMOND" to 8L, "DIRT" to 2L),
-                placed.flows.associate { it.itemKey.material to it.quantity.raw })
+                placed.flows.associate { (val itemKey, val quantity) -> itemKey.material to quantity.raw })
             assertTrue(
-                placed.flows.all { it.source == HolderId.Player(steve) && it.destination == box },
+                placed.flows.all { (val source, val destination) -> source == HolderId.Player(steve) && destination == box },
                 "put down with these in it"
             )
             assertEquals(FlowKind.BURN, blown.flows.single().kind, "nobody took them: the blast did")
@@ -345,9 +348,9 @@ class CoreProtectImportTest {
             val moved = store.transactions.query(LookupFilter(holders = setOf(chest)))
             assertEquals(3, moved.size)
             val [hopper, took, put] = moved
-            assertEquals(player to chest, put.flows.single().let { it.source to it.destination })
+            assertEquals(player to chest, put.flows.single().let { (val source, val destination) -> source to destination })
             assertEquals(5L, put.flows.single().quantity.raw)
-            assertEquals(chest to player, took.flows.single().let { it.source to it.destination })
+            assertEquals(chest to player, took.flows.single().let { (val source, val destination) -> source to destination })
             assertEquals(
                 "sharp",
                 took.flows.single().itemKey.decoration?.hex,
@@ -387,14 +390,14 @@ class CoreProtectImportTest {
         }
         Store(dir.resolve("tracel")).use { store ->
             store.import(location)
-            val blown = store.at(17).single()
-            assertEquals(CauseKind.EXPLOSION, blown.cause)
-            val tnt = blown.causedBy as HolderId.Entity
+            (val cause, val causedBy) = store.at(17).single()
+            assertEquals(CauseKind.EXPLOSION, cause)
+            val tnt = causedBy as HolderId.Entity
             assertEquals("minecraft:tnt", StoredActorFacts(store.storage).kindsOf(listOf(tnt.uuid))[tnt.uuid]?.value)
 
-            val lava = store.at(50).single()
-            assertEquals(CauseKind.NATURAL, lava.cause)
-            assertNull(lava.causedBy)
+            (val cause1 = cause, val causedBy1 = causedBy) = store.at(50).single()
+            assertEquals(CauseKind.NATURAL, cause1)
+            assertNull(causedBy1)
         }
     }
 

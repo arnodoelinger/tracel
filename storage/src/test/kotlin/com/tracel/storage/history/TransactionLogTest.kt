@@ -17,10 +17,10 @@ import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.model.world.Box
 import com.tracel.engine.model.world.LookupRegion
 import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -296,7 +296,6 @@ class TransactionLogTest {
     @Test
     fun `a chunk region only returns transactions inside it`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            // Chunk (0,0) is blocks 0..15; chunk (100,100) is a long way from it
             stack.log.append(move(1, block(3, 64, 5), player(1), 100))
             stack.log.append(move(2, block(1608, 64, 1608), player(1), 200))
             stack.log.append(move(3, block(9, 64, 9), player(1), 300))
@@ -329,8 +328,6 @@ class TransactionLogTest {
     @Test
     fun `a region query still honours limit, unlike filtering a global page afterwards`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            // One transaction in the chunk we care about, then a thousand somewhere else. A
-            // post-filter over the newest hundred would return nothing at all.
             stack.log.append(move(1, block(3, 64, 5), player(1), 100))
             for (i in 2L..1001L) stack.log.append(move(i, block(5000, 64, 5000), player(1), 100 + i))
 

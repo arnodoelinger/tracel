@@ -8,10 +8,10 @@ import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.structure.plan.StructurePlanner
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.common.isAirLike
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.*

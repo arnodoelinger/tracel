@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.util.concurrent
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -37,7 +39,11 @@ class DiskMirrorTest {
         val map = mirror()
         map.put("page", 4)
         failNext = true
-        assertTrue(runCatching { map.flush() }.isFailure, "the failure reaches the drain")
+        assertTrue(runCatching { map.flush() }.onFailure {
+            if (it is CancellationException) {
+                ensureActive()
+            }
+        }.isFailure, "the failure reaches the drain")
         assertTrue(disk.isEmpty())
         map.flush()
         assertEquals(mapOf("page" to 4), disk, "the retry")

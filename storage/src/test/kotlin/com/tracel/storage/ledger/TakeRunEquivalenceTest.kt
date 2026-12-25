@@ -13,10 +13,10 @@ import com.tracel.engine.model.lot.Product
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.ledger.undo.UndoLedger
 import com.tracel.engine.rollback.ledger.undo.UndoWriter
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.run
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.run
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -106,7 +106,7 @@ class TakeRunEquivalenceTest {
     private suspend fun state(stack: Stack): Map<String, Any?> {
         val out = LinkedHashMap<String, Any?>()
         for (holder in holders) for (item in items + plank) {
-            out["queue $holder $item"] = stack.repo.accountQueue(holder, item).map { it.lot.id to it.remaining }
+            out["queue $holder $item"] = stack.repo.accountQueue(holder, item).map { (val lot, val remaining) -> lot.id to remaining }
         }
         for (item in items + plank) out["census $item"] = stack.repo.census(item)
         return out

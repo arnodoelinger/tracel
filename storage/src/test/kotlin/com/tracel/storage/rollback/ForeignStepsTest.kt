@@ -46,10 +46,10 @@ class ForeignStepsTest {
             steps.stage(listOf(paid))
             steps.told(10, undone = false, generation = 2)
             steps.told(10, undone = true, generation = 1)
-            val kept = steps.ofKind("eco:paid").single()
-            assertEquals(false, kept.undone)
-            assertEquals(2, kept.generation)
-            assertNull(kept.job)
+            (val undone, val generation, val job) = steps.ofKind("eco:paid").single()
+            assertEquals(false, undone)
+            assertEquals(2, generation)
+            assertNull(job)
         }
     }
 }

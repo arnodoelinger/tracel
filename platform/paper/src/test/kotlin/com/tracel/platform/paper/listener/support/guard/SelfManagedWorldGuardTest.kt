@@ -2,9 +2,9 @@ package com.tracel.platform.paper.listener.support.guard
 
 import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.util.concurrent.GameClock
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

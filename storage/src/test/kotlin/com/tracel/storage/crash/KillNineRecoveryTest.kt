@@ -2,11 +2,13 @@ package com.tracel.storage.crash
 
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
+import com.tracel.engine.support.Fixtures
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,18 +17,21 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 class KillNineRecoveryTest {
+    @Suppress("BlockingMethodInNonBlockingContext")
     @Test
     fun `every acknowledged commit survives a SIGKILL, and the store reopens clean`(@TempDir dir: Path) = runTest {
         val ledgerDir = dir.resolve("ledger")
-        val process = ProcessBuilder(
-            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-            "-cp", System.getProperty("java.class.path"),
-            "--enable-native-access=ALL-UNNAMED",
-            CrashHarness::class.java.name,
-            ledgerDir.toString(),
-        )
-            .redirectError(dir.resolve("harness.err").toFile())
-            .start()
+        val process = withContext(Dispatchers.IO) {
+            ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"),
+                "--enable-native-access=ALL-UNNAMED",
+                CrashHarness::class.java.name,
+                ledgerDir.toString(),
+            )
+                .redirectError(dir.resolve("harness.err").toFile())
+                .start()
+        }
 
         var acknowledged = 0L
         try {

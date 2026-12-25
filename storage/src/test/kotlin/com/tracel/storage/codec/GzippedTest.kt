@@ -38,9 +38,9 @@ class GzippedTest {
         val bytes = gzip(nbt)
         val holder = UUID.randomUUID()
         val stored = Extras.entity(EntityExtras.Leashed(holder, EntityExtras.Opaque(bytes)))
-        val back = Extras.decodeEntity(stored) as EntityExtras.Leashed
-        assertEquals(holder, back.holder)
-        assertArrayEquals(bytes, (back.rest as EntityExtras.Opaque).bytes)
+        (val holder1 = holder, val rest) = Extras.decodeEntity(stored) as EntityExtras.Leashed
+        assertEquals(holder, holder1)
+        assertArrayEquals(bytes, (rest as EntityExtras.Opaque).bytes)
     }
 
     @Test

@@ -17,7 +17,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.hdrhistogram)
     testImplementation(libs.lincheck)
-    testImplementation(testFixtures(project(":tests")))
+    testImplementation(testFixtures(project(":engine")))
 }
 
 tasks.test {

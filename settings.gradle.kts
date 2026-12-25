@@ -28,7 +28,6 @@ include(
     "engine",
     "platform:common",
     "platform:paper",
-    "tests",
     "annotations",
     "storage",
     "codegen",

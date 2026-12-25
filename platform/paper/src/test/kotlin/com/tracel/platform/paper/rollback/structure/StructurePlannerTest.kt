@@ -18,9 +18,9 @@ import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.model.world.entity.vehicle
 import com.tracel.engine.rollback.structure.plan.StructurePlanner
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
 import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -94,7 +94,6 @@ class StructurePlannerTest {
     @Test
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     fun `a coordinate touched several times restores to the state before the first change`() {
-        // Newest first, the order every query returns
         val changes = listOf(
             block(3, cobble, AIR),
             block(2, AIR, cobble),
@@ -104,9 +103,9 @@ class StructurePlannerTest {
         val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(changes)
 
         assertEquals(emptyList<StructureStep>(), destroy)
-        val step = create.single() as StructureStep.SetBlock
-        assertEquals(stone, step.target, "the state before the *first* matched change, not the last")
-        assertEquals(AIR, step.expected, "what the newest matched change left standing")
+        (val target, val expected) = create.single() as StructureStep.SetBlock
+        assertEquals(stone, target, "the state before the *first* matched change, not the last")
+        assertEquals(AIR, expected, "what the newest matched change left standing")
     }
 
     @Test
@@ -115,9 +114,9 @@ class StructurePlannerTest {
         val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(block(1, AIR, cobble)))
 
         assertEquals(emptyList<StructureStep>(), create)
-        val step = destroy.single() as StructureStep.SetBlock
-        assertEquals(AIR, step.target)
-        assertEquals(cobble, step.expected)
+        (val target, val expected) = destroy.single() as StructureStep.SetBlock
+        assertEquals(AIR, target)
+        assertEquals(cobble, expected)
     }
 
     @Test
@@ -153,9 +152,9 @@ class StructurePlannerTest {
         val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(listOf(entity(1, uuid, boat(), null)))
 
         assertTrue(destroy.isEmpty())
-        val step = create.single() as StructureStep.SpawnEntity
-        assertEquals(uuid, step.entity)
-        assertEquals(boat(), step.shape)
+        (val entity, val shape) = create.single() as StructureStep.SpawnEntity
+        assertEquals(uuid, entity)
+        assertEquals(boat(), shape)
     }
 
     @Test
@@ -198,9 +197,9 @@ class StructurePlannerTest {
         for (order in listOf(listOf(airToFire, sandToFire), listOf(sandToFire, airToFire))) {
             val [create, destroy] = StructurePlanner(VanillaWorldRules).plan(order)
             assertTrue(destroy.isEmpty(), "putting fire out to air drops the sand")
-            val step = create.single() as StructureStep.SetBlock
-            assertEquals(sand, step.target, "before the blast it was sand")
-            assertEquals(fire, step.expected)
+            (val target, val expected) = create.single() as StructureStep.SetBlock
+            assertEquals(sand, target, "before the blast it was sand")
+            assertEquals(fire, expected)
         }
     }
 
@@ -525,10 +524,10 @@ class StructurePlannerTest {
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     fun `inverting a block edit swaps what it restores for what it expected`() {
         val step = StructureStep.SetBlock(here, stone, AIR)
-        val inverse = step.inverse() as StructureStep.SetBlock
+        (val target, val expected) = step.inverse() as StructureStep.SetBlock
 
-        assertEquals(AIR, inverse.target)
-        assertEquals(stone, inverse.expected)
+        assertEquals(AIR, target)
+        assertEquals(stone, expected)
     }
 
     @Test

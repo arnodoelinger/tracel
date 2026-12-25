@@ -4,7 +4,9 @@ import com.tracel.engine.store.admin.ImportInterrupted
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.spi.MutationBatch
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -24,6 +26,7 @@ class ImportResumeTest {
         return file
     }
 
+    @Suppress("BlockingMethodInNonBlockingContext")
     private suspend fun cutShort(target: Path, file: Path) {
         TracelStorage.open(target).use { storage ->
             storage.write { put(row(99), byteArrayOf(9)) }
@@ -65,7 +68,9 @@ class ImportResumeTest {
         val file = export(dir)
         val target = dir.resolve("target")
         cutShort(target, file)
-        Files.delete(file)
+        withContext(Dispatchers.IO) {
+            Files.delete(file)
+        }
 
         TracelStorage.open(target).use { storage ->
             assertThrows<ImportInterrupted> { InterruptedImport.resume(storage) }

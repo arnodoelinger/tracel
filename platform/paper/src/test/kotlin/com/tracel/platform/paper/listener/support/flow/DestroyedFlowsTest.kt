@@ -3,7 +3,7 @@ package com.tracel.platform.paper.listener.support.flow
 import com.tracel.engine.model.flow.FlowKind
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
-import com.tracel.tests.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.block
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,11 +17,11 @@ class DestroyedFlowsTest {
     fun `what the ledger knew is burned, nothing is minted`() {
         val flows = destroyedFlows(chest, believed = mapOf(diamond to 5L), present = mapOf(diamond to 5L))
 
-        val burn = flows.single()
-        assertEquals(FlowKind.BURN, burn.kind)
-        assertEquals(Quantity(5L), burn.quantity)
-        assertEquals(chest, burn.source)
-        assertEquals(DESTROYED_SINK, burn.destination)
+        (val quantity, val source, val destination, val kind) = flows.single()
+        assertEquals(FlowKind.BURN, kind)
+        assertEquals(Quantity(5L), quantity)
+        assertEquals(chest, source)
+        assertEquals(DESTROYED_SINK, destination)
     }
 
     @Test

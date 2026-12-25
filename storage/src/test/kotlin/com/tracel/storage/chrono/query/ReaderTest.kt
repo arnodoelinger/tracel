@@ -21,7 +21,7 @@ class ReaderTest {
         val after: Int
     )
 
-    private class Fixture(val reader: ChronoReader, val rows: List<Row>, val tiles: List<Tile>, val injected: Int)
+    private class Fixture(val reader: ChronoReader, val rows: List<Row>, val tiles: List<Tile>)
 
     private fun fixture(seed: Int, shuffleTile: Boolean = false): Fixture {
         val random = Random(seed)
@@ -69,7 +69,7 @@ class ReaderTest {
         }
         for ([tile, b] in open.toMap()) seal(tile, b)
         assertTrue(source.size > 10, "the fixture should seal plenty, sealed ${source.size}")
-        return Fixture(ChronoReader(source), all, tiles, injected)
+        return Fixture(ChronoReader(source), all, tiles)
     }
 
     private fun Rows.list(tile: Tile): List<Row> =

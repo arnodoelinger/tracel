@@ -14,7 +14,7 @@ import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.rollback.composer.planning.mintedStraightThrough
 import com.tracel.engine.rollback.composer.planning.rootedAt
 import com.tracel.engine.rollback.composer.planning.rootedByFlow
-import com.tracel.tests.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.block
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

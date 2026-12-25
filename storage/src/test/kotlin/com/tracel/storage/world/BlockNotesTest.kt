@@ -2,8 +2,8 @@ package com.tracel.storage.world
 
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.support.Fixtures.world
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.world
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

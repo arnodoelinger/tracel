@@ -31,8 +31,8 @@ class MinecraftVersionTest {
     @Test
     fun `newer than the newest tested is forward-compat`() {
         val logger = RecordingLogger()
-        val newest = MinecraftVersion.newest
-        assertTrue(MinecraftVersion.check("${newest.major}.${newest.minor + 1}.0", fakePlugin(logger)))
+        (val major, val minor) = MinecraftVersion.newest
+        assertTrue(MinecraftVersion.check("$major.${minor + 1}.0", fakePlugin(logger)))
         assertTrue(logger.records.any { it.level == Level.WARNING })
     }
 

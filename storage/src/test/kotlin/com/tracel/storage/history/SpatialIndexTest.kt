@@ -13,8 +13,8 @@ import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,6 +28,7 @@ class SpatialIndexTest {
     private val stone = BlockShape(BlockDataKey("minecraft:stone"))
     private val griefer = HolderId.Player(UUID(0L, 1L))
 
+    @Suppress("SameParameterValue")
     private fun change(seq: Long, at: Long, x: Int, y: Int, z: Int) = WorldChange(
         Seq(seq),
         ActionKind.BLOCK_BREAK,
@@ -38,6 +39,7 @@ class SpatialIndexTest {
         ChangeSubject.Block(stone, TestShapes.AIR),
     )
 
+    @Suppress("SameParameterValue")
     private fun cube(center: Int, radius: Int) = LookupRegion(
         world,
         minTileX = (center - radius) shr 4, maxTileX = (center + radius) shr 4,
