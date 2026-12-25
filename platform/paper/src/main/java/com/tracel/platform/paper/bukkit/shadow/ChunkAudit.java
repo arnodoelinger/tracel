@@ -1,5 +1,12 @@
 package com.tracel.platform.paper.bukkit.shadow;
 
+import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks;
+import com.tracel.platform.paper.bukkit.shadow.chunk.Cells;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkArea;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkComparison;
+import com.tracel.platform.paper.bukkit.shadow.chunk.LiveChunks;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles;
+import com.tracel.platform.paper.bukkit.shadow.genesis.Genesis;
 import org.bukkit.World;
 
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import com.tracel.platform.paper.bukkit.server.ServerClass;
 
@@ -39,7 +39,7 @@ public final class ChunkParts {
 
     private final ConcurrentHashMap<Class<?>, List<Field>> fields = new ConcurrentHashMap<>();
 
-    ChunkParts(SectionHandles handles) throws ReflectiveOperationException {
+    public ChunkParts(SectionHandles handles) throws ReflectiveOperationException {
         Class<?> proto = Class.forName("net.minecraft.world.level.chunk.ProtoChunk");
         Class<?> heightmap = ServerClass.HEIGHTMAP.load();
         Class<?> types = ServerClass.HEIGHTMAP_TYPES.load();

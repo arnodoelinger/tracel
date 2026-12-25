@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import com.tracel.platform.paper.bukkit.server.ServerClass;
 import org.bukkit.World;
@@ -72,7 +72,7 @@ public final class SectionHandles {
         return (int) Reach.call(bits, storage);
     }
 
-    Object state(Object palette, int id) {
+    public Object state(Object palette, int id) {
         return Reach.call(valueFor, palette, id);
     }
 }

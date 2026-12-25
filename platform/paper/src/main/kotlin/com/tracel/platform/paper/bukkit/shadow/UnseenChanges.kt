@@ -16,6 +16,9 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
+import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
 import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.cartridges.common.AirBlock

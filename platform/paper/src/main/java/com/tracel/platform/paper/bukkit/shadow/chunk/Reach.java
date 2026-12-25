@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -8,10 +8,10 @@ import java.lang.reflect.Method;
 /**
  * Reflection without its checked exceptions: whatever was not found has already failed on load.
  */
-final class Reach {
+public final class Reach {
     private Reach() { }
 
-    static Object call(Method method, Object owner, Object... arguments) {
+    public static Object call(Method method, Object owner, Object... arguments) {
         try {
             return method.invoke(owner, arguments);
         } catch (InvocationTargetException failure) {
@@ -21,7 +21,7 @@ final class Reach {
         }
     }
 
-    static Object make(Constructor<?> constructor, Object... arguments) {
+    public static Object make(Constructor<?> constructor, Object... arguments) {
         try {
             return constructor.newInstance(arguments);
         } catch (InvocationTargetException failure) {
@@ -31,7 +31,7 @@ final class Reach {
         }
     }
 
-    static Object get(Field field, Object owner) {
+    public static Object get(Field field, Object owner) {
         try {
             return field.get(owner);
         } catch (IllegalAccessException failure) {

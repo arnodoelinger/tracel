@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.origin;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.engine.model.world.BlockPos;
@@ -10,6 +10,11 @@ import com.tracel.engine.rollback.origin.OriginTile;
 import com.tracel.platform.paper.bukkit.bridge.block.BlockShapeKt;
 import com.tracel.platform.paper.bukkit.ledger.BlockCargoKt;
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots;
+import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks;
+import com.tracel.platform.paper.bukkit.shadow.chunk.Cells;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow;
+import com.tracel.platform.paper.bukkit.shadow.genesis.Genesis;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;

@@ -1,5 +1,11 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.genesis;
 
+import com.tracel.platform.paper.bukkit.shadow.Together;
+import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkArea;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkParts;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 
@@ -27,7 +33,7 @@ public final class Genesis {
     /**
      * The chunks of {@code area} as generation leaves them, by key.
      */
-    Map<Long, Object> make(World world, ChunkArea area) {
+    public Map<Long, Object> make(World world, ChunkArea area) {
         return make(world, area, Map.of());
     }
 
@@ -35,7 +41,7 @@ public final class Genesis {
      * {@link #make(World, ChunkArea)}, with features placed in the order that fits
      * {@code live} best: the world as it is now, sections by chunk.
      */
-    Map<Long, Object> make(World world, ChunkArea area, Map<Long, List<SectionShadow>> live) {
+    public Map<Long, Object> make(World world, ChunkArea area, Map<Long, List<SectionShadow>> live) {
         return Together.WORKERS.one(() -> new Run(world, area).finish(live));
     }
 
@@ -43,7 +49,7 @@ public final class Genesis {
      * What is kept at a block of {@code chunk} besides its {@code state}, {@code null}
      * for nothing.
      */
-    BlockState tile(Object chunk, World world, int x, int y, int z, Object state) {
+    public BlockState tile(Object chunk, World world, int x, int y, int z, Object state) {
         return server.tile(chunk, world, x, y, z, state);
     }
 

@@ -37,7 +37,7 @@ public enum Together {
         return executor;
     }
 
-    <T> T one(Callable<T> work) {
+    public <T> T one(Callable<T> work) {
         return await(executor.submit(work));
     }
 
@@ -45,7 +45,7 @@ public enum Together {
      * What {@code work} made of each of {@code things}, in their order.
      * The first failure ends the rest.
      */
-    <T, R> List<R> all(Collection<T> things, Function<T, R> work) {
+    public <T, R> List<R> all(Collection<T> things, Function<T, R> work) {
         List<Future<R>> started = new ArrayList<>(things.size());
         for (T thing : things) started.add(executor.submit(() -> work.apply(thing)));
         List<R> done = new ArrayList<>(things.size());
@@ -61,7 +61,7 @@ public enum Together {
     /**
      * Waits for {@code answer}, and fails the way it failed.
      */
-    static <T> T await(Future<T> answer) {
+    public static <T> T await(Future<T> answer) {
         try {
             return answer.get();
         } catch (InterruptedException interrupted) {

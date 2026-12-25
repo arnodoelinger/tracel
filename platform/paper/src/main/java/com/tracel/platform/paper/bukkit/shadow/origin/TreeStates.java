@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.origin;
 
 import com.tracel.platform.paper.bukkit.item.GameMaterialKt;
 import com.tracel.platform.paper.cartridges.nature.TreeBlocksKt;

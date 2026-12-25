@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.genesis;
 
 import com.tracel.platform.paper.bukkit.server.ServerClass;
 

@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import org.bukkit.Chunk;
 import org.bukkit.World;

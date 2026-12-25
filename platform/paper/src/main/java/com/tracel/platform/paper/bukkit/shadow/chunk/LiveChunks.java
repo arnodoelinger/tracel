@@ -1,5 +1,6 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
+import com.tracel.platform.paper.bukkit.shadow.Together;
 import com.tracel.platform.paper.services.monitoring.TickGovernor;
 import org.bukkit.World;
 
@@ -25,7 +26,7 @@ public final class LiveChunks {
      * The chunk at {@code x}, {@code z}, loaded if it has to be; {@code null} for
      * one that was never made.
      */
-    Object load(World world, int x, int z) {
+    public Object load(World world, int x, int z) {
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             Answer answer = Together.await(world.getChunkAtAsync(x, z, false)
                     .thenApply(chunk -> new Answer(chunk != null, handles.chunk(world, x, z))));
@@ -38,7 +39,7 @@ public final class LiveChunks {
     /**
      * A copy of its blocks, section by section; {@code null} for a chunk that was never made.
      */
-    List<SectionShadow> copyOf(World world, long at) {
+    public List<SectionShadow> copyOf(World world, long at) {
         int x = AreaChunks.xOf(at);
         int z = AreaChunks.zOf(at);
         Object chunk = load(world, x, z);
@@ -49,7 +50,7 @@ public final class LiveChunks {
      * Asks {@code work} on the thread that ticks the chunk, again every tick with room
      * for it for as long as the answer is {@code null}.
      */
-    <T> T inTicks(World world, int x, int z, Supplier<T> work) {
+    public <T> T inTicks(World world, int x, int z, Supplier<T> work) {
         CompletableFuture<T> done = new CompletableFuture<>();
         governor.whenRoom(world, x, z, () -> {
             try {

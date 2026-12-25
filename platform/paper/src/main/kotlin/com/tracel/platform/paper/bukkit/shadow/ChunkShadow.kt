@@ -2,6 +2,8 @@ package com.tracel.platform.paper.bukkit.shadow
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
 import java.util.*
 
 /**

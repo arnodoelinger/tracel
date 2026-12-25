@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.origin;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.engine.model.rollback.StructureStep;
@@ -7,6 +7,10 @@ import com.tracel.engine.model.world.LookupRegion;
 import com.tracel.engine.model.world.block.BlockDataKey;
 import com.tracel.engine.model.world.block.BlockShape;
 import com.tracel.engine.rollback.origin.OriginTile;
+import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks;
+import com.tracel.platform.paper.bukkit.shadow.chunk.Cells;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow;
 
 import java.util.ArrayList;
 import java.util.BitSet;

@@ -5,6 +5,8 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
 import org.bukkit.Bukkit
 import org.bukkit.World
 

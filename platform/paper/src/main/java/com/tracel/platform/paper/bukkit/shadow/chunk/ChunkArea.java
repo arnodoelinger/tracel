@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -25,30 +25,30 @@ public record ChunkArea(int minX, int minZ, int maxX, int maxZ) {
         return new ChunkArea(minX, minZ, maxX, maxZ);
     }
 
-    static ChunkArea around(long chunk, int radius) {
+    public static ChunkArea around(long chunk, int radius) {
         int x = AreaChunks.xOf(chunk);
         int z = AreaChunks.zOf(chunk);
         return new ChunkArea(x - radius, z - radius, x + radius, z + radius);
     }
 
-    ChunkArea wider(int by) {
+    public ChunkArea wider(int by) {
         return new ChunkArea(minX - by, minZ - by, maxX + by, maxZ + by);
     }
 
     /**
      * How many chunks its longer side takes.
      */
-    int length() {
+    public int length() {
         return Math.max(maxX - minX, maxZ - minZ) + 1;
     }
 
-    boolean has(long chunk) {
+    public boolean has(long chunk) {
         int x = AreaChunks.xOf(chunk);
         int z = AreaChunks.zOf(chunk);
         return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
     }
 
-    List<Long> chunks() {
+    public List<Long> chunks() {
         List<Long> keys = new ArrayList<>((maxX - minX + 1) * (maxZ - minZ + 1));
         for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) keys.add(AreaChunks.key(x, z));
         return keys;

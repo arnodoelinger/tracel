@@ -1,6 +1,8 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.genesis;
 
-import com.tracel.platform.paper.bukkit.shadow.ChunkParts.Parts;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkParts.Parts;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles;
+import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow;
 
 import java.util.BitSet;
 import java.util.HashMap;

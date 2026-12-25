@@ -1,6 +1,8 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.genesis;
 
 import com.tracel.platform.paper.bukkit.server.ServerClass;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkAt;
+import com.tracel.platform.paper.bukkit.shadow.chunk.Reach;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
 

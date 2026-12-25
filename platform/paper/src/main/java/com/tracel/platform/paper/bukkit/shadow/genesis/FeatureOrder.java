@@ -1,8 +1,10 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.genesis;
 
-import com.tracel.platform.paper.bukkit.shadow.ChunkParts.Parts;
-import com.tracel.platform.paper.bukkit.shadow.Evidence.Section;
-import com.tracel.platform.paper.bukkit.shadow.Evidence.Votes;
+import com.tracel.platform.paper.bukkit.shadow.Together;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkArea;
+import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkParts.Parts;
+import com.tracel.platform.paper.bukkit.shadow.genesis.Evidence.Section;
+import com.tracel.platform.paper.bukkit.shadow.genesis.Evidence.Votes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

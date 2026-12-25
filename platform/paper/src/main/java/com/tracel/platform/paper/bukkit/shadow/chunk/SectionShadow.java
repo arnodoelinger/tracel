@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.shadow;
+package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,7 +9,7 @@ import java.util.List;
  */
 public final class SectionShadow {
     public static final int CELLS = 4096;
-    static final int LAYER = 256;
+    public static final int LAYER = 256;
 
     private final Object palette;
     private final int bits;
@@ -41,7 +41,7 @@ public final class SectionShadow {
     /**
      * Copies of all sections of {@code chunk}, {@code null} for one it does not have.
      */
-    static List<SectionShadow> allOf(SectionHandles handles, Object chunk) {
+    public static List<SectionShadow> allOf(SectionHandles handles, Object chunk) {
         List<SectionShadow> copies = new ArrayList<>();
         for (Object section : handles.sections(chunk)) copies.add(section == null ? null : of(handles, section));
         return copies;
