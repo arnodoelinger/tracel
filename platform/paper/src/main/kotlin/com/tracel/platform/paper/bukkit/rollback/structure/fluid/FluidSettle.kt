@@ -12,7 +12,7 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTrai
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
-import com.tracel.platform.paper.services.monitoring.Throttle
+import com.tracel.platform.paper.services.Throttle
 import org.bukkit.World
 import org.bukkit.block.Block
 

@@ -2,8 +2,8 @@ package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import com.tracel.annotations.RunsOn;
 import com.tracel.annotations.ThreadContext;
-import com.tracel.platform.paper.services.monitoring.TickBudget;
-import com.tracel.platform.paper.services.monitoring.TickBudgets;
+import com.tracel.platform.paper.services.TickBudget;
+import com.tracel.platform.paper.services.TickBudgets;
 
 /**
  * A chunk as it was made next to the same chunk now.

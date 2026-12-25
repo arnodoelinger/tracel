@@ -13,12 +13,14 @@ private const val SECTION = "version"
 private const val KEY = "version"
 
 /**
- * Brings a TOML file a person edits up to date with the build that reads it, without touching what they wrote:
- * their values, comments, and order stay as they are, new options are added, renamed ones are renamed.
+ * Brings a TOML file a person edits up to date with the build that reads it,
+ * without touching what they wrote: their values, comments, and order stay
+ * as they are, new options are added, renamed ones are renamed.
  */
 internal object TomlMigrator {
     /**
-     * The version [text] says it is, `0` if it says none, or `null` if it is not TOML that can be read.
+     * The version [text] says it is, `0` if it says none, or `null` if it is
+     * not TOML that can be read.
      */
     fun versionOf(text: String): Int? {
         val parsed = Toml.parse(text)
@@ -27,7 +29,8 @@ internal object TomlMigrator {
     }
 
     /**
-     * [text] brought to [current] by the [steps] after the version it is at; unchanged if it is there or past it.
+     * [text] brought to [current] by the [steps] after the version it is at;
+     * unchanged if it is there or past it.
      */
     fun migrate(text: String, current: Int, steps: List<FileStep>): Migrated {
         val from = versionOf(text) ?: return Migrated(text, 0, 0)
@@ -51,8 +54,9 @@ internal object TomlMigrator {
     }
 
     /**
-     * Migrates [file] in place and says so in one line. A file newer than [current] is left alone with a warning:
-     * what it has that this build does not know is ignored.
+     * Migrates [file] in place and says so in one line. A file newer than
+     * [current] is left alone with a warning: what it has that this build
+     * does not know is ignored.
      */
     fun migrateFile(file: Path, current: Int, steps: List<FileStep>, log: Logger, announce: Boolean = true) {
         if (!Files.isRegularFile(file)) return
@@ -374,5 +378,4 @@ internal object FileVersions {
     )
 
     const val NOTE = "# Config version. Don't change this"
-    const val PRESETS_NOTE = "# Presets version. Don't change this"
 }

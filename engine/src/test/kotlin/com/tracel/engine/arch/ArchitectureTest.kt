@@ -156,8 +156,8 @@ class ArchitectureTest {
     @Test
     fun `the plugin reaches storage only where it is wired together`() {
         Konsist.scopeFromModule("platform/paper").files
-            .filter { "/platform/paper/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/services/startup/" !in it.path }
-            .assertFalse(testName = "plugin code outside services/startup imports storage") {
+            .filter { "/platform/paper/src/main/kotlin/" in it.path && "/com/tracel/platform/paper/startup/" !in it.path }
+            .assertFalse(testName = "plugin code outside startup imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
             }
     }

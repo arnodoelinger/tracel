@@ -4,8 +4,8 @@ import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.structure.group.claimOwned
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.services.monitoring.TickBudgets
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.services.TickBudgets
 import java.util.concurrent.atomic.AtomicIntegerArray
 
 /**

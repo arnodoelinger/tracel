@@ -6,25 +6,26 @@ import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.store.admin.ImportInterrupted
 import com.tracel.engine.store.admin.StoreFormatException
+import com.tracel.platform.common.command.tree.tracelTree
+import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.util.text.Messages
 import com.tracel.platform.paper.bukkit.server.killServer
 import com.tracel.platform.paper.bukkit.server.serverIsStopping
 import com.tracel.platform.paper.capture.CommandCapture
-import com.tracel.platform.paper.command.tree.ActionSet
-import com.tracel.platform.paper.command.tree.CommandActions
-import com.tracel.platform.paper.command.tree.TracelCommand
-import com.tracel.platform.paper.services.monitoring.CriticalDiskSpace
-import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.paper.services.startup.DeveloperFlagMissing
-import com.tracel.platform.paper.services.startup.TracelRuntime
-import com.tracel.platform.paper.services.startup.enableTracel
+import com.tracel.platform.common.command.developerCommand
+import com.tracel.platform.paper.features.developer.PluginDesk
+import com.tracel.platform.paper.command.registerCommands
+import com.tracel.platform.paper.services.CriticalDiskSpace
+import com.tracel.platform.paper.startup.DeveloperFlagMissing
+import com.tracel.platform.paper.startup.TracelRuntime
+import com.tracel.platform.paper.startup.enableTracel
 import com.tracel.platform.paper.util.runtime.stopping
-import com.tracel.platform.paper.util.text.Messages
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
-import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.logging.Level
+import kotlinx.coroutines.*
 
 /**
  * Entry point of `Tracel`.
@@ -36,7 +37,15 @@ class TracelPlugin : JavaPlugin() {
     @Volatile
     private var stoppedOnPurpose: Boolean = false
 
-    internal val actions: ActionSet? get() = runtime?.actions
+    // All there is of the command while a developer has it stopped
+    private val stopped by lazy {
+        tracelTree(
+            branches = listOf(developerCommand(PluginDesk(this, null))),
+            version = pluginMeta.version,
+            authors = pluginMeta.authors,
+        )
+    }
+
     internal val commandCapture: CommandCapture? get() = runtime?.commandCapture
 
     override fun onEnable() {
@@ -50,9 +59,8 @@ class TracelPlugin : JavaPlugin() {
             killServer(this)
             throw failure
         }
-        val commands = CommandActions(this)
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
-            TracelCommand.register(event.registrar(), commands)
+            registerCommands(event.registrar()) { runtime?.commands ?: stopped }
         }
     }
 
@@ -91,23 +99,6 @@ class TracelPlugin : JavaPlugin() {
         logger.info("Tracel was started again by a developer.")
     }
 
-    private fun open() {
-        val run = enableTracel(this)
-        runtime = run
-        run.front.start()
-    }
-
-    private fun close() {
-        val run = runtime ?: return
-        // Nothing in front waits for anything, so this is over before the next line
-        CoroutineScope(Dispatchers.Unconfined).launch { run.front.stop() }
-        stopping(logger, "storage") {
-            val clean = run.store.closeAfter(5_000L) { run.back.stop() }
-            if (!clean) logger.warning("Stopped waiting for the last writes after 5 s. Shutdown goes on.")
-        }
-        runtime = null
-    }
-
     /**
      * Capture failure.
      */
@@ -126,5 +117,22 @@ class TracelPlugin : JavaPlugin() {
             logger.log(Level.SEVERE, "Tracel's $what died (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
             killServer(this)
         }
+    }
+
+    private fun open() {
+        val run = enableTracel(this)
+        runtime = run
+        run.front.start()
+    }
+
+    private fun close() {
+        val run = runtime ?: return
+        // Nothing in front waits for anything, so this is over before the next line
+        CoroutineScope(Dispatchers.Unconfined).launch { run.front.stop() }
+        stopping(logger, "storage") {
+            val clean = run.close(5_000L)
+            if (!clean) logger.warning("Stopped waiting for the last writes after 5 s. Shutdown goes on.")
+        }
+        runtime = null
     }
 }

@@ -4,9 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.platform.paper.bukkit.rollback.material.apply.applyPending
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.rollback.MaterialRestorer
-import com.tracel.platform.paper.rollback.StructureRestorer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.bukkit.entity.Player

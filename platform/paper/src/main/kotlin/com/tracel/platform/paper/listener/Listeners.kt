@@ -14,9 +14,11 @@ import com.tracel.platform.paper.bukkit.world.world
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.command.action.LookupAction
-import com.tracel.platform.paper.command.scrub.Scrubs
+import com.tracel.platform.paper.features.lookup.Inspector
 import com.tracel.platform.paper.config.LoggingSettings
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.features.scrub.Scrubs
 import com.tracel.platform.paper.listener.command.listenToCommands
 import com.tracel.platform.paper.listener.material.inventory.CraftListener
 import com.tracel.platform.paper.listener.material.inventory.HandMutationListener
@@ -47,12 +49,10 @@ import com.tracel.platform.paper.listener.world.chronicle.UnseenListener
 import com.tracel.platform.paper.listener.world.entity.EntityLifecycleListener
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
 import com.tracel.platform.paper.listener.world.entity.RedstoneListener
-import com.tracel.platform.paper.rollback.MaterialRestorer
-import com.tracel.platform.paper.rollback.StructureRestorer
 import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
-import kotlinx.coroutines.CoroutineScope
 import org.bukkit.plugin.Plugin
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * What has to be logged in a world for a listener to hear of what happens there.
@@ -91,7 +91,7 @@ internal class Listeners(
     private val structureRestorer: StructureRestorer,
     private val rollbacks: RollbackFeature,
     private val scrubs: Scrubs,
-    private val lookup: LookupAction,
+    private val inspector: Inspector,
     private val restorer: MaterialRestorer,
     private val capture: EventCapture,
 ) {
@@ -256,7 +256,7 @@ internal class Listeners(
         InspectListener(
             capture = capture,
             inspectors = inspectors,
-            lookup = lookup,
+            inspector = inspector,
         ),
         ScrubListener(capture, scrubs),
         PendingDeliveryListener(

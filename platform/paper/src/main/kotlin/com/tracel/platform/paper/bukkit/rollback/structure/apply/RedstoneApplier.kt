@@ -5,8 +5,8 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.packCell
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.services.monitoring.Throttle
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.services.Throttle
 import com.tracel.platform.paper.util.geometry.regionKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

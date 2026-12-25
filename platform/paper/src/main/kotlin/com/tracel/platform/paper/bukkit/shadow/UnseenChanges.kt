@@ -27,8 +27,8 @@ import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
 import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
-import com.tracel.platform.paper.services.monitoring.TickBudgets
-import com.tracel.platform.paper.services.monitoring.TickGovernor
+import com.tracel.platform.paper.services.TickBudgets
+import com.tracel.platform.paper.services.TickGovernor
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Chunk

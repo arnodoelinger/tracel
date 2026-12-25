@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.rollback.structure.rescue
 
 import com.tracel.platform.paper.cartridges.hazard.HazardBlock
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.block.Block

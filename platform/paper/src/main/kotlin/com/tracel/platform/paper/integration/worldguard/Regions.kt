@@ -3,9 +3,11 @@ package com.tracel.platform.paper.integration.worldguard
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.common.io.failed
+import com.tracel.platform.common.command.tree.Region
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.entity.Player
+import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -14,17 +16,18 @@ private val logger = Logger.getLogger("Regions")
 /**
  * A `WorldGuard` region as a box in [world].
  *
- * Only [cuboid] regions fill their box; the box of any other shape holds blocks outside the region.
+ * Only cuboid regions fill their box; the box of any other shape holds blocks outside the region.
  */
-internal data class RegionBox(
-    val id: String,
-    val world: World,
-    val min: BlockPlace,
-    val max: BlockPlace,
-    val cuboid: Boolean,
-    val whole: Boolean,
-) {
-    val area: LookupArea; get() = if (whole) LookupArea.World(world.uid) else LookupArea.Cube(min, max)
+internal class RegionBox(
+    override val id: String,
+    override val world: UUID,
+    min: BlockPlace,
+    max: BlockPlace,
+    cuboid: Boolean,
+    whole: Boolean,
+) : Region {
+    override val area: LookupArea = if (whole) LookupArea.World(world) else LookupArea.Cube(min, max)
+    override val exact: Boolean = cuboid || whole
 }
 
 /**

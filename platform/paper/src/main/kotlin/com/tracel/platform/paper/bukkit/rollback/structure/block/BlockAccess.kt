@@ -4,9 +4,9 @@ import com.tracel.engine.common.io.awaitOrNull
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.chunkKeyX
 import com.tracel.engine.model.world.chunkKeyZ
-import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.services.monitoring.ENTITY_WEIGHT
-import com.tracel.platform.paper.services.monitoring.Throttle
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.services.ENTITY_WEIGHT
+import com.tracel.platform.paper.services.Throttle
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block

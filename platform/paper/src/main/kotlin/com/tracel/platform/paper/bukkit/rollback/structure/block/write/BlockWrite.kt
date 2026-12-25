@@ -19,7 +19,7 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
 import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
 import com.tracel.platform.paper.cartridges.mechanics.ticksOnly
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData

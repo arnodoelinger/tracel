@@ -8,7 +8,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.stackFor
 import com.tracel.platform.paper.bukkit.rollback.material.item.stacksOf
 import com.tracel.platform.paper.bukkit.rollback.material.spill.spillInRegion
 import com.tracel.platform.paper.bukkit.world.worldOf
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import kotlinx.coroutines.withContext
 import org.bukkit.Location
 import org.bukkit.World

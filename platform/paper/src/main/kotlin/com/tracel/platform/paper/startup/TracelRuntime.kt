@@ -1,0 +1,707 @@
+package com.tracel.platform.paper.startup
+
+import com.tracel.engine.capture.material.Recorder
+import com.tracel.engine.capture.material.SnapshotDiffer
+import com.tracel.engine.capture.material.WearCapture
+import com.tracel.engine.capture.world.EntityCaptureQueue
+import com.tracel.engine.capture.world.WorldRecorder
+import com.tracel.engine.common.UnitOfWork
+import com.tracel.engine.ledger.LotLedger
+import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.rollback.composer.RollbackComposer
+import com.tracel.engine.rollback.foreign.apply.ForeignRestoration
+import com.tracel.engine.rollback.ledger.apply.RollbackLedger
+import com.tracel.engine.rollback.ledger.apply.RollbackWriter
+import com.tracel.engine.rollback.ledger.undo.UndoLedger
+import com.tracel.engine.rollback.ledger.undo.UndoWriter
+import com.tracel.engine.rollback.signals.SignaledRollbacks
+import com.tracel.engine.rollback.structure.StructureRestoration
+import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.platform.common.command.DataCommand
+import com.tracel.platform.common.command.LookupCommand
+import com.tracel.platform.common.command.PresetCommand
+import com.tracel.platform.common.command.RollbackCommand
+import com.tracel.platform.common.command.ScrubCommand
+import com.tracel.platform.common.command.developerCommand
+import com.tracel.platform.common.command.flag.builtInFlags
+import com.tracel.platform.common.command.inspectCommand
+import com.tracel.platform.common.command.lookup.Lookups
+import com.tracel.platform.common.command.nearCommand
+import com.tracel.platform.common.command.preset.PresetStore
+import com.tracel.platform.common.command.rollback.RollbackLimits
+import com.tracel.platform.common.command.statusCommand
+import com.tracel.platform.common.command.tpCommand
+import com.tracel.platform.common.command.tree.Branch
+import com.tracel.platform.common.command.tree.tracelTree
+import com.tracel.platform.common.lifecycle.Background
+import com.tracel.platform.common.lifecycle.Lifecycle
+import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.util.text.tr
+import com.tracel.platform.paper.TracelPlugin
+import com.tracel.platform.paper.api.Capabilities
+import com.tracel.platform.paper.api.TracelAttribution
+import com.tracel.platform.paper.api.TracelBackend
+import com.tracel.platform.paper.api.TracelQuiet
+import com.tracel.platform.paper.bukkit.item.Experience
+import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
+import com.tracel.platform.paper.bukkit.rollback.preview.PreviewWarmup
+import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.capture.*
+import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
+import com.tracel.platform.paper.command.CommandRules
+import com.tracel.platform.paper.command.PaperServer
+import com.tracel.platform.paper.config.*
+import com.tracel.platform.paper.features.addon.Extensions
+import com.tracel.platform.paper.features.admin.TracelAdmin
+import com.tracel.platform.paper.features.developer.DeveloperBench
+import com.tracel.platform.paper.features.developer.PluginDesk
+import com.tracel.platform.paper.features.history.ConfiguredLogging
+import com.tracel.platform.paper.features.history.HistoryRows
+import com.tracel.platform.paper.features.history.ItemNames
+import com.tracel.platform.paper.features.history.TracelReads
+import com.tracel.platform.paper.features.lookup.Inspector
+import com.tracel.platform.paper.features.lookup.Searches
+import com.tracel.platform.paper.features.lookup.teleport
+import com.tracel.platform.paper.features.maintenance.*
+import com.tracel.platform.paper.features.maintenance.PurgeGate
+import com.tracel.platform.paper.features.maintenance.SetupListener
+import com.tracel.platform.paper.features.maintenance.SetupState
+import com.tracel.platform.paper.features.rollback.ForeignRestorer
+import com.tracel.platform.paper.features.rollback.Highlights
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.NothingWeCanDo
+import com.tracel.platform.paper.features.rollback.PlayerRollbacks
+import com.tracel.platform.paper.features.rollback.RollbackCare
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.TracelLiveWorld
+import com.tracel.platform.paper.features.rollback.TracelRollbacks
+import com.tracel.platform.paper.features.scrub.PlayerScrubbing
+import com.tracel.platform.paper.features.scrub.PlayerScrubs
+import com.tracel.platform.paper.features.scrub.Scrubs
+import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
+import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
+import com.tracel.platform.paper.listener.Listeners
+import com.tracel.platform.paper.listener.registerObserved
+import com.tracel.platform.paper.listener.session.specifics.InspectorState
+import com.tracel.platform.paper.listener.session.specifics.PlayerModes
+import com.tracel.platform.paper.listener.session.specifics.PlayerSessions
+import com.tracel.platform.paper.listener.support.drop.BlockDrop
+import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
+import com.tracel.platform.paper.listener.support.drop.HullDrop
+import com.tracel.platform.paper.listener.support.drop.TrackedDrops
+import com.tracel.platform.paper.listener.support.entity.LiveProjectile
+import com.tracel.platform.paper.listener.support.flow.ignoranceIsPermanent
+import com.tracel.platform.paper.listener.support.guard.FreezeGuard
+import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
+import com.tracel.platform.paper.listener.support.guard.SpawnGuard
+import com.tracel.platform.paper.listener.support.lectern.LecternPages
+import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
+import com.tracel.platform.paper.listener.world.EntityKinds
+import com.tracel.platform.paper.services.*
+import com.tracel.platform.paper.services.ActorWrites
+import com.tracel.platform.paper.services.TracelSchedulers
+import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
+import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
+import com.tracel.storage.TracelStorage
+import com.tracel.storage.admin.StoredCounters
+import com.tracel.storage.admin.StoredForeignHistory
+import com.tracel.storage.admin.StoredStoreAdmin
+import com.tracel.storage.capture.CaptureDrainer
+import com.tracel.storage.capture.CaptureGate
+import com.tracel.storage.chrono.Chrono
+import com.tracel.storage.chrono.ChronoLog
+import com.tracel.storage.history.*
+import com.tracel.storage.ledger.StoredItemForms
+import com.tracel.storage.ledger.StoredLotRepository
+import com.tracel.storage.ledger.StoredPendingDeliveries
+import com.tracel.storage.ledger.StoredPendingWear
+import com.tracel.storage.rollback.StoredForeignSteps
+import com.tracel.storage.rollback.StoredLeases
+import com.tracel.storage.rollback.StoredLedgerJournal
+import com.tracel.storage.rollback.StoredRollbackJobs
+import com.tracel.storage.world.StoredBlockNotes
+import com.tracel.storage.world.StoredGroundPositions
+import com.tracel.storage.world.StoredLiveEntities
+import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
+
+private const val SIGNER = "Tracel"
+private const val WHEREABOUTS_KEPT = 200_000
+private const val WRITE_RATE_SAMPLE_MILLIS = 5_000L
+
+/**
+ * Everything `Tracel` is made of while it runs, put together in the order it depends on each other.
+ *
+ * [front] is what players and plugins see, and stops first, on the server's own thread.
+ * What writes history is stopped by [close], off that thread.
+ */
+internal class TracelRuntime(
+    private val plugin: TracelPlugin,
+    private val settings: Settings,
+    private val setup: SetupState,
+    private val storage: TracelStorage,
+    private val database: File,
+    private val forwardCompatible: Boolean,
+) {
+    private val version = plugin.pluginMeta.version
+    private val logging = settings.logging
+
+    // Storage
+    private val chrono = Chrono.of(storage)
+    private val entityKinds = EntityKinds().also { storage.interning.entityKinds = it }
+    private val unit: UnitOfWork = storage
+    private val counters = StoredCounters(storage)
+    private val ledger = LotLedger(StoredLotRepository(storage, counters))
+    private val log = StoredTransactionLog(storage)
+    private val worldLog = StoredWorldLog(storage, chrono)
+    private val wear = StoredWearLog(storage, counters)
+    private val actors = StoredActorFacts(storage)
+    private val events = StoredEventLog(storage)
+    private val store = StoredStoreAdmin(storage, chrono)
+    private val leases = StoredLeases(storage)
+    private val jobs = StoredRollbackJobs(storage, settings.undoDepth)
+    private val rolledRecords = StoredRolledRecords(storage)
+    private val foreign = StoredForeignHistory(storage, worldLog, log, events, counters)
+    private val foreignSteps = StoredForeignSteps(storage)
+    private val itemForms = StoredItemForms(storage)
+    private val containerSlots = StoredContainerSlotLog(storage, counters)
+    private val pendingDeliveries = StoredPendingDeliveries(storage, counters)
+    private val pendingWear = StoredPendingWear(storage, counters)
+
+    // Threads
+    private val schedulers = TracelSchedulers(plugin, storage.dispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + schedulers.async + plugin.captureFailures())
+    private val governor = TickGovernor(plugin, settings.governor)
+
+    // What listeners and rollbacks keep between events
+    private val redstoneTriggers = RedstoneTrigger()
+    private val whereabouts = EntityWhereabouts(capacity = WHEREABOUTS_KEPT)
+    private val groundWhereabouts = GroundWhereabouts(StoredGroundPositions(storage))
+    private val selfManagedSpawns = SpawnGuard()
+    private val selfManagedWorld = SelfManagedWorldGuard()
+    private val frozen = FreezeGuard()
+    private val blockDrops = BlockDrop()
+    private val hullDrops = HullDrop()
+    private val inspectors = InspectorState()
+    private val fluidFreeze = FluidFreeze()
+
+    // Capture
+    private val ignored = Ignored(logging)
+    private val pending = PendingCaptures(plugin, scope, unit)
+    private val gate = CaptureGate(storage.ring)
+    private val differ = SnapshotDiffer { holder ->
+        ledger.totalsAt(holder).filterKeys { !Experience.isExperience(it) }.mapValues { it.value.raw }
+    }
+    private val recorder = Recorder(ledger, log, counters::nextTxnId, ignored, counters::nextSeq)
+    private val wearCapture = WearCapture(ledger, recorder, wear)
+    private val worldCapture = WorldRecorder(worldLog, counters::nextSeqRange)
+    private val entityCapture = EntityCaptureQueue(worldCapture, unit, waits = { store.writesStopped != null })
+    private val unseen = if (!logging.anywhere { it.blocks && it.unseen }) null else UnseenChanges.of(plugin.logger) { handles ->
+        UnseenChanges(
+            scope = scope,
+            unit = unit,
+            governor = governor,
+            logging = logging,
+            selfManagedWorld = selfManagedWorld,
+            ignored = ignored,
+            worldCapture = worldCapture,
+            pending = pending,
+            handles = handles,
+        )
+    }
+    private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(plugin) { handles, genesis, audited ->
+        GenesisAudit(
+            plugin = plugin,
+            scope = scope,
+            unit = unit,
+            governor = governor,
+            logging = logging,
+            worldLog = worldLog,
+            ignored = ignored,
+            worldCapture = worldCapture,
+            handles = handles,
+            genesis = genesis,
+            audited = audited,
+        )
+    }
+    private val drops = TrackedDrops(
+        plugin = plugin,
+        schedulers = schedulers,
+        unit = unit,
+        ledger = ledger,
+        groundWhereabouts = groundWhereabouts,
+        selfManagedSpawns = selfManagedSpawns,
+        differ = differ,
+        recorder = recorder,
+        pending = pending,
+    )
+    private val blockReleases = BlockReleaseQueue(
+        unit = unit,
+        ledger = ledger,
+        blockDrops = blockDrops,
+        differ = differ,
+        recorder = recorder,
+    )
+    private val shape = ShapeCapture(
+        logging = logging,
+        worldLog = worldLog,
+        selfManagedWorld = selfManagedWorld,
+        ignored = ignored,
+        unseen = unseen,
+        worldCapture = worldCapture,
+        entityCapture = entityCapture,
+        pending = pending,
+        gate = gate,
+    )
+    private val material = MaterialCapture(
+        scope = scope,
+        unit = unit,
+        ledger = ledger,
+        wear = wear,
+        containerSlots = containerSlots,
+        ignored = ignored,
+        differ = differ,
+        recorder = recorder,
+        wearCapture = wearCapture,
+        pending = pending,
+        gate = gate,
+        blockReleases = blockReleases,
+        drops = drops,
+    )
+    private val drainer = captureDrainer(storage, recorder, worldCapture, worldLog, counters)
+    private val captures = CaptureQueues(
+        scope = scope,
+        pending = pending,
+        entities = entityCapture,
+        releases = blockReleases,
+        itemForms = itemForms,
+        ground = groundWhereabouts,
+        drain = drainer::drainThrough,
+        startDrain = drainer::start,
+        watch = plugin::haltIfCaptureDies,
+    )
+
+    // Rollbacks
+    private val rollback = RollbackLedger(
+        ledger = ledger,
+        leases = leases,
+        writer = RollbackWriter(
+            ledger = ledger,
+            log = log,
+            journal = StoredLedgerJournal.forRollback(storage),
+            nextTxnId = counters::nextTxnId,
+            nextSeq = counters::nextSeq,
+        ),
+    )
+    private val journal = StoredLedgerJournal.forUndo(storage)
+    private val undo = UndoLedger(
+        jobs = jobs,
+        ledger = ledger,
+        leases = leases,
+        journal = journal,
+        writer = UndoWriter(
+            ledger = ledger,
+            log = log,
+            journal = journal,
+            nextTxnId = counters::nextTxnId,
+            nextSeq = counters::nextSeq,
+        ),
+    )
+    private val restorer = MaterialRestorer(
+        plugin = plugin,
+        schedulers = schedulers,
+        scope = scope,
+        unit = unit,
+        governor = governor,
+        ledger = ledger,
+        wear = wear,
+        containerSlots = containerSlots,
+        itemForms = itemForms,
+        jobs = jobs,
+        pendingDeliveries = pendingDeliveries,
+        pendingWear = pendingWear,
+        whereabouts = whereabouts,
+        groundWhereabouts = groundWhereabouts,
+        selfManagedSpawns = selfManagedSpawns,
+        selfManagedWorld = selfManagedWorld,
+        frozen = frozen,
+        differ = differ,
+        recorder = recorder,
+        drops = drops,
+    )
+    private val restoration = restorer.restoration
+    private val structureRestorer = StructureRestorer(
+        plugin = plugin,
+        schedulers = schedulers,
+        scope = scope,
+        governor = governor,
+        whereabouts = whereabouts,
+        selfManagedSpawns = selfManagedSpawns,
+        selfManagedWorld = selfManagedWorld,
+        fluidFreeze = fluidFreeze,
+    )
+    private val itemNames = ItemNames(unit, log, itemForms)
+    private val foreignRestorer = ForeignRestorer(
+        unit = unit,
+        events = events,
+        itemNames = itemNames,
+        extensions = Extensions.live,
+    )
+    private val rollbacks = SignaledRollbacks(
+        ForeignRestoration(
+            world = foreignRestorer,
+            steps = foreignSteps,
+            rolledRecords = rolledRecords,
+            scope = scope,
+            inner = RollbackComposer(
+                scope = scope,
+                ledger = ledger,
+                log = log,
+                worldLog = worldLog,
+                foreign = foreign,
+                counters = counters,
+                jobs = jobs,
+                rolledRecords = rolledRecords,
+                journal = journal,
+                rollbackLedger = rollback,
+                undoLedger = undo,
+                structure = StructureRestoration(structureRestorer),
+                material = restoration,
+                census = restoration,
+                live = TracelLiveWorld(whereabouts, frozen, captures),
+                rules = VanillaWorldRules,
+                origin = genesis?.origin(),
+            ),
+        ),
+        Extensions.live,
+    )
+    private val warmup = PreviewWarmup(
+        plugin = plugin,
+        schedulers = schedulers,
+        governor = governor,
+        restoration = restoration,
+    )
+    private val limits = RollbackLimits(settings.entityRestoreLimit, settings.blockConfirmLimit)
+
+    // Upkeep
+    private val purging = AtomicBoolean(false)
+    private val purgeGate = PurgeGate { rollbacks.slot.isBusy }
+    private val autoPurge = AutoPurge(
+        store = store,
+        gate = purgeGate,
+        purging = purging,
+        scope = scope,
+        logger = plugin.logger,
+        settings = settings.autoPurge,
+        flushCapture = captures::flush,
+    )
+    private val writeRate = WriteRate(total = { counters.seqIssued })
+    private val worldEdit = WorldEditSupport(
+        plugin = plugin,
+        logging = logging,
+        pending = pending,
+        shape = shape,
+        material = material,
+    )
+
+    // API
+    private val care = RollbackCare(
+        plugin = plugin,
+        scope = scope,
+        schedulers = schedulers,
+        leases = leases,
+        rollbacks = rollbacks,
+    )
+
+    private val scrubs = Scrubs(plugin)
+    private val capabilities = Capabilities(
+        rollbacks = { signer, alive -> rollbacksFor(HolderId.Plugin(signer), alive) },
+        attribution = { signer, alive ->
+            TracelAttribution(
+                schedulers = schedulers,
+                counters = counters,
+                events = events,
+                selfManagedWorld = selfManagedWorld,
+                pending = pending,
+                shape = shape,
+                material = material,
+                signer = signer,
+                alive = alive,
+            )
+        },
+        admin = ::adminFor,
+        quiet = { alive -> TracelQuiet(selfManagedWorld, unseen, alive) },
+        scrubbing = { reads, alive -> PlayerScrubbing(scrubs, reads, alive) },
+        logging = ConfiguredLogging(logging, ignored),
+    )
+    private val rows = HistoryRows(
+        log = log,
+        worldLog = worldLog,
+        events = events,
+        rolledRecords = rolledRecords,
+        itemNames = itemNames,
+    )
+    private val backend = TracelBackend(
+        scope = scope,
+        itemForms = itemForms,
+        actors = actors,
+        rolledRecords = rolledRecords,
+        foreignSteps = foreignSteps,
+        pending = pending,
+        shape = shape,
+        material = material,
+        captures = captures,
+        rows = rows,
+        access = settings.api,
+        foreignRestorer = foreignRestorer,
+        capabilities = capabilities,
+        plugin = plugin,
+    )
+    private val reads = TracelReads(
+        itemForms = itemForms,
+        actors = actors,
+        captures = captures,
+        rows = rows,
+    )
+    private val metrics = TracelMetrics(
+        plugin = plugin,
+        settings = settings,
+        autoPurge = autoPurge,
+        worldEdit = worldEdit,
+        store = store,
+        counters = counters,
+        writeRate = writeRate,
+        entityCapture = entityCapture,
+        forwardCompatible = forwardCompatible,
+    )
+
+    // Commands
+    private val admin = adminFor(SIGNER) { true }
+    private val presets = PresetStore(plugin.dataFolder.toPath().resolve("presets.toml")) { version ->
+        plugin.logger.info("Updated presets.toml to version $version.")
+    }
+    private val tune = NothingWeCanDo(plugin)
+    private val searches = Searches(
+        scope = scope,
+        unseen = unseen,
+        genesis = genesis,
+        reads = reads,
+        paste = settings.paste,
+    )
+    private val lookups = Lookups(searches, presets, PaperServer)
+    private val inspector = Inspector(
+        searches = searches,
+        unseen = unseen,
+        genesis = genesis,
+        inspectors = inspectors,
+    )
+    private val rollbackCommand = RollbackCommand(
+        scope = scope,
+        desk = PlayerRollbacks({ player -> rollbacksFor(player) { true } }, Highlights(plugin)),
+        limits = limits,
+        presets = presets,
+        server = PaperServer,
+        nothing = ::nothing,
+    )
+    private val scrub = ScrubCommand(
+        scope = scope,
+        desk = PlayerScrubs(scrubs, PlayerScrubbing(scrubs, reads)),
+        presets = presets,
+        server = PaperServer,
+    )
+    private val data = DataCommand(scope, admin, PaperServer)
+    private val status = statusCommand(scope, admin, isDevelopmentBuild(version))
+    private val bench = DeveloperBench(scope, store, captures)
+
+    // The queues come before the listeners that fill them
+    private val back = Lifecycle(
+        plugin.logger,
+        Background(scope),
+        captures,
+        care,
+        autoPurge,
+        worldEdit,
+        LuckPermsSupport(plugin),
+    )
+
+    /**
+     * `/tracel`, as it is while this runs.
+     */
+    val commands: Branch = tracelTree(
+        branches = listOf(
+            LookupCommand(lookups).branch,
+            nearCommand(lookups),
+            inspectCommand(inspector::toggle),
+            tpCommand(::teleport),
+            rollbackCommand.branch,
+            scrub.branch,
+            PresetCommand(presets, PaperServer, ::nothing).branch,
+            status,
+            data.branch,
+            developerCommand(PluginDesk(plugin, bench)),
+        ),
+        version = version,
+        authors = plugin.pluginMeta.authors,
+    )
+
+    val commandCapture = CommandCapture(
+        logging = logging,
+        selfManagedWorld = selfManagedWorld,
+        pending = pending,
+        shape = shape,
+        material = material,
+    )
+
+    val front = Lifecycle(plugin.logger, scrubs, metrics, backend)
+
+    /**
+     * From here on history is written.
+     */
+    fun start() {
+        Bukkit.getAsyncScheduler().runNow(plugin) { warmFluidShapes() }
+        LecternPages.open(StoredBlockNotes(storage))
+        LiveProjectile.open(StoredLiveEntities(storage))
+        Extensions.live.reservedFlags = builtInFlags()
+        back.start()
+        listen()
+        watch()
+    }
+
+    /**
+     * Stops writing history, and waits [timeoutMillis] at most for what is under way.
+     *
+     * Says whether everything made it.
+     */
+    fun close(timeoutMillis: Long): Boolean = store.closeAfter(timeoutMillis) { back.stop() }
+
+    private fun rollbacksFor(by: HolderId?, alive: () -> Boolean) = TracelRollbacks(
+        unit = unit,
+        jobs = jobs,
+        rolledRecords = rolledRecords,
+        rollbacks = rollbacks,
+        warmup = warmup,
+        purgeGate = purgeGate,
+        limits = limits,
+        recovered = care.recovered,
+        by = by,
+        alive = alive,
+    )
+
+    private fun adminFor(signer: String, alive: () -> Boolean) = TracelAdmin(
+        plugin = plugin,
+        store = store,
+        foreign = foreign,
+        differ = differ,
+        pending = pending,
+        captures = captures,
+        rollbacks = rollbacks,
+        purgeGate = purgeGate,
+        purging = purging,
+        autoPurge = autoPurge,
+        writeRate = writeRate,
+        exportDirectory = database.resolve("exports").toPath(),
+        forwardCompatible = forwardCompatible,
+        locks = settings.store.locks,
+        signer = signer,
+        alive = alive,
+    )
+
+    private fun listen() {
+        val capture = EventCapture(
+            shape = shape,
+            material = material,
+            pending = pending,
+            selfManagedWorld = selfManagedWorld,
+        )
+        Listeners(
+            plugin = plugin,
+            scope = scope,
+            unit = unit,
+            logging = logging,
+            counters = counters,
+            repo = ledger,
+            events = events,
+            chronicle = ChronoLog(storage, chrono),
+            redstoneTriggers = redstoneTriggers,
+            whereabouts = whereabouts,
+            groundWhereabouts = groundWhereabouts,
+            selfManagedSpawns = selfManagedSpawns,
+            frozen = frozen,
+            blockDrops = blockDrops,
+            hullDrops = hullDrops,
+            inspectors = inspectors,
+            ignored = ignored,
+            unseen = unseen,
+            genesis = genesis,
+            differ = differ,
+            pending = pending,
+            blockReleases = blockReleases,
+            fluidFreeze = fluidFreeze,
+            structureRestorer = structureRestorer,
+            rollbacks = rollbacks,
+            scrubs = scrubs,
+            inspector = inspector,
+            restorer = restorer,
+            capture = capture,
+        ).register()
+
+        registerObserved(CommandRules { commands }, plugin)
+        registerObserved(entityKinds, plugin)
+        val actorWrites = ActorWrites(scope)
+        registerObserved(PlayerModes(actorWrites, actors).also { it.noteOnline() }, plugin)
+        registerObserved(PlayerSessions(actorWrites, actors), plugin)
+        if (isDevelopmentBuild(version)) registerObserved(DevBuildListener(version, plugin), plugin)
+        if (settings.updates.check) {
+            val updates = UpdateChecker(plugin, scope).also { it.start() }
+            registerObserved(UpdateListener(updates, plugin), plugin)
+        }
+        if (setup.pending) registerObserved(
+            SetupListener(
+                plugin = plugin,
+                logging = logging,
+                autoPurge = autoPurge,
+                limits = limits,
+                data = data,
+                state = setup,
+            ),
+            plugin,
+        )
+    }
+
+    private fun watch() {
+        DiskGuard.start(plugin, scope, database)
+        StorageGuard.start(plugin, scope, store, entityCapture)
+        scope.launch {
+            while (isActive) {
+                writeRate.sample()
+                Telemetry.backlog(store.capture.backlog)
+                delay(WRITE_RATE_SAMPLE_MILLIS.milliseconds)
+            }
+        }
+    }
+
+    // There's nothing we can do
+    private fun nothing(): Component = tune.on(tr("common.nothing"))
+}
+
+// Takes what the capture ring holds to the ledger and the logs
+private fun captureDrainer(
+    storage: TracelStorage,
+    recorder: Recorder,
+    worldCapture: WorldRecorder,
+    worldLog: StoredWorldLog,
+    counters: StoredCounters,
+) = CaptureDrainer(
+    storage = storage,
+    ring = storage.ring,
+    interning = storage.interning,
+    sink = { deed, deltas -> recorder.record(deed, deltas, ::ignoranceIsPermanent) },
+    releaseSink = { deed, from, to -> recorder.empty(deed, from, to) },
+    worldSink = { edits -> worldCapture.record(edits) },
+    rawWorldSink = { raw -> worldLog.appendRaw(raw, counters::nextSeqRange) },
+)

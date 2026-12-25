@@ -16,8 +16,8 @@ import com.tracel.platform.paper.bukkit.world.ownsChunkAt
 import com.tracel.platform.paper.bukkit.world.releaseTicket
 import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
-import com.tracel.platform.paper.services.monitoring.Throttle
-import com.tracel.platform.paper.services.monitoring.TickGovernor
+import com.tracel.platform.paper.services.Throttle
+import com.tracel.platform.paper.services.TickGovernor
 import com.tracel.platform.paper.util.runtime.Tried
 import kotlinx.coroutines.*
 import org.bukkit.World

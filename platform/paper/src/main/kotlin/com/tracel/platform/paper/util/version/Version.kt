@@ -2,14 +2,14 @@ package com.tracel.platform.paper.util.version
 
 import java.util.*
 
-private const val NUMBER = """0|[1-9]\d*"""
-private const val IDENTIFIER = """$NUMBER|\d*[a-zA-Z-][0-9a-zA-Z-]*"""
-
 private val LOOSE = Regex(
     """v?($NUMBER)(?:\.($NUMBER))?(?:\.($NUMBER))?""" +
         """(?:-((?:$IDENTIFIER)(?:\.(?:$IDENTIFIER))*))?""" +
         """(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?""",
 )
+
+private const val NUMBER = """0|[1-9]\d*"""
+private const val IDENTIFIER = """$NUMBER|\d*[a-zA-Z-][0-9a-zA-Z-]*"""
 
 /**
  * A release version.
@@ -64,6 +64,16 @@ class Version private constructor(
         }
     }
 }
+
+/**
+ * A build made from the source tree, ahead of every release it is named after: there is nothing to update to.
+ */
+internal fun Version.isDevelopment(): Boolean = preRelease?.startsWith("dev", ignoreCase = true) == true
+
+/**
+ * Whether [version], as `plugin.yml` names it, is a development build.
+ */
+internal fun isDevelopmentBuild(version: String): Boolean = Version.parse(version)?.isDevelopment() == true
 
 private fun compareIdentifiers(a: String, b: String): Int {
     val aNumber = a.all { it in '0'..'9' }
