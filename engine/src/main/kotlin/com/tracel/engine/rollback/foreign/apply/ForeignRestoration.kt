@@ -35,9 +35,19 @@ public class ForeignRestoration(
         tell = world::tell,
     )
 
-    override suspend fun plan(filter: LookupFilter, structure: Boolean, material: Boolean): Planned {
+    override suspend fun plan(
+        filter: LookupFilter,
+        structure: Boolean,
+        material: Boolean,
+        beyondHistory: Boolean,
+    ): Planned {
         val lensed = world.lens(filter)
-        val planned = inner.plan(lensed, structure, material)
+        val planned = inner.plan(
+            filter = lensed,
+            structure = structure,
+            material = material,
+            beyondHistory = beyondHistory,
+        )
         if (!material || !lensed.reachesEvents()) return planned
         val reversible = reversibleIn(lensed)
         if (reversible.isEmpty()) return planned

@@ -43,6 +43,8 @@ class InMemoryWorldLog : WorldLog {
         column[key] = change
     }
 
+    override suspend fun beganAt(): Long? = bySeq.values.lastOrNull()?.epochMillis
+
     override suspend fun at(pos: BlockPos, limit: Int): List<WorldChange> {
         if (limit <= 0) return emptyList()
         val column = byPos[pos] ?: return emptyList()

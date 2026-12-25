@@ -91,6 +91,14 @@ public class RollbackSpec(what: What = What()) {
          * A whole world often holds more.
          */
         public var manyEntities: Boolean = false
+
+        /**
+         * Whether a rollback of everything in an area, to a time before `Tracel` was here,
+         * also takes the blocks there back to what the world was generated with.
+         *
+         * Whatever was built before `Tracel` goes too, so look at [RollbackPlan.beyondHistory] first.
+         */
+        public var beyondHistory: Boolean = false
     }
 }
 

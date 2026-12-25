@@ -13,7 +13,7 @@ import org.bukkit.World
  * such as what `/place` will build.
  */
 internal object AreaDiff {
-    private val handles by lazy { SectionHandles.load().getOrNull() }
+    private val handles by lazy { runCatching { SectionHandles() }.getOrNull() }
 
     /**
      * Copies the loaded chunks this thread owns within [radius] of chunk [cx], [cz].

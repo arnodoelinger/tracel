@@ -14,9 +14,19 @@ import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.command.CommandSender
 import java.util.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 object RollbackPresenter {
+    private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
+
     private const val INSTANT_MILLIS = 300L
+
+    /**
+     * The date and time of [at], as the server has it.
+     */
+    fun stamp(at: Instant): String = STAMP.format(at)
 
     /**
      * `/tracel rollback` usage.

@@ -9,6 +9,7 @@ import com.tracel.api.result.errorOrNull
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
 import com.tracel.api.rollback.*
+import com.tracel.api.rollback.BeyondHistory
 import com.tracel.api.rollback.RollbackJobId
 import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
@@ -41,6 +42,7 @@ import com.tracel.engine.model.cause.CauseKind as ModelCause
 import com.tracel.engine.model.rollback.RollbackJobId as ModelJob
 
 private const val ATTEMPTS = 3
+private const val NOW_SLACK_MILLIS = 1_000L
 
 /**
  * [Rollbacks] for one plugin, or for the commands: `/tracel rollback` and its undo run
@@ -201,9 +203,10 @@ internal class TracelRollbacks(
         private suspend fun run(query: HistoryQuery, spec: RollbackSpec): Res<RollbackApplied, RollbackError> {
             val filter = ApiConversions.filter(query, materials)
                 .getOrElse { return Res.Err(RollbackError.Unsupported(it.toString())) }
+            val upToNow = spec.until?.isBefore(Instant.now().minusMillis(NOW_SLACK_MILLIS)) != true
             repeat(ATTEMPTS) {
                 refusal()?.let { return Res.Err(it) }
-                val plan = safely { Res.Ok(Plan(plan(query.what, filter))) }.getOrElse { return Res.Err(it) }
+                val plan = safely { Res.Ok(Plan(plan(query.what, filter, spec.how.beyondHistory && upToNow))) }.getOrElse { return Res.Err(it) }
                 if (spec.look?.invoke(plan) == false) return Res.Err(RollbackError.Declined(plan))
                 plan.refusal(spec.how)?.let { return Res.Err(it) }
                 val got = safely { plan.apply(spec.how) }
@@ -212,10 +215,11 @@ internal class TracelRollbacks(
             return Res.Err(RollbackError.Stale(ATTEMPTS))
         }
 
-        private suspend fun plan(what: What, filter: LookupFilter): Planned = rollbacks.plan(
-            filter,
+        private suspend fun plan(what: What, filter: LookupFilter, beyondHistory: Boolean): Planned = rollbacks.plan(
+            filter = filter,
             structure = RecordKind.BLOCK in what.kinds || RecordKind.ENTITY in what.kinds,
             material = RecordKind.ITEM in what.kinds,
+            beyondHistory = beyondHistory,
         )
     }
 
@@ -239,6 +243,14 @@ internal class TracelRollbacks(
         override val complete: Boolean get() = planned.flushed
         override val imported: Int get() = planned.imported
         override val foreign: Int get() = planned.foreign.size
+        override val beyondHistory: BeyondHistory?
+            get() = planned.beyond?.let { (val beganAtMillis, val blocks, val kept) ->
+                BeyondHistory(
+                    began = Instant.ofEpochMilli(beganAtMillis),
+                    blocks = blocks,
+                    kept = kept,
+                )
+            }
         override val isEmpty: Boolean get() = composite.isEmpty && planned.foreign.isEmpty()
 
         override suspend fun warm() = warmup.warm(planned)

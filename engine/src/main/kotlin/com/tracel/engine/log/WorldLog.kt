@@ -60,6 +60,11 @@ public interface WorldLog {
     public fun wantsEmpty(world: WorldId, epochMillis: Long, x: Int, y: Int, z: Int): Boolean = true
 
     /**
+     * When the oldest history there is begins, items included; `null` with none.
+     */
+    public suspend fun beganAt(): Long?
+
+    /**
      * What happened at [pos], newest first, at most [limit] of it.
      */
     public suspend fun at(pos: BlockPos, limit: Int = 100): List<WorldChange>

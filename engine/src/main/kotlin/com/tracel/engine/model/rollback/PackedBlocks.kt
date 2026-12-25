@@ -29,6 +29,7 @@ import kotlin.collections.sortedBy
 import kotlin.collections.toHashSet
 import kotlin.collections.toList
 
+@JvmExposeBoxed
 public class PackedBlocks(
     public val world: WorldId,
     public val tileX: Int,

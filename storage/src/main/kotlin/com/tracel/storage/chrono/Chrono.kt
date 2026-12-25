@@ -143,7 +143,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
      * where a history begins.
      *
      * Every capsule's time row says its first sequence and when; only one that straddles
-     * [seq] is opened.
+     * [seq] is opened, and the oldest of the rest.
      */
     fun firstMillisFrom(unit: StorageUnit, seq: Long, lanes: List<Lane> = Lane.WORLD): Long? {
         var bestSeq = Long.MAX_VALUE
@@ -154,6 +154,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
                 bestMillis = m
             }
         }
+        val whole = ArrayList<Begun>()
         unit.scan(Tag.CHRONO_TIME.prefix).use { cursor ->
             while (cursor.next()) {
                 val last = Tag.CHRONO_TIME.long(cursor, 0)
@@ -167,11 +168,12 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
                 )
                 val lane = Lane.of(Tag.CHRONO_TIME.u8(cursor, 4))
                 if (lane !in lanes) continue
-                val stored = unit.get(ChronoKeys.capsule(tile, lane, last)) ?: continue
+                val key = ChronoKeys.capsule(tile, lane, last)
                 if (first >= seq) {
-                    offer(first, v.getLong(9))
+                    whole += Begun(first, v.getLong(9), key)
                     continue
                 }
+                val stored = unit.get(key) ?: continue
                 val view = lane.open(stored)
                 val seqs = view.seqs()
                 val millis = view.millis()
@@ -180,6 +182,8 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
                 }
             }
         }
+        whole.sortBy { it.seq }
+        whole.firstOrNull { unit.get(it.key) != null }?.let { offer(it.seq, it.millis) }
         for (lane in lanes) {
             for ([_, view] in StoredCapsules(unit, fragmentTiles = fragmentTiles).allFragments(lane)) {
                 if (view.lastSeq < seq) continue
@@ -350,3 +354,5 @@ data class ChronoStats(
     val mergedBytes: Long,
     val diagenesis: DiagenesisStats,
 )
+
+private class Begun(val seq: Long, val millis: Long, val key: ByteArray)

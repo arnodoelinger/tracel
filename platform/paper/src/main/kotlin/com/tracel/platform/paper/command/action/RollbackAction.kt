@@ -108,6 +108,7 @@ class RollbackAction internal constructor(
                         conflicts = if (parsed.strict) ConflictPolicy.SKIP else ConflictPolicy.OVERWRITE
                         mint = true
                         manyEntities = parsed.confirmed
+                        beyondHistory = true
                     }
                     preview { plan ->
                         notice.cancel()
@@ -116,7 +117,7 @@ class RollbackAction internal constructor(
                         tellPlanned(sender, parsed, plan, (System.nanoTime() - started) / 1_000_000)
                         approved = System.nanoTime()
                         !parsed.preview &&
-                                (plan.isEmpty || !limits.askedToConfirm(sender, parsed.confirmed, plan.blocks) { plan.entityTypes })
+                                (plan.isEmpty || !limits.askedToConfirm(sender, parsed.confirmed, plan))
                     }
                 }
             } finally {

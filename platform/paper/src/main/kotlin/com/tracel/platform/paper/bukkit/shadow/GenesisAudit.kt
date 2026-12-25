@@ -18,12 +18,11 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.engine.model.world.block.BlockShape
-import com.tracel.engine.store.admin.StoreAdmin
+import com.tracel.engine.rollback.origin.Origin
 import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.paper.services.monitoring.TickBudgets
 import com.tracel.platform.paper.services.monitoring.TickGovernor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
@@ -44,9 +43,8 @@ internal class GenesisAudit(
     private val plugin: Plugin,
     private val scope: CoroutineScope,
     private val unit: UnitOfWork,
-    private val governor: TickGovernor,
+    governor: TickGovernor,
     private val logging: LoggingSettings,
-    private val store: StoreAdmin,
     private val worldLog: WorldLog,
     private val ignored: Ignored,
     private val worldCapture: WorldRecorder,
@@ -54,6 +52,8 @@ internal class GenesisAudit(
     private val genesis: Genesis,
     private val audited: AuditedChunks,
 ) {
+    private val live = LiveChunks(governor, handles)
+    private val audit = ChunkAudit(handles, genesis, live)
     private val born = ConcurrentHashMap<UUID, MutableSet<Long>>()
     private val running = ConcurrentHashMap<Pair<UUID, Long>, Deferred<Unit>>()
     private val lanes = Semaphore(LANES)
@@ -63,12 +63,17 @@ internal class GenesisAudit(
      */
     @RunsOn(ThreadContext.REGION)
     fun loaded(chunk: Chunk, made: Boolean) {
-        if (made) born.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap.newKeySet() } += genesis.key(chunk.x, chunk.z)
+        if (made) born.computeIfAbsent(chunk.world.uid) { ConcurrentHashMap.newKeySet() } += AreaChunks.key(chunk.x, chunk.z)
     }
 
     /**
-     * Starts looking at whatever of [chunks] of [world] has not been looked at, a tile at a time on every lane there is,
-     * and says when all of it is done; `null` when there was nothing to do.
+     * What a rollback past the first thing logged goes back to.
+     */
+    fun origin(): Origin = GenesisOrigin(logging, OriginSearch(handles, genesis, live))
+
+    /**
+     * Starts looking at whatever of [chunks] of [world] has not been looked at, a tile at a time on
+     * every lane there is, and says when all of it is done; `null` when there was nothing to do.
      *
      * Asking twice for the same tile waits on the one look.
      */
@@ -76,7 +81,7 @@ internal class GenesisAudit(
     fun request(world: World, chunks: Collection<Long>): Deferred<Unit>? {
         if (logging.at(world).let { !it.blocks || !it.predates }) return null
         val uid = world.uid
-        val tiles = chunks.filter { uid to it !in audited }.map(::tileOf).toSet()
+        val tiles = chunks.filter { !audited.has(uid, it) }.map(::tileOf).toSet()
         if (tiles.isEmpty()) return null
         val looks = tiles.map { tile ->
             running.computeIfAbsent(uid to tile) {
@@ -98,8 +103,8 @@ internal class GenesisAudit(
     }
 
     /**
-     * [request] for the chunks [area] covers, nearest its middle first and no more than [MAX_CHUNKS] of them; a whole
-     * world is too much to ask and gets nothing.
+     * [request] for the chunks [area] covers, nearest its middle first and no more than
+     * [MAX_CHUNKS] of them; a whole world is too much to ask and gets nothing.
      */
     fun request(area: LookupArea): Deferred<Unit>? {
         val world = area.world?.let(Bukkit::getWorld) ?: return null
@@ -107,7 +112,7 @@ internal class GenesisAudit(
     }
 
     /**
-     * Writes down, now and then, the chunks the server made while Tracel was here.
+     * Writes down, now and then, the chunks the server made while `Tracel` was here.
      */
     fun start() {
         scope.launch {
@@ -125,95 +130,35 @@ internal class GenesisAudit(
 
     private suspend fun look(world: World, tile: Long) {
         val uid = world.uid
-        val keys = (0 until TILE * TILE).map { genesis.key(xOf(tile) + it % TILE, zOf(tile) + it / TILE) }
-            .filter { uid to it !in audited && born[uid]?.contains(it) != true }
-        if (keys.isEmpty()) return
-        val made = withContext(Dispatchers.Default) {
-            genesis.area(world, keys.minOf(::xOf), keys.minOf(::zOf), keys.maxOf(::xOf), keys.maxOf(::zOf))
-        }
-        val millis = (store.report().oldestMillis ?: (System.currentTimeMillis() - DAY_MILLIS)) - 1
-        val done = keys.filter { audit(world, xOf(it), zOf(it), made.getValue(it), millis) }
-        withContext(Dispatchers.IO) { audited.mark(uid, done) }
+        val [x, z] = AreaChunks.xOf(tile) to AreaChunks.zOf(tile)
+        val chunks = ChunkArea(x, z, x + TILE - 1, z + TILE - 1).chunks()
+            .filter { !audited.has(uid, it) && born[uid]?.contains(it) != true }
+        if (chunks.isEmpty()) return
+        val millis = (worldLog.beganAt() ?: System.currentTimeMillis()) - 1
+        val found = waiting { audit.look(world, chunks) }
+        for ([chunk, finds] in found) record(WorldId(uid), chunk, finds, millis)
+        withContext(Dispatchers.IO) { audited.mark(uid, found.keys) }
     }
 
     private fun tileOf(key: Long): Long =
-        genesis.key(Math.floorDiv(xOf(key), TILE) * TILE, Math.floorDiv(zOf(key), TILE) * TILE)
+        AreaChunks.key(Math.floorDiv(AreaChunks.xOf(key), TILE) * TILE, Math.floorDiv(AreaChunks.zOf(key), TILE) * TILE)
 
     /**
-     * Logs what [x], [z] has that generation did not leave there; `false` if it could not be read this time.
+     * Logs what was found in [chunk], but for the places history already knows of.
      */
-    private suspend fun audit(world: World, x: Int, z: Int, made: Any, millis: Long): Boolean {
-        val worldId = WorldId(world.uid)
+    private suspend fun record(world: WorldId, chunk: Long, finds: List<ChunkAudit.Find>, millis: Long) {
+        if (finds.isEmpty()) return
+        val [x, z] = AreaChunks.xOf(chunk) to AreaChunks.zOf(chunk)
         val known = HashSet<BlockPos>()
-        val region = LookupRegion(worldId, x, x, z, z)
-        for ((val at, val subject) in worldLog.query(LookupFilter(region = region, limit = Int.MAX_VALUE))) {
+        for ((val at, val subject) in worldLog.query(LookupFilter(region = LookupRegion(world, x, x, z, z), limit = Int.MAX_VALUE))) {
             if (subject is ChangeSubject.Block) known += at
         }
-
-        // Someone asked about it, so it is loaded if it has to be; never made means never touched
-        val edits = CompletableDeferred<List<BlockEdit>?>()
-        world.getChunkAtAsync(x, z, false).whenComplete { chunk, failure ->
-            when {
-                failure != null -> edits.complete(null)
-                chunk == null -> edits.complete(emptyList())
-                else -> {
-                    val pass = Comparison(made)
-                    governor.whenRoom(world, x, z) {
-                        val finished = runCatching { compare(world, worldId, x, z, pass, known) }.getOrElse {
-                            edits.complete(null)
-                            return@whenRoom true
-                        }
-                        if (finished) edits.complete(pass.out.takeIf { !pass.lost })
-                        finished
-                    }
-                }
-            }
-        }
-        val found = edits.await() ?: return false
-        for ([action, cells] in found.filterNot(ignored::edit).groupBy(::actionOf)) {
+        val edits = finds.map { BlockEdit(BlockPos(world, it.x, it.y, it.z), BlockShape(BlockDataKey(it.was)), BlockShape(BlockDataKey(it.now))) }
+            .filter { it.at !in known && !ignored.edit(it) }
+        for ([action, cells] in edits.groupBy(::actionOf)) {
             val batch = BlockEdits(action, CauseKind.PREDATES, null, millis, cells)
             unit.atomically { worldCapture.record(batch) }
         }
-        return true
-    }
-
-    private class Comparison(val made: Any) {
-        var next = 0
-        var lost = false
-        val out = ArrayList<BlockEdit>()
-    }
-
-    @RunsOn(ThreadContext.REGION)
-    private fun compare(world: World, worldId: WorldId, x: Int, z: Int, pass: Comparison, known: Set<BlockPos>): Boolean {
-        val live = handles.chunk(world, x, z)
-        if (live == null) {
-            pass.lost = pass.next > 0
-            return true
-        }
-        val minSection = handles.minSectionY(live)
-        val born = handles.sections(pass.made)
-        val now = handles.sections(live)
-        val budget = TickBudgets.here()
-        while (pass.next < born.size) {
-            if (pass.next > 0 && budget != null && budget.exhausted()) return false
-            val i = pass.next++
-            val a = born[i] ?: continue
-            val b = now.getOrNull(i) ?: continue
-            SectionShadow.of(handles, a).diff(handles, b) { index, was, isNow ->
-                if (handles.block(was) === handles.block(isNow)) return@diff
-                val before = handles.name(was)
-                val after = handles.name(isNow)
-                if (NaturalDrift.drifted(before, after)) return@diff
-                val at = BlockPos(
-                    worldId,
-                    (x shl 4) or (index and 15),
-                    ((minSection + i) shl 4) or (index ushr 8),
-                    (z shl 4) or ((index ushr 4) and 15),
-                )
-                if (at !in known) pass.out += BlockEdit(at, BlockShape(BlockDataKey(before)), BlockShape(BlockDataKey(after)))
-            }
-        }
-        return true
     }
 
     private fun actionOf(edit: BlockEdit): ActionKind = when {
@@ -224,21 +169,16 @@ internal class GenesisAudit(
 
     private fun isAir(data: String): Boolean = AirBlock.entries.any { it.id == data.substringBefore('[') }
 
-    private fun xOf(key: Long): Int = (key shr 32).toInt()
-
-    private fun zOf(key: Long): Int = key.toInt()
-
     companion {
         // Chunks made together: the surrounding ring is paid for once per tile
         private const val TILE = 4
         private const val BORN_EVERY = 5_000L
         private const val MAX_CHUNKS = 1024
         private val LANES = Runtime.getRuntime().availableProcessors().let { (it / 2).coerceIn(1, 4) }
-        private const val DAY_MILLIS = 86_400_000L
 
         fun of(plugin: Plugin, build: (SectionHandles, Genesis, AuditedChunks) -> GenesisAudit): GenesisAudit? {
-            val handles = SectionHandles.load().getOrNull() ?: return null
-            val genesis = Genesis.load().getOrElse { failure ->
+            val handles = runCatching { SectionHandles() }.getOrNull() ?: return null
+            val genesis = runCatching { Genesis(handles) }.getOrElse { failure ->
                 plugin.logger.warning(
                     "Changes made before Tracel are not looked for: this server makes chunks where Tracel does not look (${failure.messageOrName()}).",
                 )
