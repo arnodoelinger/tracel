@@ -93,7 +93,7 @@ object ServerImportPlatform : ImportPlatform {
     private class LegacyInput(input: InputStream) : BukkitObjectInputStream(input) {
         override fun readClassDescriptor(): ObjectStreamClass {
             val descriptor = super.readClassDescriptor()
-            return LegacyRegistry.STAND_INS[descriptor.name]?.let(ObjectStreamClass::lookup) ?: descriptor
+            return LegacyRegistry.standIns[descriptor.name]?.let(ObjectStreamClass::lookup) ?: descriptor
         }
     }
 
@@ -319,9 +319,6 @@ object ServerImportPlatform : ImportPlatform {
         }
     }
 
-    /**
-     * Attribute modifiers, each a one-entry map from the attribute to the modifier as `Bukkit` serializes it.
-     */
     private fun modifiers(item: ItemStack, kept: List<*>?) {
         val meta = item.itemMeta
         for (entry in kept.orEmpty()) for ([attribute, modifier] in entry as? Map<*, *> ?: continue) {

@@ -5,10 +5,11 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.StoreSettings
+import com.tracel.platform.common.command.flag.ScopeLimits
+import com.tracel.platform.common.util.units.MILLIS_PER_DAY
+import com.tracel.platform.common.util.units.MILLIS_PER_MINUTE
 import com.tracel.platform.paper.integration.privatebin.PrivateBin
-import com.tracel.platform.paper.services.monitoring.GovernorSettings
-import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
-import com.tracel.platform.paper.util.units.MILLIS_PER_MINUTE
+import com.tracel.platform.paper.services.GovernorSettings
 import org.bukkit.Bukkit
 import org.bukkit.World
 
@@ -21,7 +22,6 @@ const val MIN_RING_SLOTS = 1024
 const val DEFAULT_ENTITY_RESTORE_LIMIT = 256
 const val DEFAULT_ROLLBACK_MAX_RADIUS = 256
 const val DEFAULT_BLOCK_CONFIRM_LIMIT = 128_000
-const val DEFAULT_NEAR_RADIUS = 16
 const val MAX_UNDO_DEPTH = 1000
 const val DEFAULT_PASTE_URL = "https://privatebin.net"
 const val DEFAULT_PASTE_EXPIRE = "3d"
@@ -36,7 +36,7 @@ internal data class Settings(
     val entityRestoreLimit: Int = DEFAULT_ENTITY_RESTORE_LIMIT,
     val blockConfirmLimit: Int = DEFAULT_BLOCK_CONFIRM_LIMIT,
     val undoDepth: Int = RollbackJobs.UNDO_DEPTH,
-    val nearRadius: Int = DEFAULT_NEAR_RADIUS,
+    val nearRadius: Int = ScopeLimits.DEFAULT_NEAR_RADIUS,
     val rollbackMaxRadius: Int? = DEFAULT_ROLLBACK_MAX_RADIUS,
     val logging: LoggingSettings = LoggingSettings(),
     val governor: GovernorSettings = GovernorSettings(),
@@ -131,20 +131,6 @@ internal fun pasteExpireName(text: String): String? {
         "d" -> "day"
         else -> "week"
     }
-}
-
-/**
- * How far a scope may reach.
- */
-object ScopeLimits {
-    const val MAX_BLOCK_RADIUS: Int = 1024
-    const val MAX_CHUNK_RADIUS: Int = MAX_BLOCK_RADIUS shr 4
-
-    @Volatile
-    var rollbackMaxBlocks: Int? = MAX_BLOCK_RADIUS
-
-    @Volatile
-    var nearRadius: Int = DEFAULT_NEAR_RADIUS
 }
 
 /**

@@ -44,6 +44,12 @@ public interface History {
     public fun pageAsync(from: HistoryCursor?, size: Int): CompletableFuture<Res<HistoryPage, HistoryReadError>> =
         async { page(from, size) }
 
+    /**
+     * Everything older than [from], or all of it when [from] is `null`, for a reader
+     * that only counts or groups.
+     */
+    public fun skim(from: HistoryCursor? = null): HistorySkim
+
     public companion object {
         public const val DEFAULT_PAGE: Int = 100
     }

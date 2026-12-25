@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import com.tracel.platform.paper.bukkit.shadow.Together;
-import com.tracel.platform.paper.services.monitoring.TickGovernor;
+import com.tracel.platform.paper.services.TickGovernor;
 import org.bukkit.World;
 
 import java.util.List;

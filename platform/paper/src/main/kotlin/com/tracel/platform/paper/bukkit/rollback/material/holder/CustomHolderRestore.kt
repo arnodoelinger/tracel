@@ -4,14 +4,14 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.rollback.ApplyResult
 import com.tracel.engine.model.rollback.Spill
-import com.tracel.platform.paper.api.addon.Extensions
-import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.rollback.material.item.Moves
 import com.tracel.platform.paper.bukkit.rollback.material.item.stackFor
 import com.tracel.platform.paper.bukkit.rollback.material.spill.spillInRegion
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.addon.Extensions
+import com.tracel.platform.paper.features.history.ApiConversions
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.Location

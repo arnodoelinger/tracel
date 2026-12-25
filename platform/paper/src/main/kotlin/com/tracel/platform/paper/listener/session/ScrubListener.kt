@@ -3,7 +3,7 @@ package com.tracel.platform.paper.listener.session
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.command.scrub.Scrubs
+import com.tracel.platform.paper.features.scrub.Scrubs
 import com.tracel.platform.paper.listener.TracelListener
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent
 import org.bukkit.entity.Player

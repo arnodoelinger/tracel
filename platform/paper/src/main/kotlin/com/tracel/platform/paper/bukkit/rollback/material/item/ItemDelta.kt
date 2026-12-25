@@ -6,7 +6,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.paper.bukkit.item.PendingItemForms
 import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.Material
 import org.bukkit.inventory.Inventory

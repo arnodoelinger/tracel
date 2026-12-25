@@ -6,9 +6,10 @@ import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.StoreLocks
 import com.tracel.engine.store.admin.StoreSettings
 import com.tracel.engine.store.admin.StoreSync
-import com.tracel.platform.paper.services.monitoring.GovernorSettings
-import com.tracel.platform.paper.util.units.parseBytes
-import com.tracel.platform.paper.util.units.parseDuration
+import com.tracel.platform.common.command.flag.ScopeLimits
+import com.tracel.platform.common.util.units.parseBytes
+import com.tracel.platform.common.util.units.parseDuration
+import com.tracel.platform.paper.services.GovernorSettings
 import org.tomlj.TomlArray
 import org.tomlj.TomlTable
 import java.net.URI
@@ -74,7 +75,7 @@ internal fun readSettings(
         (it as? Number)?.toInt()?.takeIf { depth -> depth in 1..MAX_UNDO_DEPTH }
     }
 
-    val nearRadius = lookup.setting("lookup", "near-radius", DEFAULT_NEAR_RADIUS, complain) {
+    val nearRadius = lookup.setting("lookup", "near-radius", ScopeLimits.DEFAULT_NEAR_RADIUS, complain) {
         (it as? Number)?.toInt()?.takeIf { radius -> radius in 1..ScopeLimits.MAX_BLOCK_RADIUS }
     }
 

@@ -40,7 +40,7 @@ internal object WorldGuardRegions {
         val max = region.maximumPoint
         return RegionBox(
             id = region.id,
-            world = world,
+            world = world.uid,
             min = BlockPlace(world.uid, min.x(), min.y(), min.z()),
             max = BlockPlace(world.uid, max.x(), max.y(), max.z()),
             cuboid = region.type == RegionType.CUBOID,

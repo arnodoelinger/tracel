@@ -19,6 +19,7 @@ import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.origin.Origin
+import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks
 import com.tracel.platform.paper.bukkit.shadow.chunk.ChunkArea
 import com.tracel.platform.paper.bukkit.shadow.chunk.LiveChunks
@@ -28,8 +29,7 @@ import com.tracel.platform.paper.bukkit.shadow.origin.OriginSearch
 import com.tracel.platform.paper.capture.Ignored
 import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.config.LoggingSettings
-import com.tracel.platform.paper.services.monitoring.Telemetry
-import com.tracel.platform.paper.services.monitoring.TickGovernor
+import com.tracel.platform.paper.services.TickGovernor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit

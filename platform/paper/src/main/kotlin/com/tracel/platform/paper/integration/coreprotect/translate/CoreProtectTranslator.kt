@@ -18,6 +18,7 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
+import com.tracel.platform.common.util.units.MILLIS_PER_SECOND
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.integration.coreprotect.codes.BlockAction.BREAK
 import com.tracel.platform.paper.integration.coreprotect.codes.BlockAction.CLICK
@@ -49,7 +50,6 @@ import com.tracel.platform.paper.integration.coreprotect.source.*
 import com.tracel.platform.paper.integration.coreprotect.tally.ImportTally
 import com.tracel.platform.paper.integration.coreprotect.tally.Skipped
 import com.tracel.platform.paper.integration.coreprotect.tally.Taken
-import com.tracel.platform.paper.util.units.MILLIS_PER_SECOND
 import java.util.*
 
 /**
@@ -176,7 +176,7 @@ class CoreProtectTranslator(
         }
         val edit = if (row.action == BREAK) {
             // What stood there may know more than the row does: a sign's text comes from another table
-            val before = stood?.takeIf { it.data == shape.data && it.extras != null && shape.extras == null } ?: shape
+            val before = stood?.takeIf { (val data, val extras) -> data == shape.data && extras != null && shape.extras == null } ?: shape
             BlockEdit(at, before, if (WATERLOGGED in shape.data.value) water else AIR)
         } else {
             // Placed over the very thing it is: something was there that nobody wrote down

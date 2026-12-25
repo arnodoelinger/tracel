@@ -4,7 +4,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.chunkKey
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import kotlinx.coroutines.withContext
 import org.bukkit.World
 import org.bukkit.util.BoundingBox

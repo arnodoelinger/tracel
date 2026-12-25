@@ -19,7 +19,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.applyDelta
 import com.tracel.platform.paper.bukkit.rollback.material.item.formsFor
 import com.tracel.platform.paper.bukkit.rollback.material.spill.recordSpills
 import com.tracel.platform.paper.bukkit.rollback.material.spill.spillInRegion
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import kotlinx.coroutines.withContext
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack

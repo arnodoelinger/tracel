@@ -11,7 +11,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
 import com.tracel.platform.paper.bukkit.rollback.material.item.applyDelta
 import com.tracel.platform.paper.bukkit.rollback.material.spill.spillInRegion
 import com.tracel.platform.paper.bukkit.world.playerOf
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import kotlinx.coroutines.withContext
 
 /**

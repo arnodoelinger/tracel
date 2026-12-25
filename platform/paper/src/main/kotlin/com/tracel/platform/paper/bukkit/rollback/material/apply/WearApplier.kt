@@ -11,7 +11,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
 import com.tracel.platform.paper.bukkit.rollback.material.item.matches
 import com.tracel.platform.paper.bukkit.world.playerOf
 import com.tracel.platform.paper.bukkit.world.worldOf
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import io.papermc.paper.block.TileStateInventoryHolder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

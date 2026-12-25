@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.integration.luckperms
 
-import com.tracel.platform.paper.command.permission.Permission
-import com.tracel.platform.paper.command.permission.has
+import com.tracel.platform.common.command.tree.Permission
+import com.tracel.platform.paper.command.has
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.*

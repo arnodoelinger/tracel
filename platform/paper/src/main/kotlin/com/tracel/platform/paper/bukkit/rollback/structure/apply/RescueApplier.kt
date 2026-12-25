@@ -7,7 +7,7 @@ import com.tracel.engine.model.rollback.loose
 import com.tracel.engine.model.rollback.packed
 import com.tracel.engine.rollback.structure.groupByTile
 import com.tracel.platform.paper.bukkit.rollback.structure.rescue.*
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
 import org.bukkit.Bukkit

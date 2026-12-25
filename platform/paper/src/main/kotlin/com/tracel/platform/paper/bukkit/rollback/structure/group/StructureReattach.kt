@@ -6,7 +6,7 @@ import com.tracel.engine.model.world.entity.leashHolder
 import com.tracel.engine.model.world.entity.vehicle
 import com.tracel.platform.paper.bukkit.bridge.entity.applyLeash
 import com.tracel.platform.paper.bukkit.bridge.entity.applyVehicle
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.entity.Entity

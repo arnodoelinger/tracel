@@ -11,7 +11,7 @@ import com.tracel.platform.paper.bukkit.bridge.entity.unleash
 import com.tracel.platform.paper.bukkit.bridge.entity.unleashHeld
 import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
 import com.tracel.platform.paper.bukkit.ledger.entity.emptyCargo
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 import com.tracel.platform.paper.util.runtime.Tried
 import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.Bukkit

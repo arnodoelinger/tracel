@@ -3,7 +3,7 @@ package com.tracel.platform.paper.listener.session
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.command.action.LookupAction
+import com.tracel.platform.paper.features.lookup.Inspector
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.specifics.InspectorState
 import org.bukkit.entity.Player
@@ -19,10 +19,10 @@ import org.bukkit.inventory.EquipmentSlot
 /**
  * The inspector.
  */
-class InspectListener(
+internal class InspectListener(
     capture: EventCapture,
     private val inspectors: InspectorState,
-    private val lookup: LookupAction,
+    private val inspector: Inspector,
 ) : TracelListener(capture) {
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onInteract(event: PlayerInteractEvent) {
@@ -37,7 +37,7 @@ class InspectListener(
         val block = event.clickedBlock ?: return
         if (event.hand != EquipmentSlot.HAND) return
 
-        lookup.inspect(player, block)
+        inspector.inspect(player, block)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -46,7 +46,7 @@ class InspectListener(
         event.isCancelled = true
         if (event.hand != EquipmentSlot.HAND) return
         val entity = event.rightClicked
-        lookup.inspect(event.player, entity.location.block, entity)
+        inspector.inspect(event.player, entity.location.block, entity)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -64,7 +64,7 @@ class InspectListener(
         val player = event.damager as? Player ?: return
         if (!player.inspecting()) return
         event.isCancelled = true
-        lookup.inspect(player, event.entity.location.block, event.entity)
+        inspector.inspect(player, event.entity.location.block, event.entity)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -101,7 +101,7 @@ class InspectListener(
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
     fun onQuit(event: PlayerQuitEvent) {
         inspectors.clear(event.player.uniqueId)
-        lookup.forget(event.player.uniqueId)
+        inspector.forget(event.player.uniqueId)
     }
 
     private fun Player.inspecting(): Boolean = inspectors.isActive(uniqueId)

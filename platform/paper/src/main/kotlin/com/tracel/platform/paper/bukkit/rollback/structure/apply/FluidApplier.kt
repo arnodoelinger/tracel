@@ -17,8 +17,8 @@ import com.tracel.platform.paper.bukkit.rollback.structure.fluid.fluidTickSafely
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.wakeFluids
 import com.tracel.platform.paper.bukkit.rollback.structure.region.claimGroups
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
-import com.tracel.platform.paper.rollback.StructureRestorer
-import com.tracel.platform.paper.services.monitoring.Throttle
+import com.tracel.platform.paper.features.rollback.StructureRestorer
+import com.tracel.platform.paper.services.Throttle
 import org.bukkit.World
 import java.util.concurrent.atomic.AtomicIntegerArray
 

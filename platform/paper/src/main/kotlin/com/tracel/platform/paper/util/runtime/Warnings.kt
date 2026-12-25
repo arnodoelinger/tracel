@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.util.runtime
 
-import com.tracel.platform.paper.services.monitoring.Telemetry
+import com.tracel.platform.common.monitoring.Telemetry
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Logger
 

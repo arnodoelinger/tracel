@@ -5,7 +5,7 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.platform.paper.bukkit.world.releaseTicket
 import com.tracel.platform.paper.bukkit.world.worldOf
-import com.tracel.platform.paper.rollback.StructureRestorer
+import com.tracel.platform.paper.features.rollback.StructureRestorer
 
 /**
  * Has the chunk of [anchor] loaded, off the thread that will write, and keeps it so until the hold is let go.

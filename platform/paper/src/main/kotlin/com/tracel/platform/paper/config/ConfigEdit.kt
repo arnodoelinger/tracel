@@ -4,11 +4,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Sets values in `config.toml` in place, keeping its comments and everything else as it is.
+ * Sets values in `config.toml` in place, keeping its comments and everything
+ * else as it is.
  */
 internal object ConfigEdit {
     /**
-     * Sets `key` to the TOML [literal] under `[section]`, adding the key or the section when it is missing.
+     * Sets `key` to the TOML [literal] under `[section]`, adding the key or the section
+     * when it is missing.
      */
     fun set(file: Path, section: String, key: String, literal: String) {
         val text = if (Files.exists(file)) Files.readString(file) else ""

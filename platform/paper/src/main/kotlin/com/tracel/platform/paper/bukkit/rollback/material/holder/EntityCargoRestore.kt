@@ -10,7 +10,7 @@ import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
 import com.tracel.platform.paper.bukkit.world.loadEntities
 import com.tracel.platform.paper.bukkit.world.worldOf
 import com.tracel.platform.paper.cartridges.entity.MOUNT_CHEST
-import com.tracel.platform.paper.rollback.MaterialRestorer
+import com.tracel.platform.paper.features.rollback.MaterialRestorer
 import com.tracel.platform.paper.util.geometry.regionKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

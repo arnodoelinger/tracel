@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.session.specifics
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.store.ActorFacts
-import com.tracel.platform.paper.services.specifics.ActorWrites
+import com.tracel.platform.paper.services.ActorWrites
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryOpenEvent

@@ -17,20 +17,18 @@ import com.tracel.engine.ledger.ItemForms
 import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.engine.rollback.job.RolledRecords
 import com.tracel.platform.common.lifecycle.Part
-import com.tracel.platform.paper.api.access.Capabilities
-import com.tracel.platform.paper.api.access.PluginConnection
-import com.tracel.platform.paper.api.addon.AddonManager
-import com.tracel.platform.paper.api.addon.Extensions
-import com.tracel.platform.paper.api.addon.HandlerBinder
-import com.tracel.platform.paper.api.addon.ServiceWrites
-import com.tracel.platform.paper.api.read.HistoryRows
-import com.tracel.platform.paper.api.read.TracelReads
 import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.capture.MaterialCapture
 import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.config.ApiSettings
-import com.tracel.platform.paper.rollback.ForeignRestorer
+import com.tracel.platform.paper.features.addon.AddonManager
+import com.tracel.platform.paper.features.addon.Extensions
+import com.tracel.platform.paper.features.addon.HandlerBinder
+import com.tracel.platform.paper.features.addon.Owned
+import com.tracel.platform.paper.features.history.HistoryRows
+import com.tracel.platform.paper.features.history.TracelReads
+import com.tracel.platform.paper.features.rollback.ForeignRestorer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -92,21 +90,6 @@ internal class TracelBackend(
         rows = rows,
     ) { running }
 
-    private fun ownerOf(addon: Any): Plugin {
-        val loader = addon.javaClass.classLoader
-        return plugin.server.pluginManager.plugins.firstOrNull { it.javaClass.classLoader === loader } ?: plugin
-    }
-
-    private fun connection(owner: Plugin): PluginConnection =
-        PluginConnection(
-            access = access,
-            capabilities = capabilities,
-            owner = owner,
-            reads = reads,
-            running = { running },
-            closed = connections::remove,
-        ).also { connections += it }
-
     /**
      * Publishes the API and enables the addons that registered early.
      */
@@ -133,6 +116,25 @@ internal class TracelBackend(
 
     override fun registerAddon(addon: Any) = addons.register(addon)
 
+    override fun session(name: String): TracelSession = OwnedSession(name, Owned { resource, failure ->
+        plugin.logger.failed("Session \"$name\" failed to close $resource", failure)
+    })
+
+    private fun ownerOf(addon: Any): Plugin {
+        val loader = addon.javaClass.classLoader
+        return plugin.server.pluginManager.plugins.firstOrNull { it.javaClass.classLoader === loader } ?: plugin
+    }
+
+    private fun connection(owner: Plugin): PluginConnection =
+        PluginConnection(
+            access = access,
+            capabilities = capabilities,
+            owner = owner,
+            reads = reads,
+            running = { running },
+            closed = connections::remove,
+        ).also { connections += it }
+
     private fun feed(only: Set<RecordKind>, sink: (HistoryRecord) -> Unit): AutoCloseable {
         val job = scope.launch {
             while (isActive) {
@@ -152,10 +154,6 @@ internal class TracelBackend(
         }
         return AutoCloseable { job.cancel() }
     }
-
-    override fun session(name: String): TracelSession = OwnedSession(name, Owned { resource, failure ->
-        plugin.logger.failed("Session \"$name\" failed to close $resource", failure)
-    })
 
     private class OwnedSession(override val name: String, private val owned: Owned) : TracelSession {
         override val isClosed: Boolean get() = owned.isClosed
