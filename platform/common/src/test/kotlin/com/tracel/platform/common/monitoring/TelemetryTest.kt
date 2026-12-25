@@ -1,7 +1,7 @@
-package com.tracel.platform.paper.services.monitoring
+package com.tracel.platform.common.monitoring
 
-import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
-import com.tracel.platform.paper.command.args.scope.LookupScope
+import com.tracel.platform.common.command.flag.LookupScope
+import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

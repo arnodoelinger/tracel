@@ -1,23 +1,24 @@
-package com.tracel.platform.paper.services.monitoring
+package com.tracel.platform.common.monitoring
 
 import com.tracel.api.rollback.RollbackApplied
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.rollback.SkippedStep
-import com.tracel.platform.paper.command.args.lookup.ParsedLookupArgs
-import com.tracel.platform.paper.command.args.scope.LookupScope
-import com.tracel.platform.paper.util.units.MILLIS_PER_DAY
-import com.tracel.platform.paper.util.units.MILLIS_PER_HOUR
+import com.tracel.platform.common.command.flag.LookupScope
+import com.tracel.platform.common.command.flag.ParsedLookupArgs
+import com.tracel.platform.common.util.units.MILLIS_PER_DAY
+import com.tracel.platform.common.util.units.MILLIS_PER_HOUR
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
 
 /**
- * Counts what happened since the last report: which commands and flags get used, how rollbacks go, what breaks.
+ * Counts what happened since the last report: which commands and flags get used,
+ * how rollbacks go, what breaks.
  *
  * Buckets and names only.
  */
-internal object Telemetry {
+public object Telemetry {
     private const val DRILL = '\u001f'
 
     private const val PARTIAL_PER_ROLLBACK = 12
@@ -36,27 +37,27 @@ internal object Telemetry {
     private val peakBacklog = AtomicLong()
     private val rollbacksDone = LongAdder()
 
-    const val COMMANDS = "commands"
-    const val LOOKUP_FLAGS = "lookup_flags"
-    const val ROLLBACK_FLAGS = "rollback_flags"
-    const val ROLLBACK_RADIUS = "rollback_radius"
-    const val ROLLBACK_WINDOW = "rollback_window"
-    const val ROLLBACK_OUTCOMES = "rollback_outcomes"
-    const val ROLLBACK_SIZES = "rollback_sizes"
-    const val ROLLBACK_TIME = "rollback_time"
-    const val ROLLBACK_SPEED = "rollback_speed"
-    const val ROLLBACK_PARTIAL = "rollback_partial"
-    const val UNDO_OUTCOMES = "undo_outcomes"
-    const val ERRORS = "errors"
-    const val WARNINGS = "warnings"
+    public const val COMMANDS: String = "commands"
+    public const val LOOKUP_FLAGS: String = "lookup_flags"
+    public const val ROLLBACK_FLAGS: String = "rollback_flags"
+    public const val ROLLBACK_RADIUS: String = "rollback_radius"
+    public const val ROLLBACK_WINDOW: String = "rollback_window"
+    public const val ROLLBACK_OUTCOMES: String = "rollback_outcomes"
+    public const val ROLLBACK_SIZES: String = "rollback_sizes"
+    public const val ROLLBACK_TIME: String = "rollback_time"
+    public const val ROLLBACK_SPEED: String = "rollback_speed"
+    public const val ROLLBACK_PARTIAL: String = "rollback_partial"
+    public const val UNDO_OUTCOMES: String = "undo_outcomes"
+    public const val ERRORS: String = "errors"
+    public const val WARNINGS: String = "warnings"
 
-    const val MAX_KEYS = 64
-    const val OTHER = "other"
+    public const val MAX_KEYS: Int = 64
+    public const val OTHER: String = "other"
 
     /**
      * One more of [key] on [chart]. Any thread.
      */
-    fun count(chart: String, key: String) {
+    public fun count(chart: String, key: String) {
         val keys = charts.computeIfAbsent(chart) { ConcurrentHashMap() }
         val adder = keys[key] ?: keys.computeIfAbsent(if (keys.size >= MAX_KEYS) OTHER else key) { LongAdder() }
         adder.increment()
@@ -65,12 +66,12 @@ internal object Telemetry {
     /**
      * One more of [inner] inside the slice [outer] of a drilldown [chart].
      */
-    fun countInside(chart: String, outer: String, inner: String) = count(chart, outer + DRILL + inner)
+    public fun countInside(chart: String, outer: String, inner: String): Unit = count(chart, outer + DRILL + inner)
 
     /**
      * [drain] of a drilldown chart: its slices, each with the exact values counted inside.
      */
-    fun drainInside(chart: String): Map<String, Map<String, Int>> {
+    public fun drainInside(chart: String): Map<String, Map<String, Int>> {
         val out = HashMap<String, HashMap<String, Int>>()
         for ([key, n] in drain(chart)) {
             val outer = key.substringBefore(DRILL)
@@ -83,7 +84,7 @@ internal object Telemetry {
     /**
      * What [chart] counted since it was last asked, and back to zero.
      */
-    fun drain(chart: String): Map<String, Int> {
+    public fun drain(chart: String): Map<String, Int> {
         val keys = charts[chart] ?: return emptyMap()
         val out = HashMap<String, Int>()
         for ([key, adder] in keys) {
@@ -96,12 +97,13 @@ internal object Telemetry {
     /**
      * A command that ran, by its literal path: the arguments are not in it.
      */
-    fun command(path: String) = count(COMMANDS, path)
+    public fun command(path: String): Unit = count(COMMANDS, path)
 
     /**
-     * Which flags a lookup or a rollback was asked with: the ones nobody uses are the ones to cut.
+     * Which flags a lookup or a rollback was asked with: the ones nobody uses are
+     * the ones to cut.
      */
-    fun flags(chart: String, parsed: ParsedLookupArgs) {
+    public fun flags(chart: String, parsed: ParsedLookupArgs) {
         var any = false
         fun used(flag: String, set: Boolean) {
             if (!set) return
@@ -117,7 +119,12 @@ internal object Telemetry {
         used("until", parsed.until != null)
         used("world", parsed.world != null)
         used("entity", parsed.entities.isNotEmpty())
-        used("except", (parsed.notUsers + parsed.notItems + parsed.notEntities + parsed.notActions).isNotEmpty())
+        used("except", buildSet {
+            addAll(parsed.notUsers)
+            addAll(parsed.notItems)
+            addAll(parsed.notEntities)
+            addAll(parsed.notActions)
+        }.isNotEmpty())
         used("horizontal", parsed.horizontalOnly)
         used("preview", parsed.preview)
         used("blocks_only", parsed.structureOnly)
@@ -138,9 +145,10 @@ internal object Telemetry {
     }
 
     /**
-     * How wide and how far back a rollback reaches: what `max-radius` and the purge defaults should be.
+     * How wide and how far back a rollback reaches: what `max-radius` and the purge
+     * defaults should be.
      */
-    fun rollbackReach(parsed: ParsedLookupArgs, nowMillis: Long = System.currentTimeMillis()) {
+    public fun rollbackReach(parsed: ParsedLookupArgs, nowMillis: Long = System.currentTimeMillis()) {
         count(
             ROLLBACK_RADIUS,
             when (val scope = parsed.scope) {
@@ -157,12 +165,12 @@ internal object Telemetry {
     /**
      * How a rollback ended.
      */
-    fun rollback(outcome: String) = count(ROLLBACK_OUTCOMES, outcome)
+    public fun rollback(outcome: String): Unit = count(ROLLBACK_OUTCOMES, outcome)
 
     /**
      * A rollback that went through: clean or partial, how big, how long, how fast.
      */
-    fun rollbackDone(done: RollbackApplied, tookMillis: Long) {
+    public fun rollbackDone(done: RollbackApplied, tookMillis: Long) {
         rollback(finish(done.skipped, done.itemsRestored))
         val records = done.records.toLong()
         count(ROLLBACK_SIZES, RollbackSize.of(records).key)
@@ -174,7 +182,7 @@ internal object Telemetry {
     /**
      * What a rollback left undone.
      */
-    fun leftUndone(skipped: List<SkippedStep>, failures: Map<HolderId, String>) {
+    public fun leftUndone(skipped: List<SkippedStep>, failures: Map<HolderId, String>) {
         val seen = HashSet<String>()
         fun note(group: String, reason: String) {
             for (part in reason.split(';')) {
@@ -191,7 +199,7 @@ internal object Telemetry {
     /**
      * A reason with what it names taken out: IDs, counts, materials.
      */
-    internal fun reasonKey(reason: String): String = reason
+    public fun reasonKey(reason: String): String = reason
         .replace(UUID_TEXT, "")
         .replace(NAMESPACED, "<id>")
         .replace(MATERIAL, "<item>")
@@ -201,9 +209,10 @@ internal object Telemetry {
         .take(REASON_CHARS)
 
     /**
-     * Clean, or partial and what was left undone: blocks that were skipped, items that stayed put, or both.
+     * Clean, or partial and what was left undone: blocks that were skipped, items that
+     * stayed put, or both.
      */
-    fun finish(skipped: Int, itemsRestored: Boolean): String = when {
+    public fun finish(skipped: Int, itemsRestored: Boolean): String = when {
         skipped == 0 && itemsRestored -> "clean"
         itemsRestored -> "partial: blocks skipped"
         skipped == 0 -> "partial: items not restored"
@@ -213,17 +222,18 @@ internal object Telemetry {
     /**
      * Rollbacks that went through since this was last asked, and back to zero.
      */
-    fun drainRollbacksDone(): Long = rollbacksDone.sumThenReset()
+    public fun drainRollbacksDone(): Long = rollbacksDone.sumThenReset()
 
     /**
      * How an undo ended.
      */
-    fun undo(outcome: String) = count(UNDO_OUTCOMES, outcome)
+    public fun undo(outcome: String): Unit = count(UNDO_OUTCOMES, outcome)
 
     /**
-     * The exception and the first `Tracel` class on its stack: enough to find the bug, nothing about the server.
+     * The exception and the first `Tracel` class on its stack: enough to find the bug,
+     * nothing about the server.
      */
-    fun error(failure: Throwable) {
+    public fun error(failure: Throwable) {
         val name = failure::class.java.simpleName.ifEmpty { "Anonymous" }
         val frame = failure.stackTrace.firstOrNull { it.className.startsWith(OWN_PACKAGE) }
         val where = frame?.className?.substringAfterLast('.')?.substringBefore('$')?.removeSuffix("Kt")
@@ -233,21 +243,21 @@ internal object Telemetry {
     /**
      * A warning's kind: its key up to the first colon, the rest names an entity or a block.
      */
-    fun warning(key: String) = count(WARNINGS, key.substringBefore(':'))
+    public fun warning(key: String): Unit = count(WARNINGS, key.substringBefore(':'))
 
     /**
      * The capture ring's backlog right now. Only the highest one since the last report is kept.
      */
-    fun backlog(now: Long) {
+    public fun backlog(now: Long) {
         peakBacklog.accumulateAndGet(now, ::maxOf)
     }
 
     /**
      * The highest backlog seen since it was last asked, and back to zero.
      */
-    fun drainPeakBacklog(): Long = peakBacklog.getAndSet(0)
+    public fun drainPeakBacklog(): Long = peakBacklog.getAndSet(0)
 
-    internal fun radiusBucket(blocks: Int): String = when {
+    public fun radiusBucket(blocks: Int): String = when {
         blocks <= 8 -> "1-8"
         blocks <= 32 -> "9-32"
         blocks <= 128 -> "33-128"
@@ -255,7 +265,7 @@ internal object Telemetry {
         else -> "257+"
     }
 
-    internal fun windowBucket(millis: Long): String = when {
+    public fun windowBucket(millis: Long): String = when {
         millis <= HOUR -> "1h"
         millis <= DAY -> "1d"
         millis <= 7 * DAY -> "7d"
@@ -264,7 +274,7 @@ internal object Telemetry {
         else -> "90d+"
     }
 
-    internal fun tookBucket(millis: Long): String = when {
+    public fun tookBucket(millis: Long): String = when {
         millis < 300 -> "instantly"
         millis < 1_000 -> "0.3-1s"
         millis < 2_000 -> "1-2s"
@@ -279,7 +289,7 @@ internal object Telemetry {
         else -> "5m+"
     }
 
-    internal fun tookExact(millis: Long): String = when {
+    public fun tookExact(millis: Long): String = when {
         millis < 300 -> "%d ms".format(Locale.ROOT, millis / 100 * 100)
         millis < 10_000 -> "%.1fs".format(Locale.ROOT, millis / 500 * 0.5)
         millis < 60_000 -> "${millis / 5_000 * 5}s"
@@ -287,7 +297,7 @@ internal object Telemetry {
         else -> "10m+"
     }
 
-    internal fun speedBucket(perSecond: Long): String = when {
+    public fun speedBucket(perSecond: Long): String = when {
         perSecond < 1_000 -> "under 1k/s"
         perSecond < 10_000 -> "1k-10k/s"
         perSecond < 100_000 -> "10k-100k/s"

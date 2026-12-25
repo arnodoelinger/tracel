@@ -1,10 +1,9 @@
-package com.tracel.platform.paper.services.monitoring
+package com.tracel.platform.common.monitoring
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-class StatusModelTest {
+class HealthTest {
     private val gib = 1L shl 30
 
     @Test
@@ -52,24 +51,5 @@ class StatusModelTest {
     @Test
     fun `a queue that settled in time is not late`() {
         assertEquals(Health.OK, Health.of(false, null, LAG_MILLIS - 1, DiskLevel.OK))
-    }
-
-    @Test
-    fun `the write rate is read between the first and last sample`() {
-        var now = 0L
-        var count = 0L
-        val rate = WriteRate({ count }, keep = 3, clock = { now })
-        assertNull(rate.perSecond())
-        rate.sample()
-        now += 5_000
-        count += 500
-        rate.sample()
-        assertEquals(100.0, rate.perSecond()!!, 0.001)
-        repeat(3) {
-            now += 5_000
-            count += 1_000
-            rate.sample()
-        }
-        assertEquals(200.0, rate.perSecond()!!, 0.001)
     }
 }

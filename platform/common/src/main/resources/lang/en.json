@@ -710,6 +710,7 @@
     }
   },
   "purge": {
+    "counting": "Counting what would go...",
     "start": "Purging... this can take a while on a big database",
     "waiting": "Waiting for a rollback to finish...",
     "done": "<green>✔ Purge successful!</green>",
