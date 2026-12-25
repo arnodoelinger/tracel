@@ -171,7 +171,6 @@ class RollbackJobPersistenceTest {
 
         Stack(dir).use { stack ->
             val read = stack.jobs.find(RollbackJobId(9))!!
-            // rootOf is gone, as it always was. The destination has to survive without it.
             assertEquals(chest, read.target.destinationFor(read.plan, leaf))
         }
     }
@@ -179,7 +178,6 @@ class RollbackJobPersistenceTest {
     @Test
     fun `an entity's position survives to the last bit`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            // An entity that comes back a thousandth of a block off is an entity somebody notices
             val exact =
                 EntityShape(EntityTypeKey("minecraft:item_frame"), -0.1, 63.99999999, 1.0 / 3.0, 179.5f, -89.25f)
             val steps = listOf(StructureStep.SpawnEntity(at, boat, exact))

@@ -94,7 +94,6 @@ class StructurePlannerTest {
     @Test
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     fun `a coordinate touched several times restores to the state before the first change`() {
-        // Newest first, the order every query returns
         val changes = listOf(
             block(3, cobble, AIR),
             block(2, AIR, cobble),

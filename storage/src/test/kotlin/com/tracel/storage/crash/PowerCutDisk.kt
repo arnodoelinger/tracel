@@ -42,8 +42,6 @@ class PowerCutDisk(
 
     fun cut(): Image = synchronized(this) { image ?: land("cut from outside").also { image = it } }
 
-    // region Disk
-
     override fun write(path: Path, fresh: Boolean): Disk.Sink = change("open ${path.fileName}") { cut ->
         val parent = path.parent
         if (parent !in directories) throw NoSuchFileException(parent.toString())
@@ -119,8 +117,6 @@ class PowerCutDisk(
         fault { IOException("Input/output error") }
         landDirectory(directory)
     }
-
-    // endregion
 
     private inner class Sink(private val inode: Inode, private val path: Path) : Disk.Sink {
         private var closed = false
@@ -217,8 +213,6 @@ class PowerCutDisk(
             val EMPTY = Image(emptyMap(), emptySet(), "a new disk")
         }
     }
-
-    // region Internals, all under the monitor
 
     private inline fun <T> change(what: String, work: (cut: Boolean) -> T): T = synchronized(this) {
         alive()
@@ -324,8 +318,6 @@ class PowerCutDisk(
         }
         return out
     }
-
-    // endregion
 
     companion {
         private const val PAGE = 4096

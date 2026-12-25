@@ -256,8 +256,6 @@ class ArchitectureTest {
             .assertFalse(testName = "no mutable property type") { isMutableCollection(it.type?.name) }
     }
 
-    // Konsist 1.0 counts arrays and any class with a var as mutable. Arrays are how hot paths stay
-    // fast; the rule is about collections someone else can grow behind your back.
     private val mutableCollections = Regex(
         """^(Mutable\w+|ArrayList|LinkedList|HashMap|HashSet|LinkedHashMap|LinkedHashSet|TreeMap|TreeSet|ArrayDeque)(<.*)?\??$""",
     )
@@ -341,7 +339,6 @@ class ArchitectureTest {
 
     @Test
     fun `nobody hands the whole plugin around`() {
-        // A class says in its constructor what it needs; one object that has everything hides it.
         Konsist.scopeFromModule("platform/paper").classes()
             .filter { "/platform/paper/src/main/kotlin/" in it.path }
             .assertFalse(testName = "a class named like a bag of everything") {
@@ -359,8 +356,6 @@ class ArchitectureTest {
 
     @Test
     fun `the plugin keeps only what needs the game`() {
-        // A file that imports neither Bukkit nor other plugin code and says nothing about the game belongs in
-        // engine or platform. These were found when the rule was written; the list only shrinks.
         val grandfathered = setOf(
         "ActionAliases.kt", "AddonGuard.kt", "AddonsInstalled.kt", "HandlerBinder.kt", "TomlMigrator.kt", "ActionArgument.kt", "ActionFilter.kt", "ActorHolders.kt", "ActorWrites.kt",
         "AddonMethods.kt", "BlockAction.kt", "BlockDetail.kt", "Borrows.kt", "Bytes.kt",

@@ -37,7 +37,7 @@ class LeasesTest {
         val jobB = RollbackJobId(2)
 
         registry.acquire(jobA, setOf(LotId(1)))
-        registry.acquire(jobB, setOf(LotId(1), LotId(99))) // Denied because of lot 1
+        registry.acquire(jobB, setOf(LotId(1), LotId(99)))
 
         val jobC = RollbackJobId(3)
         assertInstanceOf(LeaseAcquisition.Granted::class.java, registry.acquire(jobC, setOf(LotId(99))))

@@ -15,12 +15,6 @@ import com.tracel.tests.support.NamespacedNames
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
 
-/**
- * In-memory [WorldLog], the reference the stored one is checked against.
- *
- * Changes are kept newest first, both overall and per cell, so that asking what happened at a cell is a read from the
- * front. Names are matched by [NamespacedNames].
- */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 class InMemoryWorldLog : WorldLog {
@@ -49,7 +43,7 @@ class InMemoryWorldLog : WorldLog {
         if (limit <= 0) return emptyList()
         val column = byPos[pos] ?: return emptyList()
         if (column.isEmpty()) return emptyList()
-        return HeadView(column, limit) // Do not use [i]
+        return HeadView(column, limit)
     }
 
     override suspend fun walk(filter: LookupFilter, belowMillis: Long, belowSeq: Long): HistoryWalk<WorldChange> =
@@ -85,9 +79,6 @@ class InMemoryWorldLog : WorldLog {
         return out ?: emptyList()
     }
 
-    /**
-     * Every change, newest first. For tests.
-     */
     fun all(): Collection<WorldChange> = bySeq.values
 
     private fun WorldChange.matches(filter: LookupFilter): Boolean {

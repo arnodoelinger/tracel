@@ -30,7 +30,6 @@ class CorruptionTest {
             engine.halt()
         }
 
-        // Half a frame, the way a power cut leaves one
         val wal = Files.list(dir)
             .use { stream -> stream.filter { it.toString().endsWith(Manifest.LOG_SUFFIX) }.toList().single() }
         val size = Files.size(wal)

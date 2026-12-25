@@ -198,9 +198,6 @@ class PowerCutTest {
             if (durable && config.sync == WalSyncPolicy.EveryBatch && engine.stopped == null) promised = batches.size
         }
 
-        /**
-         * A wipe that threw may or may not have happened, and leaves the engine shut: the life ends there.
-         */
         private fun wipe(engine: LsmEngine): Boolean {
             val rows = rows(deletes = false)
             val keep = MutationBatch()

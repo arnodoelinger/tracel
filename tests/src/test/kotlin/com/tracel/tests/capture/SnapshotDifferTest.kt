@@ -52,7 +52,6 @@ class SnapshotDifferTest {
         val chest = block(0, 64, 0)
         differ.diff(chest, mapOf(diamond to 10L))
 
-        // The new snapshot does not even mention diamond anymore — the delta must still show up
         val deltas = differ.diff(chest, emptyMap())
 
         assertEquals(1, deltas.size)

@@ -5,9 +5,6 @@ import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.ledger.apply.RollbackLedger
 
-/**
- * Reserves and applies in one go, and records the job in [jobs], if given, for an undo.
- */
 suspend fun RollbackLedger.run(
     job: RollbackJobId,
     rootLots: List<LotId>,

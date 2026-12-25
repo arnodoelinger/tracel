@@ -20,12 +20,6 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
 
-/**
- * In-memory [TransactionLog], the reference the stored one is checked against.
- *
- * Transactions are kept by id, by sequence and by time, so a query can narrow to a time window before it looks at a
- * single transaction. Names are matched by [NamespacedNames].
- */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 class InMemoryTransactionLog : TransactionLog {
@@ -71,9 +65,6 @@ class InMemoryTransactionLog : TransactionLog {
     override suspend fun lotsAtAll(seqs: List<Seq>): Map<Seq, List<FlowLot>> =
         seqs.associateWith { bySeq[it.raw]?.lots.orEmpty() }.filterValues { it.isNotEmpty() }
 
-    /**
-     * Every transaction, in no order. For tests.
-     */
     fun all(): Collection<Transaction> = transactions.values
 
     private fun seqView(filter: LookupFilter): NavigableMap<Long, Transaction>? {
@@ -165,7 +156,7 @@ class InMemoryTransactionLog : TransactionLog {
     private data class Stamp(val millis: Long, val seq: Long) : Comparable<Stamp> {
         override fun compareTo(other: Stamp): Int {
             val byTime = millis.compareTo(other.millis)
-            return if (byTime != 0) byTime else seq.compareTo(other.seq) // Stop polluting the heap
+            return if (byTime != 0) byTime else seq.compareTo(other.seq)
         }
     }
 }

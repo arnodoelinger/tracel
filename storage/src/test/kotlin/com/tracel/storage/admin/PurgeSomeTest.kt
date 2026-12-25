@@ -100,9 +100,6 @@ class PurgeSomeTest {
         stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 630, mapOf(1 to (diamond to 1L)))
     }
 
-    /**
-     * Every row of [lanes] that capsules and fragments hold, as (lane, seq, whether it is the one a transaction counts by).
-     */
     private fun StorageUnit.capsuled(vararg lanes: Lane): List<Triple<Lane, Long, Boolean>> {
         val out = ArrayList<Triple<Lane, Long, Boolean>>()
         for (tag in listOf(Tag.CHRONO_CAPSULE, Tag.CHRONO_FRAGMENT)) {
@@ -113,7 +110,6 @@ class PurgeSomeTest {
                     val tile = Tile.of(tag.int(c.key(), 0), tag.int(c.key(), 1), tag.int(c.key(), 2))
                     val rows = lane.open(c.value()).rows()
                     for (r in 0 until rows.size) {
-                        // A transaction is filed in several tiles and counts once, in the one it happened in.
                         val once = lane != Lane.ITEMS || (rows.aux!![1][r] == 0 && Tile.of(
                             rows.aux[2][r],
                             rows.aux[3][r],

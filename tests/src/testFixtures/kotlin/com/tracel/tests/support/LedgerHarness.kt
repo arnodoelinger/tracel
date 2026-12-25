@@ -105,9 +105,6 @@ class LedgerHarness {
         ),
     )
 
-    /**
-     * Applies [plan] as it is, with no planning before it.
-     */
     suspend fun apply(job: RollbackJobId, plan: RollbackPlan, target: RollbackTarget) {
         val _ = rollbackLedger().apply(Reservation.Granted(job, acquireLease(job, plan), plan), target)
     }

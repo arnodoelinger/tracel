@@ -19,12 +19,6 @@ import kotlinx.collections.immutable.persistentHashMapOf
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
-/**
- * In-memory [LotRepository], the reference the stored one is checked against.
- *
- * Everything it knows is one immutable [RepositoryState]. A write builds the next state and publishes it whole, so
- * readers on any thread see either the old picture or the new one, never a half.
- */
 @SingleWriter
 @RunsOn(ThreadContext.STORAGE)
 class InMemoryLotRepository : LotRepository, UnitOfWork {
@@ -234,12 +228,6 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         changes.incrementAndGet()
     }
 
-    /**
-     * Takes up to [stillNeeded] units off the oldest entry of [queue], adding what it took to [taken].
-     *
-     * A lot taken whole leaves the queue; a lot that holds more than is needed is split by [draft], and the part that
-     * stays keeps its place. Returns how many units came off.
-     */
     private fun takeFromHead(
         draft: Draft,
         holder: HolderId,
@@ -261,11 +249,6 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         return stillNeeded
     }
 
-    /**
-     * The edits one consuming call makes to [RepositoryState], collected in builders and written out once.
-     *
-     * A withdrawal can touch many lots; building them separately would copy the persistent maps once per lot.
-     */
     private inner class Draft(base: RepositoryState) {
         private val lots = base.lots.builder()
         private val byLot = base.byLot.builder()
@@ -274,20 +257,11 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         private val edgesByChild = base.edgesByChild.builder()
         var remainingDelta: Long = 0L
 
-        /**
-         * Forgets where [lotId] sits, because the whole lot was taken.
-         */
         fun dropPlacement(lotId: LotId) {
             byLot.remove(lotId)
             holderOf.remove(lotId)
         }
 
-        /**
-         * Splits the oldest entry into the [take] units that leave and the rest that stays at the same place in the
-         * queue.
-         *
-         * Both parts are new lots, each linked to the original by a split edge.
-         */
         fun splitHead(
             holder: HolderId,
             entry: AccountLot,
@@ -315,10 +289,6 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
             return LotPortion(takenLot.id, takenQty)
         }
 
-        /**
-         * The state after the edits: the builders written out, the account total moved by what was taken, and [queue]
-         * stored.
-         */
         fun commit(
             base: RepositoryState,
             holder: HolderId,
@@ -348,9 +318,6 @@ class InMemoryLotRepository : LotRepository, UnitOfWork {
         }
     }
 
-    /**
-     * The edges in [map] as a list nobody else can change.
-     */
     private fun snapshotEdges(map: PersistentMap<LotId, LotEdge>?): List<LotEdge> {
         if (map.isNullOrEmpty()) return emptyList()
         return map.values.toList()

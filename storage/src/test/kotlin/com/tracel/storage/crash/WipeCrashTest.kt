@@ -9,10 +9,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/**
- * A purge of everything leaves the numbering behind. It has to land in one commit with the wipe: a process killed
- * between the two used to leave an empty store without the numbering it was meant to keep.
- */
 class WipeCrashTest {
     private val history = byteArrayOf(0x10, 1)
     private val numbering = byteArrayOf(0x11, 1)

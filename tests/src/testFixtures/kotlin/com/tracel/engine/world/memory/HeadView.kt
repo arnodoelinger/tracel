@@ -4,10 +4,6 @@ import com.tracel.engine.model.world.WorldChange
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.atomic.AtomicReference
 
-/**
- * The first [limit] entries of [newestFirst] as a list. Walking it reads the map as it is; asking for an index, a
- * sub-list, or a list iterator copies those entries once.
- */
 internal class HeadView(
     private val newestFirst: ConcurrentSkipListMap<Long, WorldChange>,
     private val limit: Int,
