@@ -3,6 +3,7 @@ package com.tracel.platform.paper.command.presenter
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.platform.paper.util.text.titleWords
+import com.tracel.platform.paper.util.text.tr
 import net.kyori.adventure.text.Component
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
@@ -47,6 +48,7 @@ internal object NamePresenter {
     }
 
     private fun resolve(id: String, entity: Boolean): Component {
+        if (id == "EXPERIENCE") return tr("lookup.experience")
         val bare = id.substringBefore('[')
         val key = NamespacedKey.fromString(bare.lowercase())
         val translation = key?.let { runCatching { translationKey(it, entity) }.getOrNull() }

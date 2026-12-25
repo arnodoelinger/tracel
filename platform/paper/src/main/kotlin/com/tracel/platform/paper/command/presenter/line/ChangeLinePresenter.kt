@@ -19,7 +19,7 @@ import com.tracel.platform.paper.command.presenter.support.Glyphs
 import com.tracel.platform.paper.util.concurrent.ExpiringMap
 import com.tracel.platform.paper.util.text.*
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.JoinConfiguration
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
@@ -49,6 +49,7 @@ internal object ChangeLinePresenter {
     private val causeTexts = ConcurrentHashMap<CauseKind, String>()
 
     private const val UNKNOWN_TIME = "??:??"
+    private const val FALLING = "falling_"
 
     private enum class Half { FIRST, SECOND }
 
@@ -80,6 +81,7 @@ internal object ChangeLinePresenter {
         val whatText: String,
         val from: Component? = null,
         val to: Component? = null,
+        val brief: ((room: Int) -> Component)? = null,
     )
 
     private data class PhraseKey(
@@ -93,9 +95,10 @@ internal object ChangeLinePresenter {
         val afterText: String?,
     )
 
-    private class Deal(val text: String, val row: Component)
-
-    private class Blow(val text: String, val row: Component, val tip: Component)
+    /**
+     * What an event says. [brief] is for a row it does not fit in, [tip] for the hover of such a row.
+     */
+    private class Said(val row: Component, val brief: ((room: Int) -> Component)? = null, val tip: Component? = null)
 
     /**
      * A change kept for rollback only.
@@ -154,19 +157,9 @@ internal object ChangeLinePresenter {
             EventKind.CUSTOM -> "did"
         }
         val raw = rawText(event)
-        val text = eventText(event, raw)
-        val shown: Component = when (event.kind) {
-            EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> NamePresenter.entity(raw)
-            EventKind.HIT -> HIT.matchEntire(raw)?.let { hit(it).row } ?: Component.text(raw)
-            EventKind.CLICK, EventKind.SLEEP -> NamePresenter.of(raw)
-            EventKind.TRADE -> TRADE.matchEntire(raw)?.let { deal(it).row } ?: Component.text(raw)
-            EventKind.DEATH -> Component.text(capitalized(raw))
-            EventKind.SET -> edit(raw)?.second ?: setting(raw)
-            EventKind.CUSTOM -> Extensions.live.eventLine(raw)
-            else -> Component.text(raw)
-        }
+        val said = said(event.kind, raw)
         val by = by(event)
-        val stack = eventKey(event, text)
+        val stack = eventKey(event, raw)
         return LoggedLine(
             millis = stack.millis,
             key = stack.key,
@@ -178,10 +171,11 @@ internal object ChangeLinePresenter {
             who = who(by, CauseKind.PLAYER_ACTION, facts),
             verb = lower("lookup.verb.$verb"),
             whoText = whoText(by, CauseKind.PLAYER_ACTION, facts),
-            whatText = { text },
+            whatText = { said.row.plainEnglish() },
             title = verb,
-            what = { shown },
-            tip = if (event.kind == EventKind.HIT) HIT.matchEntire(raw)?.let { hit(it).tip } else null,
+            what = { said.row },
+            tip = said.tip,
+            brief = said.brief,
             at = event.place,
             mode = modeOf(by, event.at, facts),
         )
@@ -190,7 +184,7 @@ internal object ChangeLinePresenter {
     /**
      * What stacking sees of an [event].
      */
-    fun key(event: EventRecord): LineKey = eventKey(event, eventText(event, rawText(event)))
+    fun key(event: EventRecord): LineKey = eventKey(event, rawText(event))
 
     /**
      * The item lines of one transaction's [flows], all of one cause, one actor, one moment: what was put, taken,
@@ -236,15 +230,16 @@ internal object ChangeLinePresenter {
         parts(flows, items, everything, facts).map { it.stack }
 
     /**
-     * [lines] as a text file: what the pages show, with the whole time instead of how long ago.
+     * [lines] as a text file in the language of [locale]: what the pages show, with the whole time instead of how long ago.
      */
-    fun document(lines: List<String>, more: Boolean, command: String, nowMillis: Long): String {
+    fun document(lines: List<String>, more: Boolean, command: String, nowMillis: Long, locale: Locale): String {
+        val made = tr("lookup.file.made", "time" to STAMP.format(Instant.ofEpochMilli(nowMillis)), "n" to lines.size)
         val head = buildList {
-            add("Tracel lookup${if (command.isEmpty()) "" else ": /tracel $command"}")
-            add("Made ${STAMP.format(Instant.ofEpochMilli(nowMillis))}, ${lines.size} lines, newest first")
+            add(tr("lookup.file.title").plain(locale) + if (command.isEmpty()) "" else ": /tracel $command")
+            add(made.plain(locale))
             add("")
         }
-        val tail = if (more) listOf("", "... and older lines more") else emptyList()
+        val tail = if (more) listOf("", tr("lookup.file.more").plain(locale)) else emptyList()
         return (head + lines + tail).joinToString("\n")
     }
 
@@ -254,8 +249,8 @@ internal object ChangeLinePresenter {
     fun row(stack: LineStack, nowMillis: Long): Component {
         val entry = stack.first
         val since = agoText(nowMillis - entry.millis)
-        // Changed before Tracel was here: nobody knows when
-        val ago = if (entry.predates) Component.text(UNKNOWN_TIME) else since
+        // Changed before Tracel was here: nobody knows when, but the column stays as wide
+        val ago = if (entry.predates) tr("lookup.ago.y", "n" to "00") else since
         val times = if (stack.count > 1) tr("lookup.times", "n" to superscript(stack.count)) else Component.empty()
         val at = entry.at
         val net = entry.net
@@ -317,11 +312,12 @@ internal object ChangeLinePresenter {
         val label = if (net == null) entry.whatText(stack.quantity) else "$total ${NamePresenter.pretty(net.material)}"
         val suffix = if (stack.count > 1) " ${superscript(stack.count)}⋆" else ""
         val fixed = Glyphs.width("${ago.plainEnglish()} X ${entry.whoText} ${verb.plainEnglish()} ") + Glyphs.width(suffix)
-        val clipped = Glyphs.width(label) > Glyphs.LINE - fixed
-        val what = if (!clipped) full else Component.text(Glyphs.clip(label, Glyphs.LINE - fixed))
+        val room = Glyphs.LINE - fixed
+        val brief = entry.brief?.takeIf { Glyphs.width(label) > room }
+        val what = brief?.invoke(room) ?: full
         val shown =
-            if (!clipped) hover else {
-                val head = entry.tip ?: Component.text(label, NamedTextColor.WHITE)
+            if (brief == null) hover else {
+                val head = entry.tip ?: full.colorIfAbsent(NamedTextColor.WHITE)
                 if (entry.from != null) listOf(head) + hover else listOf(head, Component.empty()) + hover
             }
         val row = Component.text()
@@ -360,19 +356,23 @@ internal object ChangeLinePresenter {
     fun at(x: Int, y: Int, z: Int): String = "$x, $y, $z"
 
     /**
-     * One line of the text file for [stack].
+     * One line of the text file for [stack], in the language of [locale].
      */
-    fun plain(stack: LineStack): String {
+    fun plain(stack: LineStack, locale: Locale): String {
         val entry = stack.first
         val net = entry.net
-        val verb = netVerb(stack)?.let { lower("lookup.verb.$it").plainEnglish() } ?: entry.verb.plainEnglish()
-        val what = if (net == null) entry.whatText(stack.quantity)
-        else "${if (stack.net != 0L) kotlin.math.abs(stack.net) else stack.gained} ${NamePresenter.pretty(net.material)}"
-        val repeat =
-            if (stack.count > 1) " (x${stack.count} since ${STAMP.format(Instant.ofEpochMilli(stack.oldest))})" else ""
-        val place = entry.at?.let { " at ${it.x},${it.y},${it.z}" }.orEmpty()
+        val verb = netVerb(stack)?.let { lower("lookup.verb.$it") } ?: entry.verb
+        val what = if (net == null) entry.what(stack.quantity) else netted(net, stack)
+        val since = STAMP.format(Instant.ofEpochMilli(stack.oldest))
         val time = if (entry.predates) UNKNOWN_TIME else STAMP.format(Instant.ofEpochMilli(entry.millis))
-        return "$time ${entry.whoText} $verb $what$repeat$place"
+        val parts = listOfNotNull(
+            entry.who,
+            verb,
+            what,
+            if (stack.count > 1) tr("lookup.file.repeat", "n" to stack.count, "since" to since) else null,
+            entry.at?.let { tr("lookup.file.place", "at" to "${it.x},${it.y},${it.z}") },
+        )
+        return "$time ${parts.joinToString(" ") { it.plain(locale) }}"
     }
 
     private fun by(record: HistoryRecord): Actor? = record.actor?.takeUnless { it == Actor.Natural }
@@ -421,6 +421,7 @@ internal object ChangeLinePresenter {
             what = { phrase.what },
             from = phrase.from,
             to = phrase.to,
+            brief = phrase.brief,
             at = record.place,
             mode = modeOf(by(record), record.at, facts),
             rolledAt = rolledAt,
@@ -446,6 +447,7 @@ internal object ChangeLinePresenter {
             what = { phrase.what },
             from = phrase.from,
             to = phrase.to,
+            brief = phrase.brief,
             at = record.place,
             mode = modeOf(by(record), record.at, facts),
             rolledAt = rolledAt,
@@ -454,20 +456,36 @@ internal object ChangeLinePresenter {
         )
     }
 
-    private fun eventKey(event: EventRecord, text: String): LineKey =
-        LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, text), null, true, false)
+    private fun eventKey(event: EventRecord, raw: String): LineKey =
+        LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, raw), null, true, false)
 
-    private fun eventText(event: EventRecord, raw: String): String = when (event.kind) {
-        EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> NamePresenter.pretty(raw)
-        EventKind.HIT -> HIT.matchEntire(raw)?.let { hit(it).text } ?: raw
-        EventKind.SLEEP -> NamePresenter.pretty(raw)
-        EventKind.DEATH -> capitalized(raw)
-        EventKind.SET -> edit(raw)?.first ?: raw
-        EventKind.TELEPORT -> NamePresenter.pretty(raw)
-        EventKind.TRADE -> TRADE.matchEntire(raw)?.let { deal(it).text } ?: raw
-        EventKind.CUSTOM -> Extensions.live.eventLine(raw).plainEnglish()
-        else -> raw
+    private fun said(kind: EventKind, raw: String): Said = when (kind) {
+        EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> Said(NamePresenter.entity(raw))
+        EventKind.HIT -> HIT.matchEntire(raw)?.let(::hit) ?: typed(raw)
+        EventKind.CLICK, EventKind.SLEEP -> Said(NamePresenter.of(raw))
+        EventKind.TRADE -> TRADE.matchEntire(raw)?.let(::deal) ?: typed(raw)
+        EventKind.DEATH -> Said(killer(raw))
+        EventKind.TELEPORT -> Said(NamePresenter.of(raw).named("teleport", raw))
+        EventKind.SET -> edit(raw) ?: Said(setting(raw))
+        EventKind.CUSTOM -> Said(Extensions.live.eventLine(raw))
+        else -> typed(raw)
     }
+
+    private fun typed(raw: String) = Said(Component.text(raw), brief = { Component.text(Glyphs.clip(raw, it)) })
+
+    private fun killer(raw: String): Component {
+        if (raw.any(Char::isUpperCase)) return Component.text(raw)
+        val id = raw.replace(' ', '_')
+        if (id.startsWith(FALLING)) return tr("lookup.death.falling", "block" to NamePresenter.of(id.removePrefix(FALLING)))
+        return NamePresenter.entity(id).named("death", id)
+    }
+
+    // The game has names for mobs and blocks, the rest is in the language files
+    private fun Component.named(section: String, id: String): Component =
+        this as? TranslatableComponent
+            ?: Component.translatable("${Messages.PREFIX}lookup.$section.$id", NamePresenter.pretty(id))
+
+    private fun cut(start: Component) = { _: Int -> Component.textOfChildren(start, Component.text("...")) }
 
     private fun rawText(event: EventRecord): String {
         val name = event.name
@@ -533,17 +551,11 @@ internal object ChangeLinePresenter {
         return Component.text(raw)
     }
 
-    private fun capitalized(raw: String): String =
-        raw.split(' ').joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) }
-
-    private fun edit(raw: String): Pair<String, Component>? {
+    private fun edit(raw: String): Said? {
         FRAME.matchEntire(raw)?.let { found ->
             val [what, item] = found.destructured
-            val frame = NamePresenter.entity("item_frame")
-            val words = NamePresenter.pretty("item_frame")
-            val component = Component.empty().append(frame).append(Component.text(": "))
-                .append(tr("lookup.edit.frame_$what", "item" to NamePresenter.of(item)))
-            return "$words: $what ${NamePresenter.pretty(item)}" to component
+            val start = Component.textOfChildren(NamePresenter.entity("item_frame"), Component.text(": "))
+            return Said(start.append(tr("lookup.edit.frame_$what", "item" to NamePresenter.of(item))), cut(start))
         }
         STAND.matchEntire(raw)?.let { found ->
             val [slot, put, took] = found.destructured
@@ -552,28 +564,17 @@ internal object ChangeLinePresenter {
                 if (put != "none") add(tr("lookup.edit.put", "item" to NamePresenter.of(put), "slot" to where))
                 if (took != "none") add(tr("lookup.edit.took", "item" to NamePresenter.of(took), "slot" to where))
             }
-            val component = Component.empty().append(NamePresenter.entity("armor_stand")).append(Component.text(": "))
-                .append(Component.join(JoinConfiguration.separator(Component.text(", ")), parts))
-            val plain = buildList {
-                if (put != "none") add("put ${NamePresenter.pretty(put)} on $slot")
-                if (took != "none") add("took ${NamePresenter.pretty(took)} from $slot")
-            }.joinToString(", ")
-            return "Armor Stand: $plain" to component
+            val start = Component.textOfChildren(NamePresenter.entity("armor_stand"), Component.text(": "))
+            return Said(start.append(parts.joined()), cut(start))
         }
         return null
     }
 
-    private fun deal(found: MatchResult): Deal {
+    private fun deal(found: MatchResult): Said {
         val [item, amount, price, trader] = found.destructured
         val paid = price.split(", ").mapNotNull(PRICE::matchEntire)
-        val text = buildString {
-            append(NamePresenter.pretty(item)).append(" x").append(amount).append(" for ")
-            append(paid.joinToString(", ") { "${NamePresenter.pretty(it.groupValues[1])} x${it.groupValues[2]}" })
-            append(" with ").append(NamePresenter.pretty(trader))
-        }
-        var row = Component.empty()
-            .append(NamePresenter.of(item))
-            .append(Component.text(" x$amount "))
+        val start = Component.textOfChildren(NamePresenter.of(item), Component.text(" x$amount "))
+        var row = start
             .append(tr("lookup.deal.for"))
             .append(Component.space())
         paid.forEachIndexed { index, part ->
@@ -584,26 +585,28 @@ internal object ChangeLinePresenter {
             .append(tr("lookup.deal.with"))
             .append(Component.space())
             .append(NamePresenter.entity(trader))
-        return Deal(text, row)
+        return Said(row, cut(start))
     }
 
     private fun byMachine(cause: CauseKind): Boolean =
         cause == CauseKind.HOPPER || cause == CauseKind.DROPPER || cause == CauseKind.DISPENSER ||
                 cause == CauseKind.MACHINE
 
-    private fun hit(found: MatchResult): Blow {
+    private fun hit(found: MatchResult): Said {
         val [victim, projectile, damage, remaining] = found.destructured
-        val hp = if (remaining.isEmpty()) "$damage HP" else "$damage HP, $remaining left"
+        val hp = when (remaining) {
+            "" -> tr("lookup.hit.damage", "damage" to damage)
+            "0.0" -> tr("lookup.hit.kill", "damage" to damage)
+            else -> tr("lookup.hit.left", "damage" to damage, "left" to remaining)
+        }
         val player = victim.startsWith("@")
         val name: Component = if (player) Component.text(victim.drop(1)) else NamePresenter.entity(victim)
-        val detail = listOfNotNull(projectile.takeIf(String::isNotEmpty)?.let(NamePresenter::pretty), hp)
-        val tail = if (projectile.isEmpty()) Component.text("$hp)")
-        else Component.textOfChildren(NamePresenter.entity(projectile), Component.text(", $hp)"))
-        val plain = (if (player) victim.drop(1) else NamePresenter.pretty(victim)) + " (${detail.joinToString(", ")})"
-        return Blow(
-            plain,
-            Component.textOfChildren(name, Component.text(" ("), tail),
-            Component.textOfChildren(
+        val tail = if (projectile.isEmpty()) Component.textOfChildren(hp, Component.text(")"))
+        else Component.textOfChildren(NamePresenter.entity(projectile), Component.text(", "), hp, Component.text(")"))
+        return Said(
+            row = Component.textOfChildren(name, Component.text(" ("), tail),
+            brief = cut(name),
+            tip = Component.textOfChildren(
                 name.colorIfAbsent(NamedTextColor.WHITE),
                 Component.text(" (", NamedTextColor.GRAY),
                 tail.color(NamedTextColor.GRAY),
@@ -615,7 +618,7 @@ internal object ChangeLinePresenter {
         (by as? Actor.Player)?.let { facts.mode(it.uuid, at) }
 
     private fun whoText(by: Actor?, cause: CauseKind, facts: ActorFacts): String = when (by) {
-        is Actor.Player -> playerName(by.uuid) + if (cause == CauseKind.PROJECTILE) " (projectile)" else ""
+        is Actor.Player -> if (cause == CauseKind.PROJECTILE) who(by, cause, facts).plainEnglish() else playerName(by.uuid)
         is Actor.Entity -> facts.entityType(by.uuid)?.toString()?.let(NamePresenter::pretty)
             ?: who(by, cause, facts).plainEnglish()
 
@@ -630,7 +633,7 @@ internal object ChangeLinePresenter {
             val name = Component.text(playerName(player.uuid))
             if (cause == CauseKind.PROJECTILE) Component.textOfChildren(name, lower("common.via.projectile")) else name
         }
-            ?: by?.let { actor(it, facts) } ?: Component.text(NamePresenter.pretty(cause.name))
+            ?: by?.let { actor(it, facts) } ?: tr("lookup.cause.${cause.name.lowercase()}")
 
     private fun actor(actor: Actor, facts: ActorFacts): Component = when (actor) {
         is Actor.Player -> tr("holder.player", "name" to playerName(actor.uuid))
@@ -731,6 +734,10 @@ internal object ChangeLinePresenter {
             plain,
             from = Component.text(was?.ifEmpty { "-" } ?: "?"),
             to = Component.text(now?.ifEmpty { "-" } ?: "?"),
+            brief = now?.takeIf(String::isNotEmpty)?.let { text ->
+                val room = Glyphs.width("${NamePresenter.pretty(after)}: ");
+                { Component.textOfChildren(name, Component.text(": "), Component.text(Glyphs.clip(text, it - room), NamedTextColor.GRAY)) }
+            },
         )
     }
 

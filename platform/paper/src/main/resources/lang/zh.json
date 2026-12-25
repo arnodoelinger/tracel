@@ -195,8 +195,8 @@
     "hover": {
       "turned": "<white><from> → <to></white>",
       "time": "<gray>时间</gray>：<white><time></white>",
-      "unseen": "<gray>服务器没有上报这次改动：由其他插件、数据包或命令方块造成</gray>",
-      "predates": "<gray>在 Tracel 安装前发生</gray>",
+      "unseen": "<gray>警告</gray>：<white>服务器未上报，可能来自插件、数据包或命令方块</white>",
+      "predates": "<gray>警告</gray>：<white>在 Tracel 安装前发生</white>",
       "rolled_back": "<gray>已回滚</gray>：<white><time></white> <gray>（<ago>）</gray>",
       "coords": "<gray>坐标</gray>：<white><at></white>",
       "mode": "<gray>游戏模式</gray>：<mode>",
@@ -316,6 +316,76 @@
       "frame_took": "从展示框取出 <item>",
       "frame_rotated": "转动展示框里的 <item>"
     },
+    "experience": "经验",
+    "cause": {
+      "player_action": "玩家",
+      "explosion": "爆炸",
+      "machine": "机械",
+      "craft": "合成",
+      "block_break": "方块破坏",
+      "rollback": "回滚",
+      "involution": "撤销回滚",
+      "entity_action": "实体",
+      "natural": "自然",
+      "plugin": "插件",
+      "unknown": "未知",
+      "wear": "磨损",
+      "projectile": "投掷物",
+      "lightning": "闪电",
+      "fire": "火",
+      "fluid": "流体",
+      "growth": "生长",
+      "hopper": "漏斗",
+      "dispenser": "发射器",
+      "dropper": "投掷器"
+    },
+    "death": {
+      "fall": "摔落",
+      "drown": "溺水",
+      "lava": "熔岩",
+      "in_fire": "火焰",
+      "on_fire": "燃烧",
+      "campfire": "营火",
+      "hot_floor": "灼热地面",
+      "in_wall": "窒息",
+      "cramming": "挤压",
+      "starve": "饥饿",
+      "cactus": "仙人掌",
+      "freeze": "冰冻",
+      "lightning_bolt": "闪电",
+      "out_of_world": "掉入虚空",
+      "outside_border": "世界边界",
+      "fly_into_wall": "撞墙",
+      "stalagmite": "石笋",
+      "sweet_berry_bush": "甜浆果丛",
+      "magic": "魔法",
+      "indirect_magic": "魔法",
+      "wither": "凋零",
+      "thorns": "荆棘",
+      "explosion": "爆炸",
+      "bad_respawn_point": "床或重生锚爆炸",
+      "sonic_boom": "音爆",
+      "dragon_breath": "龙息",
+      "dry_out": "脱水",
+      "generic": "未知原因",
+      "generic_kill": "命令",
+      "falling": "下落的<block>"
+    },
+    "teleport": {
+      "command": "命令"
+    },
+    "file": {
+      "title": "Tracel 查询",
+      "made": "生成于 <time>，共 <n> 行，最新的在前",
+      "more": "……以及更早的记录",
+      "repeat": "（x<n>，自 <since> 起）",
+      "place": "位于 <at>"
+    },
+    "hit": {
+      "damage": "<damage> HP",
+      "kill": "<damage> HP，击杀",
+      "left": "<damage> HP，剩余 <left>"
+    },
     "deal": {
       "for": "换取",
       "with": "与"
@@ -397,7 +467,7 @@
       "removed": "<red>移除 <count></red>",
       "returned": "<aqua>归还 <count> 件物品</aqua>",
       "uncrafted": "<aqua>取消合成 <count></aqua>",
-      "outside": "<light_purple>撤回 <count> 条扩展记录</light_purple>"
+      "foreign": "<light_purple>撤回 <count> 条扩展记录</light_purple>"
     },
     "join": {
       "and": " 和 ",
@@ -425,6 +495,7 @@
       "opposites": "#blocks 和 #items 互相排斥，只能选一个或都不选",
       "plan_failed": "无法确定要做什么：<reason>",
       "unreachable": "无法访问 <holder>：<reason>",
+      "world_not_loaded": "世界 <world> 未加载",
       "stale": "世界一直在变化（尝试 <attempts> 次）",
       "blocked": "该区域已有另一个回滚在运行"
     },

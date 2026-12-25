@@ -38,7 +38,7 @@ import org.bukkit.event.vehicle.VehicleEntityCollisionEvent
 import org.bukkit.inventory.EquipmentSlot
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.roundToLong
+import kotlin.math.ceil
 
 private class BeaconSession(val block: Block, val before: Pair<String?, String?>)
 
@@ -109,7 +109,7 @@ class ActorEventListener internal constructor(
         val how = if (shooter != null) " with ${damager.type.key.key}" else ""
         val hp = "%.1f".format(Locale.ROOT, event.finalDamage)
         val left = (victim as? LivingEntity)?.let { maxOf(0.0, it.health - event.finalDamage) }
-            ?.let { ", ${"%.1f".format(Locale.ROOT, (it * 2).roundToLong() / 2.0)} left" }.orEmpty()
+            ?.let { ", ${"%.1f".format(Locale.ROOT, ceil(it * 2) / 2)} left" }.orEmpty()
         record(EventKind.HIT, attacker, "$victimName$how ($hp HP$left)", victim.toBlockPos(), victim)
     }
 

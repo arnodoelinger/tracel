@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import java.util.Locale
 
 /**
  * Lookup search.
@@ -77,14 +78,14 @@ internal class LookupSearch(
     }
 
     /**
-     * What an export of the whole search holds, [cap] lines at most,
+     * What an export of the whole search holds in the language of [locale], [cap] lines at most,
      * read on its own: nothing of it is kept.
      */
-    suspend fun export(cap: Int): Res<Export, HistoryReadError> {
+    suspend fun export(cap: Int, locale: Locale): Res<Export, HistoryReadError> {
         touch()
         late?.let { pending -> if (!pending.isCompleted) withTimeoutOrNull(EXPORT_WAIT) { pending.join() } }
         val lines = ArrayList<String>()
-        val walk = LookupPass(reads, queries, parsed, 0, cap) { lines += ChangeLinePresenter.plain(it) }
+        val walk = LookupPass(reads, queries, parsed, 0, cap) { lines += ChangeLinePresenter.plain(it, locale) }
         while (!walk.finished) walk.step()?.let { return Res.Err(it) }
         return Res.Ok(Export(lines, walk.truncated))
     }
