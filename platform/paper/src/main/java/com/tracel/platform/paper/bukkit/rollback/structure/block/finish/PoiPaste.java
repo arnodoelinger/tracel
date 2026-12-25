@@ -1,6 +1,7 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.finish;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.StateTraits;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.LevelHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.PoiHandles;
 
@@ -14,11 +15,11 @@ import java.util.Set;
  * <p>After every single one the server goes over all the others of the section to see whether it is still
  * a village. Here it does so once a run.
  */
-final class PoiPaste {
+public final class PoiPaste {
     private final Object level;
     private final StateTraits traits;
 
-    PoiPaste(Object level, StateTraits traits) {
+    public PoiPaste(Object level, StateTraits traits) {
         this.level = level;
         this.traits = traits;
     }
@@ -26,7 +27,7 @@ final class PoiPaste {
     /**
      * Blocks {@code from}..{@code to} of {@code tile}, all of one section and already written.
      */
-    void note(PackedBlocks tile, Object[] states, int from, int to) throws Throwable {
+    public void note(PackedBlocks tile, Object[] states, int from, int to) throws Throwable {
         Object section = null;
         for (int i = from; i < to; i++) {
             Object before = states[tile.expectedSlot(i)];

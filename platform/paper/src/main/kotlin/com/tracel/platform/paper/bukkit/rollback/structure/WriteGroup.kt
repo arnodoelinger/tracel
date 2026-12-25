@@ -8,7 +8,7 @@ import com.tracel.engine.rollback.structure.group.GroupLayout
 import com.tracel.engine.rollback.structure.group.joined
 import com.tracel.engine.rollback.structure.group.layoutOf
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
-import com.tracel.platform.paper.bukkit.rollback.structure.block.SectionDraft
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.SectionDraft
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeFacts
 import com.tracel.platform.paper.bukkit.rollback.structure.block.write.runStates
 import com.tracel.platform.paper.bukkit.world.worldOf

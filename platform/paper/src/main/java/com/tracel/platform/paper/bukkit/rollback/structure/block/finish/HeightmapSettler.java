@@ -1,6 +1,9 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.finish;
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.StateTraits;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.HeightmapHandles;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.PasteChunk;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.SectionDraft;
 
 import java.util.List;
 
@@ -8,13 +11,13 @@ import java.util.List;
  * Brings the four surface heightmaps of a chunk up to date once a paste is done with it,
  * instead of after every write.
  */
-final class HeightmapSettler {
+public final class HeightmapSettler {
     private static final int NONE = Integer.MIN_VALUE;
 
     private final StateTraits traits;
     private final List<PasteChunk> dirty;
 
-    HeightmapSettler(StateTraits traits, List<PasteChunk> dirty) {
+    public HeightmapSettler(StateTraits traits, List<PasteChunk> dirty) {
         this.traits = traits;
         this.dirty = dirty;
     }
@@ -23,7 +26,7 @@ final class HeightmapSettler {
      * Marks column {@code (localX, localZ)} at height {@code y} as modified
      * and ensures the chunk is queued for settling.
      */
-    void note(PasteChunk chunk, int localX, int y, int localZ) {
+    public void note(PasteChunk chunk, int localX, int y, int localZ) {
         int column = (localZ << 4) | localX;
         chunk.columns[column >> 6] |= 1L << (column & 63);
         list(chunk);
@@ -35,7 +38,7 @@ final class HeightmapSettler {
     /**
      * {@link #note} for every column {@code draft} wrote in.
      */
-    void note(PasteChunk chunk, SectionDraft draft) {
+    public void note(PasteChunk chunk, SectionDraft draft) {
         list(chunk);
         for (int word = 0; word < 4; word++) {
             chunk.columns[word] |= draft.columns[word];

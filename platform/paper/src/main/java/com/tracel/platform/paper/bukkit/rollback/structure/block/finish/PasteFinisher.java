@@ -1,4 +1,6 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.finish;
+
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.PasteChunk;
 
 import java.util.List;
 import java.util.logging.Level;
@@ -12,7 +14,7 @@ import java.util.logging.Logger;
  * small the budget. The relight is one call into the light engine, which runs the work on its own threads, and
  * goes last.
  */
-final class PasteFinisher {
+public final class PasteFinisher {
     private static final Logger LOG = Logger.getLogger("Tracel");
 
     private static final int NOTIFY = 0;
@@ -28,7 +30,7 @@ final class PasteFinisher {
     private int phase;
     private int index;
 
-    PasteFinisher(List<PasteChunk> dirty, ChangeNotifier notifier, RelightQueue relight, HeightmapSettler heightmaps) {
+    public PasteFinisher(List<PasteChunk> dirty, ChangeNotifier notifier, RelightQueue relight, HeightmapSettler heightmaps) {
         this.dirty = dirty;
         this.notifier = notifier;
         this.relight = relight;
@@ -40,7 +42,7 @@ final class PasteFinisher {
      *
      * @return {@code true} when all finishing work is complete.
      */
-    boolean run(long budgetNanos) {
+    public boolean run(long budgetNanos) {
         long start = System.nanoTime();
         if (phase == DONE) {
             if (dirty.isEmpty()) return true;

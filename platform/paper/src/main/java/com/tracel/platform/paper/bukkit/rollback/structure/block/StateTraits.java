@@ -19,16 +19,16 @@ import static com.tracel.platform.paper.cartridges.nature.TreeBlocksKt.isLog;
  * <p>
  * States are interned by the server, so identity is the key everywhere.
  */
-final class StateTraits {
-    static final int AIR = 1;
+public final class StateTraits {
+    public static final int AIR = 1;
     static final int ENTITY = 2;
-    static final int POI = 4;
-    static final int MOTION = 8;
-    static final int TREE = 9;
-    static final int NO_LEAVES = 16;
-    static final int OCEAN = 32;
-    static final int SURFACE = 64;
-    static final int PLAIN = 128;
+    public static final int POI = 4;
+    public static final int MOTION = 8;
+    public static final int TREE = 9;
+    public static final int NO_LEAVES = 16;
+    public static final int OCEAN = 32;
+    public static final int SURFACE = 64;
+    public static final int PLAIN = 128;
     static final int PERSISTENT = 256;
 
     private final Fuse fuse;
@@ -39,14 +39,14 @@ final class StateTraits {
     private final IdentityHashMap<Object, Material> materials = new IdentityHashMap<>();
     private final IdentityHashMap<BlockData, Object> states = new IdentityHashMap<>();
 
-    StateTraits(Fuse fuse) {
+    public StateTraits(Fuse fuse) {
         this.fuse = fuse;
     }
 
     /**
      * The {@code AIR}..{@code SURFACE} bits of a non-null {@code state}.
      */
-    int of(Object state) throws Throwable {
+    public int of(Object state) throws Throwable {
         Integer cached = bits.get(state);
         if (cached != null) return cached;
         int value = 0;
@@ -134,7 +134,7 @@ final class StateTraits {
         }
     }
 
-    Material material(Object state) {
+    public Material material(Object state) {
         if (state == null) return Material.AIR;
         Material cached = materials.get(state);
         if (cached != null) return cached;

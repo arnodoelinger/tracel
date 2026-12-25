@@ -2,6 +2,16 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.*;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.ChunkCache;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.FireProbe;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.PasteChunk;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.SectionDraft;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.SectionPaste;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.finish.ChangeNotifier;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.finish.HeightmapSettler;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.finish.PasteFinisher;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.finish.PoiPaste;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.finish.RelightQueue;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.data.Ageable;

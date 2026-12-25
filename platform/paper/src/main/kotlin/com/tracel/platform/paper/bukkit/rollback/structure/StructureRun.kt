@@ -21,7 +21,7 @@ import com.tracel.platform.paper.bukkit.bridge.entity.spawnInto
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.toShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
-import com.tracel.platform.paper.bukkit.rollback.structure.block.SectionDraft
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.SectionDraft
 import com.tracel.platform.paper.bukkit.rollback.structure.block.blockAt
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.*
 import com.tracel.platform.paper.bukkit.rollback.structure.block.loadChunks

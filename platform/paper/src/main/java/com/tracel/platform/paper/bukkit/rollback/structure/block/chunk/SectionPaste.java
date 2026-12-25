@@ -1,6 +1,7 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.StateTraits;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.SectionHandles;
 
@@ -16,7 +17,7 @@ import java.util.Arrays;
  * <p>Ids are asked of the palette once and hold for as long as the section keeps the same data: a palette
  * only ever grows.
  */
-final class SectionPaste {
+public final class SectionPaste {
     private static final int CELL = 0xfff;
     private static final int UNKNOWN = -1;
     private static final int ABSENT = -2;
@@ -38,12 +39,12 @@ final class SectionPaste {
     private int bits;
     private int perWord;
 
-    int end;
+    public int end;
     int more;
 
-    boolean villages;
+    public boolean villages;
 
-    SectionPaste(StateTraits traits) {
+    public SectionPaste(StateTraits traits) {
         this.traits = traits;
     }
 
@@ -52,7 +53,7 @@ final class SectionPaste {
      * {@code states} are the tile's shapes, {@code null} for one that cannot be written this way.
      * {@link #end} is where it stopped, also when it throws.
      */
-    void write(Object section, PackedBlocks tile, Object[] states, int from) throws Throwable {
+    public void write(Object section, PackedBlocks tile, Object[] states, int from) throws Throwable {
         end = from;
         more = 0;
         Object container = SectionHandles.STATES.invokeExact(section);
@@ -70,7 +71,7 @@ final class SectionPaste {
      * only what is {@link StateTraits#PLAIN}, and {@link #more} is left
      * for the section to be told.
      */
-    void draft(Object container, PackedBlocks tile, Object[] states, int from) throws Throwable {
+    public void draft(Object container, PackedBlocks tile, Object[] states, int from) throws Throwable {
         fill(container, null, tile, states, from);
     }
 

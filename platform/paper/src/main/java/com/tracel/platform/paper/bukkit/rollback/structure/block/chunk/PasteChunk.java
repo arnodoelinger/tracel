@@ -1,5 +1,6 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.HeightmapHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
@@ -10,32 +11,32 @@ import java.util.Map;
 /**
  * One loaded chunk touched by a paste: sections, heightmaps, and the deferred client queue.
  */
-final class PasteChunk {
-    final Object nms;
-    final Object[] sections;
+public final class PasteChunk {
+    public final Object nms;
+    public final Object[] sections;
 
-    final int minSection;
-    final int cx;
-    final int cz;
+    public final int minSection;
+    public final int cx;
+    public final int cz;
 
-    final Object holder;
-    final Object motion;
-    final Object motionNoLeaves;
-    final Object ocean;
-    final Object surface;
+    public final Object holder;
+    public final Object motion;
+    public final Object motionNoLeaves;
+    public final Object ocean;
+    public final Object surface;
     final Object[] drafted;
 
-    final long[] columns = new long[4];
-    final int[] columnTop = new int[256];
+    public final long[] columns = new long[4];
+    public final int[] columnTop = new int[256];
 
-    boolean listed;
-    boolean unsaved;
-    boolean armed;
+    public boolean listed;
+    public boolean unsaved;
+    public boolean armed;
 
-    int lightEdges;
-    int[] changes;
-    int changeCount;
-    byte watch;
+    public int lightEdges;
+    public int[] changes;
+    public int changeCount;
+    public byte watch;
     int cachedIndex = Integer.MIN_VALUE;
     Object cachedSection;
 
@@ -92,7 +93,7 @@ final class PasteChunk {
     /**
      * Section at block y, or {@code null} when the height is outside this chunk.
      */
-    Object section(int y) {
+    public Object section(int y) {
         int index = PalettePaste.sectionIndex(y, minSection);
         if (index == cachedIndex) return cachedSection;
         cachedIndex = index;
@@ -108,7 +109,7 @@ final class PasteChunk {
      * Live block state inside this chunk at {@code (localX, y, localZ)},
      * or {@code null} if out of bounds or unloaded.
      */
-    Object stateAt(int localX, int y, int localZ) throws Throwable {
+    public Object stateAt(int localX, int y, int localZ) throws Throwable {
         Object sec = section(y);
         if (sec == null) return null;
         return ChunkHandles.GET_STATE.invokeExact(sec, localX & 15, y & 15, localZ & 15);

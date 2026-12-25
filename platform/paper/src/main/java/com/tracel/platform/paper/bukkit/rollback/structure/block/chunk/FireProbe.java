@@ -1,5 +1,7 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.Fuse;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.StateTraits;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import org.bukkit.Material;
 
@@ -10,13 +12,13 @@ import java.util.function.Predicate;
  * Answers "certainly no fire here" from the section palette,
  * without reading a single block.
  */
-final class FireProbe {
+public final class FireProbe {
     private final Fuse fuse;
     private final ChunkCache chunks;
     private final IdentityHashMap<Object, Boolean> free = new IdentityHashMap<>();
     private final Predicate<Object> fire;
 
-    FireProbe(Fuse fuse, ChunkCache chunks, StateTraits traits) {
+    public FireProbe(Fuse fuse, ChunkCache chunks, StateTraits traits) {
         this.fuse = fuse;
         this.chunks = chunks;
         this.fire = state -> {
@@ -28,7 +30,7 @@ final class FireProbe {
     /**
      * Whether the section holding the block certainly has no fire in it.
      */
-    boolean freeAt(int x, int y, int z) {
+    public boolean freeAt(int x, int y, int z) {
         if (fuse.dead || ChunkHandles.MAYBE_HAS == null) return false;
         try {
             PasteChunk chunk = chunks.get(x >> 4, z >> 4);
@@ -51,7 +53,7 @@ final class FireProbe {
     /**
      * Sections are not the same objects after a chunk comes back.
      */
-    void reset() {
+    public void reset() {
         free.clear();
     }
 }

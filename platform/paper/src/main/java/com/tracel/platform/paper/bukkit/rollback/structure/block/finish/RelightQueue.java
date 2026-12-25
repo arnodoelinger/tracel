@@ -1,7 +1,10 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.finish;
 
+import com.tracel.platform.paper.bukkit.rollback.structure.block.StateTraits;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.LightHandles;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.LongMap;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.PasteChunk;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +19,7 @@ import java.util.logging.Logger;
  * <p>A write near a chunk edge can change the light of the neighbour as well. Each chunk keeps a bit per
  * neighbour that is within light range of something it changed.
  */
-final class RelightQueue {
+public final class RelightQueue {
     private static final Logger LOG = Logger.getLogger("Tracel");
 
     private static final int ALL_EDGES = 0xff;
@@ -33,7 +36,7 @@ final class RelightQueue {
     private final LongMap<Object> seen = new LongMap<>();
     private final List<Object> positions = new ArrayList<>();
 
-    RelightQueue(Object level, Object light, List<PasteChunk> dirty) {
+    public RelightQueue(Object level, Object light, List<PasteChunk> dirty) {
         this.level = level;
         this.light = light;
         this.dirty = dirty;
@@ -42,7 +45,7 @@ final class RelightQueue {
     /**
      * Mark the neighbors a write at the cell can leave with stale light.
      */
-    void note(PasteChunk chunk, int localX, int localZ, Object before, int beforeTraits, Object next, int nextTraits)
+    public void note(PasteChunk chunk, int localX, int localZ, Object before, int beforeTraits, Object next, int nextTraits)
             throws Throwable {
         if (chunk.lightEdges == ALL_EDGES) return;
         if (affects(before, beforeTraits, next, nextTraits)) chunk.lightEdges |= reach(localX, localZ);
@@ -51,11 +54,11 @@ final class RelightQueue {
     /**
      * Whether no write can add anything: the chunk and all around it are relit anyway.
      */
-    static boolean done(int edges) {
+    public static boolean done(int edges) {
         return edges == ALL_EDGES;
     }
 
-    static boolean affects(Object before, int beforeTraits, Object next, int nextTraits) throws Throwable {
+    public static boolean affects(Object before, int beforeTraits, Object next, int nextTraits) throws Throwable {
         return (beforeTraits & StateTraits.AIR) != (nextTraits & StateTraits.AIR)
                 || (boolean) LightHandles.DIFFERS.invokeExact(before, next);
     }
@@ -63,7 +66,7 @@ final class RelightQueue {
     /**
      * Turn the edge bits of every dirty chunk into the chunks to relight.
      */
-    void queue() {
+    public void queue() {
         for (PasteChunk chunk : dirty) {
             int edges = chunk.lightEdges;
             if (edges == 0) continue;
@@ -77,7 +80,7 @@ final class RelightQueue {
     /**
      * Hand the queued chunks to the light engine.
      */
-    void run() {
+    public void run() {
         if (positions.isEmpty() || LightHandles.RELIGHT == null) {
             seen.clear();
             return;
@@ -92,7 +95,7 @@ final class RelightQueue {
         }
     }
 
-    static int reach(int localX, int localZ) {
+    public static int reach(int localX, int localZ) {
         int edges = 0;
         if (localX >= 1) edges |= 1;
         if (localX <= 14) edges |= 2;

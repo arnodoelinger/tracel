@@ -1,7 +1,8 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.finish;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.NotifyHandles;
+import com.tracel.platform.paper.bukkit.rollback.structure.block.chunk.PasteChunk;
 import org.bukkit.World;
 
 import java.util.Arrays;
@@ -11,7 +12,7 @@ import java.util.List;
  * Tells the clients watching a chunk which of its blocks a paste changed,
  * in one go instead of per write. A chunk with {@link #MANY} of them is sent whole.
  */
-final class ChangeNotifier {
+public final class ChangeNotifier {
     private static final int MANY = 4096;
     private static final byte WATCH_UNKNOWN = 0;
     private static final byte WATCH_SENT = 1;
@@ -22,7 +23,7 @@ final class ChangeNotifier {
     private final Object cursor;
     private final List<PasteChunk> dirty;
 
-    ChangeNotifier(World world, Object chunkSource, Object cursor, List<PasteChunk> dirty) {
+    public ChangeNotifier(World world, Object chunkSource, Object cursor, List<PasteChunk> dirty) {
         this.world = world;
         this.chunkSource = chunkSource;
         this.cursor = cursor;
@@ -32,7 +33,7 @@ final class ChangeNotifier {
     /**
      * Remember that the block changed, unless nobody was sent this chunk yet.
      */
-    void queue(PasteChunk chunk, int localX, int localZ, int y) throws Throwable {
+    public void queue(PasteChunk chunk, int localX, int localZ, int y) throws Throwable {
         if (chunk.holder == null) return;
         if (chunk.watch == WATCH_UNKNOWN) {
             chunk.watch = (boolean) NotifyHandles.BEEN_SENT.invokeExact(chunk.holder)
@@ -57,7 +58,7 @@ final class ChangeNotifier {
     /**
      * {@link #queue} for blocks {@code from}..{@code until} of {@code tile}.
      */
-    void queue(PasteChunk chunk, PackedBlocks tile, int from, int until) throws Throwable {
+    public void queue(PasteChunk chunk, PackedBlocks tile, int from, int until) throws Throwable {
         for (int i = from; i < until; i++) {
             int cell = tile.cell(i);
             queue(chunk, cell & 15, cell >> 4 & 15, cell >> 8);
@@ -69,7 +70,7 @@ final class ChangeNotifier {
      * Send what is queued. The queue is emptied even when sending fails;
      * a half-sent one would only go out twice.
      */
-    void flush() throws Throwable {
+    public void flush() throws Throwable {
         try {
             for (PasteChunk chunk : dirty) {
                 if (chunk.changeCount > 0) send(chunk);

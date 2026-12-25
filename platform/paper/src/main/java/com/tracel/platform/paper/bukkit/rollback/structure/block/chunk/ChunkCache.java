@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHandles;
 
@@ -8,7 +8,7 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.ChunkHan
  * Blocks of a rollback arrive in runs, so the last chunk is answered
  * before the map is asked.
  */
-final class ChunkCache {
+public final class ChunkCache {
     private final Object level;
     private final Object chunkMap;
 
@@ -18,7 +18,7 @@ final class ChunkCache {
 
     private PasteChunk last;
 
-    ChunkCache(Object level, Object chunkMap) {
+    public ChunkCache(Object level, Object chunkMap) {
         this.level = level;
         this.chunkMap = chunkMap;
     }
@@ -26,7 +26,7 @@ final class ChunkCache {
     /**
      * The chunk, or {@code null} when it is not loaded.
      */
-    PasteChunk get(int cx, int cz) throws Throwable {
+    public PasteChunk get(int cx, int cz) throws Throwable {
         if (cx == lastCx && cz == lastCz) return last;
         long key = LongMap.key(cx, cz);
         PasteChunk found = chunks.get(key);
@@ -45,7 +45,7 @@ final class ChunkCache {
     /**
      * Forget every chunk. Between ticks one can unload and come back as another object.
      */
-    void clear() {
+    public void clear() {
         chunks.clear();
         last = null;
         lastCx = Integer.MIN_VALUE;

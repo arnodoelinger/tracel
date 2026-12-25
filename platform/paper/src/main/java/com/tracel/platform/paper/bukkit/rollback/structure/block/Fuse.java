@@ -6,10 +6,10 @@ import java.util.logging.Logger;
 /**
  * Shared kill switch of one paste.
  */
-final class Fuse {
+public final class Fuse {
     private static final Logger LOG = Logger.getLogger("Tracel");
 
-    boolean dead;
+    public boolean dead;
 
     void trip(Throwable failure) {
         if (dead) return;

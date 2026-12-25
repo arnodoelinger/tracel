@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -7,18 +7,18 @@ import java.util.Objects;
  * Open-addressed map from a packed chunk key to a non-{@code null} value. A {@code null}
  * slot is empty.
  */
-final class LongMap<T> {
+public final class LongMap<T> {
     private long[] keys = new long[16];
     private Object[] values = new Object[16];
     private int mask = 15;
     private int size;
 
-    static long key(int x, int z) {
+    public static long key(int x, int z) {
         return ((long) x << 32) ^ (z & 0xffffffffL);
     }
 
     @SuppressWarnings("unchecked")
-    T get(long key) {
+    public T get(long key) {
         int slot = mix(key) & mask;
         for (;;) {
             Object value = values[slot];
@@ -28,13 +28,13 @@ final class LongMap<T> {
         }
     }
 
-    void put(long key, T value) {
+    public void put(long key, T value) {
         Objects.requireNonNull(value, "value");
         if (size * 2 >= keys.length && !containsKey(key)) rehash();
         insert(key, value);
     }
 
-    void clear() {
+    public void clear() {
         if (size == 0) return;
         Arrays.fill(values, null);
         size = 0;

@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.bukkit.rollback.structure.block;
+package com.tracel.platform.paper.bukkit.rollback.structure.block.chunk;
 
 import com.tracel.engine.model.rollback.PackedBlocks;
 import com.tracel.platform.paper.bukkit.rollback.structure.block.bridge.SectionHandles;
@@ -18,10 +18,10 @@ public final class SectionDraft {
 
     public final long[] cells = new long[64];
 
-    final long[] columns = new long[4];
-    final int[] tops = new int[256];
+    public final long[] columns = new long[4];
+    public final int[] tops = new int[256];
 
-    int lightEdges;
+    public int lightEdges;
 
     private final Object section;
     private final Object base;
@@ -45,7 +45,7 @@ public final class SectionDraft {
      * {@code null} when fewer than {@code least} go in.
      */
     @SuppressWarnings("SynchronizationOnLocalVariableOrMethodParameter")
-    static SectionDraft of(PasteChunk chunk, int index, SectionPaste runs, PackedBlocks tile, Object[] states, int from, int least)
+    public static SectionDraft of(PasteChunk chunk, int index, SectionPaste runs, PackedBlocks tile, Object[] states, int from, int least)
             throws Throwable {
         Object section = chunk.sections[index];
         Object below = chunk.drafted[index];
@@ -70,7 +70,7 @@ public final class SectionDraft {
     /**
      * Puts this in place of what {@code section} holds, unless that has changed since.
      */
-    boolean swapInto(Object section) throws Throwable {
+    public boolean swapInto(Object section) throws Throwable {
         if (section != this.section) return false;
         Object container = SectionHandles.STATES.invokeExact(section);
         synchronized (container) {
