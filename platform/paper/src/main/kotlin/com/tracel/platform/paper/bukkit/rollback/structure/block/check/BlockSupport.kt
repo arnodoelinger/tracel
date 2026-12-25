@@ -6,6 +6,7 @@ import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.blockAt
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
+import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
 
@@ -25,6 +26,7 @@ internal fun BlockShape.hasGravity(): Boolean = ShapeTraits.Trait.GRAVITY in Sha
 internal fun BlockShape.unsupportedAt(block: Block): Boolean {
     if (standsAlone() || hasGravity() || isAir()) return false
     val data = BlockDataCache.of(data) ?: return false
+    if (data.material == Material.BIG_DRIPLEAF_STEM) return false
     return runCatching { !data.isSupported(block) }.getOrDefault(false)
 }
 

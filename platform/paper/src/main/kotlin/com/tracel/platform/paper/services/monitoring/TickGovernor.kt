@@ -178,7 +178,7 @@ class TickGovernor(private val plugin: Plugin, val settings: GovernorSettings = 
      * if not, it is asked again next tick, so a look that cannot be cut short can
      * still be cut up.
      */
-    internal fun whenRoom(world: World, chunkX: Int, chunkZ: Int, work: () -> Boolean) {
+    fun whenRoom(world: World, chunkX: Int, chunkZ: Int, work: () -> Boolean) {
         val region = Bukkit.getRegionScheduler()
         fun attempt() {
             val budget = TickBudgets.here()

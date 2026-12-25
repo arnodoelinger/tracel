@@ -171,6 +171,8 @@ class StoredWorldLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         }
     }
 
+    override suspend fun beganAt(): Long? = storage.read { chrono.firstMillisFrom(this, 0L, Lane.WORLD + Lane.ITEMS) }
+
     override suspend fun at(pos: BlockPos, limit: Int): List<WorldChange> = storage.read {
         val worldId = interning.findWorldId(this, pos.world) ?: return@read emptyList()
         val tile = Tile.at(worldId, pos.x, pos.z)

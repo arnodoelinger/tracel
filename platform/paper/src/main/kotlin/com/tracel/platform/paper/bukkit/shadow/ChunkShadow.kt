@@ -14,33 +14,25 @@ internal class ChunkShadow(
     val minSectionY: Int,
     private val sections: Array<SectionShadow?>,
 ) {
+    private val explained = arrayOfNulls<BitSet>(sections.size)
+    private var suspects = ArrayList<Suspect>()
+
+    @Volatile
+    var lookedAt: Long = System.nanoTime(); private set
+
+    @Volatile
+    var retiredAt: Long = 0L; private set
+
+    var bytes: Long = sections.sumOf { it?.bytes?.toLong() ?: 0L }; private set
+
     /**
      * A cell that changed with nobody saying so, waiting one more look before it is history.
      */
     class Suspect(val sectionY: Int, val index: Int, val was: String, val now: String, val millis: Long)
 
-    private val explained = arrayOfNulls<BitSet>(sections.size)
-    private var suspects = ArrayList<Suspect>()
-
     /**
-     * [System.nanoTime] of the last look.
-     */
-    @Volatile
-    var lookedAt: Long = System.nanoTime(); private set
-
-    /**
-     * Unloaded at this [System.nanoTime]: no more looks, only the last suspects to settle.
-     */
-    @Volatile
-    var retiredAt: Long = 0L; private set
-
-    /**
-     * Bytes the copies take.
-     */
-    var bytes: Long = sections.sumOf { it?.bytes?.toLong() ?: 0L }; private set
-
-    /**
-     * Something Tracel accounts for touched the cell at world height [y], column [cx], [cz] inside the chunk.
+     * Something `Tracel` accounts for touched the cell at world height [y], column [cx], [cz]
+     * inside the chunk.
      */
     @Synchronized
     fun explain(cx: Int, y: Int, cz: Int) {
@@ -56,8 +48,9 @@ internal class ChunkShadow(
     }
 
     /**
-     * Compares the live [chunk] with the copy: suspects from the look before that nobody explained since come back,
-     * new ones wait, every section that changed is copied again and the explanations start over.
+     * Compares the live [chunk] with the copy: suspects from the look before that nobody explained
+     * since come back, new ones wait, every section that changed is copied again and the explanations
+     * start over.
      */
     @Synchronized
     @RunsOn(ThreadContext.REGION)
@@ -93,8 +86,8 @@ internal class ChunkShadow(
     }
 
     /**
-     * Takes every section as it stands now and forgets what was waiting:
-     * whatever happened is not to be logged.
+     * Takes every section as it stands now and forgets what was waiting: whatever happened
+     * is not to be logged.
      */
     @Synchronized
     fun absorb(handles: SectionHandles, chunk: Any) {

@@ -26,11 +26,17 @@ internal class RollbackPlanning(
     private val reader: HistoryReader,
     private val blocks: BlockPlanning,
     private val items: ItemPlanning,
+    private val origin: OriginPlanning,
     private val census: WorldCensus,
     private val live: World,
     private val rules: Rules,
 ) {
-    suspend fun plan(filter: LookupFilter, structure: Boolean, material: Boolean): Planned = coroutineScope {
+    suspend fun plan(
+        filter: LookupFilter,
+        structure: Boolean,
+        material: Boolean,
+        beyondHistory: Boolean = false,
+    ): Planned = coroutineScope {
         val flushed = flushedFully()
         val history = reader.read(filter, structure, material)
 
@@ -40,7 +46,10 @@ internal class RollbackPlanning(
 
         val alive = StructurePlanner(rules).planEntities(history.entities, history.risen)
         val tiles = tilePlanner(filter, history, alive)
-        val steps = if (structure) alive.with(blocks.plan(tiles, history)) else alive
+        val logged = if (structure) blocks.plan(tiles, history) else emptyList()
+        val whole = if (structure && beyondHistory) origin.plan(filter, logged, alive.hangingIn) else null
+        val beyond = whole?.beyond
+        val steps = if (structure) alive.with(whole?.tiles ?: logged) else alive
 
         val covered = if (structure) CoveredPlaces(Joined.of(steps.create, steps.destroy), live.inFlight()) else null
         val moved = if (gone == null) PlannedItems.none else items.plan(
@@ -68,7 +77,8 @@ internal class RollbackPlanning(
             covered = covered,
             imported = imported,
             taken = taken,
-            asItStood = filter.region?.takeIf { structure && imported == 0 && filter.leavesNothingOut() },
+            beyond = beyond,
+            asItStood = filter.region?.takeIf { structure && imported == 0 && beyond == null && filter.leavesNothingOut() },
         )
     }
 
@@ -92,7 +102,7 @@ internal class RollbackPlanning(
     }
 }
 
-private fun LookupFilter.leavesNothingOut(): Boolean {
+internal fun LookupFilter.leavesNothingOut(): Boolean {
     val everything = LookupFilter(
         since = since,
         region = region,

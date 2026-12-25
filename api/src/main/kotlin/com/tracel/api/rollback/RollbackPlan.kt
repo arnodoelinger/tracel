@@ -3,6 +3,7 @@ package com.tracel.api.rollback
 import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
+import java.time.Instant
 
 /**
  * What a rollback is about to do, as its `preview` block sees it.
@@ -63,6 +64,11 @@ public interface RollbackPlan {
     public val foreign: Int
 
     /**
+     * What it does about the time before `Tracel` was here, or `null` when it stays within history.
+     */
+    public val beyondHistory: BeyondHistory?
+
+    /**
      * True when there is nothing to do.
      */
     public val isEmpty: Boolean
@@ -75,6 +81,21 @@ public interface RollbackPlan {
      */
     public suspend fun warm()
 }
+
+/**
+ * A rollback that reaches back to before history, which begins at [began]: [blocks] become what
+ * the world was generated with, and nothing but the rollback itself remembers what they were.
+ *
+ * [kept] containers stay, because `Tracel` never saw how their items got there.
+ *
+ * @since 1.0.x
+ */
+@Unstable
+public data class BeyondHistory(
+    public val began: Instant,
+    public val blocks: Int,
+    public val kept: Int,
+)
 
 /**
  * Items a rollback moves: [taken] lots go back, [unmade] crafts come apart,

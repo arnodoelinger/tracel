@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.composer
 
+import com.tracel.engine.rollback.origin.Origin
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.WorldLog
@@ -17,6 +18,7 @@ import com.tracel.engine.rollback.composer.history.NewerJobs
 import com.tracel.engine.rollback.composer.history.TouchedSince
 import com.tracel.engine.rollback.composer.planning.BlockPlanning
 import com.tracel.engine.rollback.composer.planning.ItemPlanning
+import com.tracel.engine.rollback.composer.planning.OriginPlanning
 import com.tracel.engine.rollback.composer.planning.RollbackPlanning
 import com.tracel.engine.rollback.composer.recovery.*
 import com.tracel.engine.rollback.composer.undo.UndoApplier
@@ -64,6 +66,7 @@ public class RollbackComposer(
     census: WorldCensus,
     live: World,
     rules: Rules,
+    origin: Origin? = null,
 ) : RollbackFeature {
     override val slot: RollbackSlot = RollbackSlot()
 
@@ -77,6 +80,7 @@ public class RollbackComposer(
         reader = HistoryReader(worldLog, log, foreign, rules),
         blocks = BlockPlanning(worldLog),
         items = ItemPlanning(ledger, log),
+        origin = OriginPlanning(origin, worldLog, rules),
         census = census,
         live = live,
         rules = rules,
@@ -138,8 +142,17 @@ public class RollbackComposer(
         slot = slot,
     )
 
-    override suspend fun plan(filter: LookupFilter, structure: Boolean, material: Boolean): Planned =
-        planning.plan(filter, structure, material)
+    override suspend fun plan(
+        filter: LookupFilter,
+        structure: Boolean,
+        material: Boolean,
+        beyondHistory: Boolean,
+    ): Planned = planning.plan(
+        filter = filter,
+        structure = structure,
+        material = material,
+        beyondHistory = beyondHistory,
+    )
 
     override suspend fun <T> holdingStill(region: LookupRegion?, work: suspend () -> T): T =
         structure.holdingArea(region, work)

@@ -1,9 +1,9 @@
 package com.tracel.engine.model.world
 
-
 /**
  * Block's coordinates.
  */
+@JvmExposeBoxed
 public data class BlockPos(
     public val world: WorldId,
     public val x: Int,

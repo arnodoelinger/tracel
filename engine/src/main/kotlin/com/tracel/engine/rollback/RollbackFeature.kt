@@ -31,6 +31,7 @@ public interface RollbackFeature {
         filter: LookupFilter,
         structure: Boolean = true,
         material: Boolean = true,
+        beyondHistory: Boolean = false,
     ): Planned
 
     /**

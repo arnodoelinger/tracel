@@ -347,7 +347,7 @@ internal class UnseenChanges(
         private val parked = AtomicReference<UnseenChanges?>()
 
         fun of(logger: Logger, build: (SectionHandles) -> UnseenChanges): UnseenChanges? {
-            val handles = SectionHandles.load().getOrElse { failure ->
+            val handles = runCatching { SectionHandles() }.getOrElse { failure ->
                 logger.warning(
                     "Unseen changes are off: this server keeps its chunks where Tracel does not look (${failure.messageOrName()}).",
                 )

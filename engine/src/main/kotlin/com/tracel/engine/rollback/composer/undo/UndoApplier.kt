@@ -13,6 +13,7 @@ import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
 import com.tracel.engine.rollback.material.deltas.hullsFilledBy
+import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.spawned
 import kotlinx.coroutines.async
@@ -59,7 +60,9 @@ internal class UndoApplier(
 
         val items = steps?.let { handOut(job, it) }
         val removed = takeAway(plan)
+        val hung = hangAgain(plan, restored)
         written += restored.applied
+        written += hung.applied
         written += removed.applied
         val drops = items?.let { material.respawnReturnedDrops(steps, job.id, plan.hullPlaces(), it.shortfall) }
         progress.undone(job.id)
@@ -67,7 +70,8 @@ internal class UndoApplier(
         if (items == null || drops == null) return UndoResult.AlreadyUndone
         return UndoResult.Done(
             job = job.id,
-            structure = restored + removed + StructureReport(emptyList(), plan.left),
+            structure = restored.copy(skipped = restored.skipped - restored.bare().toSet()) + hung + removed +
+                    StructureReport(emptyList(), plan.left),
             material = RestorationReport(
                 failures = items.failures + drops.failures,
                 queued = items.queued + drops.queued,
@@ -102,6 +106,17 @@ internal class UndoApplier(
         plan.takeAway,
         StructurePass(driftOnly = true, dumpHeldCargo = false, ledgerCargoFor = hullsEmptiedBy(plan.deltas)),
     )
+
+    private suspend fun hangAgain(plan: UndoPlan, restored: StructureReport): StructureReport {
+        val cells = restored.bare().mapTo(HashSet()) { it.at }
+        if (cells.isEmpty()) return StructureReport.empty
+        return structure.restore(
+            plan.putBack.filter { it is StructureStep.SetBlock && it.at in cells },
+            StructurePass(driftOnly = true),
+        )
+    }
+
+    private fun StructureReport.bare(): List<SkippedStep> = skipped.filter { it.reason == NOTHING_TO_HANG_ON }
 
     private suspend fun putRight(restored: StructureReport, written: Written) {
         if (restored.applied.isEmpty()) return

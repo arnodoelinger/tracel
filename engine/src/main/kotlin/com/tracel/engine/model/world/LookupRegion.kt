@@ -5,6 +5,7 @@ package com.tracel.engine.model.world
  * optionally tightened to an exact [box] of cells.
  */
 public data class LookupRegion(
+    @get:JvmExposeBoxed
     public val world: WorldId,
     public val minTileX: Int,
     public val maxTileX: Int,

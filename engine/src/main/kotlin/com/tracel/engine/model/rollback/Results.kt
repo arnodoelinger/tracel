@@ -110,6 +110,7 @@ public data class Planned(
     val asItStood: LookupRegion? = null,
     val taken: SeqSet = SeqSet(),
     val foreign: List<ForeignStep> = emptyList(),
+    val beyond: BeyondHistory? = null,
 )
 
 /**
