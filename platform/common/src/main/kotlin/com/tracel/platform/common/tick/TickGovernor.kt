@@ -5,10 +5,10 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import com.tracel.platform.common.server.Ticks
 import com.tracel.platform.common.util.runtime.Tried
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
 
 public const val CLOCK_EVERY: Int = 8
 public const val NBT_WEIGHT: Int = 4
@@ -36,10 +36,10 @@ public class TickGovernor(private val game: Ticks, public val settings: Governor
             val budget = TickBudgets.here()
             if (budget != null && budget.exhausted()) {
                 budget.deferredOne()
-                runCatching { game.later(world, chunkX, chunkZ, ::attempt) }.onFailure { val _ = work() }
+                runCatching { game.later(world, chunkX, chunkZ, work = ::attempt) }.onFailure { val _ = work() }
             } else {
                 val done = budget?.tryRun { work() } ?: work()
-                if (!done) runCatching { game.later(world, chunkX, chunkZ, ::attempt) }.orLog(Tried.SCHEDULE)
+                if (!done) runCatching { game.later(world, chunkX, chunkZ, work = ::attempt) }.orLog(Tried.SCHEDULE)
             }
         }
         game.execute(world, chunkX, chunkZ, ::attempt)

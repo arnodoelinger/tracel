@@ -17,10 +17,32 @@ import com.tracel.engine.rollback.ledger.undo.UndoWriter
 import com.tracel.engine.rollback.signals.SignaledRollbacks
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.admin.TracelAdmin
+import com.tracel.platform.common.api.Capabilities
+import com.tracel.platform.common.api.ServiceWrites
+import com.tracel.platform.common.api.TracelAttribution
+import com.tracel.platform.common.api.TracelBackend
+import com.tracel.platform.common.api.TracelQuiet
 import com.tracel.platform.common.capture.ActorWrites
+import com.tracel.platform.common.capture.CaptureQueues
+import com.tracel.platform.common.capture.EntityKinds
 import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.WorldCapture
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import com.tracel.platform.common.capture.guard.SpawnGuard
+import com.tracel.platform.common.capture.items.Experience
+import com.tracel.platform.common.capture.items.HullCapture
+import com.tracel.platform.common.capture.material.LecternPages
+import com.tracel.platform.common.capture.material.LiveProjectile
+import com.tracel.platform.common.capture.material.MaterialCapture
+import com.tracel.platform.common.capture.material.drop.BlockDrop
+import com.tracel.platform.common.capture.material.drop.BlockReleaseQueue
+import com.tracel.platform.common.capture.material.drop.HullDrop
+import com.tracel.platform.common.capture.material.drop.Spilling
+import com.tracel.platform.common.capture.material.flow.ignoranceIsPermanent
 import com.tracel.platform.common.command.DataCommand
 import com.tracel.platform.common.command.LookupCommand
 import com.tracel.platform.common.command.PresetCommand
@@ -38,8 +60,15 @@ import com.tracel.platform.common.command.tpCommand
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.tracelTree
 import com.tracel.platform.common.config.Settings
+import com.tracel.platform.common.history.ConfiguredLogging
+import com.tracel.platform.common.history.HistoryRows
+import com.tracel.platform.common.history.ItemNames
+import com.tracel.platform.common.history.TracelReads
 import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
+import com.tracel.platform.common.lookup.Inspector
+import com.tracel.platform.common.lookup.InspectorState
+import com.tracel.platform.common.lookup.Searches
 import com.tracel.platform.common.maintenance.AutoPurge
 import com.tracel.platform.common.maintenance.PurgeGate
 import com.tracel.platform.common.maintenance.SetupState
@@ -47,7 +76,23 @@ import com.tracel.platform.common.monitoring.DiskGuard
 import com.tracel.platform.common.monitoring.StorageGuard
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.monitoring.WriteRate
+import com.tracel.platform.common.rollback.ForeignRestorer
+import com.tracel.platform.common.rollback.GameRules
+import com.tracel.platform.common.rollback.NothingWeCanDo
+import com.tracel.platform.common.rollback.PlayerRollbacks
+import com.tracel.platform.common.rollback.RollbackCare
+import com.tracel.platform.common.rollback.TracelLiveWorld
+import com.tracel.platform.common.rollback.TracelRollbacks
+import com.tracel.platform.common.rollback.items.MaterialRestorer
+import com.tracel.platform.common.rollback.preview.Ghosts
+import com.tracel.platform.common.rollback.preview.PreviewWarmup
+import com.tracel.platform.common.rollback.structure.StructureRestorer
+import com.tracel.platform.common.scrub.PlayerScrubbing
+import com.tracel.platform.common.scrub.PlayerScrubs
+import com.tracel.platform.common.scrub.Scrubs
 import com.tracel.platform.common.server.Platform
+import com.tracel.platform.common.server.Viewers
+import com.tracel.platform.common.shadow.GenesisAudit
 import com.tracel.platform.common.startup.backgroundFailures
 import com.tracel.platform.common.startup.stopIfDies
 import com.tracel.platform.common.tick.TickGovernor
@@ -56,61 +101,31 @@ import com.tracel.platform.common.util.version.isDevelopmentBuild
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.paper.TracelPlugin
-import com.tracel.platform.paper.api.Capabilities
-import com.tracel.platform.paper.api.TracelAttribution
-import com.tracel.platform.paper.api.TracelBackend
-import com.tracel.platform.paper.api.TracelQuiet
-import com.tracel.platform.paper.bukkit.item.Experience
-import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
-import com.tracel.platform.paper.bukkit.rollback.preview.PreviewWarmup
-import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.platform.paper.api.PaperHost
+import com.tracel.platform.paper.bukkit.live.PaperLiveServer
+import com.tracel.platform.paper.bukkit.server.PaperViewer
+import com.tracel.platform.paper.bukkit.shadow.ShadowLook
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.capture.*
-import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
+import com.tracel.platform.paper.capture.items.pockets
 import com.tracel.platform.paper.command.CommandRules
 import com.tracel.platform.paper.command.PaperServer
-import com.tracel.platform.paper.features.addon.Extensions
-import com.tracel.platform.paper.features.admin.TracelAdmin
+import com.tracel.platform.paper.command.clickable
 import com.tracel.platform.paper.features.developer.DeveloperBench
 import com.tracel.platform.paper.features.developer.PluginDesk
-import com.tracel.platform.paper.features.history.ConfiguredLogging
-import com.tracel.platform.paper.features.history.HistoryRows
-import com.tracel.platform.paper.features.history.ItemNames
-import com.tracel.platform.paper.features.history.TracelReads
-import com.tracel.platform.paper.features.lookup.Inspector
-import com.tracel.platform.paper.features.lookup.Searches
 import com.tracel.platform.paper.features.lookup.teleport
 import com.tracel.platform.paper.features.maintenance.*
 import com.tracel.platform.paper.features.maintenance.SetupListener
-import com.tracel.platform.paper.features.rollback.ForeignRestorer
-import com.tracel.platform.paper.features.rollback.Highlights
-import com.tracel.platform.paper.features.rollback.MaterialRestorer
-import com.tracel.platform.paper.features.rollback.NothingWeCanDo
-import com.tracel.platform.paper.features.rollback.PlayerRollbacks
-import com.tracel.platform.paper.features.rollback.RollbackCare
-import com.tracel.platform.paper.features.rollback.StructureRestorer
-import com.tracel.platform.paper.features.rollback.TracelLiveWorld
-import com.tracel.platform.paper.features.rollback.TracelRollbacks
-import com.tracel.platform.paper.features.scrub.PlayerScrubbing
-import com.tracel.platform.paper.features.scrub.PlayerScrubs
-import com.tracel.platform.paper.features.scrub.Scrubs
+import com.tracel.platform.paper.integration.coreprotect.CoreProtectMigration
 import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
 import com.tracel.platform.paper.listener.Listeners
 import com.tracel.platform.paper.listener.registerObserved
-import com.tracel.platform.paper.listener.session.specifics.InspectorState
 import com.tracel.platform.paper.listener.session.specifics.PlayerModes
 import com.tracel.platform.paper.listener.session.specifics.PlayerSessions
-import com.tracel.platform.paper.listener.support.drop.BlockDrop
-import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
-import com.tracel.platform.paper.listener.support.drop.HullDrop
 import com.tracel.platform.paper.listener.support.drop.TrackedDrops
-import com.tracel.platform.paper.listener.support.entity.LiveProjectile
-import com.tracel.platform.paper.listener.support.flow.ignoranceIsPermanent
-import com.tracel.platform.paper.listener.support.guard.FreezeGuard
-import com.tracel.platform.paper.listener.support.lectern.LecternPages
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
-import com.tracel.platform.paper.listener.world.EntityKinds
+import com.tracel.platform.paper.listener.world.EntityKindListener
 import com.tracel.platform.paper.services.*
 import com.tracel.platform.paper.services.TracelSchedulers
 import com.tracel.storage.TracelStorage
@@ -127,18 +142,19 @@ import com.tracel.storage.ledger.StoredLotRepository
 import com.tracel.storage.ledger.StoredPendingDeliveries
 import com.tracel.storage.ledger.StoredPendingWear
 import com.tracel.storage.rollback.StoredForeignSteps
+import com.tracel.storage.rollback.StoredHandouts
 import com.tracel.storage.rollback.StoredLeases
 import com.tracel.storage.rollback.StoredLedgerJournal
 import com.tracel.storage.rollback.StoredRollbackJobs
 import com.tracel.storage.world.StoredBlockNotes
 import com.tracel.storage.world.StoredGroundPositions
 import com.tracel.storage.world.StoredLiveEntities
+import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.*
 
 private const val SIGNER = "Tracel"
 private const val WHEREABOUTS_KEPT = 200_000
@@ -202,7 +218,7 @@ internal class TracelRuntime(
 
     // Capture
     private val ignored = Ignored(logging, ::playerName)
-    private val pending = PendingCaptures(plugin, scope, unit)
+    private val pending = PaperCaptures(plugin, platform.ticks, scope, unit)
     private val gate = CaptureGate(storage.ring)
     private val differ = SnapshotDiffer { holder ->
         ledger.totalsAt(holder).filterKeys { !Experience.isExperience(it) }.mapValues { it.value.raw }
@@ -224,13 +240,15 @@ internal class TracelRuntime(
             handles = handles,
         )
     }
-    private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(plugin) { handles, genesis, audited ->
+    private val live = PaperLiveServer(plugin)
+    private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(plugin.logger, plugin.dataFolder.toPath().resolve("genesis")) { handles, genesis, audited ->
         GenesisAudit(
-            plugin = plugin,
+            logger = plugin.logger,
+            server = live,
             scope = scope,
             unit = unit,
             governor = governor,
-            logging = logging,
+            logging = { logging.at(it) },
             worldLog = worldLog,
             ignored = ignored,
             worldCapture = worldCapture,
@@ -239,13 +257,12 @@ internal class TracelRuntime(
             audited = audited,
         )
     }
-    private val drops = TrackedDrops(
-        plugin = plugin,
+    private val drops = TrackedDrops(groundWhereabouts, selfManagedSpawns)
+    private val spills = Spilling(
         schedulers = schedulers,
+        ticks = platform.ticks,
         unit = unit,
         ledger = ledger,
-        groundWhereabouts = groundWhereabouts,
-        selfManagedSpawns = selfManagedSpawns,
         differ = differ,
         recorder = recorder,
         pending = pending,
@@ -257,19 +274,25 @@ internal class TracelRuntime(
         differ = differ,
         recorder = recorder,
     )
-    private val shape = ShapeCapture(
-        logging = logging,
+    private val writes = WorldCapture(
+        logging = { logging.at(it) },
         worldLog = worldLog,
         selfManagedWorld = selfManagedWorld,
         ignored = ignored,
-        unseen = unseen,
-        worldCapture = worldCapture,
-        entityCapture = entityCapture,
+        recorder = worldCapture,
+        entities = entityCapture,
         pending = pending,
         gate = gate,
     )
+    private val shape = ShapeCapture(
+        writes = writes,
+        selfManagedWorld = selfManagedWorld,
+        unseen = unseen,
+        pending = pending,
+    )
     private val material = MaterialCapture(
         scope = scope,
+        ticks = platform.ticks,
         unit = unit,
         ledger = ledger,
         wear = wear,
@@ -281,7 +304,14 @@ internal class TracelRuntime(
         pending = pending,
         gate = gate,
         blockReleases = blockReleases,
-        drops = drops,
+        spills = spills,
+    )
+    private val hulls = HullCapture(
+        material = material,
+        world = selfManagedWorld,
+        triggers = redstoneTriggers,
+        blockDrops = blockDrops,
+        hullDrops = hullDrops,
     )
     private val drainer = captureDrainer(storage, recorder, worldCapture, worldLog, counters)
     private val captures = CaptureQueues(
@@ -323,36 +353,36 @@ internal class TracelRuntime(
         ),
     )
     private val restorer = MaterialRestorer(
-        plugin = plugin,
+        server = live,
         schedulers = schedulers,
-        scope = scope,
-        unit = unit,
         governor = governor,
+        unit = unit,
         ledger = ledger,
-        wear = wear,
+        handouts = StoredHandouts(storage),
         containerSlots = containerSlots,
-        itemForms = itemForms,
-        jobs = jobs,
-        pendingDeliveries = pendingDeliveries,
-        pendingWear = pendingWear,
         whereabouts = whereabouts,
         groundWhereabouts = groundWhereabouts,
-        selfManagedSpawns = selfManagedSpawns,
-        selfManagedWorld = selfManagedWorld,
-        frozen = frozen,
+        written = selfManagedWorld,
+        spawns = selfManagedSpawns,
         differ = differ,
+        scope = scope,
+        frozen = frozen,
         recorder = recorder,
-        drops = drops,
+        pendingDeliveries = pendingDeliveries,
+        pendingWear = pendingWear,
+        wear = wear,
+        jobs = jobs,
+        itemForms = itemForms,
     )
     private val restoration = restorer.restoration
     private val structureRestorer = StructureRestorer(
-        plugin = plugin,
+        server = live,
         schedulers = schedulers,
         scope = scope,
         governor = governor,
         whereabouts = whereabouts,
-        selfManagedSpawns = selfManagedSpawns,
-        selfManagedWorld = selfManagedWorld,
+        spawns = selfManagedSpawns,
+        written = selfManagedWorld,
         fluidFreeze = fluidFreeze,
     )
     private val itemNames = ItemNames(unit, log, itemForms)
@@ -384,18 +414,13 @@ internal class TracelRuntime(
                 material = restoration,
                 census = restoration,
                 live = TracelLiveWorld(whereabouts, frozen, captures),
-                rules = VanillaWorldRules,
+                rules = GameRules,
                 origin = genesis?.origin(),
             ),
         ),
         Extensions.live,
     )
-    private val warmup = PreviewWarmup(
-        plugin = plugin,
-        schedulers = schedulers,
-        governor = governor,
-        restoration = restoration,
-    )
+    private val warmup = PreviewWarmup(structureRestorer, restoration)
     private val limits = RollbackLimits(settings.entityRestoreLimit, settings.blockConfirmLimit)
 
     // Upkeep
@@ -421,33 +446,35 @@ internal class TracelRuntime(
 
     // API
     private val care = RollbackCare(
-        plugin = plugin,
+        logger = plugin.logger,
         scope = scope,
         schedulers = schedulers,
         leases = leases,
         rollbacks = rollbacks,
     )
 
-    private val scrubs = Scrubs(plugin)
+    private val viewers = Viewers { id -> Bukkit.getPlayer(id)?.let { PaperViewer(plugin, it) } }
+    private val scrubs = Scrubs(viewers, ::playerName)
     private val capabilities = Capabilities(
         rollbacks = { signer, alive -> rollbacksFor(HolderId.Plugin(signer), alive) },
         attribution = { signer, alive ->
             TracelAttribution(
+                server = live,
                 schedulers = schedulers,
                 counters = counters,
                 events = events,
                 selfManagedWorld = selfManagedWorld,
                 pending = pending,
-                shape = shape,
+                blocks = shape::edits,
                 material = material,
                 signer = signer,
                 alive = alive,
             )
         },
         admin = ::adminFor,
-        quiet = { alive -> TracelQuiet(selfManagedWorld, unseen, alive) },
-        scrubbing = { reads, alive -> PlayerScrubbing(scrubs, reads, alive) },
-        logging = ConfiguredLogging(logging, ignored),
+        quiet = { alive -> TracelQuiet(selfManagedWorld, alive) { unseen?.quiet() } },
+        scrubbing = { reads, alive -> PlayerScrubbing(viewers, scrubs, reads, alive) },
+        logging = ConfiguredLogging(logging, ignored, PaperServer::worldName),
     )
     private val rows = HistoryRows(
         log = log,
@@ -456,27 +483,15 @@ internal class TracelRuntime(
         rolledRecords = rolledRecords,
         itemNames = itemNames,
     )
+    private val reads = readsFor { true }
     private val backend = TracelBackend(
         scope = scope,
-        itemForms = itemForms,
-        actors = actors,
-        rolledRecords = rolledRecords,
-        foreignSteps = foreignSteps,
-        pending = pending,
-        shape = shape,
-        material = material,
-        captures = captures,
-        rows = rows,
+        logger = platform.logger,
+        host = PaperHost(plugin),
         access = settings.api,
-        foreignRestorer = foreignRestorer,
         capabilities = capabilities,
-        plugin = plugin,
-    )
-    private val reads = TracelReads(
-        itemForms = itemForms,
-        actors = actors,
-        captures = captures,
-        rows = rows,
+        reads = ::readsFor,
+        writes = ::writesFor,
     )
     private val metrics = TracelMetrics(
         plugin = plugin,
@@ -495,32 +510,31 @@ internal class TracelRuntime(
     private val presets = PresetStore(platform.folder.resolve("presets.toml")) { version ->
         plugin.logger.info("Updated presets.toml to version $version.")
     }
-    private val tune = NothingWeCanDo(plugin)
+    private val tune = NothingWeCanDo(::clickable, schedulers::onPlayer)
+    private val look = ShadowLook(unseen, genesis)
     private val searches = Searches(
         scope = scope,
-        unseen = unseen,
-        genesis = genesis,
+        look = look,
         reads = reads,
         paste = settings.paste,
     )
     private val lookups = Lookups(searches, presets, PaperServer)
     private val inspector = Inspector(
         searches = searches,
-        unseen = unseen,
-        genesis = genesis,
+        look = look,
         inspectors = inspectors,
     )
     private val rollbackCommand = RollbackCommand(
         scope = scope,
-        desk = PlayerRollbacks({ player -> rollbacksFor(player) { true } }, Highlights(plugin)),
-        limits = limits,
+        desk = PlayerRollbacks({ player -> rollbacksFor(player) { true } }, Ghosts(viewers)),
+        limits = { limits },
         presets = presets,
         server = PaperServer,
         nothing = ::nothing,
     )
     private val scrub = ScrubCommand(
         scope = scope,
-        desk = PlayerScrubs(scrubs, PlayerScrubbing(scrubs, reads)),
+        desk = PlayerScrubs(scrubs, PlayerScrubbing(viewers, scrubs, reads)),
         presets = presets,
         server = PaperServer,
     )
@@ -565,6 +579,8 @@ internal class TracelRuntime(
         pending = pending,
         shape = shape,
         material = material,
+        hulls = hulls,
+        drops = drops,
     )
 
     val front = Lifecycle(plugin.logger, scrubs, metrics, backend)
@@ -573,7 +589,6 @@ internal class TracelRuntime(
      * From here on history is written.
      */
     fun start() {
-        Bukkit.getAsyncScheduler().runNow(plugin) { warmFluidShapes() }
         LecternPages.open(StoredBlockNotes(storage))
         LiveProjectile.open(StoredLiveEntities(storage))
         Extensions.live.reservedFlags = builtInFlags()
@@ -603,13 +618,11 @@ internal class TracelRuntime(
     )
 
     private fun adminFor(signer: String, alive: () -> Boolean) = TracelAdmin(
-        plugin = plugin,
+        platform = platform,
         store = store,
-        foreign = foreign,
         differ = differ,
-        pending = pending,
         captures = captures,
-        rollbacks = rollbacks,
+        slot = rollbacks.slot,
         purgeGate = purgeGate,
         purging = purging,
         autoPurge = autoPurge,
@@ -619,6 +632,40 @@ internal class TracelRuntime(
         locks = settings.store.locks,
         signer = signer,
         alive = alive,
+        migration = { claim, release ->
+            CoreProtectMigration(
+                plugin = plugin,
+                foreign = foreign,
+                purgeGate = purgeGate,
+                signer = signer,
+                alive = alive,
+                claim = claim,
+                release = release,
+            )
+        },
+    )
+
+    private fun readsFor(open: () -> Boolean) = TracelReads(
+        itemForms = itemForms,
+        actors = actors,
+        captures = captures,
+        rows = rows,
+        open = open,
+    )
+
+    private fun writesFor(running: () -> Boolean) = ServiceWrites(
+        server = live,
+        scope = scope,
+        rolledRecords = rolledRecords,
+        foreignSteps = foreignSteps,
+        pending = pending,
+        blocks = shape::edits,
+        material = material,
+        pockets = { id -> Bukkit.getPlayer(id)?.pockets(pending) },
+        foreignRestorer = foreignRestorer,
+        capabilities = capabilities,
+        extensions = Extensions.live,
+        running = running,
     )
 
     private fun listen() {
@@ -626,6 +673,7 @@ internal class TracelRuntime(
             shape = shape,
             material = material,
             pending = pending,
+            drops = drops,
             selfManagedWorld = selfManagedWorld,
         )
         Listeners(
@@ -657,11 +705,13 @@ internal class TracelRuntime(
             scrubs = scrubs,
             inspector = inspector,
             restorer = restorer,
+            selfManagedWorld = selfManagedWorld,
+            hulls = hulls,
             capture = capture,
         ).register()
 
         registerObserved(CommandRules { commands }, plugin)
-        registerObserved(entityKinds, plugin)
+        registerObserved(EntityKindListener(entityKinds), plugin)
         val actorWrites = ActorWrites(scope)
         registerObserved(PlayerModes(actorWrites, actors).also { it.noteOnline() }, plugin)
         registerObserved(PlayerSessions(actorWrites, actors), plugin)

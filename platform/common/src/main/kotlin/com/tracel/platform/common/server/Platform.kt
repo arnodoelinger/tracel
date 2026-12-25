@@ -14,6 +14,8 @@ public interface Platform {
     public val folder: Path // Config, texts and presets
     public val database: Path
     public val ticks: Ticks
+    public val game: Game
+    public val mspt: Double? // null if the server has no one tick
     public val isStopping: Boolean
 
     /**

@@ -1,8 +1,10 @@
 package com.tracel.platform.paper.startup
 
 import com.tracel.engine.model.world.WorldId
+import com.tracel.platform.common.server.Game
 import com.tracel.platform.common.server.Platform
 import com.tracel.platform.common.server.Ticks
+import com.tracel.platform.paper.bukkit.server.PaperGame
 import com.tracel.platform.paper.bukkit.server.killServer
 import com.tracel.platform.paper.bukkit.server.serverIsStopping
 import org.bukkit.Bukkit
@@ -23,6 +25,8 @@ internal class PaperPlatform(private val plugin: Plugin, private val halted: () 
     override val folder: Path = plugin.dataFolder.toPath()
     override val database: Path = folder.resolve("database")
     override val ticks: Ticks = PaperTicks(plugin)
+    override val game: Game = PaperGame
+    override val mspt: Double? get() = runCatching { Bukkit.getAverageTickTime() }.getOrNull()
     override val isStopping: Boolean get() = !plugin.isEnabled || halted() || serverIsStopping()
 
     override fun stop() = killServer(plugin)
@@ -38,10 +42,13 @@ internal class PaperTicks(private val plugin: Plugin) : Ticks {
     override fun execute(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit) =
         Bukkit.getRegionScheduler().execute(plugin, loaded(world), chunkX, chunkZ, work)
 
-    override fun later(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit): () -> Unit {
-        val task = Bukkit.getRegionScheduler().runDelayed(plugin, loaded(world), chunkX, chunkZ, { work() }, 1L)
+    override fun later(world: WorldId, chunkX: Int, chunkZ: Int, ticks: Long, work: () -> Unit): () -> Unit {
+        val task = Bukkit.getRegionScheduler().runDelayed(plugin, loaded(world), chunkX, chunkZ, { work() }, ticks)
         return { task.cancel() }
     }
+
+    override fun owns(world: WorldId, chunkX: Int, chunkZ: Int): Boolean =
+        runCatching { Bukkit.isOwnedByCurrentRegion(loaded(world), chunkX, chunkZ) }.getOrDefault(false)
 
     override fun every(work: () -> Unit) {
         Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, { work() }, 1L, 1L)

@@ -8,7 +8,10 @@ import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.entity.EntityChange
+import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.capture.items.HullCapture
+import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
@@ -16,15 +19,18 @@ import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.toShape
 import com.tracel.platform.paper.bukkit.command.*
+import com.tracel.platform.paper.bukkit.command.commandRun
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
-import com.tracel.platform.paper.bukkit.ledger.entity.emptyCargo
 import com.tracel.platform.paper.bukkit.ledger.entity.toCargoHolderId
 import com.tracel.platform.paper.bukkit.shadow.AreaDiff
 import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
+import com.tracel.platform.paper.capture.items.hull
+import com.tracel.platform.paper.capture.items.pockets
 import com.tracel.platform.paper.cartridges.entity.logsWorldShape
+import com.tracel.platform.paper.listener.support.drop.TrackedDrops
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.World
 import org.bukkit.block.Block
@@ -42,9 +48,11 @@ import org.bukkit.util.BoundingBox
 internal class CommandCapture(
     private val logging: LoggingSettings,
     private val selfManagedWorld: SelfManagedWorldGuard,
-    private val pending: PendingCaptures,
+    private val pending: PaperCaptures,
     private val shape: ShapeCapture,
     private val material: MaterialCapture,
+    private val hulls: HullCapture,
+    private val drops: TrackedDrops,
 ) {
 
     fun around(
@@ -53,7 +61,7 @@ internal class CommandCapture(
         original: Command<CommandSourceStack>,
     ): Int {
         if (selfManagedWorld.isRestoring) return original.run(context)
-        val run = CommandRun.of(context.source.sender)
+        val run = context.source.sender.commandRun()
         val after = runCatching { before(command, context, run) }.onFailure(Telemetry::error).getOrDefault(emptyList())
         val result = CommandRun.during(run) { original.run(context) }
         for (step in after) runCatching { step(result) }.onFailure(Telemetry::error)
@@ -173,12 +181,12 @@ internal class CommandCapture(
         // Whatever drifted before is not this command's doing
         for (player in players) {
             if (ownsChunkAt(player.toBlockPos())) {
-                material.reads.reconcile(listOf(player.inventory), player, CauseKind.NATURAL, anonymous = true)
+                material.reads.reconcile(player.pockets(pending), cause = CauseKind.NATURAL, anonymous = true)
             }
         }
         return { _ ->
             for (player in players) {
-                val read = { material.reads.reconcile(listOf(player.inventory), player, command = run) }
+                val read = { material.reads.reconcile(player.pockets(pending), command = run) }
                 if (ownsChunkAt(player.toBlockPos())) read() else pending.later(player, work = read)
             }
         }
@@ -252,14 +260,7 @@ internal class CommandCapture(
         for (target in targets) {
             if (target is LivingEntity || target !is InventoryHolder || !ownsChunkAt(target.toBlockPos())) continue
             if (!logging.at(target.world).entities) continue
-            val removed = target.cargoStacks()
-            target.emptyCargo()
-            material.dropping(
-                deed = Deed(CauseKind.ENTITY_ACTION, run.who, millis = epochMillis),
-                holder = target.toCargoHolderId(),
-                at = target.location,
-                removed = removed,
-            )
+            hulls.unloaded(target.hull(pending, drops), Deed(CauseKind.ENTITY_ACTION, run.who, millis = epochMillis))
         }
     }
 }

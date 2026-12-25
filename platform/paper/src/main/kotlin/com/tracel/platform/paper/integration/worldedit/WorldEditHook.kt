@@ -25,6 +25,9 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.EditBuffer
+import com.tracel.platform.common.capture.PendingCaptures
+import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.common.util.runtime.Warnings
@@ -36,9 +39,8 @@ import com.tracel.platform.paper.bukkit.ledger.cargoTotals
 import com.tracel.platform.paper.bukkit.ledger.holdsAnything
 import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.bukkit.world.ownsChunkAt
-import com.tracel.platform.paper.capture.MaterialCapture
-import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
+import com.tracel.platform.paper.capture.items.layout
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.Bukkit
 import org.bukkit.World
@@ -231,7 +233,7 @@ internal class WorldEditHook(
             val slots = block.cargoSlots()
             val cargo = if (slots != null && slots.holdsAnything()) {
                 val holder = block.toHolderId()
-                material.layouts.capture(holder, slots)
+                material.layouts.capture(holder, slots.layout())
                 block.cargoTotals()?.takeIf { it.isNotEmpty() }?.let { Cargo(holder, it) }
             } else {
                 null

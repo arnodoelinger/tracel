@@ -13,6 +13,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.capture.EditBuffer
 import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.paper.capture.ShapeCapture
 import java.util.*

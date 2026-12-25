@@ -2,38 +2,33 @@ package com.tracel.platform.paper.capture
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.capture.CaptureGate
-import com.tracel.engine.capture.Deed
-import com.tracel.engine.capture.world.EntityCaptureQueue
-import com.tracel.engine.capture.world.WorldRecorder
-import com.tracel.engine.log.WorldLog
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.BlockPos
-import com.tracel.engine.model.world.EmptyCells
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
-import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityChange
 import com.tracel.platform.common.capture.AIR
-import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.ChunkCopy
+import com.tracel.platform.common.capture.WorldCapture
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
-import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.tick.GameClock
+import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.util.geometry.regionKey
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.bukkit.world.at
+import com.tracel.platform.paper.bukkit.world.toPlace
 import org.bukkit.Bukkit
-import org.bukkit.ChunkSnapshot
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
 import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap
+
+private const val TOLD_TICKS = 2L
 
 /**
  * How a listener writes the world log.
@@ -43,28 +38,22 @@ import java.util.concurrent.ConcurrentHashMap
  * stacks that go into it are [MaterialCapture] and the other log.
  */
 class ShapeCapture internal constructor(
-    private val logging: LoggingSettings,
-    private val worldLog: WorldLog,
+    internal val writes: WorldCapture,
     private val selfManagedWorld: SelfManagedWorldGuard,
-    private val ignored: Ignored,
     private val unseen: UnseenChanges?,
-    private val worldCapture: WorldRecorder,
-    private val entityCapture: EntityCaptureQueue,
-    private val pending: PendingCaptures,
-    private val gate: CaptureGate,
+    private val pending: PaperCaptures,
 ) {
     private val flows = ConcurrentHashMap<Any, FlowBatch>()
     private val flowing = ConcurrentHashMap<BlockPos, FlowBatch>()
+    private val told = tickMap<BlockPos, BlockEdit>(TOLD_TICKS)
 
-    val restoring: Boolean get() = selfManagedWorld.isRestoring
+    val restoring: Boolean get() = writes.restoring
 
     /**
-     * Record a batch of already-snapshotted cell changes.
+     * Records a batch of already-snapshotted cell changes.
      *
-     * Identical before / after is not a change. A cell a fluid batch is still waiting to read is
-     * reported from where that batch first saw it, see [throughPendingFlow]. Plain blocks go on the
-     * 24-byte ring; signs and tile extras do not fit a slot, wait beside the ring behind a marker and
-     * drain in turn.
+     * A cell a fluid batch is still waiting to read is reported from where that batch first saw it,
+     * see [throughPendingFlow].
      */
     fun edits(
         action: ActionKind,
@@ -75,78 +64,35 @@ class ShapeCapture internal constructor(
         epochMillis: Long = System.currentTimeMillis(),
     ) {
         unseen?.let { unseen -> for (edit in edits) unseen.explain(edit.at) }
-        if (restoring || !logging.at(world).blocks) return
-        if (causedBy != null && ignored.holder(causedBy)) return
-
-        val seen = if (flowing.isEmpty()) edits else edits.map(::throughPendingFlow)
-        val real = seen.filter { it.before != it.after && !ignored.edit(it) }
-        if (real.isEmpty()) return
-
-        if (real.none { (val before, val after) -> before.extras != null || after.extras != null }) {
-            if (gate.blocks(Deed(cause, causedBy, millis = epochMillis), action, world, real)) return
-        }
-        val batch = BlockEdits(action, cause, causedBy, epochMillis, real)
-        if (gate.parkedBlocks(batch)) return
-
-        pending.write { worldCapture.record(batch) }
+        if (!writes.takesBlocks(world)) return
+        val news = if (causedBy != null) edits.filter(::isNews) else edits
+        writes.edits(
+            action = action,
+            cause = cause,
+            causedBy = causedBy,
+            world = world,
+            edits = if (flowing.isEmpty()) news else news.map(::throughPendingFlow),
+            epochMillis = epochMillis,
+        )
     }
 
     /**
-     * Where the edits of [epochMillis] in [world] spread from: an explosion's centre. History keeps the edits;
-     * this lets it keep them smaller.
+     * Where the edits of [epochMillis] spread from: an explosion's centre.
      */
-    fun burst(world: WorldId, epochMillis: Long, at: Location) {
-        if (restoring) return
-        pending.write {
-            worldLog.noteBurst(
-                world = world,
-                epochMillis = epochMillis,
-                x = at.x,
-                y = at.y,
-                z = at.z,
-            )
-        }
+    fun burst(from: Location, epochMillis: Long) {
+        from.toPlace()?.let { writes.burst(it, epochMillis) }
     }
 
     /**
-     * Which cells of the 16-cubes around [blocks] were empty just before the edits of [epochMillis]: a blast's rays
-     * cross them breaking nothing, and history knowing so keeps the crater smaller.
-     *
-     * Reads chunk snapshots now, while the blocks still stand, and only of chunks this region owns; the bits are
-     * worked out off the region thread.
+     * Which cells around [blocks] were empty just before the edits of [epochMillis]. Only of chunks this region owns.
      */
-    fun emptyAround(world: WorldId, epochMillis: Long, blocks: List<Block>) {
-        if (restoring || blocks.isEmpty()) return
-        val bukkitWorld = blocks.first().world
-        val cubes = HashSet<Triple<Int, Int, Int>>()
-        val log = worldLog
-        for (b in blocks) cubes += Triple(b.x shr 4, b.y shr 4, b.z shr 4)
-        cubes.removeIf { [cx, cy, cz] -> !log.wantsEmpty(world, epochMillis, cx shl 4, cy shl 4, cz shl 4) }
-        if (cubes.isEmpty()) return
-        val snapshots = HashMap<Pair<Int, Int>, ChunkSnapshot>()
-        for ([cx, _, cz] in cubes) {
-            val key = cx to cz
-            if (key in snapshots) continue
-            if (!Bukkit.isOwnedByCurrentRegion(bukkitWorld, cx, cz) || !bukkitWorld.isChunkLoaded(cx, cz)) continue
-            runCatching { bukkitWorld.getChunkAt(cx, cz).getChunkSnapshot(false, false, false) }.getOrNull()
-                ?.let { snapshots[key] = it }
-        }
-        if (snapshots.isEmpty()) return
-        val minY = bukkitWorld.minHeight
-        val maxY = bukkitWorld.maxHeight
-        pending.write {
-            val out = ArrayList<EmptyCells>(cubes.size)
-            for ([cx, cy, cz] in cubes) {
-                val snapshot = snapshots[cx to cz] ?: continue
-                val bits = LongArray(EmptyCells.CELLS / 64)
-                for (i in 0 until EmptyCells.CELLS) {
-                    val y = (cy shl 4) + (i shr 8)
-                    val empty = y !in minY..<maxY || snapshot.getBlockType(i and 15, y, (i shr 4) and 15).isAir
-                    if (empty) bits[i ushr 6] = bits[i ushr 6] or (1L shl (i and 63))
-                }
-                out += EmptyCells(cx shl 4, cy shl 4, cz shl 4, bits)
-            }
-            if (out.isNotEmpty()) log.noteEmpty(world, epochMillis, out)
+    fun emptyAround(epochMillis: Long, blocks: List<Block>) {
+        val world = blocks.firstOrNull()?.world ?: return
+        val height = world.minHeight..<world.maxHeight
+        writes.emptyAround(WorldId(world.uid), epochMillis, blocks.map(Block::toBlockPos)) { chunkX, chunkZ ->
+            if (!Bukkit.isOwnedByCurrentRegion(world, chunkX, chunkZ) || !world.isChunkLoaded(chunkX, chunkZ)) return@emptyAround null
+            val copy = runCatching { world.getChunkAt(chunkX, chunkZ).getChunkSnapshot(false, false, false) }.getOrNull()
+            copy?.let { ChunkCopy { x, y, z -> y !in height || it.getBlockType(x, y, z).isAir } }
         }
     }
 
@@ -274,12 +220,15 @@ class ShapeCapture internal constructor(
     }
 
     /**
-     * An entity appeared, changed pose, or vanished. Same restore skip as blocks.
+     * An entity appeared, changed pose, or vanished.
      */
-    fun entity(change: EntityChange) {
-        if (restoring || !logging.at(change.at.world).entities) return
-        if (change.causedBy?.let(ignored::holder) == true) return
-        entityCapture.offer(change)
+    fun entity(change: EntityChange) = writes.entity(change)
+
+    // Two events may tell of one change: a stripped log is both changed by the player and placed
+    private fun isNews(edit: BlockEdit): Boolean {
+        if (told[edit.at] == edit) return false
+        told.put(edit.at, edit)
+        return true
     }
 
     private class FlowCell(

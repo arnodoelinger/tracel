@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.integration.worldedit
 
+import com.tracel.platform.common.capture.PendingCaptures
+import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.lifecycle.Part
-import com.tracel.platform.paper.capture.MaterialCapture
-import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.listener.registerObserved
 import org.bukkit.Bukkit

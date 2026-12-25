@@ -1,16 +1,12 @@
 package com.tracel.platform.paper.command
 
 import com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent
-import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.StringArgumentType
-import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import com.mojang.brigadier.builder.RequiredArgumentBuilder
-import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.tree.CommandNode
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.ROOTS
+import com.tracel.platform.common.command.tree.askingServer
 import com.tracel.platform.common.command.tree.brigadier
 import com.tracel.platform.common.command.tree.inOrder
 import com.tracel.platform.common.command.tree.lacking
@@ -56,15 +52,6 @@ private fun Commands.answerSuggestionsFromServer(roots: List<String>) {
     for (name in roots) {
         val api = dispatcher.root.getChild(name) ?: continue
         val sent = (copyField.get(api) as? CommandNode<Any>) ?: (api as CommandNode<Any>)
-        val mirror = LiteralArgumentBuilder.literal<Any>(name).apply {
-            sent.command?.let { executes(it) }
-            requires(sent.requirement)
-            then(
-                RequiredArgumentBuilder.argument<Any, String>("command", StringArgumentType.greedyString())
-                    .executes { Command.SINGLE_SUCCESS }
-                    .suggests { _, _ -> Suggestions.empty() },
-            )
-        }.build()
-        clientField.set(sent, mirror)
+        clientField.set(sent, askingServer(name, sent))
     }
 }

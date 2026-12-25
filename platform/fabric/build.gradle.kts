@@ -8,7 +8,7 @@ plugins {
 }
 
 val versions = MinecraftVersions.load(rootProject.file("versions.json"))
-val target = versions.version(providers.gradleProperty("minecraft").getOrElse(versions.newest))
+val target = versions.of(name, providers.gradleProperty("minecraft").orNull)
 
 // Versions must not see what was compiled for each other
 val jars = layout.projectDirectory.dir("build/libs")
@@ -35,7 +35,10 @@ if (target.name != versions.newest) {
 
 // What goes into the jar. The game, the loader and Fabric API are there already
 val bundled: Configuration by configurations.creating
-configurations.implementation { extendsFrom(bundled) }
+
+// What other mods see too, through the API: jars in the jar, so that Fabric picks one of each for all mods
+val shared: Configuration by configurations.creating
+configurations.implementation { extendsFrom(bundled, shared) }
 
 dependencies {
     minecraft("com.mojang:minecraft:${target.get("minecraft")}")
@@ -43,15 +46,28 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${target.get("fabric.api")}")
 
     bundled(project(":api"))
-    bundled(project(":api-fabric")) { isTransitive = false }
+    bundled(project(path.replace(":platform:fabric", ":api-fabric"))) { isTransitive = false }
     bundled(project(":engine"))
     bundled(project(":platform:common"))
     bundled(project(":storage"))
-    bundled(libs.kotlinx.coroutines.core)
-    bundled(libs.adventure.api)
-    bundled(libs.adventure.minimessage)
-    bundled(libs.adventure.plain)
-    bundled(libs.adventure.gson) { exclude(group = "com.google.code.gson") }
+    shared(kotlin("stdlib", kotlin.coreLibrariesVersion))
+    shared(libs.kotlinx.coroutines.core)
+    shared(libs.adventure.api)
+    shared(libs.adventure.minimessage)
+    shared(libs.adventure.plain)
+    shared(libs.adventure.gson)
+}
+
+// Fabric takes only what is named, so everything they bring along is named too
+val nested = shared.incoming.artifactView { }.artifacts
+configurations.named("include") {
+    dependencies.addAllLater(
+        nested.resolvedArtifacts.map { all ->
+            all.map { it.id.componentIdentifier }.filterIsInstance<ModuleComponentIdentifier>()
+                .filter { it.group !in listOf("com.google.code.gson", "org.jetbrains", "org.jspecify") }
+                .map { project.dependencies.create("${it.group}:${it.module}:${it.version}") }
+        },
+    )
 }
 
 tasks {
@@ -61,8 +77,11 @@ tasks {
             "minecraft" to target.get("fabric.minecraft"),
         )
         inputs.properties(props)
+        val nestedJars = files(named("processIncludeJars"))
+        inputs.files(nestedJars)
         filesMatching("fabric.mod.json") {
-            expand(props)
+            val jars = nestedJars.asFileTree.files.map { it.name }.sorted()
+            expand(props + ("jars" to jars.joinToString(",\n    ") { """{ "file": "META-INF/jars/$it" }""" }))
         }
     }
 
@@ -72,10 +91,15 @@ tasks {
         archiveClassifier.set("")
         destinationDirectory = jars
         configurations = listOf(bundled)
+        dependencies {
+            for (group in listOf("org.jetbrains.kotlin", "org.jetbrains.kotlinx", "org.jetbrains", "org.jspecify", "net.kyori")) {
+                exclude(dependency("$group:.*"))
+            }
+        }
+        from(named("processIncludeJars")) { into("META-INF/jars") }
 
         relocate("com.github.benmanes.caffeine", "com.tracel.shaded.caffeine")
         relocate("org.tomlj", "com.tracel.shaded.tomlj")
-        relocate("net.kyori", "com.tracel.shaded.kyori")
         mergeServiceFiles()
 
         listOf(

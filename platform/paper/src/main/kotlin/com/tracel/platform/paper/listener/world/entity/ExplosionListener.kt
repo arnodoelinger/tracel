@@ -10,16 +10,21 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.common.capture.items.PlacedCapture
+import com.tracel.platform.common.capture.material.drop.released
 import com.tracel.platform.paper.bukkit.bridge.block.*
+import com.tracel.platform.paper.bukkit.bridge.block.spot
+import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
-import com.tracel.platform.paper.bukkit.ledger.cargoSlots
-import com.tracel.platform.paper.bukkit.ledger.takeAll
+import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.bukkit.server.BlockClock
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.items.CargoStock
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.cell.TouchCell
-import com.tracel.platform.paper.listener.support.drop.BlockRelease
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
+import com.tracel.platform.paper.listener.support.recordExplosion
 import org.bukkit.ExplosionResult
 import org.bukkit.Location
 import org.bukkit.Material
@@ -39,7 +44,7 @@ import org.bukkit.event.entity.EntityExplodeEvent
  */
 @Suppress("UnstableApiUsage")
 class ExplosionListener(
-    capture: EventCapture,
+    capture: EventCapture, private val placed: PlacedCapture,
     private val redstoneTriggers: RedstoneTrigger,
 ) : TracelListener(capture) {
     @Observes
@@ -56,8 +61,8 @@ class ExplosionListener(
         if (!event.explosionResult.destroys()) return
         val exploded = event.explodedBlockState
         val block = exploded.block
-        val by = TouchCell.touched(block)?.let(HolderId::Player)
-            ?: redstoneTriggers.recentPressNear(block.world, block.x, block.y, block.z)
+        val by = TouchCell.touched(block.spot())?.let(HolderId::Player)
+            ?: redstoneTriggers.recentPressNear(block.toBlockPos())
         val self = explodedCells(exploded)
         if (self.isNotEmpty()) {
             shape.edits(
@@ -89,12 +94,12 @@ class ExplosionListener(
         val epochMillis = System.currentTimeMillis()
 
         // The torch on a broken wall and the sand above it go with the blast
-        (causedBy as? HolderId.Player)?.let { TouchCell.rememberAll(it.uuid, blocks) }
+        (causedBy as? HolderId.Player)?.let { TouchCell.rememberAll(it.uuid, blocks.map(Block::toBlockPos), BlockClock.now(from.world)) }
 
         // The blast's own rays cross every block it broke: knowing where they started,
         // history keeps the crater small
-        shape.burst(WorldId(blocks.first().world.uid), epochMillis, from)
-        shape.emptyAround(WorldId(blocks.first().world.uid), epochMillis, blocks)
+        shape.burst(from, epochMillis)
+        shape.emptyAround(epochMillis, blocks)
 
         // TNT in the crater primes, unless a plugin cancels the prime and it stays: read it a tick later
         val [tnt, broken] = blocks.partition { it.type == Material.TNT }
@@ -113,31 +118,30 @@ class ExplosionListener(
             tnt
         ) { it.before != it.after }
 
+        val crater = blocks.mapTo(HashSet(), Block::toBlockPos)
         for (block in blocks) {
             if (block.state is ShulkerBox) {
                 val drop = runCatching { block.drops }.getOrNull()?.firstOrNull { it.type == block.type }
                 if (drop != null) material.packedShulker(
                     deed = Deed(CauseKind.EXPLOSION, causedBy, block.toBlockPos()),
-                    block = block,
-                    drop = drop,
+                    at = block.toBlockPos(),
+                    product = drop.toItemKey(),
+                    box = CargoStock(block),
                 )
                 continue
             }
-            val slots = block.cargoSlots() ?: continue
-            val holder = block.toHolderId()
-            val at = block.location.add(0.5, 0.5, 0.5)
-            val removed = slots.takeAll()
-            material.dropping(
+            val chest = block.chest() ?: continue
+            placed.unloaded(
+                chest = chest,
+                at = block.toBlockPos(),
                 deed = Deed(CauseKind.EXPLOSION, causedBy, millis = epochMillis),
-                holder = holder,
-                at = at,
-                removed = removed,
+                crater = crater,
             )
         }
 
         material.releasing(
             deed = Deed(CauseKind.EXPLOSION, causedBy, millis = epochMillis),
-            releases = blocks.map { BlockRelease(it.toPlacedBlockId(), it) },
+            releases = blocks.map { it.toBlockPos().released },
         )
 
         val toWatch = LinkedHashSet<Block>(blocks.size * 3)

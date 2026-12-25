@@ -5,7 +5,7 @@ import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.support.Fixtures
 import com.tracel.platform.common.capture.AIR
-import com.tracel.platform.paper.bukkit.world.structuralPartnerOf
+import com.tracel.platform.common.util.geometry.structuralPartnerOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -62,7 +62,7 @@ class StructurePairingTest {
 
     @Test
     fun `a piston head points back at its base`() {
-        assertEquals(here.copy(y = 69), structuralPartnerOf(here, shape("piston_head[facing=up,type=normal]")))
+        assertEquals(here.copy(y = 69), structuralPartnerOf(here, shape("piston_head[facing=up,short=false,type=normal]")))
     }
 
     @Test

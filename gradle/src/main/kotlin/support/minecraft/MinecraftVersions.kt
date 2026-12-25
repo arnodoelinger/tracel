@@ -18,6 +18,12 @@ class MinecraftVersions private constructor(val newest: String, private val vers
     fun version(name: String): MinecraftVersion =
         MinecraftVersion(name, versions[name] ?: error("No Minecraft $name in versions.json, only ${versions.keys}."))
 
+    /**
+     * The version [project] is built for: the one its name ends in, else the one that was [asked] for.
+     */
+    fun of(project: String, asked: String?): MinecraftVersion =
+        version(project.substringAfterLast('-').takeIf { it in versions } ?: asked ?: newest)
+
     companion object {
         @Suppress("UNCHECKED_CAST")
         fun load(file: File): MinecraftVersions {

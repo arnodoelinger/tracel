@@ -7,7 +7,7 @@ plugins {
 }
 
 val versions = MinecraftVersions.load(rootProject.file("versions.json"))
-val target = versions.version(providers.gradleProperty("minecraft").getOrElse(versions.newest))
+val target = versions.of(name, providers.gradleProperty("minecraft").orNull)
 
 // Versions must not see what was compiled for each other
 layout.buildDirectory = layout.projectDirectory.dir("build/${target.name}")

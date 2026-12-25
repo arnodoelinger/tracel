@@ -2,6 +2,7 @@ package com.tracel.platform.common.util.whereabouts
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.store.GroundPositions
+import com.tracel.platform.common.util.geometry.Place
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,6 +44,11 @@ public class GroundWhereabouts(private val store: GroundPositions) {
         remember(uuid, at)
         spots[uuid] = spot
     }
+
+    /**
+     * Remember that [uuid] is [at] this point.
+     */
+    public fun remember(uuid: UUID, at: Place): Unit = remember(uuid, HolderId.Block(at.block), Spot(at.x, at.y, at.z))
 
     /**
      * @return the point [uuid] last lay at, or `null` once it is

@@ -4,12 +4,12 @@ import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescueAll
 import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.engine.store.admin.StoreWorkbench
+import com.tracel.platform.common.capture.CaptureQueues
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.util.text.send
-import com.tracel.platform.paper.capture.CaptureQueues
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val SETTLE_MILLIS = 10_000L
 

@@ -10,6 +10,7 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.lot.LotId
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.material.deltas.*
+import com.tracel.engine.rollback.material.delivery.Round
 import com.tracel.engine.rollback.material.wear.toolsOf
 import com.tracel.engine.rollback.world.SharedSink
 import kotlinx.coroutines.CompletableDeferred
@@ -68,13 +69,17 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         world.rewear(tools.ends, tools.leaving, asOf)
     }
 
-    override suspend fun owed(deltas: Deltas): Owed {
+    override suspend fun owed(deltas: Deltas, job: RollbackJobId, undo: Boolean): Owed {
         val inside = world.contents(deltas.keys)
         val owed = LinkedHashMap<HolderId, Map<ItemKey, Long>>()
         val unsure = LinkedHashSet<HolderId>()
         for ([holder, moved] in deltas) {
             val held = inside[holder] ?: emptyMap<ItemKey, Long>().takeIf { holder is HolderId.ItemEntity }
             when {
+                holder is HolderId.Player ->
+                    if (!owedTo(holder, holder.uuid, moved, job, undo, owed)) unsure += holder
+                holder is HolderId.PlayerStash ->
+                    if (!owedTo(holder, holder.uuid, moved, job, undo, owed)) unsure += holder
                 held != null -> {
                     val booked = world.ledger.totalsAt(holder)
                     owed[holder] = moved.mapValues { [key, delta] ->
@@ -90,6 +95,27 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         return Owed(owed, unsure)
     }
 
+    // False if a crash caught them half served, and nobody can tell which half
+    private suspend fun owedTo(
+        holder: HolderId,
+        player: UUID,
+        moved: Map<ItemKey, Long>,
+        job: RollbackJobId,
+        undo: Boolean,
+        owed: MutableMap<HolderId, Map<ItemKey, Long>>,
+    ): Boolean {
+        var sure = true
+        for ([gives, part] in moved.entries.groupBy({ it.value > 0L }, { it.toPair() })) {
+            val before = world.handouts.find(Round(job, undo, gives), holder)
+            when {
+                before == null || !before.done && world.savedBefore(player, before.atMillis) ->
+                    owed[holder] = owed[holder].orEmpty() + part
+                !before.done -> sure = false
+            }
+        }
+        return sure
+    }
+
     override suspend fun undoRestore(
         steps: List<UndoStep>,
         job: RollbackJobId,
@@ -100,7 +126,7 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         val now = physicalDeltasForUndo(steps, noise).filterNot { [holder, moved] ->
             holder is HolderId.ItemEntity && moved.values.all { it > 0L }
         }
-        return restore(now, job, asOf = asOf)
+        return restore(now, job, asOf = asOf, undo = true)
     }
 
     override suspend fun restore(
@@ -110,13 +136,14 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         census: EntityCensus,
         settled: CompletableDeferred<Set<HolderId>>?,
         asOf: Long?,
+        undo: Boolean,
     ): RestorationReport {
         val work = deltas.only { it != 0L }
         val gone = goneAmong(work.keys, knownGone.orEmpty(), census)
 
         // One spill sink across region threads; recorded once at the end
         val sink = SharedSink<Spill>()
-        val run = world.begin(job, asOf, world.forms(work), gone, census, sink)
+        val run = world.begin(job, undo, asOf, world.forms(work), gone, census, sink)
 
         val takes = work.only { it < 0L }
         val taken = run.move(takes, gone)
@@ -168,10 +195,11 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
 
         val sink = SharedSink<Spill>()
         val failures = world.respawn(
-            unfunded.funded.heldBy<HolderId.ItemEntity>(),
-            respawnAt,
-            world.forms(unfunded.funded),
-            sink,
+            job = job,
+            drops = unfunded.funded.heldBy<HolderId.ItemEntity>(),
+            respawnAt = respawnAt,
+            forms = world.forms(unfunded.funded),
+            sink = sink,
         ).failures()
         world.record(sink.all())
         if (failures.isNotEmpty()) logger.warning(

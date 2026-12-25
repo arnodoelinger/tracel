@@ -1,33 +1,18 @@
 package com.tracel.platform.paper.cartridges.fluid
 
-import com.tracel.platform.paper.bukkit.item.GameMaterial
-import com.tracel.platform.paper.bukkit.item.materialsOf
 import org.bukkit.Material
+import org.bukkit.Tag
 
 /**
- * Blocks that turn the water above them into a bubble column.
+ * Whether the bubbles this material makes of the water above pull down, or `null` if it makes none.
  */
-internal enum class BubbleMaker(override val material: Material?, val drag: Boolean) : GameMaterial {
-    SOUL_SAND(Material.SOUL_SAND, drag = false),
-    MAGMA_BLOCK(Material.MAGMA_BLOCK, drag = true),
-
-    ;
-
-    companion {
-        val materials: Set<Material> = materialsOf(entries)
-
-        fun dragOf(material: Material): Boolean? = entries.firstOrNull { it.material == material }?.drag
-    }
+internal fun Material.bubbleDrag(): Boolean? = when {
+    Tag.ENABLES_BUBBLE_COLUMN_DRAG_DOWN.isTagged(this) -> true
+    Tag.ENABLES_BUBBLE_COLUMN_PUSH_UP.isTagged(this) -> false
+    else -> null
 }
 
 /**
  * Whether this material makes a bubble column out of the water above it.
  */
-internal fun Material.makesBubbles(): Boolean = this in BubbleMaker.materials
-
-/**
- * Soul sand, magma, and bubble columns: a column above them has to be told
- * when they come or go.
- */
-internal fun wakesBubbles(material: Material): Boolean =
-    material.makesBubbles() || material == Material.BUBBLE_COLUMN
+internal fun Material.makesBubbles(): Boolean = bubbleDrag() != null

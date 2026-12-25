@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.integration.coreprotect.source
 
+import com.tracel.platform.common.integration.coreprotect.source.CoreProtectLocation
 import org.bukkit.configuration.file.YamlConfiguration
 import java.nio.file.Files
 import java.nio.file.Path

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.world
 
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
-import com.tracel.platform.common.util.geometry.ExplosionOrigin
+import com.tracel.platform.common.util.geometry.Place
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World
@@ -41,9 +41,17 @@ internal fun ownsChunkAt(at: BlockPos): Boolean {
 }
 
 /**
- * Location of an explosion.
+ * This very point.
  */
-internal fun Location.toExplosionOrigin(): ExplosionOrigin? {
+internal fun Location.toPlace(): Place? {
     val world = world ?: return null
-    return ExplosionOrigin(world.uid, x, y, z)
+    return Place(WorldId(world.uid), x, y, z)
+}
+
+/**
+ * This point as `Bukkit` has it, or `null` if the world is not loaded.
+ */
+internal fun Place.toLocation(): Location? {
+    val world = Bukkit.getWorld(world.uuid) ?: return null
+    return Location(world, x, y, z)
 }

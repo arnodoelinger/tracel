@@ -16,22 +16,28 @@ private const val NANOS_PER_MILLI = 1_000_000.0
 internal class FabricTicks(private val server: MinecraftServer) : Ticks {
     private val waiting = ConcurrentLinkedQueue<Waiting>()
     private val every = CopyOnWriteArrayList<() -> Unit>()
+
     override val onTickThread: Boolean get() = server.isSameThread
 
-    private class Waiting(val work: () -> Unit) {
+    // The count of the game stands still while an empty server is paused
+    @Volatile
+    override var current: Int = 0; private set
+
+    private class Waiting(val tick: Int, val work: () -> Unit) {
         @Volatile
         var off = false
     }
-    override val current: Int get() = server.tickCount
 
     override fun execute(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit) = server.execute(work)
 
-    override fun later(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit): () -> Unit {
+    override fun later(world: WorldId, chunkX: Int, chunkZ: Int, ticks: Long, work: () -> Unit): () -> Unit {
         check(server.isRunning) { "The server is stopping." }
-        val one = Waiting(work)
+        val one = Waiting(current + ticks.toInt(), work)
         val _ = waiting.add(one)
         return { one.off = true }
     }
+
+    override fun owns(world: WorldId, chunkX: Int, chunkZ: Int): Boolean = onTickThread
 
     override fun every(work: () -> Unit) {
         val _ = every.add(work)
@@ -42,7 +48,11 @@ internal class FabricTicks(private val server: MinecraftServer) : Ticks {
         // What it adds now is for the next tick
         repeat(waiting.size) {
             val one = waiting.poll() ?: return
-            if (!one.off) attempt(one.work)
+            when {
+                one.off -> Unit
+                one.tick > current -> waiting.add(one)
+                else -> attempt(one.work)
+            }
         }
     }
 
@@ -60,8 +70,17 @@ internal class FabricTicks(private val server: MinecraftServer) : Ticks {
             live = ticks
         }
 
+        /**
+         * Runs [work] so many [ticks] on, if there is a server.
+         */
+        fun after(ticks: Long, work: () -> Unit) {
+            val now = live ?: return
+            val _ = now.waiting.add(Waiting(now.current + ticks.toInt(), work))
+        }
+
         fun started() {
             val ticks = live ?: return
+            ticks.current++
             TickBudgets.tickStarted(ticks.current)
             ticks.tick()
         }

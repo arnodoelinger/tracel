@@ -1,11 +1,16 @@
 package com.tracel.platform.paper.listener
 
 import com.tracel.annotations.Observes
+import com.tracel.platform.common.capture.items.HullCapture
+import com.tracel.platform.common.capture.items.PlacedCapture
+import com.tracel.platform.common.capture.material.MaterialCapture
+import com.tracel.platform.common.capture.material.Pockets
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.MaterialCapture
 import com.tracel.platform.paper.capture.ShapeCapture
 import org.bukkit.Location
+import org.bukkit.block.Block
 import org.bukkit.entity.Entity
+import org.bukkit.entity.Player
 import org.bukkit.event.Listener
 
 /**
@@ -43,4 +48,10 @@ abstract class TracelListener(
      * Owing mechanism. Storage-thread work a flush must wait for.
      */
     protected fun owing(work: suspend () -> Unit) = capture.owing(work)
+
+    protected fun Player.pockets(): Pockets = capture.pockets(this)
+
+    protected fun Entity.hull(): HullCapture.Hull = capture.hull(this)
+
+    protected fun Block.chest(): PlacedCapture.Chest? = capture.chest(this)
 }

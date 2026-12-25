@@ -40,8 +40,13 @@ internal class RecoveryApplier(
     private suspend fun moveOwed(order: RecoveryOrder): Set<HolderId> {
         val job = order.job
         val undo = order.status.isUndo
-        val owed = material.owed(order.deltas)
-        val _ = material.restore(owed.deltas, job.id, asOf = if (undo) job.executedAtMillis else job.targetTimeMillis)
+        val owed = material.owed(order.deltas, job.id, undo)
+        val _ = material.restore(
+            deltas = owed.deltas,
+            job = job.id,
+            asOf = if (undo) job.executedAtMillis else job.targetTimeMillis,
+            undo = undo,
+        )
         if (!undo) material.rewear(job, order.deltas, rules)
         return owed.unsure
     }

@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
+import com.tracel.platform.common.capture.RemovalKind
 import org.bukkit.event.entity.EntityRemoveEvent
 
 /**
@@ -24,11 +25,3 @@ fun EntityRemoveEvent.Cause.kind(): RemovalKind = when (this) {
 
     else -> RemovalKind.RECORD
 }
-
-/**
- * `true` when this removal should be a world-log row.
- *
- * Unload, quit, pickup, merge are not.
- */
-fun shouldLogRemoval(cause: EntityRemoveEvent.Cause, scenery: Boolean, blamed: Boolean): Boolean =
-    cause.kind().records(scenery, blamed)

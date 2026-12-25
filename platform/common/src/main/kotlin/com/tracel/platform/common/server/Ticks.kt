@@ -14,6 +14,11 @@ public interface Ticks {
     public val onTickThread: Boolean
 
     /**
+     * Whether the calling thread is the one that owns the chunk.
+     */
+    public fun owns(world: WorldId, chunkX: Int, chunkZ: Int): Boolean
+
+    /**
      * The number of the tick this thread is in, or `null` if there is none.
      */
     public val current: Int?
@@ -24,11 +29,11 @@ public interface Ticks {
     public fun execute(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit)
 
     /**
-     * Runs [work] there one tick from now. The answer calls it off.
+     * Runs [work] there so many [ticks] from now. The answer calls it off.
      *
      * Throws when nothing will ever tick again.
      */
-    public fun later(world: WorldId, chunkX: Int, chunkZ: Int, work: () -> Unit): () -> Unit
+    public fun later(world: WorldId, chunkX: Int, chunkZ: Int, ticks: Long = 1L, work: () -> Unit): () -> Unit
 
     /**
      * Runs [work] once every tick of the game.

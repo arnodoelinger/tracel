@@ -21,7 +21,7 @@ import net.kyori.adventure.text.Component
  */
 internal class RollbackAnswers(
     private val desk: RollbackDesk,
-    private val limits: RollbackLimits,
+    private val limits: () -> RollbackLimits,
     private val nothing: () -> Component,
 ) {
     /**
@@ -68,13 +68,13 @@ internal class RollbackAnswers(
      * Whether it is too much to go on without a yes. Asks [caller] for it.
      */
     fun asksToConfirm(caller: Caller, blocks: Int, entities: () -> Map<NamespacedName, Int>): Boolean {
-        val info = if (blocks > limits.blocks) {
-            tr("rollback.blocks", "count" to blocks, "limit" to limits.blocks)
+        val info = if (blocks > limits().blocks) {
+            tr("rollback.blocks", "count" to blocks, "limit" to limits().blocks)
         } else {
             val found = entities()
             val count = found.values.sum()
-            if (count <= limits.entities) return false
-            tr("rollback.entities", "count" to count, "mostly" to mostly(found), "limit" to limits.entities)
+            if (count <= limits().entities) return false
+            tr("rollback.entities", "count" to count, "mostly" to mostly(found), "limit" to limits().entities)
         }
         caller.needed(info, confirmHint())
         return true

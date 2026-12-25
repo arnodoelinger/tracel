@@ -5,4 +5,4 @@
 # Example:
 #
 # [server.grief]
-# flags = "p:Steve t:1h r:20"
+# flags = "u:Steve t:1h s:20b"

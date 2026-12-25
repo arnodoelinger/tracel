@@ -16,12 +16,13 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.support.Fixtures
 import com.tracel.platform.common.capture.AIR
-import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectDatabase
-import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocation
-import com.tracel.platform.paper.integration.coreprotect.tally.Skipped
-import com.tracel.platform.paper.integration.coreprotect.tally.Taken
-import com.tracel.platform.paper.integration.coreprotect.translate.BlockDetail
-import com.tracel.platform.paper.integration.coreprotect.translate.ImportPlatform
+import com.tracel.platform.common.integration.coreprotect.CoreProtectImport
+import com.tracel.platform.common.integration.coreprotect.source.CoreProtectDatabase
+import com.tracel.platform.common.integration.coreprotect.source.CoreProtectLocation
+import com.tracel.platform.common.integration.coreprotect.tally.Skipped
+import com.tracel.platform.common.integration.coreprotect.tally.Taken
+import com.tracel.platform.common.integration.coreprotect.translate.BlockDetail
+import com.tracel.platform.common.integration.coreprotect.translate.ImportPlatform
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.admin.StoredForeignHistory
@@ -29,6 +30,7 @@ import com.tracel.storage.history.StoredActorFacts
 import com.tracel.storage.history.StoredEventLog
 import com.tracel.storage.history.StoredTransactionLog
 import com.tracel.storage.history.StoredWorldLog
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -36,7 +38,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.util.*
-import kotlinx.coroutines.test.runTest
 
 class CoreProtectImportTest {
     private val overworld = Fixtures.world

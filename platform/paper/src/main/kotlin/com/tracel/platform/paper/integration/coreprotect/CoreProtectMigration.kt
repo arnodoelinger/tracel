@@ -7,17 +7,18 @@ import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
+import com.tracel.platform.common.integration.coreprotect.CoreProtectImport
+import com.tracel.platform.common.integration.coreprotect.source.CoreProtectDatabase
+import com.tracel.platform.common.integration.coreprotect.source.CoreProtectLocation
 import com.tracel.platform.common.maintenance.PurgeGate
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.util.units.MILLIS_PER_SECOND
-import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectDatabase
-import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocation
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.platform.paper.integration.coreprotect.translate.ServerImportPlatform
-import org.bukkit.plugin.Plugin
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.bukkit.plugin.Plugin
+import java.time.Instant
 
 /**
  * [Migration] over what `CoreProtect` left in its folder.

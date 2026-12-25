@@ -1,18 +1,16 @@
 package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.model.event.ActorEvent
 import com.tracel.engine.model.event.EventKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
-import com.tracel.engine.store.Counters
-import com.tracel.engine.store.EventLog
-import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.ActorLog
+import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
+import com.tracel.platform.paper.bukkit.bridge.entity.hit
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.capture.EventCapture
@@ -39,7 +37,6 @@ import org.bukkit.event.vehicle.VehicleEntityCollisionEvent
 import org.bukkit.inventory.EquipmentSlot
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.ceil
 
 private class BeaconSession(val block: Block, val before: Pair<String?, String?>)
 
@@ -52,9 +49,7 @@ private class BeaconSession(val block: Block, val before: Pair<String?, String?>
 class ActorEventListener internal constructor(
     capture: EventCapture,
     private val logging: LoggingSettings,
-    private val counters: Counters,
-    private val events: EventLog,
-    private val ignored: Ignored,
+    private val log: ActorLog,
 ) : TracelListener(capture) {
     private val beaconBefore = ConcurrentHashMap<UUID, BeaconSession>()
 
@@ -66,7 +61,9 @@ class ActorEventListener internal constructor(
 
     @Observes
     fun onCommand(event: PlayerCommandPreprocessEvent) {
-        record(EventKind.COMMAND, event.player, redacted(event.message))
+        val label = event.message.removePrefix("/").substringBefore(' ')
+        val help = Bukkit.getCommandMap().getCommand(label.lowercase())?.let { "${it.usage} ${it.description}" }
+        log.command(event.player.uniqueId, event.message, help, event.player.here())
     }
 
     @Observes
@@ -84,7 +81,7 @@ class ActorEventListener internal constructor(
             ?: falling
             ?: source.directEntity?.type?.key?.key
             ?: source.damageType.key.key
-        record(EventKind.DEATH, event.player, killer.replace('_', ' '))
+        log.death(event.player.uniqueId, killer, event.player.here())
     }
 
     @Observes
@@ -101,17 +98,25 @@ class ActorEventListener internal constructor(
         val victim = event.entity
         val shooter = (damager as? Projectile)?.shooter as? Player
         if (victim is ItemFrame && damager is Player && !victim.item.type.isAir) {
-            record(EventKind.SET, damager, "frame took ${victim.item.type.key.key}", victim.toBlockPos(), victim)
+            log.frameTook(
+                player = damager.uniqueId,
+                inside = victim.item.type.key.key,
+                at = victim.toBlockPos(),
+                frame = victim.uniqueId,
+            )
             return
         }
         val attacker = shooter ?: (damager as? Player)?.takeIf { victim is LivingEntity } ?: return
         if (victim !is Player && !logging.at(victim.world).entityDamage) return
-        val victimName = (victim as? Player)?.let { "@${it.name}" } ?: victim.type.key.key
-        val how = if (shooter != null) " with ${damager.type.key.key}" else ""
-        val hp = "%.1f".format(Locale.ROOT, event.finalDamage)
-        val left = (victim as? LivingEntity)?.let { maxOf(0.0, it.health - event.finalDamage) }
-            ?.let { ", ${"%.1f".format(Locale.ROOT, ceil(it * 2) / 2)} left" }.orEmpty()
-        record(EventKind.HIT, attacker, "$victimName$how ($hp HP$left)", victim.toBlockPos(), victim)
+        log.hit(
+            player = attacker.uniqueId,
+            victim = (victim as? Player)?.let { "@${it.name}" } ?: victim.type.key.key,
+            projectile = if (shooter != null) damager.type.key.key else null,
+            damage = event.finalDamage,
+            left = (victim as? LivingEntity)?.let { it.health - event.finalDamage },
+            at = victim.toBlockPos(),
+            about = victim.uniqueId,
+        )
     }
 
     @Observes
@@ -126,7 +131,7 @@ class ActorEventListener internal constructor(
         if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
         val lodestone = event.clickedBlock?.takeIf { it.type == Material.LODESTONE } ?: return
         if (event.item?.type != Material.COMPASS) return
-        record(EventKind.SET, event.player, "compass lodestone", lodestone.toBlockPos())
+        log.compass(event.player.uniqueId, lodestone.toBlockPos())
     }
 
     @Observes
@@ -144,11 +149,11 @@ class ActorEventListener internal constructor(
         val after = effects(session.block)
         if (after == session.before) return
         val [primary, secondary] = after
-        record(
-            EventKind.SET,
-            player,
-            "beacon ${primary ?: "none"} ${secondary ?: "none"}",
-            session.block.toBlockPos(),
+        log.beacon(
+            player = player.uniqueId,
+            primary = primary,
+            secondary = secondary,
+            at = session.block.toBlockPos(),
         )
     }
 
@@ -162,25 +167,26 @@ class ActorEventListener internal constructor(
 
     @Observes
     fun onStand(event: PlayerArmorStandManipulateEvent) {
-        val put = event.playerItem.type.takeUnless { it.isAir }?.key?.key ?: "none"
-        val took = event.armorStandItem.type.takeUnless { it.isAir }?.key?.key ?: "none"
-        if (put == "none" && took == "none") return
-        val slot = event.slot.name.lowercase(Locale.ROOT)
-        record(EventKind.SET, event.player, "stand $slot $put $took", event.rightClicked.toBlockPos())
+        log.stand(
+            player = event.player.uniqueId,
+            slot = event.slot.name.lowercase(Locale.ROOT),
+            put = event.playerItem.type.known(),
+            took = event.armorStandItem.type.known(),
+            at = event.rightClicked.toBlockPos(),
+        )
     }
 
     @Observes
     fun onFrameUse(event: PlayerInteractEntityEvent) {
         val frame = event.rightClicked as? ItemFrame ?: return
-        val inside = frame.item.type.takeUnless { it.isAir }?.key?.key
-        if (inside != null) {
-            if (event.hand == EquipmentSlot.HAND) {
-                record(EventKind.SET, event.player, "frame rotated $inside", frame.toBlockPos())
-            }
-            return
-        }
-        val held = event.player.inventory.getItem(event.hand).type.takeUnless { it.isAir }?.key?.key ?: return
-        record(EventKind.SET, event.player, "frame put $held", frame.toBlockPos())
+        val inside = frame.item.type.known()
+        if (inside != null && event.hand != EquipmentSlot.HAND) return
+        log.frameUsed(
+            player = event.player.uniqueId,
+            inside = inside,
+            held = event.player.inventory.getItem(event.hand).type.known(),
+            at = frame.toBlockPos(),
+        )
     }
 
     @Observes
@@ -203,15 +209,13 @@ class ActorEventListener internal constructor(
     @Observes
     fun onTrade(event: PlayerTradeEvent) {
         val result = event.trade.result
-        val price = event.trade.ingredients
-            .filter { !it.type.isAir }
-            .joinToString(", ") { "${it.type.key.key} x${it.amount}" }
-        val trader = event.villager
-        record(
-            EventKind.TRADE,
-            event.player,
-            "${result.type.key.key} x${result.amount} for $price with ${trader.type.key.key}",
-            trader.toBlockPos(),
+        log.trade(
+            player = event.player.uniqueId,
+            result = result.type.key.key,
+            amount = result.amount,
+            price = event.trade.ingredients.filter { !it.type.isAir }.map { it.type.key.key to it.amount },
+            trader = event.villager.type.key.key,
+            at = event.villager.toBlockPos(),
         )
     }
 
@@ -236,35 +240,10 @@ class ActorEventListener internal constructor(
         return beacon.primaryEffect?.type?.key?.key to beacon.secondaryEffect?.type?.key?.key
     }
 
-    private fun redacted(line: String): String {
-        val label = line.removePrefix("/").substringBefore(' ')
-        val command = Bukkit.getCommandMap().getCommand(label.lowercase()) ?: return line
-        if (!SECRET.containsMatchIn("${command.usage} ${command.description}")) return line
-        return "/$label ***"
-    }
-
-    private fun record(kind: EventKind, player: Player, text: String?, where: BlockPos? = null, about: Entity? = null) {
-        if (ignored.player(player.uniqueId)) return
-        val at = where ?: runCatching { player.toBlockPos() }.getOrNull()
-        val millis = System.currentTimeMillis()
-        owing {
-            events.append(
-                ActorEvent(
-                    counters.nextSeq(),
-                    kind,
-                    HolderId.Player(player.uniqueId),
-                    millis,
-                    at,
-                    text,
-                    about?.uniqueId,
-                )
-            )
-        }
-    }
+    private fun record(kind: EventKind, player: Player, text: String?, at: BlockPos? = player.here()) =
+        log.write(kind, player.uniqueId, text, at)
 
     companion {
-        private val SECRET = Regex("pass(word|wd|phrase)?|\\bpin\\b|secret|token", RegexOption.IGNORE_CASE)
-
         private const val PUSH_QUIET_TICKS = 200L
         private const val PUSHED_SPEED_SQ = 0.04
 
@@ -279,3 +258,7 @@ class ActorEventListener internal constructor(
         )
     }
 }
+
+private fun Player.here(): BlockPos? = runCatching { toBlockPos() }.getOrNull()
+
+private fun Material.known(): String? = takeUnless { it.isAir }?.key?.key

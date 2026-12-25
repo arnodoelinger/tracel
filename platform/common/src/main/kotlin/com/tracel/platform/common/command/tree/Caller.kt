@@ -3,6 +3,7 @@ package com.tracel.platform.common.command.tree
 import com.tracel.api.addon.QueryFlag
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
+import com.tracel.platform.common.addon.Extensions
 import net.kyori.adventure.audience.ForwardingAudience
 import java.util.*
 
@@ -58,7 +59,7 @@ public interface GameServer {
     public val items: List<String>
     public val blocks: List<String>
     public val entities: List<String>
-    public val flags: Collection<AddonFlag>
+    public val flags: Collection<AddonFlag> get() = Extensions.live.addonFlags
     public val hasRegions: Boolean // Whether there is a plugin with regions at all
 
     public fun everyPlayer(): List<String>

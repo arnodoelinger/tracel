@@ -5,6 +5,8 @@ import com.tracel.engine.common.io.orLog
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.world.OpaqueBytes
 import com.tracel.engine.model.world.WorldId
+import com.tracel.platform.common.integration.coreprotect.translate.BlockDetail
+import com.tracel.platform.common.integration.coreprotect.translate.ImportPlatform
 import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.integration.coreprotect.legacy.LegacyRegistry

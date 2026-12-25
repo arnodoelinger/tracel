@@ -8,11 +8,12 @@ import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.leashed
 import com.tracel.engine.model.world.entity.riding
+import com.tracel.platform.common.capture.nbt.EntityEssence
 import com.tracel.platform.common.util.runtime.Warnings
-import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
+import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.ledger.entity.restoreCargoSurfaces
 import com.tracel.platform.paper.bukkit.ledger.entity.shapeCargoSurfaces
-import com.tracel.platform.paper.listener.world.EntityKinds
+import com.tracel.platform.paper.listener.world.kind
 import io.papermc.paper.entity.EntitySerializationFlag
 import org.bukkit.Bukkit
 import org.bukkit.Location
@@ -43,7 +44,7 @@ fun Location.toBlockPos(): BlockPos = BlockPos(WorldId(world.uid), blockX, block
  * into the world log and deliver a second copy on restore.
  */
 fun Entity.toShape(): EntityShape = EntityShape(
-    EntityKinds.keyOf(type),
+    type.kind(),
     location.x,
     location.y,
     location.z,

@@ -7,6 +7,7 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.lot.LotId
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.material.deltas.Deltas
+import com.tracel.engine.rollback.material.delivery.Handouts
 import com.tracel.engine.rollback.world.SharedSink
 import java.util.*
 
@@ -16,6 +17,7 @@ import java.util.*
 public interface MaterialWorld {
     public val ledger: LotLedger
     public val unit: UnitOfWork
+    public val handouts: Handouts
     public val preflights: List<PreflightCheck<Deltas>> // Reasons to refuse before movements
 
     /**
@@ -36,6 +38,11 @@ public interface MaterialWorld {
     public suspend fun contents(holders: Set<HolderId>): Deltas
 
     /**
+     * Whether the file of [player] was last written before [millis], so nothing since then is in it.
+     */
+    public fun savedBefore(player: UUID, millis: Long): Boolean
+
+    /**
      * The item forms [deltas] mention, as bytes.
      */
     public suspend fun forms(deltas: Deltas): Map<ItemKey, ByteArray>
@@ -51,6 +58,7 @@ public interface MaterialWorld {
      */
     public fun begin(
         job: RollbackJobId,
+        undo: Boolean,
         asOf: Long?,
         forms: Map<ItemKey, ByteArray>,
         gone: Set<HolderId>,
@@ -59,9 +67,10 @@ public interface MaterialWorld {
     ): HolderRun
 
     /**
-     * Puts [drops] on the ground again, each where [respawnAt] says.
+     * Puts [drops] on the ground again, each where [respawnAt] says. The last word of [job].
      */
     public suspend fun respawn(
+        job: RollbackJobId,
         drops: Map<HolderId.ItemEntity, Map<ItemKey, Long>>,
         respawnAt: Map<HolderId.ItemEntity, HolderId>,
         forms: Map<ItemKey, ByteArray>,

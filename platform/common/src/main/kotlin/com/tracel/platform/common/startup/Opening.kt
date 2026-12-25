@@ -18,11 +18,12 @@ import com.tracel.platform.common.server.Platform
 import com.tracel.platform.common.tick.GameClock
 import com.tracel.platform.common.tick.TickBudgets
 import com.tracel.platform.common.util.text.Messages
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Job
 import org.tomlj.Toml
 import java.nio.file.Files
 import java.util.logging.Level
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.Job
+import com.tracel.platform.common.server.game as currentGame
 
 private const val CONFIG = "config.toml"
 
@@ -46,6 +47,7 @@ public val Throwable.isRefusal: Boolean
  * Checks the server and reads the config. Throws if the server must not run with `Tracel`.
  */
 public fun Platform.prepare(): Opening {
+    currentGame = game
     TickBudgets.game = ticks
     GameClock.start(ticks)
     // A development build runs only in developer mode
