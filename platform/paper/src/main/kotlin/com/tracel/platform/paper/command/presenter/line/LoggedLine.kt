@@ -28,6 +28,7 @@ internal class LoggedLine(
     override val counted: Boolean = true,
     override val pairs: Boolean = false,
     val tip: Component? = null,
+    val brief: ((room: Int) -> Component)? = null,
     val unseen: Boolean = false,
     val predates: Boolean = false,
 ) : Stackable

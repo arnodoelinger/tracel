@@ -58,7 +58,7 @@ internal class SectionHandles private constructor(
             val access = ServerClass.CHUNK_ACCESS.load()
             val section = ServerClass.SECTION.load()
             val container = Class.forName("net.minecraft.world.level.chunk.PalettedContainer")
-            val data = Class.forName("net.minecraft.world.level.chunk.PalettedContainer\$Data")
+            val data = Class.forName($$"net.minecraft.world.level.chunk.PalettedContainer$Data")
             val storage = Class.forName("net.minecraft.util.BitStorage")
             val palette = Class.forName("net.minecraft.world.level.chunk.Palette")
             val state = ServerClass.STATE_BASE.load()

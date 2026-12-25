@@ -105,8 +105,13 @@ fun newlines(vararg parts: ComponentLike): Component = Component.join(JoinConfig
 /**
  * [this] as English plain text, for what must not depend on the reader's language.
  */
-fun Component.plainEnglish(): String =
-    PlainTextComponentSerializer.plainText().serialize(GlobalTranslator.render(this, Locale.ENGLISH))
+fun Component.plainEnglish(): String = plain(Locale.ENGLISH)
+
+/**
+ * [this] as plain text in the language of [locale], for a file.
+ */
+fun Component.plain(locale: Locale): String =
+    PlainTextComponentSerializer.plainText().serialize(GlobalTranslator.render(this, locale))
 
 /**
  * `large_fern` becomes `Large Fern`: [this] cut at [separators], the empty words dropped, each one capitalized.

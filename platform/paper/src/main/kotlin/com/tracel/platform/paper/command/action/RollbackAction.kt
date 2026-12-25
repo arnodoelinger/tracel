@@ -153,8 +153,8 @@ class RollbackAction internal constructor(
                 ),
             )
         }
-        if (plan.imported > 0) sender.say(info(tr("rollback.imported", "count" to plan.imported)))
-        if (!plan.complete) sender.say(info(tr("rollback.not_flushed", "seconds" to FULL_FLUSH_SECONDS)))
+        if (plan.imported > 0) sender.send("rollback.imported", "count" to plan.imported)
+        if (!plan.complete) sender.send("rollback.not_flushed", "seconds" to FULL_FLUSH_SECONDS)
     }
 
     private fun show(sender: CommandSender, plan: RollbackPlan, halves: Component) {

@@ -79,16 +79,21 @@ class LookupAction internal constructor(
      */
     fun export(sender: CommandSender) {
         val search = searches[key(sender)] ?: return sender.send("lookup.no_search")
+        val locale = (sender as? Player)?.locale() ?: Locale.ENGLISH
         sender.send("lookup.export.start")
         scope.launch {
             val done = attempt {
-                val taken = when (val read = search.export(MAX_LINES)) {
+                val taken = when (val read = search.export(MAX_LINES, locale)) {
                     is Res.Ok -> read.value
                     is Res.Err -> error(read.error.describe())
                 }
                 if (taken.lines.isEmpty()) return@attempt null
                 val text = ChangeLinePresenter.document(
-                    taken.lines, taken.more, search.parsed.command, System.currentTimeMillis(),
+                    lines = taken.lines,
+                    more = taken.more,
+                    command = search.parsed.command,
+                    nowMillis = System.currentTimeMillis(),
+                    locale = locale,
                 )
                 (val url, val expire, val burn) = paste
                 PrivateBin(URI.create(url), expire, burn).upload(text) to taken.lines.size
