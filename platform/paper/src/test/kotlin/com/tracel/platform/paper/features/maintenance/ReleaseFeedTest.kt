@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.features.maintenance
 
-import com.tracel.platform.paper.util.version.Version
-import com.tracel.platform.paper.util.version.isDevelopment
+import com.tracel.platform.common.util.version.Version
+import com.tracel.platform.common.util.version.isDevelopment
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

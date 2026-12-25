@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.capture
 
-import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import org.bukkit.Location
 import org.bukkit.entity.Entity
 

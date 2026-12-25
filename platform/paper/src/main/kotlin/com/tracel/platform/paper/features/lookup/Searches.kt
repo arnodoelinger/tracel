@@ -7,6 +7,8 @@ import com.tracel.engine.common.io.attempt
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.command.lookup.LookupDesk
 import com.tracel.platform.common.command.tree.Caller
+import com.tracel.platform.common.config.PasteSettings
+import com.tracel.platform.common.integration.privatebin.PrivateBin
 import com.tracel.platform.common.util.text.describe
 import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.send
@@ -15,9 +17,7 @@ import com.tracel.platform.common.util.text.unexpected
 import com.tracel.platform.paper.bukkit.shadow.ChunkShadow
 import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.config.PasteSettings
 import com.tracel.platform.paper.features.lookup.line.ChangeLinePresenter
-import com.tracel.platform.paper.integration.privatebin.PrivateBin
 import net.kyori.adventure.text.Component
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap

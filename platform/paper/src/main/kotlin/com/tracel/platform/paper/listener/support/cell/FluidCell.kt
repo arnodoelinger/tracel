@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener.support.cell
 
 import com.tracel.annotations.Unstable
+import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.paper.bukkit.server.BlockClock
 import com.tracel.platform.paper.cartridges.fluid.fluidOf
-import com.tracel.platform.paper.util.concurrent.tickMap
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace

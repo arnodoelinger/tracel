@@ -7,18 +7,18 @@ import com.tracel.engine.model.rollback.PackedBlocks
 import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.capture.isAirLike
+import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PasteShapes
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.drifted
-import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.fluid.wakesBubbles
 import com.tracel.platform.paper.cartridges.hazard.onlyBurned
 import com.tracel.platform.paper.cartridges.nature.isTreePart
-import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.Material
 
 private sealed interface Plan

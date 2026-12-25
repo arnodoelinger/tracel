@@ -4,8 +4,8 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.support.Fixtures
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.bukkit.world.structuralPartnerOf
-import com.tracel.platform.paper.cartridges.common.AIR
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

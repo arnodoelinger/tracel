@@ -7,13 +7,14 @@ import net.kyori.adventure.audience.ForwardingAudience
 import java.util.*
 
 /**
- * What a command needs the right to, by its permission node.
+ * What a command needs the right to, by its permission node. Unless someone decided otherwise,
+ * operators have every one of them, and the rest only what is [free].
  */
-public enum class Permission(public val node: String) {
+public enum class Permission(public val node: String, public val free: Boolean = false) {
     LOOKUP("tracel.lookup"),
-    INSPECT("tracel.inspect"),
+    INSPECT("tracel.inspect", true),
     NEAR("tracel.near"),
-    PRESET("tracel.preset"),
+    PRESET("tracel.preset", true),
     PRESET_GLOBAL("tracel.preset.global"),
     ROLLBACK("tracel.rollback"),
     STATUS("tracel.status"),

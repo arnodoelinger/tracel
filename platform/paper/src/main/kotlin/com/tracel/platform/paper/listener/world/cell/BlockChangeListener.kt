@@ -10,13 +10,13 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.isAirLike
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.fluid.WaterPlant
 import com.tracel.platform.paper.cartridges.fluid.fluidOf
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid

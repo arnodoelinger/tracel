@@ -6,6 +6,8 @@ import com.tracel.engine.model.rollback.BlockOutcome.*
 import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.isAirLike
+import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.bridge.block.applyTo
 import com.tracel.platform.paper.bukkit.bridge.block.mayHaveTile
@@ -16,11 +18,9 @@ import com.tracel.platform.paper.bukkit.rollback.structure.block.check.matchesEx
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.onTarget
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.sameState
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
-import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
 import com.tracel.platform.paper.cartridges.mechanics.ticksOnly
 import com.tracel.platform.paper.features.rollback.StructureRestorer
-import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 import org.bukkit.inventory.ItemStack

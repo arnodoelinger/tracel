@@ -12,12 +12,12 @@ import com.squareup.kotlinpoet.ksp.writeTo
 private val BLOCK_POS = ClassName("com.tracel.engine.model.world", "BlockPos")
 private val HOLDER_ID = ClassName("com.tracel.engine.model.holder", "HolderId")
 private val WORLD_OF = MemberName("com.tracel.platform.paper.bukkit.world", "worldOf")
-private val THROTTLED_CALL = MemberName("com.tracel.platform.paper.services.monitoring", "throttled")
+private val THROTTLED_CALL = MemberName("com.tracel.platform.common.tick", "throttled")
 private val WITH_CONTEXT = MemberName("kotlinx.coroutines", "withContext")
 
 private const val THROTTLED = "com.tracel.annotations.Throttled"
 private const val RESTORING = "com.tracel.annotations.Restoring"
-private const val THROTTLE = "com.tracel.platform.paper.services.monitoring.Throttle"
+private const val THROTTLE = "com.tracel.platform.common.tick.Throttle"
 private const val WORLD = "org.bukkit.World"
 
 /**
@@ -78,7 +78,7 @@ public class ThrottledProcessor(
         val go = if (unit) "" else "return "
         twin.addStatement("val world = %M(at.world) ?: $gone", WORLD_OF)
             .beginControlFlow("${go}%M(schedulers.region(%T.Block(at.world, at.x, at.y, at.z)))", WITH_CONTEXT, HOLDER_ID)
-            .beginControlFlow("governor.%M(world, at.x shr 4, at.z shr 4$guard) { throttle ->", THROTTLED_CALL)
+            .beginControlFlow("governor.%M(at.world, at.x shr 4, at.z shr 4$guard) { throttle ->", THROTTLED_CALL)
             .addStatement("%L(%L)", name, args)
             .endControlFlow()
             .endControlFlow()

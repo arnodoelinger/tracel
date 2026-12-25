@@ -15,21 +15,21 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
+import com.tracel.platform.common.capture.AirBlock
+import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.tick.TickBudgets
+import com.tracel.platform.common.tick.TickGovernor
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks
 import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
 import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
-import com.tracel.platform.paper.capture.Ignored
+import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.cartridges.mechanics.leavesSilently
-import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
-import com.tracel.platform.paper.services.TickBudgets
-import com.tracel.platform.paper.services.TickGovernor
-import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.World
@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
 
 /**
  * Block changes the server never told anyone about.
@@ -223,7 +224,7 @@ internal class UnseenChanges(
             looked.map { shadow ->
                 async {
                     val done = CompletableDeferred<Boolean>()
-                    governor.whenRoom(world, shadow.x, shadow.z) {
+                    governor.whenRoom(WorldId(world.uid), shadow.x, shadow.z) {
                         done.complete(runCatching { look(world, shadow); shadow.suspects() }.getOrDefault(false))
                         true
                     }
@@ -254,7 +255,7 @@ internal class UnseenChanges(
                             continue
                         }
                         if (now - shadow.lookedAt < FAR_NANOS) continue
-                        governor.whenRoom(world, shadow.x, shadow.z) {
+                        governor.whenRoom(WorldId(world.uid), shadow.x, shadow.z) {
                             if (shadow.retiredAt == 0L) look(world, shadow)
                             true
                         }

@@ -1,6 +1,8 @@
 package com.tracel.platform.paper.api
 
 import com.tracel.api.actor.Actor
+import com.tracel.api.item.GameItem
+import com.tracel.api.paper.stack
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
@@ -22,6 +24,7 @@ import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.store.Counters
 import com.tracel.engine.store.EventLog
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import com.tracel.platform.common.scheduler.TracelSchedulers
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
@@ -32,12 +35,10 @@ import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.features.history.ActorHolders
 import com.tracel.platform.paper.features.history.ApiConversions
-import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
-import kotlinx.coroutines.withContext
 import org.bukkit.Bukkit
 import org.bukkit.block.data.BlockData
-import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemStack
+import java.util.*
+import kotlinx.coroutines.withContext
 
 /**
  * [Attribution] for one plugin: every write changes the world and books it in the same step,
@@ -55,11 +56,11 @@ internal class TracelAttribution(
     private val signer: String,
     private val alive: () -> Boolean,
 ) : Attribution {
-    override suspend fun BlockPlace.set(data: BlockData, by: Actor?): Res<Unit, WriteError> {
+    override suspend fun BlockPlace.set(state: String, by: Actor?): Res<Unit, WriteError> {
         if (!alive()) return Res.Err(WriteError.Revoked)
         val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
         val world = Bukkit.getWorld(world) ?: return Res.Err(WriteError.Unloaded(this))
-        val wanted = data.clone()
+        val wanted = parsed(state) ?: return Res.Err(WriteError.Unsupported("There is no block $state."))
         val at = ApiConversions.pos(this)
         return guarded {
             withContext(schedulers.region(HolderId.Block(at))) {
@@ -78,25 +79,24 @@ internal class TracelAttribution(
         }
     }
 
-    override suspend fun Player.give(stack: ItemStack, by: Actor?): Res<Int, WriteError> {
+    override suspend fun give(player: UUID, item: GameItem, by: Actor?): Res<Int, WriteError> {
         if (!alive()) return Res.Err(WriteError.Revoked)
-        if (!isOnline) return Res.Err(WriteError.Offline)
+        val receiver = Bukkit.getPlayer(player) ?: return Res.Err(WriteError.Offline)
         val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
-        val given = stack.clone()
+        val given = item.stack.clone()
         if (given.isEmpty) return Res.Ok(0)
-        val player = this
         return guarded {
-            withContext(schedulers.entity(uniqueId)) {
-                if (!player.isOnline) return@withContext Res.Err(WriteError.Offline)
+            withContext(schedulers.entity(player)) {
+                if (!receiver.isOnline) return@withContext Res.Err(WriteError.Offline)
                 val key = given.toItemKey()
                 val asked = given.amount
-                val left = player.inventory.addItem(given).values.sumOf { it.amount }
+                val left = receiver.inventory.addItem(given).values.sumOf { it.amount }
                 val put = (asked - left).toLong()
                 if (put > 0) {
-                    val holder = HolderId.Player(player.uniqueId)
+                    val holder = HolderId.Player(player)
                     material.adjust(holder, key, put)
                     val flow = Flow(key, Quantity(put), HolderId.Source(SourceKind.PLUGIN), holder, FlowKind.MINT)
-                    material.book(Deed(CauseKind.PLUGIN, causedBy, player.toBlockPos()), listOf(flow))
+                    material.book(Deed(CauseKind.PLUGIN, causedBy, receiver.toBlockPos()), listOf(flow))
                 }
                 Res.Ok(left)
             }
@@ -123,6 +123,12 @@ internal class TracelAttribution(
                 Res.Ok(Unit)
             }
         }
+    }
+
+    private fun parsed(state: String): BlockData? = try {
+        Bukkit.createBlockData(state)
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     private fun holderOf(by: Actor?): Res<HolderId, WriteError> = ActorHolders.writer(by, signer)

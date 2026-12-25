@@ -11,7 +11,7 @@ import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
-import com.tracel.platform.paper.config.ApiSettings
+import com.tracel.platform.common.config.ApiSettings
 import org.bukkit.plugin.Plugin
 
 /**

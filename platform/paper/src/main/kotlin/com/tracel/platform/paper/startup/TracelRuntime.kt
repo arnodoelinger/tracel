@@ -17,6 +17,10 @@ import com.tracel.engine.rollback.ledger.undo.UndoWriter
 import com.tracel.engine.rollback.signals.SignaledRollbacks
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
+import com.tracel.platform.common.capture.ActorWrites
+import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.capture.guard.SpawnGuard
 import com.tracel.platform.common.command.DataCommand
 import com.tracel.platform.common.command.LookupCommand
 import com.tracel.platform.common.command.PresetCommand
@@ -33,10 +37,24 @@ import com.tracel.platform.common.command.statusCommand
 import com.tracel.platform.common.command.tpCommand
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.tracelTree
+import com.tracel.platform.common.config.Settings
 import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
+import com.tracel.platform.common.maintenance.AutoPurge
+import com.tracel.platform.common.maintenance.PurgeGate
+import com.tracel.platform.common.maintenance.SetupState
+import com.tracel.platform.common.monitoring.DiskGuard
+import com.tracel.platform.common.monitoring.StorageGuard
 import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.monitoring.WriteRate
+import com.tracel.platform.common.server.Platform
+import com.tracel.platform.common.startup.backgroundFailures
+import com.tracel.platform.common.startup.stopIfDies
+import com.tracel.platform.common.tick.TickGovernor
 import com.tracel.platform.common.util.text.tr
+import com.tracel.platform.common.util.version.isDevelopmentBuild
+import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
+import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.api.Capabilities
 import com.tracel.platform.paper.api.TracelAttribution
@@ -51,7 +69,6 @@ import com.tracel.platform.paper.capture.*
 import com.tracel.platform.paper.cartridges.fluid.warmFluidShapes
 import com.tracel.platform.paper.command.CommandRules
 import com.tracel.platform.paper.command.PaperServer
-import com.tracel.platform.paper.config.*
 import com.tracel.platform.paper.features.addon.Extensions
 import com.tracel.platform.paper.features.admin.TracelAdmin
 import com.tracel.platform.paper.features.developer.DeveloperBench
@@ -64,9 +81,7 @@ import com.tracel.platform.paper.features.lookup.Inspector
 import com.tracel.platform.paper.features.lookup.Searches
 import com.tracel.platform.paper.features.lookup.teleport
 import com.tracel.platform.paper.features.maintenance.*
-import com.tracel.platform.paper.features.maintenance.PurgeGate
 import com.tracel.platform.paper.features.maintenance.SetupListener
-import com.tracel.platform.paper.features.maintenance.SetupState
 import com.tracel.platform.paper.features.rollback.ForeignRestorer
 import com.tracel.platform.paper.features.rollback.Highlights
 import com.tracel.platform.paper.features.rollback.MaterialRestorer
@@ -93,16 +108,11 @@ import com.tracel.platform.paper.listener.support.drop.TrackedDrops
 import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.flow.ignoranceIsPermanent
 import com.tracel.platform.paper.listener.support.guard.FreezeGuard
-import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
-import com.tracel.platform.paper.listener.support.guard.SpawnGuard
 import com.tracel.platform.paper.listener.support.lectern.LecternPages
 import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.listener.world.EntityKinds
 import com.tracel.platform.paper.services.*
-import com.tracel.platform.paper.services.ActorWrites
 import com.tracel.platform.paper.services.TracelSchedulers
-import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
-import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.StoredCounters
 import com.tracel.storage.admin.StoredForeignHistory
@@ -125,7 +135,7 @@ import com.tracel.storage.world.StoredGroundPositions
 import com.tracel.storage.world.StoredLiveEntities
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
-import java.io.File
+import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.*
@@ -142,13 +152,13 @@ private const val WRITE_RATE_SAMPLE_MILLIS = 5_000L
  */
 internal class TracelRuntime(
     private val plugin: TracelPlugin,
+    private val platform: Platform,
     private val settings: Settings,
     private val setup: SetupState,
     private val storage: TracelStorage,
-    private val database: File,
     private val forwardCompatible: Boolean,
 ) {
-    private val version = plugin.pluginMeta.version
+    private val version = platform.version
     private val logging = settings.logging
 
     // Storage
@@ -175,8 +185,8 @@ internal class TracelRuntime(
 
     // Threads
     private val schedulers = TracelSchedulers(plugin, storage.dispatcher)
-    private val scope = CoroutineScope(SupervisorJob() + schedulers.async + plugin.captureFailures())
-    private val governor = TickGovernor(plugin, settings.governor)
+    private val scope = CoroutineScope(SupervisorJob() + schedulers.async + platform.backgroundFailures())
+    private val governor = TickGovernor(platform.ticks, settings.governor)
 
     // What listeners and rollbacks keep between events
     private val redstoneTriggers = RedstoneTrigger()
@@ -191,7 +201,7 @@ internal class TracelRuntime(
     private val fluidFreeze = FluidFreeze()
 
     // Capture
-    private val ignored = Ignored(logging)
+    private val ignored = Ignored(logging, ::playerName)
     private val pending = PendingCaptures(plugin, scope, unit)
     private val gate = CaptureGate(storage.ring)
     private val differ = SnapshotDiffer { holder ->
@@ -283,7 +293,7 @@ internal class TracelRuntime(
         ground = groundWhereabouts,
         drain = drainer::drainThrough,
         startDrain = drainer::start,
-        watch = plugin::haltIfCaptureDies,
+        watch = platform::stopIfDies,
     )
 
     // Rollbacks
@@ -482,7 +492,7 @@ internal class TracelRuntime(
 
     // Commands
     private val admin = adminFor(SIGNER) { true }
-    private val presets = PresetStore(plugin.dataFolder.toPath().resolve("presets.toml")) { version ->
+    private val presets = PresetStore(platform.folder.resolve("presets.toml")) { version ->
         plugin.logger.info("Updated presets.toml to version $version.")
     }
     private val tune = NothingWeCanDo(plugin)
@@ -515,7 +525,7 @@ internal class TracelRuntime(
         server = PaperServer,
     )
     private val data = DataCommand(scope, admin, PaperServer)
-    private val status = statusCommand(scope, admin, isDevelopmentBuild(version))
+    private val status = statusCommand(scope, admin::status, isDevelopmentBuild(version))
     private val bench = DeveloperBench(scope, store, captures)
 
     // The queues come before the listeners that fill them
@@ -546,7 +556,7 @@ internal class TracelRuntime(
             developerCommand(PluginDesk(plugin, bench)),
         ),
         version = version,
-        authors = plugin.pluginMeta.authors,
+        authors = platform.authors,
     )
 
     val commandCapture = CommandCapture(
@@ -604,7 +614,7 @@ internal class TracelRuntime(
         purging = purging,
         autoPurge = autoPurge,
         writeRate = writeRate,
-        exportDirectory = database.resolve("exports").toPath(),
+        exportDirectory = platform.database.resolve("exports"),
         forwardCompatible = forwardCompatible,
         locks = settings.store.locks,
         signer = signer,
@@ -674,8 +684,8 @@ internal class TracelRuntime(
     }
 
     private fun watch() {
-        DiskGuard.start(plugin, scope, database)
-        StorageGuard.start(plugin, scope, store, entityCapture)
+        DiskGuard.start(platform, scope)
+        StorageGuard.start(platform, scope, store, entityCapture)
         scope.launch {
             while (isActive) {
                 writeRate.sample()
@@ -688,6 +698,8 @@ internal class TracelRuntime(
     // There's nothing we can do
     private fun nothing(): Component = tune.on(tr("common.nothing"))
 }
+
+private fun playerName(uuid: UUID): String? = Bukkit.getPlayer(uuid)?.name ?: Bukkit.getOfflinePlayer(uuid).name
 
 // Takes what the capture ring holds to the ledger and the logs
 private fun captureDrainer(

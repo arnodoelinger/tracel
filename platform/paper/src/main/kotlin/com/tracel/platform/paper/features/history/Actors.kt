@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.features.history
 
 import com.tracel.api.actor.Actor
+import com.tracel.api.actor.PlayerMode
 import com.tracel.api.history.ActorFacts
 import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.ItemFlow
@@ -9,7 +10,6 @@ import com.tracel.api.world.NamespacedName
 import com.tracel.engine.model.actor.ModeTimeline
 import com.tracel.engine.model.actor.VisitTimeline
 import com.tracel.platform.paper.listener.session.specifics.PlayerModes
-import org.bukkit.GameMode
 import java.time.Instant
 import java.util.*
 import com.tracel.engine.store.ActorFacts as StoredFacts
@@ -27,7 +27,7 @@ internal class Actors(private val facts: StoredFacts?) : ActorFacts {
 
     override fun entityType(uuid: UUID): NamespacedName? = kinds[uuid]?.let(NamespacedName::parse)
 
-    override fun mode(player: UUID, at: Instant): GameMode? =
+    override fun mode(player: UUID, at: Instant): PlayerMode? =
         modes[player]?.at(at.toEpochMilli())?.let(PlayerModes::mode)
 
     override fun visitStart(player: UUID, at: Instant): Instant? =

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.support.entity
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.store.LiveEntities
-import com.tracel.platform.paper.util.concurrent.DiskMirror
+import com.tracel.platform.common.util.concurrent.DiskMirror
 import java.util.*
 
 /**

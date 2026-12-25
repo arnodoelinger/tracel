@@ -2,9 +2,9 @@ package com.tracel.platform.paper.bukkit.rollback.structure.block.check
 
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.rollback.structure.block.blockAt
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import org.bukkit.Material
 import org.bukkit.World

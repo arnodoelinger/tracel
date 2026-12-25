@@ -6,6 +6,7 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.flow.HolderDelta
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.paper.bukkit.bridge.entity.remember
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.ledger.entity.toPlacedEntityId
@@ -19,7 +20,6 @@ import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SINK
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
-import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile

@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.command
 
+import com.tracel.api.paper.place
 import com.tracel.api.world.BlockPlace
 import com.tracel.platform.common.command.tree.AddonFlag
 import com.tracel.platform.common.command.tree.Caller
@@ -34,7 +35,7 @@ internal class PaperCaller(val sender: CommandSender) : Caller {
     override val uuid: UUID? get() = (sender as? Player)?.uniqueId
     override val name: String get() = sender.name
     override val locale: Locale get() = (sender as? Player)?.locale() ?: Locale.ENGLISH
-    override val place: BlockPlace? get() = (sender as? Player)?.location?.let(BlockPlace::of)
+    override val place: BlockPlace? get() = (sender as? Player)?.location?.place
 
     override fun may(permission: Permission): Boolean = sender.has(permission)
 

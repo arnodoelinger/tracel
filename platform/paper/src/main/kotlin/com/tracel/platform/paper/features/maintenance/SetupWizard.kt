@@ -1,21 +1,21 @@
 package com.tracel.platform.paper.features.maintenance
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.common.io.orLog
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.platform.common.command.DataCommand
 import com.tracel.platform.common.command.flag.ScopeLimits
 import com.tracel.platform.common.command.rollback.RollbackLimits
 import com.tracel.platform.common.command.tree.Permission
+import com.tracel.platform.common.config.AutoPurgeSettings
+import com.tracel.platform.common.config.ConfigEdit
+import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.maintenance.AutoPurge
+import com.tracel.platform.common.maintenance.SetupState
 import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.units.MILLIS_PER_DAY
 import com.tracel.platform.paper.command.PaperCaller
 import com.tracel.platform.paper.command.has
-import com.tracel.platform.paper.config.AutoPurgeSettings
-import com.tracel.platform.paper.config.ConfigEdit
-import com.tracel.platform.paper.config.LoggingSettings
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
-import com.tracel.platform.paper.util.runtime.Tried
 import io.papermc.paper.dialog.Dialog
 import io.papermc.paper.dialog.DialogResponseView
 import io.papermc.paper.registry.data.dialog.ActionButton
@@ -34,8 +34,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
-import java.nio.file.Files
-import java.nio.file.Path
 
 private val PURGE_KINDS: List<Triple<String, PurgeCategory, Material>> = listOf(
     Triple("blocks", PurgeCategory.BLOCKS, Material.GRASS_BLOCK),
@@ -311,33 +309,6 @@ internal class SetupChoices {
         val KEEP_CHOICES: List<Int> = listOf(FOREVER, 1, 3, 6, 9, YEAR_MONTHS)
 
         fun days(months: Int): Int = if (months >= YEAR_MONTHS) DAYS_PER_YEAR else months * DAYS_PER_MONTH
-    }
-}
-
-/**
- * Whether the welcome setup still waits to be run. It is a marker file, so a restart does not lose it.
- */
-internal class SetupState(dataFolder: Path) {
-    private val marker = dataFolder.resolve(MARKER)
-
-    val pending: Boolean get() = Files.exists(marker)
-
-    /**
-     * Marks a fresh install as waiting for its setup.
-     */
-    fun begin() {
-        runCatching { Files.createFile(marker) }.orLog(Tried.FILE)
-    }
-
-    /**
-     * The setup is done.
-     */
-    fun finish() {
-        runCatching { Files.deleteIfExists(marker) }.orLog(Tried.FILE)
-    }
-
-    companion {
-        private const val MARKER = "setup.pending"
     }
 }
 

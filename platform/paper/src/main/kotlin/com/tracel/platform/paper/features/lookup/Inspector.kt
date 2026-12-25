@@ -4,16 +4,17 @@ import com.tracel.api.history.EventKind
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
 import com.tracel.api.history.What
+import com.tracel.api.paper.place
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.command.tree.Caller
+import com.tracel.platform.common.util.concurrent.ClickGate
 import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
 import com.tracel.platform.paper.command.PaperCaller
 import com.tracel.platform.paper.features.addon.Extensions
 import com.tracel.platform.paper.listener.session.specifics.InspectorState
-import com.tracel.platform.paper.util.concurrent.ClickGate
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -54,7 +55,7 @@ internal class Inspector(
      */
     fun inspect(player: Player, block: Block, entity: Entity? = null) {
         val caller = PaperCaller(player)
-        val place = BlockPlace.of(block)
+        val place = block.place
         val area = LookupArea.of(place)
         val parsed = ParsedLookupArgs(
             anchor = place,

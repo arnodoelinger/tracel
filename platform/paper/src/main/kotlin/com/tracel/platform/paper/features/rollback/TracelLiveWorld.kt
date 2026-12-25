@@ -5,10 +5,10 @@ import com.tracel.engine.model.rollback.SkippedStep
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.world.World
 import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.guard.FreezeGuard
-import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
 import java.util.*
 
 /**

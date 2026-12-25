@@ -15,25 +15,20 @@ import com.tracel.engine.store.admin.PurgeSpec
 import com.tracel.engine.store.admin.StoppedByRequest
 import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.engine.store.admin.StoreLocks
+import com.tracel.platform.common.maintenance.AutoPurge
+import com.tracel.platform.common.maintenance.PurgeGate
 import com.tracel.platform.common.monitoring.LAG_PROBE_MILLIS
 import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.monitoring.WriteRate
 import com.tracel.platform.common.util.units.instant
 import com.tracel.platform.common.util.units.millisSince
 import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.features.maintenance.AutoPurge
-import com.tracel.platform.paper.features.maintenance.PurgeGate
 import com.tracel.platform.paper.integration.coreprotect.CoreProtectMigration
 import com.tracel.platform.paper.listener.support.entity.LiveProjectile
 import com.tracel.platform.paper.listener.support.lectern.LecternPages
-import com.tracel.platform.paper.services.WriteRate
 import org.bukkit.Bukkit
 import org.bukkit.plugin.Plugin
-import com.tracel.api.admin.PurgeCategory as ApiCategory
-import com.tracel.api.admin.PurgeTally as ApiTally
-import com.tracel.engine.store.admin.ExportSummary as StoredExport
-import com.tracel.engine.store.admin.PurgeCategory as StoredCategory
-import com.tracel.engine.store.admin.PurgeReport as StoredReport
 import java.nio.file.*
 import java.time.Duration
 import java.time.Instant
@@ -45,6 +40,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.tracel.api.admin.PurgeCategory as ApiCategory
+import com.tracel.api.admin.PurgeTally as ApiTally
+import com.tracel.engine.store.admin.ExportSummary as StoredExport
+import com.tracel.engine.store.admin.PurgeCategory as StoredCategory
+import com.tracel.engine.store.admin.PurgeReport as StoredReport
 
 private const val GATE_POLL_MILLIS = 500L
 private const val SNAPSHOT_SUFFIX = ".tracel"

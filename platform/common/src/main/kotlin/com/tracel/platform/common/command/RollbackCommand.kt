@@ -99,7 +99,7 @@ public class RollbackCommand(
         val query = asked.query
         val halves = halvesOf(parsed, asked.actions)
         val upToNow = query.until?.isAfter(now.minusMillis(NOW_SLACK_MILLIS)) == true
-        var started = 0L
+        var started: Long
         var approved: Long? = null
         var notice: Job? = null
         val done = try {

@@ -21,6 +21,7 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.engine.rollback.foreign.apply.ForeignReconciler
 import com.tracel.engine.rollback.job.RolledRecords
+import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.capture.MaterialCapture
@@ -33,14 +34,12 @@ import com.tracel.platform.paper.features.history.ActorHolders
 import com.tracel.platform.paper.features.history.ApiConversions
 import com.tracel.platform.paper.features.rollback.ForeignRestorer
 import com.tracel.platform.paper.integration.worldedit.EditBuffer
-import com.tracel.platform.paper.util.runtime.Warnings
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import org.bukkit.block.data.BlockData
-import org.bukkit.entity.Player
+import org.bukkit.Bukkit
 import java.util.*
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private val logger = Logger.getLogger("TracelAddons")
 
@@ -90,20 +89,21 @@ internal class ServiceWrites(
     }
 
     private inner class Recorder(private val owned: Owned) : AddonRecorder {
-        override fun <T> watching(holder: ItemHolder.Custom, player: Player?, action: () -> T): T {
+        override fun <T> watching(holder: ItemHolder.Custom, player: UUID?, action: () -> T): T {
             val id = HolderId.Custom(holder.kind.toString(), holder.id)
             val bound = checkNotNull(extensions.holder(id)) {
                 "${holder.kind} ${holder.id} is not a holder anyone registered, or its ID no longer decodes."
             }
-            val at = player?.toBlockPos() ?: bound.place?.let(ApiConversions::pos)
+            val online = player?.let { checkNotNull(Bukkit.getPlayer(it)) { "Player $it is not online." } }
+            val at = online?.toBlockPos() ?: bound.place?.let(ApiConversions::pos)
             booking("read ${holder.kind} before a move.") {
                 bound.read()?.let { material.opened(Deed(CauseKind.NATURAL, at = at), id, it.toItemTotals(), true) }
             }
             val result = action()
             booking("write down a move in ${holder.kind}") {
                 val after = bound.read()?.toItemTotals().orEmpty()
-                if (player != null) {
-                    material.reads.reconcile(listOf(player.inventory), player, extra = mapOf(id to after))
+                if (online != null) {
+                    material.reads.reconcile(listOf(online.inventory), online, extra = mapOf(id to after))
                 } else {
                     material.reads.reconcile(Deed(CauseKind.PLUGIN, at = at), id, after)
                 }
@@ -124,7 +124,7 @@ internal class ServiceWrites(
         private var since = 0L
         private var closed = false
 
-        override fun block(place: BlockPlace, before: BlockData, after: BlockData) {
+        override fun block(place: BlockPlace, before: String, after: String) {
             val full = synchronized(this) {
                 if (closed) return
                 if (ticket == null) {
@@ -168,6 +168,6 @@ internal class ServiceWrites(
             flush()
         }
 
-        private fun shape(data: BlockData) = BlockShape(BlockDataKey(data.asString))
+        private fun shape(state: String) = BlockShape(BlockDataKey(state))
     }
 }

@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.support.drop
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
-import com.tracel.platform.paper.util.concurrent.tickMap
+import com.tracel.platform.common.tick.tickMap
 import java.util.*
 
 /**

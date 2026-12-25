@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.listener.support.drop
 
 import com.tracel.engine.model.flow.HolderDelta
-import com.tracel.platform.paper.util.concurrent.tickMap
-import com.tracel.platform.paper.util.concurrent.tickSet
+import com.tracel.platform.common.tick.tickMap
+import com.tracel.platform.common.tick.tickSet
 import java.util.*
 
 /**

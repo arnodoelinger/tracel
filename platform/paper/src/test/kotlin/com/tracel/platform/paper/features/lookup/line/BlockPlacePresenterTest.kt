@@ -14,7 +14,7 @@ import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.support.Fixtures
-import com.tracel.platform.paper.cartridges.common.AIR
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.features.history.Actors
 import com.tracel.platform.paper.features.history.ApiConversions
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,7 +31,7 @@ class BlockPlacePresenterTest {
     private val farmland = BlockShape(BlockDataKey("minecraft:farmland[moisture=0]"))
 
     private fun record(change: WorldChange): BlockRecord =
-        ApiConversions.record(change, HistoryQuery(what = What(kinds = RecordKind.entries.toSet())), emptyMap()) as BlockRecord
+        ApiConversions.record(change, HistoryQuery(what = What(kinds = RecordKind.entries.toSet())), null) as BlockRecord
 
     @Test
     fun `placing workbench on snow is presented as placed even if action is BLOCK_CHANGE`() {

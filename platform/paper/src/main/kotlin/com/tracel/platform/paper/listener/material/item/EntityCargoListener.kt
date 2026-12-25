@@ -7,6 +7,7 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.flow.HolderDelta
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.paper.bukkit.bridge.entity.HitActor
 import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toItemKey
@@ -24,7 +25,6 @@ import com.tracel.platform.paper.listener.support.drop.HullDrop
 import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
 import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
-import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.entity.*
 import org.bukkit.event.entity.EntityDeathEvent
 import org.bukkit.event.entity.EntityPlaceEvent

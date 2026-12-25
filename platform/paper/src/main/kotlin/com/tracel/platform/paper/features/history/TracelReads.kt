@@ -2,26 +2,26 @@ package com.tracel.platform.paper.features.history
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.*
+import com.tracel.api.item.GameItem
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.ItemKind
+import com.tracel.api.paper.stack
 import com.tracel.api.result.Res
 import com.tracel.api.result.TracelException
 import com.tracel.api.result.andThen
 import com.tracel.api.result.getOrElse
+import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.api.world.place
 import com.tracel.engine.ledger.ItemForms
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.features.addon.Extensions
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import org.bukkit.block.Block
-import org.bukkit.inventory.ItemStack
 import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import com.tracel.engine.store.ActorFacts as StoredActors
 
 private val PAGE_AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
@@ -93,29 +93,29 @@ internal class TracelReads(
 
     override fun actorFacts(): ActorFacts = Actors(actors)
 
-    override suspend fun lastTouched(block: Block): Res<Actor, HistoryReadError> {
-        val changes = read(block) { what { only(RecordKind.BLOCK); exceptNatural() } }
+    override suspend fun lastTouched(place: BlockPlace): Res<Actor, HistoryReadError> {
+        val changes = read(LookupArea.of(place)) { what { only(RecordKind.BLOCK); exceptNatural() } }
         return first(changes) { it.actor != null }
             .andThen { found -> found?.actor?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
     }
 
-    override fun kindOf(stack: ItemStack): ItemKind = ApiConversions.item(stack.toItemKey())
+    override fun kindOf(item: GameItem): ItemKind = ApiConversions.item(item.stack.toItemKey())
 
-    override suspend fun origin(stack: ItemStack): Res<ItemFlow, HistoryReadError> {
-        val moves = read(LookupArea.Server) { what { only(RecordKind.ITEM); item(kindOf(stack)); exceptNatural() } }
+    override suspend fun origin(kind: ItemKind): Res<ItemFlow, HistoryReadError> {
+        val moves = read(LookupArea.Server) { what { only(RecordKind.ITEM); item(kind); exceptNatural() } }
         return first(moves) { it is ItemFlow && it.from is ItemHolder.Appeared }
             .andThen { found -> (found as? ItemFlow)?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
     }
 
     override suspend fun whoTook(
-        chest: Block,
+        chest: BlockPlace,
         kind: ItemKind,
         last: Duration?,
         build: Reading.() -> Unit,
     ): Res<List<ContainerTaker>, HistoryReadError> {
-        val holder = ItemHolder.Container(chest.place)
+        val holder = ItemHolder.Container(chest)
         val history = read(
-            chest,
+            where = LookupArea.of(chest),
             last = last,
             what = What(
                 kinds = setOf(RecordKind.ITEM),

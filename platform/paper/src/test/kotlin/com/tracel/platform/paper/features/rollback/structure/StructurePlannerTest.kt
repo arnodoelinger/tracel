@@ -19,8 +19,8 @@ import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.model.world.entity.vehicle
 import com.tracel.engine.rollback.structure.plan.StructurePlanner
 import com.tracel.engine.support.Fixtures
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
-import com.tracel.platform.paper.cartridges.common.AIR
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

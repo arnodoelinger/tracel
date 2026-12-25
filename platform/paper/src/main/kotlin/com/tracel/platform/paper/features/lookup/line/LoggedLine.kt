@@ -1,8 +1,8 @@
 package com.tracel.platform.paper.features.lookup.line
 
+import com.tracel.api.actor.PlayerMode
 import com.tracel.api.world.BlockPlace
 import net.kyori.adventure.text.Component
-import org.bukkit.GameMode
 
 /**
  * A line of the log, block, or item, before the lines that repeat are folded into one.
@@ -21,7 +21,7 @@ internal class LoggedLine(
     val from: Component? = null,
     val to: Component? = null,
     val at: BlockPlace? = null,
-    val mode: GameMode? = null,
+    val mode: PlayerMode? = null,
     val net: LineNet? = null,
     override val visit: Long? = null,
     val rolledAt: Long? = null,

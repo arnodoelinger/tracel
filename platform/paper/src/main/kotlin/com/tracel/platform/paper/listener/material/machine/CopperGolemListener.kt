@@ -5,13 +5,13 @@ import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.bukkit.item.addTo
 import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.util.concurrent.tickMap
 import org.bukkit.Bukkit
 import org.bukkit.GameEvent
 import org.bukkit.block.Block

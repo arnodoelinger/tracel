@@ -3,18 +3,19 @@ package com.tracel.platform.paper.features.lookup.line
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.api.actor.Actor
+import com.tracel.api.actor.PlayerMode
 import com.tracel.api.history.*
 import com.tracel.api.item.ItemHolder
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ContentHash
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.namesMaterial
+import com.tracel.platform.common.capture.AirBlock
+import com.tracel.platform.common.util.concurrent.ExpiringMap
 import com.tracel.platform.common.util.text.*
-import com.tracel.platform.paper.cartridges.common.AirBlock
 import com.tracel.platform.paper.features.addon.Extensions
 import com.tracel.platform.paper.features.history.Actors
 import com.tracel.platform.paper.features.history.ApiConversions
-import com.tracel.platform.paper.util.concurrent.ExpiringMap
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.event.ClickEvent
@@ -22,7 +23,6 @@ import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Bukkit
-import org.bukkit.GameMode
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -615,7 +615,7 @@ internal object ChangeLinePresenter {
         )
     }
 
-    private fun modeOf(by: Actor?, at: Instant, facts: ActorFacts): GameMode? =
+    private fun modeOf(by: Actor?, at: Instant, facts: ActorFacts): PlayerMode? =
         (by as? Actor.Player)?.let { facts.mode(it.uuid, at) }
 
     private fun whoText(by: Actor?, cause: CauseKind, facts: ActorFacts): String = when (by) {

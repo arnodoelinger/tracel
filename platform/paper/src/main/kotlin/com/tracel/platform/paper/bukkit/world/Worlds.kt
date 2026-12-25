@@ -2,7 +2,7 @@ package com.tracel.platform.paper.bukkit.world
 
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
-import com.tracel.platform.paper.util.geometry.ExplosionOrigin
+import com.tracel.platform.common.util.geometry.ExplosionOrigin
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World

@@ -18,8 +18,8 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.common.util.units.MILLIS_PER_SECOND
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.integration.coreprotect.codes.BlockAction.BREAK
 import com.tracel.platform.paper.integration.coreprotect.codes.BlockAction.CLICK
 import com.tracel.platform.paper.integration.coreprotect.codes.BlockAction.KILL

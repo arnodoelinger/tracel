@@ -3,6 +3,9 @@ package com.tracel.platform.paper.features.addon
 import com.tracel.api.addon.*
 import com.tracel.api.addon.RollbackOutcome
 import com.tracel.api.addon.RollbackStep
+import com.tracel.api.item.GameItem
+import com.tracel.api.paper.game
+import com.tracel.api.paper.stack
 import com.tracel.api.rollback.RollbackJobId
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.BlockPlace
@@ -13,12 +16,10 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ContentHash
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.rollback.*
-import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.rollback.signals.RollbackSignals
+import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.common.util.text.titleWords
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.features.history.ActorHolders
-import com.tracel.platform.paper.util.runtime.Warnings
 import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemStack
 import java.util.*
@@ -58,12 +59,12 @@ internal class BoundReversible(
  */
 internal class BoundHolder(
     val place: BlockPlace?,
-    private val reading: () -> List<ItemStack?>?,
-    private val writing: (Int, ItemStack?) -> Unit,
+    private val reading: () -> List<GameItem?>?,
+    private val writing: (Int, GameItem?) -> Unit,
 ) {
-    fun read(): List<ItemStack?>? = reading()
+    fun read(): List<ItemStack?>? = reading()?.map { it?.stack }
 
-    fun write(slot: Int, item: ItemStack?) = writing(slot, item)
+    fun write(slot: Int, item: ItemStack?) = writing(slot, item?.game)
 }
 
 /**
@@ -117,8 +118,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
         if (lenses.isEmpty()) return null
         if (blockNames.size > MAX_CACHED_NAMES) blockNames.clear()
         return blockNames.getOrPut(data) {
-            val parsed = BlockDataCache.of(BlockDataKey(data))
-            val named = parsed?.let { found -> lenses.firstNotNullOfOrNull { guarded("lens") { it.name(found) } } }
+            val named = lenses.firstNotNullOfOrNull { guarded("lens") { it.name(data) } }
             Optional.ofNullable(named?.toString())
         }.orElse(null)
     }
@@ -128,7 +128,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
      */
     fun blockData(name: String): String? {
         val wanted = NamespacedName.parse(name.lowercase()) ?: return null
-        return lenses.all.firstNotNullOfOrNull { lens -> guarded("lens") { lens.data(wanted) } }?.asString
+        return lenses.all.firstNotNullOfOrNull { lens -> guarded("lens") { lens.state(wanted) } }
     }
 
     /**
@@ -151,7 +151,7 @@ internal class Extensions(private val logger: Logger = Logger.getLogger("TracelA
             val hash = key.decoration ?: continue
             if (itemNames.containsKey(hash)) continue
             val stack = form(hash)?.let { bytes -> runCatching { ItemStack.deserializeBytes(bytes) }.getOrNull() }
-            val named = stack?.let { found -> lenses.firstNotNullOfOrNull { guarded("item lens") { it.name(found) } } }
+            val named = stack?.let { found -> lenses.firstNotNullOfOrNull { guarded("item lens") { it.name(found.game) } } }
             itemNames[hash] = Optional.ofNullable(named?.toString())
         }
     }

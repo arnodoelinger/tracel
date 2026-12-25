@@ -5,10 +5,10 @@ import com.tracel.annotations.Throttled
 import com.tracel.engine.model.rollback.StructureReport
 import com.tracel.engine.model.rollback.StructureStep
 import com.tracel.engine.rollback.world.SharedSink
+import com.tracel.platform.common.tick.Throttle
 import com.tracel.platform.paper.bukkit.rollback.structure.StructureRun
 import com.tracel.platform.paper.bukkit.rollback.structure.WriteGroup
 import com.tracel.platform.paper.features.rollback.StructureRestorer
-import com.tracel.platform.paper.services.Throttle
 import org.bukkit.World
 import java.util.*
 

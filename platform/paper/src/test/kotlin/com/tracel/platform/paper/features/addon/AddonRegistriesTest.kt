@@ -6,6 +6,7 @@ import com.tracel.api.history.CauseKind
 import com.tracel.api.history.EventKind
 import com.tracel.api.history.EventRecord
 import com.tracel.api.history.HistoryCursor
+import com.tracel.api.item.GameItem
 import com.tracel.api.result.Res
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.model.holder.HolderId
@@ -15,8 +16,6 @@ import com.tracel.engine.model.rollback.Unreachable
 import com.tracel.platform.paper.features.history.ActorHolders
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import org.bukkit.block.data.BlockData
-import org.bukkit.inventory.ItemStack
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -35,8 +34,8 @@ class AddonRegistriesTest {
         override val name = NamespacedName("backpacks", "backpack")
         override fun encode(id: Int) = id.toString()
         override fun decode(text: String) = text.toIntOrNull()
-        override fun read(id: Int): List<ItemStack?> = emptyList()
-        override fun write(id: Int, slot: Int, item: ItemStack?) = Unit
+        override fun read(id: Int): List<GameItem?> = emptyList()
+        override fun write(id: Int, slot: Int, item: GameItem?) = Unit
     }
 
     object Opened : CustomEventType<String> {
@@ -53,8 +52,8 @@ class AddonRegistriesTest {
     }
 
     object Lens : BlockLens {
-        override fun name(data: BlockData): NamespacedName? = null
-        override fun data(name: NamespacedName): BlockData? = null
+        override fun name(state: String): NamespacedName? = null
+        override fun state(name: NamespacedName): String? = null
     }
 
     @Addon(id = "backpacks")

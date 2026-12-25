@@ -9,12 +9,12 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.bukkit.bridge.block.*
 import com.tracel.platform.paper.bukkit.bridge.entity.explosionActor
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.bukkit.ledger.takeAll
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.cell.TouchCell

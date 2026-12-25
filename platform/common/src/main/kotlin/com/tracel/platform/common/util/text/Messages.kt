@@ -22,9 +22,9 @@ public object Messages {
     public const val PREFIX: String = "tracel."
 
     public val LOCALES: List<Locale> = listOf(
-        Locale.of("en"),
+        Locale.ENGLISH,
         Locale.of("ru"),
-        Locale.of("zh-Hans"),
+        Locale.SIMPLIFIED_CHINESE,
     )
 
     @Volatile

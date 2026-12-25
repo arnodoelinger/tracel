@@ -2,7 +2,7 @@ package com.tracel.platform.paper.features.scrub
 
 import com.tracel.engine.common.io.closeQuietly
 import com.tracel.engine.common.io.orLog
-import com.tracel.platform.paper.util.runtime.Tried
+import com.tracel.platform.common.util.runtime.Tried
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files

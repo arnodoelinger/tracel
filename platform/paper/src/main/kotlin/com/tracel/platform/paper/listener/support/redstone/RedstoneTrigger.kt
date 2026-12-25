@@ -4,9 +4,9 @@ import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.annotations.Unstable
 import com.tracel.engine.model.holder.HolderId
+import com.tracel.platform.common.tick.GameClock
+import com.tracel.platform.common.util.geometry.ExplosionOrigin
 import com.tracel.platform.paper.bukkit.world.toExplosionOrigin
-import com.tracel.platform.paper.util.concurrent.GameClock
-import com.tracel.platform.paper.util.geometry.ExplosionOrigin
 import org.bukkit.Location
 import org.bukkit.World
 import java.util.*

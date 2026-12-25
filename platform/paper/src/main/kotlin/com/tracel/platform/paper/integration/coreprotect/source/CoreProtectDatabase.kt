@@ -2,7 +2,7 @@ package com.tracel.platform.paper.integration.coreprotect.source
 
 import com.tracel.engine.common.io.closeQuietly
 import com.tracel.engine.common.io.orLog
-import com.tracel.platform.paper.util.runtime.Tried
+import com.tracel.platform.common.util.runtime.Tried
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet

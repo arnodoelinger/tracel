@@ -16,12 +16,12 @@ import com.tracel.engine.common.io.rescue
 import com.tracel.engine.ledger.ItemForms
 import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.engine.rollback.job.RolledRecords
+import com.tracel.platform.common.config.ApiSettings
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.paper.capture.CaptureQueues
 import com.tracel.platform.paper.capture.MaterialCapture
 import com.tracel.platform.paper.capture.PendingCaptures
 import com.tracel.platform.paper.capture.ShapeCapture
-import com.tracel.platform.paper.config.ApiSettings
 import com.tracel.platform.paper.features.addon.AddonManager
 import com.tracel.platform.paper.features.addon.Extensions
 import com.tracel.platform.paper.features.addon.HandlerBinder
@@ -29,13 +29,13 @@ import com.tracel.platform.paper.features.addon.Owned
 import com.tracel.platform.paper.features.history.HistoryRows
 import com.tracel.platform.paper.features.history.TracelReads
 import com.tracel.platform.paper.features.rollback.ForeignRestorer
+import org.bukkit.plugin.Plugin
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.bukkit.plugin.Plugin
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.milliseconds
 import com.tracel.engine.store.ActorFacts as StoredActors
 
 private const val FEED_RETRY_MILLIS = 5_000L
@@ -109,7 +109,9 @@ internal class TracelBackend(
         addons.stop()
     }
 
-    override fun connect(plugin: Plugin): Res<TracelConnection, AccessError> {
+    override fun connect(plugin: Any, caller: Class<*>?): Res<TracelConnection, AccessError> {
+        require(plugin is Plugin) { "Only a plugin can connect, not ${plugin.javaClass.name}." }
+        if (caller?.classLoader !== plugin.javaClass.classLoader) return Res.Err(AccessError.NotYourPlugin(plugin.name))
         if (!plugin.isEnabled) return Res.Err(AccessError.NotEnabled(plugin.name))
         return Res.Ok(connection(plugin))
     }

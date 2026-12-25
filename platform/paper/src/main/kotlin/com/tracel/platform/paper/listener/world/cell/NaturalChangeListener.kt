@@ -7,10 +7,11 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.cartridges.fluid.makesBubbles
 import com.tracel.platform.paper.cartridges.fluid.waterBeside
@@ -20,7 +21,6 @@ import com.tracel.platform.paper.listener.support.cell.DragonEggCell
 import com.tracel.platform.paper.listener.support.cell.FireCell
 import com.tracel.platform.paper.listener.support.cell.FluidCell
 import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace

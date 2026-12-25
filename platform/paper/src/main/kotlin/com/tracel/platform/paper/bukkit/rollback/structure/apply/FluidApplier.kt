@@ -10,6 +10,7 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.structure.fluid.settleWritten
 import com.tracel.engine.rollback.structure.fluid.wakeByPlace
+import com.tracel.platform.common.tick.Throttle
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits.Trait
 import com.tracel.platform.paper.bukkit.rollback.structure.fluid.ChunkOwnershipCache
@@ -18,7 +19,6 @@ import com.tracel.platform.paper.bukkit.rollback.structure.fluid.wakeFluids
 import com.tracel.platform.paper.bukkit.rollback.structure.region.claimGroups
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
 import com.tracel.platform.paper.features.rollback.StructureRestorer
-import com.tracel.platform.paper.services.Throttle
 import org.bukkit.World
 import java.util.concurrent.atomic.AtomicIntegerArray
 

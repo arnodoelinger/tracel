@@ -6,13 +6,13 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.rollback.world.Rules
+import com.tracel.platform.common.capture.isAirLike
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.command.VANILLA_NAMESPACE
 import com.tracel.platform.paper.bukkit.rollback.material.item.WornStacks
 import com.tracel.platform.paper.bukkit.rollback.structure.block.check.ShapeTraits
 import com.tracel.platform.paper.bukkit.world.structuralPartnerOf
 import com.tracel.platform.paper.cartridges.cargo.containerBlockNamed
-import com.tracel.platform.paper.cartridges.common.isAirLike
 import com.tracel.platform.paper.cartridges.common.sameButDerived
 import com.tracel.platform.paper.cartridges.entity.FALLING_BLOCK_SUFFIX
 import com.tracel.platform.paper.cartridges.entity.HangingEntity

@@ -5,12 +5,12 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.chunkKey
 import com.tracel.engine.model.world.chunkKeyX
 import com.tracel.engine.model.world.chunkKeyZ
+import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.bukkit.rollback.structure.block.PalettePaste
 import com.tracel.platform.paper.bukkit.rollback.structure.block.airBlockData
 import com.tracel.platform.paper.bukkit.rollback.structure.block.paint
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.cartridges.hazard.keepsFire
 import org.bukkit.World

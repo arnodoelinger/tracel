@@ -21,15 +21,30 @@ import java.util.concurrent.CompletableFuture
 import java.util.function.Predicate
 
 /**
+ * Whether someone is offered a branch, by what they have the right to.
+ */
+public typealias Check = (may: (Permission) -> Boolean) -> Boolean
+
+/**
  * The command tree [root] describes, for a game whose command source is [S].
  *
  * The game keeps what it is given for as long as it runs, so every node asks [root] again
  * before it answers: a branch that is gone since then is not offered.
+ *
+ * Some games take only checks of their own making, so [allow] turns ours into one.
  */
-public fun <S> brigadier(root: () -> Branch, caller: (S) -> Caller): LiteralArgumentBuilder<S> =
-    Grower(root, caller).grow(root(), emptyList()) as LiteralArgumentBuilder<S>
+public fun <S> brigadier(
+    root: () -> Branch,
+    caller: (S) -> Caller,
+    allow: (Check) -> Predicate<S> = { check -> Predicate { check(caller(it)::may) } },
+): LiteralArgumentBuilder<S> =
+    Grower(root, caller, allow).grow(root(), emptyList()) as LiteralArgumentBuilder<S>
 
-private class Grower<S>(private val root: () -> Branch, private val caller: (S) -> Caller) {
+private class Grower<S>(
+    private val root: () -> Branch,
+    private val caller: (S) -> Caller,
+    private val allow: (Check) -> Predicate<S>,
+) {
     fun grow(branch: Branch, path: List<String>): ArgumentBuilder<S, *> {
         fun now(): Branch? = root().at(path)
 
@@ -42,7 +57,7 @@ private class Grower<S>(private val root: () -> Branch, private val caller: (S) 
             }
             argument
         }
-        node.requires { source -> now()?.visible(caller(source)) == true }
+        node.requires(allow { may -> now()?.visible(may) == true })
         if (branch.work != null) node.executes { ctx ->
             Telemetry.command(wordsOf(ctx))
             val typed = ctx.nodes.map { it.node }.filterNot { it is LiteralCommandNode<*> }

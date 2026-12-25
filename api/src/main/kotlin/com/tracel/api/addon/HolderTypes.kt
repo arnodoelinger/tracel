@@ -1,10 +1,10 @@
 package com.tracel.api.addon
 
 import com.tracel.api.Unstable
+import com.tracel.api.item.GameItem
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
-import org.bukkit.inventory.ItemStack
 
 /**
  * A kind of container the addon keeps: a backpack, a machine, an auction vault.
@@ -18,7 +18,7 @@ import org.bukkit.inventory.ItemStack
  *     override fun encode(id: UUID) = id.toString()
  *     override fun decode(text: String) = runCatching { UUID.fromString(text) }.getOrNull()
  *     override fun read(id: UUID) = storage[id]?.toList()
- *     override fun write(id: UUID, slot: Int, item: ItemStack?) { storage[id]?.set(slot, item) }
+ *     override fun write(id: UUID, slot: Int, item: GameItem?) { storage[id]?.set(slot, item) }
  * }
  * ```
  *
@@ -47,12 +47,12 @@ public interface ItemHolderType<I : Any> {
     /**
      * Its slots as they are now, empty ones `null`; `null` for a holder that is gone.
      */
-    public fun read(id: I): List<ItemStack?>?
+    public fun read(id: I): List<GameItem?>?
 
     /**
      * Puts [item] into [slot], or empties it for `null`.
      */
-    public fun write(id: I, slot: Int, item: ItemStack?)
+    public fun write(id: I, slot: Int, item: GameItem?)
 
     /**
      * Where it lives: `Tracel` calls [read] and [write] on the region thread that owns

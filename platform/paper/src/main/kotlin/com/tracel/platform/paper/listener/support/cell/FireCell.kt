@@ -2,8 +2,8 @@ package com.tracel.platform.paper.listener.support.cell
 
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.world.BlockPos
+import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.util.concurrent.tickMap
 import org.bukkit.block.Block
 import java.util.*
 

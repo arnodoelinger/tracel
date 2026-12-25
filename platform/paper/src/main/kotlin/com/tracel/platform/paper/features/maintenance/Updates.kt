@@ -7,9 +7,9 @@ import com.tracel.annotations.Observes
 import com.tracel.platform.common.command.tree.Permission
 import com.tracel.platform.common.util.text.say
 import com.tracel.platform.common.util.text.tr
+import com.tracel.platform.common.util.version.Version
+import com.tracel.platform.common.util.version.isDevelopment
 import com.tracel.platform.paper.command.has
-import com.tracel.platform.paper.util.version.Version
-import com.tracel.platform.paper.util.version.isDevelopment
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent

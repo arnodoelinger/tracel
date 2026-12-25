@@ -1,7 +1,8 @@
 package com.tracel.platform.paper.bukkit.shadow.chunk;
 
 import com.tracel.platform.paper.bukkit.shadow.Together;
-import com.tracel.platform.paper.services.TickGovernor;
+import com.tracel.engine.model.world.WorldId;
+import com.tracel.platform.common.tick.TickGovernor;
 import org.bukkit.World;
 
 import java.util.List;
@@ -52,7 +53,7 @@ public final class LiveChunks {
      */
     public <T> T inTicks(World world, int x, int z, Supplier<T> work) {
         CompletableFuture<T> done = new CompletableFuture<>();
-        governor.whenRoom(world, x, z, () -> {
+        governor.whenRoom(new WorldId(world.getUID()), x, z, () -> {
             try {
                 T answer = work.get();
                 if (answer != null) done.complete(answer);

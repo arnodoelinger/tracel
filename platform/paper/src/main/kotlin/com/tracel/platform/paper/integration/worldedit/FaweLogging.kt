@@ -12,9 +12,9 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.paper.capture.ShapeCapture
-import com.tracel.platform.paper.cartridges.common.AIR
-import com.tracel.platform.paper.util.runtime.Warnings
 import java.util.*
 import java.util.logging.Level
 import java.util.logging.Logger

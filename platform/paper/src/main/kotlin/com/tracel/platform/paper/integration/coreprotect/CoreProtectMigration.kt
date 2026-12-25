@@ -7,9 +7,9 @@ import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.foreign.ForeignHistory
 import com.tracel.engine.log.foreign.NoRoomForImport
+import com.tracel.platform.common.maintenance.PurgeGate
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.util.units.MILLIS_PER_SECOND
-import com.tracel.platform.paper.features.maintenance.PurgeGate
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectDatabase
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocation
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator

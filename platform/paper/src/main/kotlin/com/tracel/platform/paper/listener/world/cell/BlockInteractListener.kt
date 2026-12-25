@@ -14,6 +14,7 @@ import com.tracel.engine.model.item.creativeGains
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.paper.bukkit.bridge.block.mayHaveTile
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
@@ -28,7 +29,6 @@ import com.tracel.platform.paper.listener.support.cell.DragonEggCell
 import com.tracel.platform.paper.listener.support.cell.TouchCell
 import com.tracel.platform.paper.listener.support.drop.BlockRelease
 import com.tracel.platform.paper.listener.support.flow.CREATIVE_SOURCE
-import com.tracel.platform.paper.util.concurrent.tickSet
 import io.papermc.paper.block.TileStateInventoryHolder
 import org.bukkit.GameMode
 import org.bukkit.Material
