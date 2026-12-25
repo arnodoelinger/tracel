@@ -36,7 +36,7 @@ class EntityKindsTest {
     }
 
     @Test
-    fun `a mob's own loot survives — it is nobody's cargo`() {
+    fun `a mob's own loot survives, it is nobody's cargo`() {
         val drops = mutableListOf("leather" to 2, "beef" to 3)
         withhold(drops, emptyList())
         assertEquals(listOf("leather" to 2, "beef" to 3), drops)
@@ -56,7 +56,8 @@ class EntityKindsTest {
         assertEquals(listOf("wheat" to 8), drops, "the eight vanilla owes on its own account stay")
     }
 
-    private fun attaches(chested: Boolean, delta: Long, stored: Long): Boolean =
+    @Suppress("SameParameterValue")
+    private fun attaches(chested: Boolean, delta: Long): Boolean =
         !chested && delta > 0L
 
     private fun detaches(chested: Boolean, delta: Long, stored: Long): Boolean =
@@ -64,13 +65,13 @@ class EntityKindsTest {
 
     @Test
     fun `a chest arriving at a bare donkey goes on its back`() {
-        assertEquals(true, attaches(chested = false, delta = 1, stored = 0))
+        assertEquals(true, attaches(chested = false, delta = 1))
         assertEquals(false, detaches(chested = false, delta = 1, stored = 0))
     }
 
     @Test
     fun `a chest arriving at a donkey that already wears one goes in a slot`() {
-        assertEquals(false, attaches(chested = true, delta = 1, stored = 0))
+        assertEquals(false, attaches(chested = true, delta = 1))
     }
 
     @Test

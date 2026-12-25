@@ -1,10 +1,10 @@
 package com.tracel.storage.history
 
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.diamondBlock
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.diamondBlock
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

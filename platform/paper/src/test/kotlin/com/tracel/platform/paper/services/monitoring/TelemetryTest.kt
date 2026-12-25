@@ -12,7 +12,7 @@ class TelemetryTest {
         val chart = "test_drain"
         repeat(3) { Telemetry.count(chart, "a") }
         Telemetry.count(chart, "b")
-        assertEquals(mapOf("a" to 3, "b" to 1), Telemetry.drain(chart))
+        assertEquals(Telemetry.drain(chart), mapOf("a" to 3, "b" to 1))
         assertTrue(Telemetry.drain(chart).isEmpty())
     }
 
@@ -30,7 +30,7 @@ class TelemetryTest {
         val chart = "test_flags"
         Telemetry.flags(chart, ParsedLookupArgs(users = setOf("Steve"), since = 1L, scope = LookupScope.Blocks(10)))
         Telemetry.flags(chart, ParsedLookupArgs())
-        assertEquals(mapOf("user" to 1, "time" to 1, "radius" to 1, "none" to 1), Telemetry.drain(chart))
+        assertEquals(Telemetry.drain(chart), mapOf("user" to 1, "time" to 1, "radius" to 1, "none" to 1))
     }
 
     @Test

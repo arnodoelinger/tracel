@@ -4,11 +4,11 @@ import com.tracel.engine.capture.Deed
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.diamondBlock
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.diamondBlock
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -141,12 +141,12 @@ class DrainerTest {
             stack.drain()
 
             val found = stack.log.query(LookupFilter(holders = setOf(steve)))
-            val move = found.first { it.cause == CauseKind.MACHINE }
-            assertEquals(1_700_000_000_000L, move.epochMillis)
-            assertEquals(steve, move.causedBy)
-            assertEquals(5L, move.flows.single().quantity.raw)
-            assertEquals(chest, move.flows.single().source)
-            assertEquals(steve, move.flows.single().destination)
+            (val epochMillis, val causedBy, val flows) = found.first { it.cause == CauseKind.MACHINE }
+            assertEquals(1_700_000_000_000L, epochMillis)
+            assertEquals(steve, causedBy)
+            assertEquals(5L, flows.single().quantity.raw)
+            assertEquals(chest, flows.single().source)
+            assertEquals(steve, flows.single().destination)
         }
     }
 
@@ -160,23 +160,23 @@ class DrainerTest {
 
                 val scope = CoroutineScope(SupervisorJob() + EmptyCoroutineContext)
                 val job = stack.drainer.start(scope)
-                val before = stack.storage.engine.stats()
+                (val syncs, val writes) = stack.storage.engine.stats()
                 val walBefore = walBytes(dir)
 
                 delay(1_000.milliseconds)
 
-                val after = stack.storage.engine.stats()
+                (val syncs1 = syncs, val writes1 = writes) = stack.storage.engine.stats()
                 assertEquals(
-                    before.syncs, after.syncs,
-                    "a quiet server forced the disk ${after.syncs - before.syncs} times in one idle second",
+                    syncs, syncs1,
+                    "a quiet server forced the disk ${syncs1 - syncs} times in one idle second",
                 )
                 job.cancel()
                 withTimeout(10_000.milliseconds) { job.join() }
                 scope.cancel()
 
                 assertEquals(
-                    before.writes, after.writes,
-                    "a quiet server must not commit anything: ${after.writes - before.writes} commits in a second of nothing",
+                    writes, writes1,
+                    "a quiet server must not commit anything: ${writes1 - writes} commits in a second of nothing",
                 )
                 assertEquals(walBefore, walBytes(dir), "the log grew while nothing happened")
             }

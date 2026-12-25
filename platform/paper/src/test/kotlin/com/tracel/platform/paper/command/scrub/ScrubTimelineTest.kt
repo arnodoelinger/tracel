@@ -60,19 +60,17 @@ class ScrubTimelineTest {
     @Test
     fun `a quiet gap starts a new step, and newest comes first`() {
         val timeline = timeline(record(100, 1, stone, air), record(99, 2, stone, air), record(10, 3, dirt, air))
-        try {
+        timeline.use { timeline ->
             assertEquals(2, timeline.size)
             assertEquals(2, timeline.step(1).size)
             assertEquals(1, timeline.step(2).size)
-        } finally {
-            timeline.close()
         }
     }
 
     @Test
     fun `going back shows what a block was before, coming forward what it became`() {
         val timeline = timeline(record(300, 1, dirt, air), record(200, 1, stone, dirt), record(100, 1, air, stone))
-        try {
+        timeline.use { timeline ->
             assertEquals(3, timeline.size)
             assertEquals(mapOf(at(1) to dirt), timeline.shown(0, 1))
             assertEquals(mapOf(at(1) to stone), timeline.shown(1, 2))
@@ -81,20 +79,16 @@ class ScrubTimelineTest {
             assertEquals(dirt, timeline.shown(3, 1)[at(1)])
             assertEquals(air, timeline.shown(3, 0)[at(1)])
             assertEquals(dirt, timeline.shown(2, 1)[at(1)])
-        } finally {
-            timeline.close()
         }
     }
 
     @Test
     fun `a block that changed twice in one step shows its oldest before and its newest after`() {
         val timeline = timeline(record(101, 1, dirt, air), record(100, 1, stone, dirt))
-        try {
+        timeline.use { timeline ->
             assertEquals(1, timeline.size)
             assertEquals(stone, timeline.shown(0, 1)[at(1)])
             assertEquals(air, timeline.shown(1, 0)[at(1)])
-        } finally {
-            timeline.close()
         }
     }
 
@@ -106,10 +100,8 @@ class ScrubTimelineTest {
             record(200, 2, dirt, dirt),
             elsewhere,
         )
-        try {
+        timeline.use { timeline ->
             assertEquals(0, timeline.size)
-        } finally {
-            timeline.close()
         }
     }
 
@@ -118,15 +110,13 @@ class ScrubTimelineTest {
         val builder = ScrubTimelineBuilder(world, maxSteps = 16)
         for (i in 0 until 5_000) builder.add(record(100_000L - i * 10, i, stone, air, y = 64))
         val timeline = builder.build()
-        try {
+        timeline.use { timeline ->
             assertTrue(timeline.size in 1..16, "steps: ${timeline.size}")
             assertEquals(5_000L, timeline.records)
             val everything = timeline.shown(0, timeline.size)
             assertEquals(5_000, everything.size)
             assertTrue(everything.values.all { it == stone })
             assertTrue(timeline.shown(timeline.size, 0).values.all { it == air })
-        } finally {
-            timeline.close()
         }
     }
 

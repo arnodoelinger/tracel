@@ -30,7 +30,6 @@ class CorruptionTest {
             engine.halt()
         }
 
-        // Half a frame, the way a power cut leaves one
         val wal = Files.list(dir)
             .use { stream -> stream.filter { it.toString().endsWith(Manifest.LOG_SUFFIX) }.toList().single() }
         val size = Files.size(wal)
@@ -192,6 +191,7 @@ class CorruptionTest {
         assertTrue(failure is IllegalStateException, "an older log was synced when it closed, got $failure")
     }
 
+    @Suppress("SameParameterValue")
     private fun oneLog(dir: Path, batches: Int): Path {
         engine(dir).let { engine ->
             repeat(batches) { i ->

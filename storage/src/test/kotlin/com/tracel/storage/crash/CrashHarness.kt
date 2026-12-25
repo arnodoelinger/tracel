@@ -3,10 +3,10 @@ package com.tracel.storage.crash
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.item.Quantity
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Path
 

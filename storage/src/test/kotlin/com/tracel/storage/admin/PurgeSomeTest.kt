@@ -21,6 +21,9 @@ import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.PurgeFilter
 import com.tracel.engine.store.admin.PurgeReport
 import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.chrono.Lane
 import com.tracel.storage.chrono.Tile
@@ -30,9 +33,6 @@ import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.lsm.LsmOptions
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -100,9 +100,6 @@ class PurgeSomeTest {
         stack.containerSlots.record(HolderId.Block(overworld, 1, 64, 1), 630, mapOf(1 to (diamond to 1L)))
     }
 
-    /**
-     * Every row of [lanes] that capsules and fragments hold, as (lane, seq, whether it is the one a transaction counts by).
-     */
     private fun StorageUnit.capsuled(vararg lanes: Lane): List<Triple<Lane, Long, Boolean>> {
         val out = ArrayList<Triple<Lane, Long, Boolean>>()
         for (tag in listOf(Tag.CHRONO_CAPSULE, Tag.CHRONO_FRAGMENT)) {
@@ -113,7 +110,6 @@ class PurgeSomeTest {
                     val tile = Tile.of(tag.int(c.key(), 0), tag.int(c.key(), 1), tag.int(c.key(), 2))
                     val rows = lane.open(c.value()).rows()
                     for (r in 0 until rows.size) {
-                        // A transaction is filed in several tiles and counts once, in the one it happened in.
                         val once = lane != Lane.ITEMS || (rows.aux!![1][r] == 0 && Tile.of(
                             rows.aux[2][r],
                             rows.aux[3][r],
@@ -131,7 +127,7 @@ class PurgeSomeTest {
         val held = capsuled(*Lane.entries.toTypedArray())
         val counts = mapOf(
             Tag.WCHG to held.count { it.first in Lane.WORLD },
-            Tag.TXN to held.count { it.first == Lane.ITEMS && it.third },
+            Tag.TXN to held.count { (val first, val third) -> first == Lane.ITEMS && third },
             Tag.CONTAINER_SLOT to held.count { it.first == Lane.CONTAINERS },
             Tag.ACTOR_VISIT to held.count { it.first == Lane.VISITS },
         )
@@ -349,7 +345,7 @@ class PurgeSomeTest {
             val report = purgeSome(stack.storage, PurgeSpec(setOf(PurgeCategory.BLOCKS), PurgeFilter(before = cut)))
 
             assertTrue(
-                report.matched > 8_000 && report.matched < 12_000,
+                report.matched in 8001..<12_000,
                 "two whole days and part of the third: ${report.matched}"
             )
             assertEquals(

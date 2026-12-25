@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     id("tracel.pure-kotlin")
     `maven-publish`
@@ -7,6 +9,9 @@ kotlin {
     compilerOptions {
         optIn.addAll("com.tracel.api.Unstable", "com.tracel.api.Internal")
     }
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 }
 
 java {
@@ -16,8 +21,6 @@ java {
 dependencies {
     compileOnly(libs.paper.api)
     compileOnly(libs.kotlinx.coroutines.core)
-    testImplementation(libs.paper.api)
-    testImplementation(libs.kotlinx.coroutines.core)
 }
 
 publishing {

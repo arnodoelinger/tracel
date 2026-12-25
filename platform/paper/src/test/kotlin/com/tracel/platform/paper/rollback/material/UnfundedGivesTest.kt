@@ -22,7 +22,7 @@ class UnfundedGivesTest {
 
     @Test
     fun `nothing short means every give goes out as planned`() {
-        val gives = mapOf<HolderId, Map<ItemKey, Long>>(pileA to mapOf(stand to 1L), player to mapOf(tunic to 2L))
+        val gives = mapOf(pileA to mapOf(stand to 1L), player to mapOf(tunic to 2L))
         val out = withholdUnfunded(gives, emptyMap())
         assertEquals(gives, out.funded)
         assertTrue(out.withheld.isEmpty())
@@ -40,7 +40,7 @@ class UnfundedGivesTest {
 
     @Test
     fun `piles are cut before a player`() {
-        val gives = mapOf<HolderId, Map<ItemKey, Long>>(player to mapOf(stand to 1L), pileA to mapOf(stand to 1L))
+        val gives = mapOf(player to mapOf(stand to 1L), pileA to mapOf(stand to 1L))
         val out = withholdUnfunded(gives, mapOf(stand to 1L))
         assertEquals(setOf<HolderId>(pileA), out.withheld.keys)
         assertEquals(setOf<HolderId>(player), out.funded.keys)
@@ -56,7 +56,7 @@ class UnfundedGivesTest {
 
     @Test
     fun `a holder that is no place to keep items neither absorbs the cut nor loses its give`() {
-        val gives = mapOf<HolderId, Map<ItemKey, Long>>(placed to mapOf(stand to 1L), source to mapOf(stand to 1L))
+        val gives = mapOf(placed to mapOf(stand to 1L), source to mapOf(stand to 1L))
         val out = withholdUnfunded(gives, mapOf(stand to 1L))
         assertEquals(gives, out.funded)
         assertTrue(out.withheld.isEmpty())
@@ -87,7 +87,7 @@ class UnfundedGivesTest {
 
     @Test
     fun `shortfalls add up across holders and a good take adds none`() {
-        val takes = mapOf<HolderId, Map<ItemKey, Long>>(
+        val takes = mapOf(
             player to mapOf(stand to -1L),
             pileA to mapOf(stand to -1L),
             pileB to mapOf(stand to -1L),

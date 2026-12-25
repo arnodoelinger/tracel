@@ -31,7 +31,7 @@ dependencies {
     compileOnly(libs.worldguard.core) { isTransitive = false }
     compileOnly(libs.fawe.core) { exclude(group = "net.kyori") }
     testImplementation(libs.paper.api)
-    testImplementation(testFixtures(project(":tests")))
+    testImplementation(testFixtures(project(":engine")))
     testImplementation(libs.sqlite.jdbc)
 }
 

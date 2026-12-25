@@ -13,11 +13,11 @@ import com.tracel.engine.model.world.ChangeSubject
 import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.api.read.Actors
 import com.tracel.platform.paper.api.read.ApiConversions
 import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.command.presenter.ItemPresenter
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.util.*

@@ -83,7 +83,7 @@ class PowerCutTest {
 
         private val batches = ArrayList<Batch>()
         private var promised = 0
-        private var image = PowerCutDisk.Image.EMPTY
+        private var image = PowerCutDisk.Image.image
         private var started = image
         private var life = 0
 
@@ -131,9 +131,9 @@ class PowerCutTest {
                 checkRecovered(engine)
                 work(engine, disk)
             } finally {
-                val stats = engine.stats()
-                tally.flushes.addAndGet(stats.flushes)
-                tally.compactions.addAndGet(stats.compactions)
+                (val flushes, val compactions) = engine.stats()
+                tally.flushes.addAndGet(flushes)
+                tally.compactions.addAndGet(compactions)
                 image = disk.cut()
                 tally.count(disk)
                 reaper.execute { engine.halt() }
@@ -198,9 +198,6 @@ class PowerCutTest {
             if (durable && config.sync == WalSyncPolicy.EveryBatch && engine.stopped == null) promised = batches.size
         }
 
-        /**
-         * A wipe that threw may or may not have happened, and leaves the engine shut: the life ends there.
-         */
         private fun wipe(engine: LsmEngine): Boolean {
             val rows = rows(deletes = false)
             val keep = MutationBatch()

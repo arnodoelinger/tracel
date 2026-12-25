@@ -9,10 +9,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
-/**
- * A purge of everything leaves the numbering behind. It has to land in one commit with the wipe: a process killed
- * between the two used to leave an empty store without the numbering it was meant to keep.
- */
 class WipeCrashTest {
     private val history = byteArrayOf(0x10, 1)
     private val numbering = byteArrayOf(0x11, 1)
@@ -29,13 +25,11 @@ class WipeCrashTest {
         first.halt()
 
         val second = LsmEngine(dir, LsmOptions())
-        try {
+        second.use { second ->
             assertNull(second.snapshot().use { it.get(history) }, "the history is gone")
             assertNotNull(second.snapshot().use { it.get(numbering) }, "the numbering is not")
             second.write(batch(history), durable = true)
             assertEquals(true, has(second, history), "and the store still takes writes")
-        } finally {
-            second.close()
         }
     }
 
@@ -48,11 +42,9 @@ class WipeCrashTest {
         first.halt()
 
         val second = LsmEngine(dir, LsmOptions())
-        try {
+        second.use { second ->
             assertEquals(true, has(second, history), "the history is still there")
             assertEquals(true, has(second, numbering))
-        } finally {
-            second.close()
         }
     }
 
@@ -64,10 +56,8 @@ class WipeCrashTest {
         first.halt()
 
         val second = LsmEngine(dir, LsmOptions())
-        try {
+        second.use { second ->
             assertEquals(false, has(second, history))
-        } finally {
-            second.close()
         }
     }
 }

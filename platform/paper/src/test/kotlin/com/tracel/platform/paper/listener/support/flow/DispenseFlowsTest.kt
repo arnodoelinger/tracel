@@ -5,8 +5,8 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.holder.SinkKind
 import com.tracel.engine.model.holder.SourceKind
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.support.Fixtures
 import com.tracel.platform.paper.listener.support.drop.BlockDrop
-import com.tracel.tests.support.Fixtures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,10 +30,10 @@ class DispenseFlowsTest {
             ),
         )
 
-        val move = flows.single()
-        assertEquals(FlowKind.MOVE, move.kind)
-        assertEquals(dispenser, move.source)
-        assertEquals(ground, move.destination)
+        (val source, val destination, val kind) = flows.single()
+        assertEquals(FlowKind.MOVE, kind)
+        assertEquals(dispenser, source)
+        assertEquals(ground, destination)
         assertTrue(flows.none { it.kind == FlowKind.BURN }, "the diamond is on the floor, not destroyed")
     }
 
@@ -45,10 +45,10 @@ class DispenseFlowsTest {
             result = BlockDrop.ReleaseResult(unclaimed = mapOf(arrow to 1L), claimed = emptyList()),
         )
 
-        val burn = flows.single()
-        assertEquals(FlowKind.BURN, burn.kind)
-        assertEquals(dispenser, burn.source)
-        assertEquals(HolderId.Sink(SinkKind.UNATTRIBUTED), burn.destination)
+        (val source, val destination, val kind) = flows.single()
+        assertEquals(FlowKind.BURN, kind)
+        assertEquals(dispenser, source)
+        assertEquals(HolderId.Sink(SinkKind.UNATTRIBUTED), destination)
     }
 
     @Test
@@ -64,10 +64,10 @@ class DispenseFlowsTest {
         )
 
         assertEquals(2, flows.size)
-        val mint = flows.first()
-        assertEquals(FlowKind.MINT, mint.kind, "the mint has to land before the move that spends it")
-        assertEquals(HolderId.Source(SourceKind.WORLDGEN), mint.source)
-        assertEquals(dispenser, mint.destination)
+        (val source, val destination, val kind) = flows.first()
+        assertEquals(FlowKind.MINT, kind, "the mint has to land before the move that spends it")
+        assertEquals(HolderId.Source(SourceKind.WORLDGEN), source)
+        assertEquals(dispenser, destination)
         assertEquals(FlowKind.MOVE, flows.last().kind)
     }
 }

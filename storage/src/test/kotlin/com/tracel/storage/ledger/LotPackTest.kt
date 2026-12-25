@@ -2,13 +2,13 @@ package com.tracel.storage.ledger
 
 import com.tracel.engine.model.item.Quantity
 import com.tracel.engine.model.lot.LotMove
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.codec.Scalar
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
 import com.tracel.storage.util.eachRow
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

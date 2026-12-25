@@ -16,29 +16,21 @@ class ForeignReconcilerTest {
     private val logger = Logger.getAnonymousLogger().apply { useParentHandlers = false }
 
     private class Marks(val taken: MutableSet<Long> = HashSet()) {
-        suspend fun mark(job: Long, seqs: LongArray, millis: Long) {
-            taken += seqs.toList()
-        }
 
-        suspend fun restore(job: Long) = taken.clear()
-
-        suspend fun of(seqs: Collection<Long>): Map<Long, Long> =
+        fun of(seqs: Collection<Long>): Map<Long, Long> =
             seqs.filter { it in taken }.associateWith { 1L }
     }
 
     private class Kept {
         val rows = LinkedHashMap<Long, ForeignStep>()
 
-        suspend fun stage(steps: List<ForeignStep>) = steps.forEach { rows.putIfAbsent(it.seq, it) }
+        fun stage(steps: List<ForeignStep>) = steps.forEach { rows.putIfAbsent(it.seq, it) }
 
-        suspend fun bind(job: Long, seqs: LongArray) =
-            seqs.forEach { seq -> rows[seq]?.let { rows[seq] = it.copy(job = job) } }
+        fun ofJob(job: Long) = rows.values.filter { it.job == job }
 
-        suspend fun ofJob(job: Long) = rows.values.filter { it.job == job }
+        fun ofKind(kind: String) = rows.values.filter { it.kind == kind }
 
-        suspend fun ofKind(kind: String) = rows.values.filter { it.kind == kind }
-
-        suspend fun told(seq: Long, undone: Boolean, generation: Int) {
+        fun told(seq: Long, undone: Boolean, generation: Int) {
             val kept = rows[seq] ?: return
             if (generation > kept.generation) rows[seq] = kept.copy(undone = undone, generation = generation)
         }

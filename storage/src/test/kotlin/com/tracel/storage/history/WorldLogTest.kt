@@ -14,14 +14,14 @@ import com.tracel.engine.model.world.block.*
 import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.admin.purgeAll
 import com.tracel.storage.codec.Keys
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -421,13 +421,13 @@ class WorldLogTest {
             stack.worldLog.append(change)
 
             val read = stack.worldLog.at(at(10, 64, -4)).single()
-            val subject = read.subject as ChangeSubject.Entity
-            assertEquals(boat, subject.entity)
-            assertEquals(shape.type, subject.type)
-            assertEquals(shape.extras, subject.before?.extras)
-            assertEquals(10.5, subject.before?.x)
-            assertEquals(90f, subject.before?.yaw)
-            assertEquals(null, subject.after)
+            (val entity, val type, val before, val after) = read.subject as ChangeSubject.Entity
+            assertEquals(boat, entity)
+            assertEquals(shape.type, type)
+            assertEquals(shape.extras, before?.extras)
+            assertEquals(10.5, before?.x)
+            assertEquals(90f, before?.yaw)
+            assertEquals(null, after)
         }
     }
 
@@ -444,13 +444,13 @@ class WorldLogTest {
             stack.worldLog.append(change)
 
             val read = stack.worldLog.at(at(4, 70, -2)).single()
-            val subject = read.subject as ChangeSubject.Entity
-            assertEquals(null, subject.before, "a spawn has no before")
-            assertTrue(subject.after != null, "empty extras used to decode as no shape, and rollback planned nothing")
-            assertEquals(type, subject.after?.type)
-            assertEquals(4.5, subject.after?.x)
-            assertEquals(-1.5, subject.after?.z)
-            assertEquals(boat, subject.entity)
+            (val entity, val before, val after) = read.subject as ChangeSubject.Entity
+            assertEquals(null, before, "a spawn has no before")
+            assertTrue(after != null, "empty extras used to decode as no shape, and rollback planned nothing")
+            assertEquals(type, after?.type)
+            assertEquals(4.5, after?.x)
+            assertEquals(-1.5, after?.z)
+            assertEquals(boat, entity)
         }
     }
 

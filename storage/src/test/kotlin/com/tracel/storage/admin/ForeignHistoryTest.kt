@@ -22,12 +22,12 @@ import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.store.admin.PurgeCategory
 import com.tracel.engine.store.admin.PurgeFilter
 import com.tracel.engine.store.admin.PurgeSpec
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.codec.Scalar
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.history.StoredEventLog
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -164,12 +164,12 @@ class ForeignHistoryTest {
             assertEquals(3, stack.foreign().append(7, listOf(1L, 2L, 3L), listOf(put, said, left)))
             assertEquals(ImportMark(rows = listOf(1L, 2L, 3L), records = 3), stack.foreign().room(7).mark)
 
-            val moved = stack.log.query(LookupFilter(holders = setOf(chest))).single()
-            assertEquals(3L, moved.flows.single().quantity.raw)
-            assertTrue(stack.log.lotsAt(moved.seq).isEmpty(), "nothing a rollback could take hold of")
-            assertTrue(moved.id.raw > before)
+            (val id, val seq, val flows) = stack.log.query(LookupFilter(holders = setOf(chest))).single()
+            assertEquals(3L, flows.single().quantity.raw)
+            assertTrue(stack.log.lotsAt(seq).isEmpty(), "nothing a rollback could take hold of")
+            assertTrue(id.raw > before)
             assertTrue(
-                (1..600).none { stack.counters.nextTxnId() == moved.id },
+                (1..600).none { stack.counters.nextTxnId() == id },
                 "the allocator never hands the import's id out again"
             )
 

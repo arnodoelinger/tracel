@@ -1,8 +1,8 @@
 package com.tracel.storage.ledger
 
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.engine.support.Fixtures.diamond
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.diamond
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals

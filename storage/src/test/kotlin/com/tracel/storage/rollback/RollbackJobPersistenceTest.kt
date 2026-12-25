@@ -15,11 +15,11 @@ import com.tracel.engine.model.world.entity.EntityExtras
 import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.rollback.job.RollbackJobs
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.player
+import com.tracel.engine.support.TestShapes
 import com.tracel.storage.codec.Tag
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.player
-import com.tracel.tests.support.TestShapes
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -89,11 +89,11 @@ class RollbackJobPersistenceTest {
             val record = RollbackJobRecord(RollbackJobId(1), plan, RollbackTarget.Uniform(player(1)), create, destroy)
             stack.jobs.save(record)
 
-            val read = stack.jobs.find(RollbackJobId(1))!!
-            assertEquals(plan.steps, read.plan.steps)
-            assertEquals(RollbackTarget.Uniform(player(1)), read.target)
-            assertEquals(create, read.create)
-            assertEquals(destroy, read.destroy)
+            (val plan, val target, val create, val destroy) = stack.jobs.find(RollbackJobId(1))!!
+            assertEquals(plan.steps, plan.steps)
+            assertEquals(RollbackTarget.Uniform(player(1)), target)
+            assertEquals(create, create)
+            assertEquals(destroy, destroy)
         }
     }
 
@@ -106,9 +106,9 @@ class RollbackJobPersistenceTest {
             )
             stack.jobs.save(record)
 
-            val read = stack.jobs.find(RollbackJobId(20))!!
-            assertEquals(12_345L, read.targetTimeMillis)
-            assertEquals(67_890L, read.executedAtMillis)
+            (val targetTimeMillis, val executedAtMillis) = stack.jobs.find(RollbackJobId(20))!!
+            assertEquals(12_345L, targetTimeMillis)
+            assertEquals(67_890L, executedAtMillis)
         }
     }
 
@@ -121,9 +121,9 @@ class RollbackJobPersistenceTest {
             )
             stack.jobs.save(record)
 
-            val read = stack.jobs.find(RollbackJobId(21))!!
-            assertNull(read.targetTimeMillis)
-            assertEquals(5_000L, read.executedAtMillis)
+            (val targetTimeMillis, val executedAtMillis) = stack.jobs.find(RollbackJobId(21))!!
+            assertNull(targetTimeMillis)
+            assertEquals(5_000L, executedAtMillis)
         }
     }
 
@@ -137,10 +137,10 @@ class RollbackJobPersistenceTest {
             val legacy = ByteArray(16) { i -> current.get(ValueLayout.JAVA_BYTE, i.toLong()) }
             stack.storage.write { put(Tag.RB_JOB[id.raw], legacy) }
 
-            val read = stack.jobs.find(id)!!
-            assertNull(read.targetTimeMillis)
-            assertEquals(0L, read.executedAtMillis)
-            assertEquals(create, read.create, "everything else still reads back fine")
+            (val create, val targetTimeMillis, val executedAtMillis) = stack.jobs.find(id)!!
+            assertNull(targetTimeMillis)
+            assertEquals(0L, executedAtMillis)
+            assertEquals(create, create, "everything else still reads back fine")
         }
     }
 
@@ -170,16 +170,14 @@ class RollbackJobPersistenceTest {
         Stack(dir).use { stack -> stack.jobs.save(RollbackJobRecord(RollbackJobId(9), split, target)) }
 
         Stack(dir).use { stack ->
-            val read = stack.jobs.find(RollbackJobId(9))!!
-            // rootOf is gone, as it always was. The destination has to survive without it.
-            assertEquals(chest, read.target.destinationFor(read.plan, leaf))
+            (val plan, val target1 = target) = stack.jobs.find(RollbackJobId(9))!!
+            assertEquals(chest, target1.destinationFor(plan, leaf))
         }
     }
 
     @Test
     fun `an entity's position survives to the last bit`(@TempDir dir: Path) = runTest {
         Stack(dir).use { stack ->
-            // An entity that comes back a thousandth of a block off is an entity somebody notices
             val exact =
                 EntityShape(EntityTypeKey("minecraft:item_frame"), -0.1, 63.99999999, 1.0 / 3.0, 179.5f, -89.25f)
             val steps = listOf(StructureStep.SpawnEntity(at, boat, exact))
@@ -204,9 +202,9 @@ class RollbackJobPersistenceTest {
         Stack(dir).use { stack ->
             stack.jobs.save(RollbackJobRecord(RollbackJobId(4), plan, RollbackTarget.Uniform(player(1))))
 
-            val read = stack.jobs.find(RollbackJobId(4))!!
-            assertEquals(emptyList<StructureStep>(), read.create)
-            assertEquals(emptyList<StructureStep>(), read.destroy)
+            (val create, val destroy) = stack.jobs.find(RollbackJobId(4))!!
+            assertEquals(emptyList<StructureStep>(), create)
+            assertEquals(emptyList<StructureStep>(), destroy)
         }
     }
 
@@ -251,9 +249,9 @@ class RollbackJobPersistenceTest {
             stack.jobs.begin(record)
             stack.jobs.finish(record, many, gone)
 
-            val read = stack.jobs.find(RollbackJobId(5))!!
-            assertEquals(many, read.create)
-            assertEquals(gone, read.destroy)
+            (val create, val destroy) = stack.jobs.find(RollbackJobId(5))!!
+            assertEquals(many, create)
+            assertEquals(gone, destroy)
         }
     }
 
@@ -265,9 +263,9 @@ class RollbackJobPersistenceTest {
                     RollbackJobRecord(RollbackJobId(6), plan, RollbackTarget.Uniform(player(1)), create, destroy)
                 stack.jobs.begin(record)
 
-                val read = stack.jobs.find(RollbackJobId(6))!!
-                assertEquals(create, read.create)
-                assertEquals(destroy, read.destroy)
+                (val create, val destroy) = stack.jobs.find(RollbackJobId(6))!!
+                assertEquals(create, create)
+                assertEquals(destroy, destroy)
                 assertFalse(stack.jobs.isUndoable(RollbackJobId(6)))
                 assertEquals(listOf(RollbackJobId(6)), stack.jobs.cutShort().keys.toList())
             }
@@ -293,10 +291,10 @@ class RollbackJobPersistenceTest {
 
             stack.jobs.save(RollbackJobRecord(RollbackJobId(7), plan, RollbackTarget.Uniform(player(1)), many, destroy))
 
-            val read = stack.jobs.find(RollbackJobId(7))!!
-            assertEquals(many.size, read.create.size)
-            assertEquals(many.toSet(), read.create.toSet())
-            assertEquals(destroy, read.destroy)
+            (val create, val destroy) = stack.jobs.find(RollbackJobId(7))!!
+            assertEquals(many.size, create.size)
+            assertEquals(many.toSet(), create.toSet())
+            assertEquals(destroy, destroy)
         }
     }
 

@@ -15,8 +15,8 @@ import com.tracel.engine.model.transaction.TxnId
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.LookupRegion
 import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.support.Fixtures.player
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.player
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -34,6 +34,7 @@ class ItemsLaneTest {
     private val items = listOf("minecraft:diamond", "minecraft:cobblestone", "minecraft:oak_log").map { ItemKey(it) }
     private val millis0 = 1_700_000_000_000L
 
+    @Suppress("SameParameterValue")
     private fun transactions(n: Int): List<Transaction> {
         val random = Random(3)
         var millis = millis0
@@ -67,7 +68,7 @@ class ItemsLaneTest {
     }
 
     private fun touches(t: Transaction): List<HolderId?> =
-        listOf(t.causedBy) + t.flows.flatMap { listOf(it.source, it.destination) }
+        listOf(t.causedBy) + t.flows.flatMap { (val source, val destination) -> listOf(source, destination) }
 
     private fun blocks(t: Transaction): List<BlockPos> =
         (listOfNotNull(t.at) + touches(t).filterIsInstance<HolderId.Block>()
@@ -108,8 +109,9 @@ class ItemsLaneTest {
             ),
         )
         for ([i, f] in filters.withIndex()) {
-            val want = written.filter { admits(f, it) }.sortedByDescending { it.seq.raw }.drop(f.offset).take(f.limit)
+            val want = written.asSequence().filter { admits(f, it) }.sortedByDescending { it.seq.raw }.drop(f.offset).take(f.limit)
                 .map { t -> t.copy(flows = t.flows.filter { f.itemKeys.isEmpty() || it.itemKey in f.itemKeys }, lots = emptyList()) }
+                .toList()
             val got = stack.log.query(f).map { it.copy(lots = emptyList()) }
             assertEquals(want, got, "$label: query $i, $f")
         }

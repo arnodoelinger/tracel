@@ -60,7 +60,6 @@ class SegmentBlocksTest {
             assertTrue(run.valid, "seek $i")
             assertArrayEquals(userKey(i), run.userKeyBytes(), "seek $i")
 
-            // A key that is not there lands on the next one, and past the last one there is nothing
             run.seek(InternalKeys.seekTarget(between(i)))
             if (i == rows - 1) {
                 assertFalse(run.valid)

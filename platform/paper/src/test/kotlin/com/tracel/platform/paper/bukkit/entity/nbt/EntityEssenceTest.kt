@@ -16,8 +16,12 @@ class EntityEssenceTest {
 
     private fun gunzip(bytes: ByteArray): ByteArray = GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
 
+    @Suppress("SameParameterValue")
     private fun byte(name: String, v: Int) = NbtField(NbtType.BYTE, name, byteArrayOf(v.toByte()))
+
+    @Suppress("SameParameterValue")
     private fun float(name: String, v: Float) = NbtField(NbtType.FLOAT, name, ByteBuffer.allocate(4).putFloat(v).array())
+
     private fun double(v: Double) = ByteBuffer.allocate(8).putDouble(v).array()
     private fun str(name: String, v: String) = NbtField(NbtType.STRING, name, Nbt.string(v))
 

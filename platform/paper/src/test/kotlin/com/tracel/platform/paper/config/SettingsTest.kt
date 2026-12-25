@@ -152,21 +152,21 @@ class SettingsTest {
 
     @Test
     fun `each category is kept for as long as it says, or forever`() {
-        val settings = purge(
+        (val enabled, val intervalMillis, val keep) = purge(
             """
-            [purge]
-            auto-purge = true
-            interval = "30m"
-            keep-blocks = "7D"
-            keep-items = "forever"
-            """.trimIndent(),
+                [purge]
+                auto-purge = true
+                interval = "30m"
+                keep-blocks = "7D"
+                keep-items = "forever"
+                """.trimIndent(),
         ).autoPurge
 
-        assertEquals(true, settings.enabled)
-        assertEquals(30L * 60_000, settings.intervalMillis)
-        assertEquals(7L * 86_400_000, settings.keep[PurgeCategory.BLOCKS])
-        assertEquals(null, settings.keep[PurgeCategory.ITEMS], "forever is no cutoff at all")
-        assertEquals(90L * 86_400_000, settings.keep[PurgeCategory.CONTAINERS], "what is not said stays the default")
+        assertEquals(true, enabled)
+        assertEquals(30L * 60_000, intervalMillis)
+        assertEquals(7L * 86_400_000, keep[PurgeCategory.BLOCKS])
+        assertEquals(null, keep[PurgeCategory.ITEMS], "forever is no cutoff at all")
+        assertEquals(90L * 86_400_000, keep[PurgeCategory.CONTAINERS], "what is not said stays the default")
         assertTrue(complaints.isEmpty()) { complaints.toString() }
     }
 

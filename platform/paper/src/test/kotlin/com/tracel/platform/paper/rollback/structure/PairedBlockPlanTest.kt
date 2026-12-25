@@ -53,9 +53,9 @@ class PairedBlockPlanTest {
         assertEquals(destroy, actualDestroy, "ordered destroy, including target and expected")
         assertEquals(
             pairing,
-            changes.map { change ->
-                val subject = change.subject as ChangeSubject.Block
-                structuralPartnerOf(change.at, subject.before) to structuralPartnerOf(change.at, subject.after)
+            changes.map { (val at, val subject1 = subject) ->
+                (val before, val after) = subject1 as ChangeSubject.Block
+                structuralPartnerOf(at, before) to structuralPartnerOf(at, after)
             },
             "before and after partners, in input order",
         )

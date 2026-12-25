@@ -1,8 +1,8 @@
 package com.tracel.storage.world
 
+import com.tracel.engine.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.itemEntity
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.block
-import com.tracel.tests.support.Fixtures.itemEntity
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

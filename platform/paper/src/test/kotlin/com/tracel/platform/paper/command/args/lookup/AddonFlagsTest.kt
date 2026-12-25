@@ -84,10 +84,10 @@ class AddonFlagsTest {
     fun `a value the flag refuses is an error, and nothing narrows`() {
         start()
 
-        val parsed = parseLookupArgs(listOf("region:nowhere"), now)
+        (val errors, val parts) = parseLookupArgs(listOf("region:nowhere"), now)
 
-        assertEquals(1, parsed.errors.size)
-        assertTrue(parsed.parts.isEmpty())
+        assertEquals(1, errors.size)
+        assertTrue(parts.isEmpty())
     }
 
     @Test

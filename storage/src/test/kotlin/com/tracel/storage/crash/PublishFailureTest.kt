@@ -23,7 +23,7 @@ class PublishFailureTest {
 
     @Test
     fun `a merge whose manifest never landed leaves its inputs where that manifest says they are`() {
-        val disk = PowerCutDisk(PowerCutDisk.Image.EMPTY, Random(1))
+        val disk = PowerCutDisk(PowerCutDisk.Image.image, Random(1))
         val failing = object : Disk by disk {
             override fun replace(from: Path, to: Path) {
                 if (Thread.currentThread().name.startsWith("Tracel-Storage-Compaction")) {

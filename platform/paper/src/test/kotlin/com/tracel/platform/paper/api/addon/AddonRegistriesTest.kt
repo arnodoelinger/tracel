@@ -156,7 +156,7 @@ class AddonRegistriesTest {
         val manager = manager()
         manager.register(Registers())
         val pack = HolderId.Custom("backpacks:backpack", "42")
-        val deltas = mapOf<HolderId, Map<ItemKey, Long>>(
+        val deltas = mapOf(
             HolderId.Player(UUID(1, 1)) to mapOf(ItemKey("DIAMOND") to 3L),
             pack to mapOf(ItemKey("DIAMOND") to -3L),
         )

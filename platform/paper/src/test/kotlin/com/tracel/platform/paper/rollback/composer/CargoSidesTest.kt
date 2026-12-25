@@ -4,7 +4,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
 import com.tracel.engine.rollback.material.deltas.hullsFilledBy
-import com.tracel.tests.support.Fixtures.block
+import com.tracel.engine.support.Fixtures.block
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.util.*

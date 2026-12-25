@@ -1,9 +1,9 @@
 package com.tracel.storage.ledger
 
 import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.support.Fixtures.diamond
+import com.tracel.engine.support.Fixtures.diamondBlock
 import com.tracel.storage.support.Stack
-import com.tracel.tests.support.Fixtures.diamond
-import com.tracel.tests.support.Fixtures.diamondBlock
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -19,7 +19,7 @@ class PendingDeliveriesTest {
             stack.pending.enqueueAll(steve, mapOf(diamond to 5L, diamondBlock to -1L), RollbackJobId(1), 1000)
 
             val claimed = stack.pending.claimFor(steve)
-            assertEquals(mapOf(diamond to 5L, diamondBlock to -1L), claimed.associate { it.itemKey to it.delta })
+            assertEquals(mapOf(diamond to 5L, diamondBlock to -1L), claimed.associate { (val itemKey, val delta) -> itemKey to delta })
             assertEquals(emptyList<Any>(), stack.pending.claimFor(steve), "a claim empties the queue")
         }
     }
