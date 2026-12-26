@@ -189,7 +189,9 @@ jobs:
   #         changelog-file: changelog.md
   #         modrinth-id: ${{ vars.MODRINTH_ID }}
   #         modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-  #         loaders: fabric
+  #         loaders: |
+  #           fabric
+  #           quilt
   #         game-versions: ${{ steps.versions.outputs.mc_versions }}
   #         game-version-filter: none
   #         dependencies: |
@@ -205,7 +207,9 @@ jobs:
   #         changelog-file: changelog.md
   #         curseforge-id: ${{ vars.CURSEFORGE_ID }}
   #         curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-  #         loaders: fabric
+  #         loaders: |
+  #           fabric
+  #           quilt
   #         game-versions: ${{ steps.versions.outputs.mc_versions }}
   #         dependencies: |
   #           fabric-api(required){curseforge:306612}
