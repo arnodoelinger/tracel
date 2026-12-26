@@ -4,7 +4,8 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.rollback.world.LiveEntity
 
 private val CHEST = ItemKey("CHEST")
-private val LEAD = ItemKey("LEAD")
+
+internal val LEAD = ItemKey("LEAD")
 
 /**
  * Applies [deltas] to an entity whose own chest is one of them: a donkey, a llama.

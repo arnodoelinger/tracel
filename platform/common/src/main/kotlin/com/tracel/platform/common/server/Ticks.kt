@@ -5,23 +5,17 @@ import com.tracel.engine.model.world.WorldId
 /**
  * The ticks of the game, and the threads they run on.
  *
- * What a chunk needs runs on the thread that owns it; where the game has one thread, that is always the same.
+ * What a chunk needs runs on the thread that owns it; where the game has one thread,
+ * that is always the same.
  */
 public interface Ticks {
-    /**
-     * Whether the calling thread is one the game ticks on.
-     */
     public val onTickThread: Boolean
+    public val current: Int?
 
     /**
      * Whether the calling thread is the one that owns the chunk.
      */
     public fun owns(world: WorldId, chunkX: Int, chunkZ: Int): Boolean
-
-    /**
-     * The number of the tick this thread is in, or `null` if there is none.
-     */
-    public val current: Int?
 
     /**
      * Runs [work] on the thread that owns the chunk.
