@@ -26,7 +26,7 @@ import java.time.Duration as JavaDuration
  *
  * Where is always said; the time is not, and without one it reads from the very beginning.
  *
- * What comes back is plain values, safe on any thread. `api-paper` and `api-fabric` also take the
+ * What comes back is plain values, safe on any thread. `api-paper` and `api-mod` also take the
  * blocks, worlds and items of the server.
  *
  * @since 1.0.x

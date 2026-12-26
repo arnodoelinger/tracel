@@ -9,10 +9,10 @@ import java.util.logging.Logger;
 /**
  * End of a paste: client updates, then heightmaps a chunk at a time, then the relight.
  *
- * <p>Closing all at once held one tick for as long as it took to settle every column of every chunk a big
- * rollback touched. Heightmaps are settled a chunk at a time, so a run always does at least one chunk, however
- * small the budget. The relight is one call into the light engine, which runs the work on its own threads, and
- * goes last.
+ * <p>Closing all at once held one tick for as long as it took to settle every column of
+ * every chunk a big rollback touched. Heightmaps are settled a chunk at a time, so a run
+ * always does at least one chunk, however small the budget. The relight is one call into
+ * the light engine, which runs the work on its own threads, and goes last.
  */
 public final class PasteFinisher {
     private static final Logger LOG = Logger.getLogger("Tracel");

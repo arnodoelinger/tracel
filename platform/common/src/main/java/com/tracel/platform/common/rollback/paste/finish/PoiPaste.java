@@ -12,8 +12,8 @@ import java.util.Set;
 /**
  * Tells the server which workstations, beds and nests a run brought and took away.
  *
- * <p>After every single one the server goes over all the others of the section to see whether it is still
- * a village. Here it does so once a run.
+ * <p>After every single one the server goes over all the others of the section
+ * to see whether it is still a village. Here it does so once a run.
  */
 public final class PoiPaste {
     private final Object level;
@@ -25,7 +25,8 @@ public final class PoiPaste {
     }
 
     /**
-     * Blocks {@code from}..{@code to} of {@code tile}, all of one section and already written.
+     * Blocks {@code from}..{@code to} of {@code tile}, all of one section
+     * and already written.
      */
     public void note(PackedBlocks tile, Object[] states, int from, int to) throws Throwable {
         Object section = null;

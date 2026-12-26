@@ -6,7 +6,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * Reflection without its checked exceptions: whatever was not found has already failed on load.
+ * Reflection without its checked exceptions: whatever was not found has already
+ * failed on load.
  */
 public final class Reach {
     private Reach() { }

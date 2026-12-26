@@ -22,13 +22,13 @@ import java.util.logging.Logger;
 
 /**
  * Writes block states straight into a chunk section.
- * <p>
- * The way of the game pays for a collision test, a pathfinding scan,
+ *
+ * <p>The way of the game pays for a collision test, a pathfinding scan,
  * a light ticket and a chunk lookup on every block. A rollback is thousands of those.
  * This keeps the section palette, the four surface heightmaps and one client-dirty bit per chunk,
  * then relights the dirty chunks once.
- * <p>
- * No Minecraft type appears in this class's constant pool. The server classes are resolved when
+ *
+ * <p>No Minecraft type appears in this class's constant pool. The server classes are resolved when
  * a paste is opened, so unit tests can load it without a server. If the lookup fails, callers fall
  * back to the way of the game.
  */
@@ -367,8 +367,9 @@ public final class PalettePaste {
     }
 
     /**
-     * Writes blocks of {@code tile} from {@code from} on: those of one section that stand exactly as expected.
-     * {@code states} are the tile's shapes, {@code null} for one that has to go on its own.
+     * Writes blocks of {@code tile} from {@code from} on: those of one section that stand
+     * exactly as expected. {@code states} are the tile's shapes, {@code null} for one that
+     * has to go on its own.
      *
      * @return where it stopped, {@code from} if it wrote nothing
      */

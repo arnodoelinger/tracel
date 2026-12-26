@@ -14,8 +14,8 @@ kotlin {
     jvmToolchain(8)
 }
 
-tasks.register("fabric") {
+for ((task, loader) in mapOf("fabric" to "Fabric", "neoforge" to "NeoForge")) tasks.register(task) {
     group = "build"
-    description = "Builds the Fabric mod for every Minecraft in versions.json."
-    dependsOn(subprojects.filter { it.name.startsWith("fabric-") }.map { "${it.path}:shadowJar" })
+    description = "Builds the $loader mod for every Minecraft in versions.json."
+    dependsOn(subprojects.filter { it.name.startsWith("$task-") }.map { "${it.path}:shadowJar" })
 }

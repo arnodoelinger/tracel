@@ -12,8 +12,7 @@ import java.util.UUID;
  * The files the server keeps its players in.
  */
 final class PlayerSaves {
-    private PlayerSaves() {
-    }
+    private PlayerSaves() { }
 
     /**
      * When the file of {@code player} was last written, {@code null} if there is

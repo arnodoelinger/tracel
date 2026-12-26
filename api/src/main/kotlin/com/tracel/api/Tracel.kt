@@ -66,7 +66,7 @@ public object Tracel {
 
     /**
      * The connection of [plugin]: the `Plugin` itself on `Paper`,
-     * the ID of the mod on `Fabric`.
+     * the ID of the mod on `Fabric` and `NeoForge`.
      *
      * Only its own code may ask: anyone else gets [AccessError.NotYourPlugin].
      */

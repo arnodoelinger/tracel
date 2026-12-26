@@ -6,9 +6,12 @@ import java.util.logging.Logger;
 /**
  * Whether the server classes behind the section paste are the ones we know.
  *
- * <p>The handles live in the groups next to this class, as {@code static final} fields so the JIT can see
- * through them. A group resolves itself the first time it is touched; {@link #ready()} touches all of them once.
- * Any group failing turns the paste off for the process, and rollbacks write the way of the game.
+ * <p>The handles live in the groups next to this class, as {@code static final}
+ * fields so the JIT can see through them. A group resolves itself the first time
+ * it is touched; {@link #ready()} touches all of them once.
+ *
+ * <p>>Any group failing turns the paste off for the process, and rollbacks write
+ * the way of the game.
  */
 public final class PasteBridge {
     private static final Logger LOG = Logger.getLogger("Tracel");

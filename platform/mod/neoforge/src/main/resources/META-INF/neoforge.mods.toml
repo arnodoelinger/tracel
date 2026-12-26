@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0"
+
+[[mods]]
+modId = "tracel"
+version = "${version}"
+displayName = "Tracel"
+description = "A fast, modern block logging and rollback system."
+authors = "arnodoelinger"
+displayURL = "https://github.com/arnodoelinger/Tracel"
+logoFile = "tracel.png"
+
+[[mixins]]
+config = "tracel.mixins.json"
+
+[[dependencies.tracel]]
+modId = "neoforge"
+type = "required"
+versionRange = "[0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tracel]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

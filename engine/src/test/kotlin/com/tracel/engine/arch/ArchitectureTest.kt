@@ -155,7 +155,7 @@ class ArchitectureTest {
     @Test
     fun `platforms reach storage only where they are wired together`() {
         platformFiles()
-            .filterNot { Regex("/com/tracel/platform/(paper|fabric)/startup/").containsMatchIn(it.path) }
+            .filterNot { Regex("/com/tracel/platform/(paper|mod)/startup/").containsMatchIn(it.path) }
             .assertFalse(testName = "plugin code outside startup imports storage") {
                 Regex("""^import com\.tracel\.storage\.""", RegexOption.MULTILINE).containsMatchIn(it.text)
             }

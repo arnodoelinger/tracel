@@ -57,6 +57,7 @@ public final class AuditedChunks {
         return worlds.computeIfAbsent(world, it -> read(fileOf(it)));
     }
 
+    @SuppressWarnings("InfiniteLoopStatement")
     private static LongHashSet read(Path file) {
         LongHashSet chunks = new LongHashSet(1024);
         if (!Files.exists(file)) return chunks;
