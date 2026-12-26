@@ -79,7 +79,7 @@ Read more how rollback works [in the wiki →](https://github.com/arnodoelinger/
 ### For your server
 
 - **Paper, Purpur, Folia** — support for 26.1–26.4
-- **Fabric, NeoForge** — coming in Tracel 1.1.0 version
+- **Fabric, NeoForge** — support for mod platforms too
 - **CoreProtect migrator** — bring your old history
 - **WorldEdit, FAWE, Minecraft** edits get logged too
 - **Auto-purge** and an informative status screen
