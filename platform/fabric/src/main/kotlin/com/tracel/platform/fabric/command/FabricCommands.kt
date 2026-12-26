@@ -24,6 +24,7 @@ import net.minecraft.commands.arguments.LongArgument
 import net.minecraft.commands.arguments.StringArgument
 import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion
 //?}
+import java.util.function.Predicate
 
 /**
  * Registers `/tracel` and its short name with the game.
@@ -50,14 +51,17 @@ internal fun completing(tree: () -> Branch): CommandDispatcher<CommandSourceStac
 /**
  * What a client is told of our command [node]: to ask us.
  */
+@Suppress("UNCHECKED_CAST")
 internal fun <S : Any> asking(node: CommandNode<S>): CommandNode<S> = askingServer(
     name = node.name,
     sent = node,
     //? if >=26.4 {
     anything = StringArgument.greedyString(),
     ask = ServerOnlyCustomSuggestion { _, _, _ -> Suggestions.empty() }.toBrigadier(),
-    //?}
-    may = { true },
+    may = PermissionPredicates.custom<CommandSourceStack>({ true }, true) as Predicate<S>,
+    //?} else {
+    /*may = { true },
+    *///?}
 )
 
 private fun CommandDispatcher<CommandSourceStack>.add(command: LiteralArgumentBuilder<CommandSourceStack>) {
