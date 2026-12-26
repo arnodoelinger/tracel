@@ -18,13 +18,14 @@ public class BlockDrop {
     public data class ClaimedDrop(val itemKey: ItemKey, val quantity: Long, val entity: HolderId)
     public data class ReleaseResult(val unclaimed: Map<ItemKey, Long>, val claimed: List<ClaimedDrop>)
 
-    private class Release(at: BlockPos) {
-        val at = at.center
+    private class Release(val token: Long, val block: BlockPos) {
+        val at = block.center
         val remaining = ConcurrentHashMap<ItemKey, Long>()
         val claimed = CopyOnWriteArrayList<ClaimedDrop>()
     }
 
     private val releases = ConcurrentHashMap<Long, Release>()
+    private val byBlock = ConcurrentHashMap<BlockPos, List<Release>>()
     private val nextToken = AtomicLong()
 
     /**
@@ -32,7 +33,9 @@ public class BlockDrop {
      */
     public fun open(at: BlockPos): Long {
         val token = nextToken.incrementAndGet()
-        releases[token] = Release(at)
+        val release = Release(token, at)
+        releases[token] = release
+        byBlock.merge(at, listOf(release)) { before, more -> before + more }
         return token
     }
 
@@ -48,13 +51,7 @@ public class BlockDrop {
      * The window a drop spawning at this point will most likely be claimed by, or `null`
      * if none is open near.
      */
-    public fun nearestToken(at: Place): Long? {
-        val radiusSq = MATCH_RADIUS * MATCH_RADIUS
-        return releases.entries
-            .filter { [_, release] -> release.at.distanceSq(at) <= radiusSq }
-            .minByOrNull { [_, release] -> release.at.distanceSq(at) }
-            ?.key
-    }
+    public fun nearestToken(at: Place): Long? = near(at).firstOrNull()?.token
 
     /**
      * Prefer a nearby release that believed it held this item over a closer empty one,
@@ -68,11 +65,10 @@ public class BlockDrop {
         entity: HolderId,
         token: Long? = null,
     ): Long {
-        val radiusSq = MATCH_RADIUS * MATCH_RADIUS
-        val nearby = releases.values.filter { it.at.distanceSq(at) <= radiusSq }
+        val nearby = near(at)
         if (nearby.isEmpty()) return 0L
 
-        val backed = nearby.filter { (it.remaining[itemKey] ?: 0L) > 0L }.minByOrNull { it.at.distanceSq(at) }
+        val backed = nearby.firstOrNull { (it.remaining[itemKey] ?: 0L) > 0L }
         if (backed != null) {
             var claimed = 0L
             backed.remaining.compute(itemKey) { _, left ->
@@ -88,7 +84,7 @@ public class BlockDrop {
             return quantity
         }
 
-        val nearest = token?.let(releases::get) ?: nearby.minByOrNull { it.at.distanceSq(at) } ?: return 0L
+        val nearest = token?.let(releases::get) ?: nearby.first()
         nearest.claimed += ClaimedDrop(itemKey, quantity, entity)
         return quantity
     }
@@ -98,10 +94,23 @@ public class BlockDrop {
      */
     public fun finish(token: Long): ReleaseResult {
         val release = releases.remove(token) ?: return ReleaseResult(emptyMap(), emptyList())
+        byBlock.computeIfPresent(release.block) { _, open -> (open - release).ifEmpty { null } }
         return ReleaseResult(release.remaining.toMap(), release.claimed.toList())
+    }
+
+    private fun near(at: Place): List<Release> {
+        (val world, val x, val y, val z) = at.block
+        val found = ArrayList<Release>()
+        for (dx in -REACH..REACH) for (dy in -REACH..REACH) for (dz in -REACH..REACH) {
+            val open = byBlock[BlockPos(world, x + dx, y + dy, z + dz)] ?: continue
+            open.filterTo(found) { it.at.distanceSq(at) <= MATCH_RADIUS * MATCH_RADIUS }
+        }
+        found.sortWith(compareBy({ it.at.distanceSq(at) }, { it.token }))
+        return found
     }
 
     companion {
         private const val MATCH_RADIUS = 1.5
+        private const val REACH = 2
     }
 }
