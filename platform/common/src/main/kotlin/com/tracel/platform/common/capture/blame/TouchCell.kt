@@ -81,7 +81,8 @@ public object TouchCell {
     public fun sameTick(spot: LiveSpot): UUID? = causeOf(spot, 0)
 
     /**
-     * Who touched [at] or a block beside it in the last few seconds, for what is only noticed later.
+     * Who touched [at] or a block beside it in the last few seconds, for what is only
+     * noticed later.
      */
     public fun lately(at: BlockPos): UUID? =
         byCell[at]?.player ?: at.around.firstNotNullOfOrNull { byCell[it]?.player }
@@ -106,8 +107,8 @@ public object TouchCell {
     }
 
     /**
-     * Who is behind [entity] being hurt at its [feet]. A hurt of the same [kind] goes on for a while,
-     * so all burning is to be one kind.
+     * Who is behind [entity] being hurt at its [feet]. A hurt of the same [kind] goes on
+     * for a while, so all burning is to be one kind.
      */
     public fun hurt(entity: UUID, feet: LiveSpot, kind: String): UUID? {
         val at = feet.at

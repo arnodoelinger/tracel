@@ -20,11 +20,13 @@ import com.tracel.platform.mod.mixin.access.ItemEntityAccess
 import com.tracel.platform.mod.mixin.access.OrbAccess
 import com.tracel.platform.mod.server.ModTicks
 import com.tracel.platform.mod.server.cell
+import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.Container
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.ExperienceOrb
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.Shearable
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.decoration.BlockAttachedEntity
@@ -378,7 +380,7 @@ internal object GroundWatch {
             }
             from.dropsSelf -> Unit
             from is Shearable && from.isClicked -> released(holder, Acting.player, item)
-            else -> ground.letGo(item.uuid, holder)
+            else -> ground.letGo(item.uuid, holder, made = from.made(item.item))
         }
     }
 
@@ -446,3 +448,7 @@ internal object GroundWatch {
 }
 
 private val Entity.isFrozen: Boolean get() = RollbackWatch.frozen(HolderId.ItemEntity(uuid))
+
+private fun Entity.made(stack: ItemStack): Boolean =
+    this is Mob && carriedSlots() == null && !stack.has(DataComponents.EQUIPPABLE) &&
+            !ItemStack.isSameItemSameComponents(mainHandItem, stack)

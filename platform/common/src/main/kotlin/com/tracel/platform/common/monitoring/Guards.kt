@@ -21,12 +21,14 @@ public const val WRITES_STOPPED_GRACE_MILLIS: Long = 30_000L
 public class CriticalDiskSpace(message: String) : IllegalStateException(message)
 
 /**
- * Keeps the server off a disk with nowhere to write: with almost no room left it will not start, and a server
- * running when it gets there is stopped.
+ * Keeps the server off a disk with nowhere to write: with almost no room left it will not start,
+ * and a server running when it gets there is stopped.
  */
 public object DiskGuard {
     /**
-     * Refuses to go on if the disk [database] lives on is below the line. Run before anything is opened.
+     * Refuses to go on if the disk [database] lives on is below the line.
+     *
+     * Run before anything is opened.
      */
     public fun requireRoom(database: Path) {
         val [free, total] = spaceOf(database)

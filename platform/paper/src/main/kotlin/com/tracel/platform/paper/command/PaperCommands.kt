@@ -37,7 +37,6 @@ internal class CommandRules(private val tree: () -> Branch) : Listener {
 /**
  * Registers `/tracel`. What it can do is asked of [tree] every time.
  */
-@Suppress("UnstableApiUsage")
 internal fun registerCommands(registrar: Commands, tree: () -> Branch) {
     val root = brigadier<CommandSourceStack>(tree, { PaperCaller(it.sender) })
     registrar.register(root.build(), "Tracel commands.", ROOTS.drop(1))

@@ -7,10 +7,10 @@ public interface Part {
     /**
      * Starts the part.
      */
-    public fun start() {}
+    public fun start() { }
 
     /**
      * Stops the part.
      */
-    public suspend fun stop() {}
+    public suspend fun stop() { }
 }

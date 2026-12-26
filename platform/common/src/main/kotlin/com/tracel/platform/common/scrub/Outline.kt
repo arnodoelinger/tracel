@@ -4,38 +4,28 @@ import com.tracel.engine.model.world.packCell
 import com.tracel.engine.model.world.unpackCellX
 import com.tracel.engine.model.world.unpackCellY
 import com.tracel.engine.model.world.unpackCellZ
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.util.collection.LongHashSet
 
 /**
  * The edges of a pile of blocks, the way a structure block draws its box:
  * only where the shape sticks out, never between two blocks that lie side by side,
- * and never in a crease where one part rests against another, so a block on a platform grows out of it.
+ * and never in a crease where one part rests against another, so a block on a platform
+ * grows out of it.
  */
 public object Outline {
-    /**
-     * A straight line of [length] blocks from the corner ([x], [y], [z]) along [axis].
-     */
-    public class Line internal constructor(internal val axis: Axis, public val x: Int, public val y: Int, public val z: Int, public val length: Int) {
-        /**
-         * How far it goes along X.
-         */
-        public val dx: Int get() = if (axis == Axis.X) length else 0
-
-        /**
-         * How far it goes along Y.
-         */
-        public val dy: Int get() = if (axis == Axis.Y) length else 0
-
-        /**
-         * How far it goes along Z.
-         */
-        public val dz: Int get() = if (axis == Axis.Z) length else 0
-    }
-
     /**
      * Line axis.
      */
     internal enum class Axis { X, Y, Z }
+
+    /**
+     * A straight line of [length] blocks from the corner ([x], [y], [z]) along [axis].
+     */
+    public class Line internal constructor(internal val axis: Axis, public val x: Int, public val y: Int, public val z: Int, public val length: Int) {
+        public val dx: Int get() = if (axis == Axis.X) length else 0
+        public val dy: Int get() = if (axis == Axis.Y) length else 0
+        public val dz: Int get() = if (axis == Axis.Z) length else 0
+    }
 
     /**
      * The lines around the packed [blocks], each as long as it can be.

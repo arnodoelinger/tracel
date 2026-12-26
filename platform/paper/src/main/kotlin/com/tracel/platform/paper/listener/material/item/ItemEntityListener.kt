@@ -23,11 +23,14 @@ import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.capture.items.goods
 import com.tracel.platform.paper.cartridges.entity.dropsManagedCargo
 import com.tracel.platform.paper.listener.TracelListener
+import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.entity.*
 import org.bukkit.event.block.BlockShearEntityEvent
 import org.bukkit.event.entity.*
 import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.player.PlayerShearEntityEvent
+import org.bukkit.inventory.InventoryHolder
+import org.bukkit.inventory.ItemStack
 
 /**
  * Ground item entity listener: spawn, pickup, merge, despawn, and removals with no dedicated event
@@ -141,7 +144,7 @@ class ItemEntityListener(
             return
         }
         if (entity.dropsManagedCargo() || entity is FallingBlock || ground.isSheared(entity.uniqueId)) return
-        ground.letGo(event.itemDrop.uniqueId, holder)
+        ground.letGo(event.itemDrop.uniqueId, holder, made = entity.made(event.itemDrop.itemStack))
     }
 
     @Observes
@@ -201,3 +204,8 @@ class ItemEntityListener(
         private const val FAKE_ITEM_DELAY = 32767
     }
 }
+
+@Suppress("UnstableApiUsage")
+private fun Entity.made(stack: ItemStack): Boolean =
+    this is Mob && this !is InventoryHolder && !stack.hasData(DataComponentTypes.EQUIPPABLE) &&
+            !equipment.itemInMainHand.isSimilar(stack)

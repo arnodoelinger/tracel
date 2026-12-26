@@ -36,8 +36,9 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * Items, on their way to the ledger.
  *
- * The usual way is the ring. What the ring has no room for goes through [commits], a queue of its own:
- * events about one holder that must stay in order have to take the same way.
+ * The usual way is the ring. What the ring has no room for goes through [commits],
+ * a queue of its own: events about one holder that must stay in order have to take
+ * the same way.
  */
 public class MaterialCapture(
     scope: CoroutineScope,
@@ -132,8 +133,9 @@ public class MaterialCapture(
     }
 
     /**
-     * First look inside [holder] this session, before any click. [found] inside the click, the stock sat in the
-     * taker's own transaction, and rolling the taker back burned it instead of putting it back.
+     * First look inside [holder] this session, before any click. [found] inside the click,
+     * the stock sat in the taker's own transaction, and rolling the taker back burned it
+     * instead of putting it back.
      */
     public fun opened(deed: Deed, holder: HolderId, totals: Map<ItemKey, Long>, baseline: Boolean = false) {
         if (differ.seeded(holder)) return
@@ -142,7 +144,8 @@ public class MaterialCapture(
     }
 
     /**
-     * Blocks are about to drop [releases]: what vanilla spawns next is theirs, not minted out of nowhere.
+     * Blocks are about to drop [releases]: what vanilla spawns next is theirs,
+     * not minted out of nowhere.
      */
     public fun releasing(deed: Deed, releases: List<BlockRelease>): Unit = blockReleases.open(deed, releases)
 
@@ -167,14 +170,16 @@ public class MaterialCapture(
     )
 
     /**
-     * [change] in a write of its own. [giver] had what it gave, whether the ledger knows or not.
+     * [change] in a write of its own. [giver] had what it gave, whether the ledger
+     * knows or not. If it [made] that itself, a rollback takes it out of the world.
      */
-    public fun changeNow(deed: Deed, deltas: List<HolderDelta>, giver: HolderId? = null) {
-        if (!after(deltas) { spills.record(deed, deltas, giver) }) spills.recordAt(deed, deltas, giver)
+    public fun changeNow(deed: Deed, deltas: List<HolderDelta>, giver: HolderId? = null, made: Boolean = false) {
+        if (!after(deltas) { spills.record(deed, deltas, giver, made) }) spills.recordAt(deed, deltas, giver, made)
     }
 
     /**
-     * Whether somebody who gives in [deltas] still waits for what they give. [work] is then queued behind it.
+     * Whether somebody who gives in [deltas] still waits for what they give. [work] is
+     * then queued behind it.
      */
     internal fun after(deltas: List<HolderDelta>, work: suspend () -> Unit): Boolean {
         if (blockReleases.isIdle) return false
@@ -227,7 +232,8 @@ public class MaterialCapture(
     }
 
     /**
-     * Lots of a broken [holder] now live at [to]. Storage work: call from a coroutine, never the event thread.
+     * Lots of a broken [holder] now live at [to]. Storage work: call from a coroutine,
+     * never the event thread.
      */
     public suspend fun relocate(holder: HolderId, to: HolderId) {
         unit.atomically { ledger.relocate(holder, to) }
@@ -235,12 +241,14 @@ public class MaterialCapture(
     }
 
     /**
-     * Whether [holder] already has a snapshot, so [opened] has nothing to do: skip reading its contents.
+     * Whether [holder] already has a snapshot, so [opened] has nothing to do:
+     * skip reading its contents.
      */
     public fun seeded(holder: HolderId): Boolean = differ.seeded(holder)
 
     /**
-     * Keeps the snapshot in step with a move booked by its event. Skip it and the next read reports the move twice.
+     * Keeps the snapshot in step with a move booked by its event. Skip it and the next
+     * read reports the move twice.
      */
     public fun adjust(holder: HolderId, itemKey: ItemKey, delta: Long): Unit = differ.adjust(holder, itemKey, delta)
 

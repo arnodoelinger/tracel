@@ -24,9 +24,6 @@ private const val MODRINTH = "https://modrinth.com/plugin/tracel"
 
 /**
  * A published `Tracel` release.
- *
- * @param page the release page on Modrinth, with the changes
- * @param download where the .jar is taken from, which is [page] too: Modrinth has the download button there
  */
 public data class Release(val version: Version, val page: String, val download: String)
 
@@ -53,7 +50,8 @@ internal object ReleaseFeed {
     /**
      * Picks the newest release in [body] (the feed's JSON) that beats [current].
      *
-     * A pre-release is only offered to someone already on one: a stable server is not nagged about an alpha.
+     * A pre-release is only offered to someone already on one: a stable server is
+     * not nagged about an alpha.
      */
     fun newest(body: String, current: Version): Release? {
         val releases = runCatching { JsonParser.parseString(body).asJsonArray }.getOrNull() ?: return null
@@ -88,7 +86,8 @@ public class UpdateChecker(
     public var available: Release? = null; private set
 
     /**
-     * Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start.
+     * Starts the periodic check. A server whose version cannot be read has nothing to compare,
+     * so it does not start.
      */
     public fun start() {
         val current = Version.parse(running) ?: return
@@ -104,6 +103,9 @@ public class UpdateChecker(
                     }
                     available = found
                 } catch (failure: Exception) {
+                    if (failure is CancellationException) {
+                        ensureActive()
+                    }
                     logger.log(Level.FINE, "Could not check for updates ($failure).")
                 }
                 delay(EVERY)

@@ -4,8 +4,6 @@ import com.tracel.api.Unstable
 
 /**
  * Server fields the section paste reads, by name.
- *
- * None of this is `Paper` API. A Minecraft update that moves or renames one is fixed here.
  */
 @Unstable
 public enum class ServerField(public val id: String) {

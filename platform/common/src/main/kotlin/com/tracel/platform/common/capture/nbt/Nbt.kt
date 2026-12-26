@@ -1,170 +1,150 @@
 package com.tracel.platform.common.capture.nbt
 
 import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.charset.StandardCharsets
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
-// TODO: rewrite
+private const val MAX_DEPTH = 512
+
+private const val END = 0
+private const val BYTE = 1
+private const val SHORT = 2
+private const val INT = 3
+private const val LONG = 4
+private const val FLOAT = 5
+private const val DOUBLE = 6
+private const val BYTES = 7
+private const val STRING = 8
+private const val LIST = 9
+private const val COMPOUND = 10
+private const val INTS = 11
+private const val LONGS = 12
 
 /**
- * `NBT` tag type numbers, the ones this plugin has to tell apart.
+ * A compound: numbers, strings, arrays, [NbtList]s and other compounds by name, in file order.
  */
-internal object NbtType {
-    const val END = 0
-    const val BYTE = 1
-    const val SHORT = 2
-    const val INT = 3
-    const val LONG = 4
-    const val FLOAT = 5
-    const val DOUBLE = 6
-    const val BYTES = 7
-    const val STRING = 8
-    const val LIST = 9
-    const val COMPOUND = 10
-    const val INTS = 11
-    const val LONGS = 12
-}
+internal class NbtMap(fields: Map<String, Any>) : Map<String, Any> by fields
 
 /**
- * One named value of a compound. The payload is the value's own bytes, untouched,
- * so whatever is not edited survives as it was.
+ * A list of values of one [type]. An empty one remembers the type it was stored with.
  */
-internal class NbtField(val type: Int, val name: String, val payload: ByteArray)
+internal class NbtList(items: List<Any>, val type: Int = items.firstOrNull()?.let(::typeOf) ?: END) : List<Any> by items
 
 /**
- * A compound taken apart one level deep: its root name and its fields in file order.
- */
-internal class NbtCompound(val rootName: String, val fields: List<NbtField>) {
-    operator fun get(name: String): NbtField? = fields.firstOrNull { it.name == name }
-}
-
-/**
- * Just enough `NBT` to cut fields out of a compound and put others in.
+ * Gzipped `NBT` as plain values, and back.
  */
 internal object Nbt {
-    private const val MAX_DEPTH = 64
-
-    fun read(bytes: ByteArray): NbtCompound? = runCatching {
-        val buf = ByteBuffer.wrap(bytes)
-        if (buf.get().toInt() != NbtType.COMPOUND) return null
-        val rootName = readString(buf)
-        val fields = body(buf, 0)
-        if (buf.hasRemaining()) return null
-        NbtCompound(rootName, fields)
+    /**
+     * The compound in [gzipped], or `null` when it is not one.
+     */
+    fun read(gzipped: ByteArray): NbtMap? = runCatching {
+        val plain = GZIPInputStream(gzipped.inputStream()).use { it.readBytes() }
+        val input = DataInputStream(plain.inputStream())
+        if (input.readByte().toInt() != COMPOUND) return null
+        val _ = input.readUTF()
+        input.compound(depth = 0).takeIf { input.available() == 0 }
     }.getOrNull()
 
-    fun write(compound: NbtCompound): ByteArray {
-        val out = ByteArrayOutputStream(compound.fields.sumOf { it.payload.size + it.name.length + 3 } + 8)
-        out.write(NbtType.COMPOUND)
-        writeString(out, compound.rootName)
-        writeBody(out, compound.fields)
-        return out.toByteArray()
-    }
-
-    fun fieldsOf(payload: ByteArray): List<NbtField>? = runCatching {
-        val buf = ByteBuffer.wrap(payload)
-        body(buf, 0).also { if (buf.hasRemaining()) return null }
-    }.getOrNull()
-
-    fun bodyOf(fields: List<NbtField>): ByteArray =
-        ByteArrayOutputStream().also { writeBody(it, fields) }.toByteArray()
-
-    fun listOf(elementType: Int, elements: List<ByteArray>): ByteArray {
-        val out = ByteArrayOutputStream()
-        out.write(elementType)
-        writeInt(out, elements.size)
-        for (e in elements) out.write(e)
-        return out.toByteArray()
-    }
-
-    fun compoundElements(payload: ByteArray): List<ByteArray>? = runCatching {
-        val buf = ByteBuffer.wrap(payload)
-        val type = buf.get().toInt()
-        val n = buf.int
-        if (n == 0) return emptyList()
-        if (type != NbtType.COMPOUND) return null
-        List(n) {
-            val start = buf.position()
-            skip(buf, NbtType.COMPOUND, 0)
-            payload.copyOfRange(start, buf.position())
+    fun write(root: Map<String, Any>): ByteArray {
+        val plain = ByteArrayOutputStream()
+        DataOutputStream(plain).apply {
+            writeByte(COMPOUND)
+            writeUTF("")
+            compound(root)
         }
-    }.getOrNull()
-
-    fun stringOf(payload: ByteArray): String? = runCatching { readString(ByteBuffer.wrap(payload)) }.getOrNull()
-
-    fun doubleOf(payload: ByteArray): Double? = if (payload.size == 8) ByteBuffer.wrap(payload).double else null
-
-    fun string(value: String): ByteArray {
-        val raw = value.toByteArray(StandardCharsets.UTF_8)
-        return ByteBuffer.allocate(2 + raw.size).putShort(raw.size.toShort()).put(raw).array()
+        val gzipped = ByteArrayOutputStream(plain.size() / 3 + 32)
+        GZIPOutputStream(gzipped).use(plain::writeTo)
+        return gzipped.toByteArray()
     }
 
-    fun doubles(vararg values: Double): ByteArray =
-        ByteBuffer.allocate(5 + 8 * values.size).put(NbtType.DOUBLE.toByte()).putInt(values.size)
-            .also { b -> values.forEach { b.putDouble(it) } }.array()
-
-    fun floats(vararg values: Float): ByteArray =
-        ByteBuffer.allocate(5 + 4 * values.size).put(NbtType.FLOAT.toByte()).putInt(values.size)
-            .also { b -> values.forEach { b.putFloat(it) } }.array()
-
-    fun ints(vararg values: Int): ByteArray =
-        ByteBuffer.allocate(4 + 4 * values.size).putInt(values.size).also { b -> values.forEach { b.putInt(it) } }.array()
-
-    private fun body(buf: ByteBuffer, depth: Int): List<NbtField> {
-        check(depth < MAX_DEPTH) { "NBT nested too deep." }
-        val out = ArrayList<NbtField>()
+    private fun DataInputStream.compound(depth: Int): NbtMap {
+        val fields = LinkedHashMap<String, Any>()
         while (true) {
-            val type = buf.get().toInt()
-            if (type == NbtType.END) return out
-            val name = readString(buf)
-            val start = buf.position()
-            skip(buf, type, depth)
-            out += NbtField(type, name, ByteArray(buf.position() - start).also { buf.get(start, it) })
+            val type = readByte().toInt()
+            if (type == END) return NbtMap(fields)
+            fields[readUTF()] = value(type, depth + 1)
         }
     }
 
-    private fun skip(buf: ByteBuffer, type: Int, depth: Int) {
-        when (type) {
-            NbtType.BYTE -> buf.position(buf.position() + 1)
-            NbtType.SHORT -> buf.position(buf.position() + 2)
-            NbtType.INT, NbtType.FLOAT -> buf.position(buf.position() + 4)
-            NbtType.LONG, NbtType.DOUBLE -> buf.position(buf.position() + 8)
-            NbtType.BYTES -> buf.int.let { buf.position(buf.position() + it) }
-            NbtType.STRING -> (buf.short.toInt() and 0xFFFF).let { buf.position(buf.position() + it) }
-            NbtType.INTS -> buf.int.let { buf.position(buf.position() + 4 * it) }
-            NbtType.LONGS -> buf.int.let { buf.position(buf.position() + 8 * it) }
-            NbtType.LIST -> {
-                check(depth < MAX_DEPTH) { "NBT nested too deep." }
-                val element = buf.get().toInt()
-                val n = buf.int
-                check(n >= 0) { "Negative list." }
-                repeat(n) { skip(buf, element, depth + 1) }
+    private fun DataInputStream.value(type: Int, depth: Int): Any {
+        check(depth < MAX_DEPTH) { "NBT nested too deep." }
+        return when (type) {
+            BYTE -> readByte()
+            SHORT -> readShort()
+            INT -> readInt()
+            LONG -> readLong()
+            FLOAT -> readFloat()
+            DOUBLE -> readDouble()
+            BYTES -> ByteArray(count()).also(::readFully)
+            STRING -> readUTF()
+            LIST -> {
+                val element = readByte().toInt()
+                NbtList(List(count()) { value(element, depth + 1) }, element)
             }
-
-            NbtType.COMPOUND -> body(buf, depth + 1)
+            COMPOUND -> compound(depth)
+            INTS -> IntArray(count()) { readInt() }
+            LONGS -> LongArray(count()) { readLong() }
             else -> error("Unknown NBT tag $type.")
         }
-        check(buf.position() <= buf.limit()) { "NBT runs past its end." }
     }
 
-    private fun readString(buf: ByteBuffer): String {
-        val n = buf.short.toInt() and 0xFFFF
-        val raw = ByteArray(n)
-        buf.get(raw)
-        return String(raw, StandardCharsets.UTF_8)
-    }
+    // Every element takes a byte at least, so a broken length cannot ask for gigabytes
+    private fun DataInputStream.count(): Int = readInt().also { check(it in 0..available()) { "NBT runs past its end." } }
 
-    private fun writeBody(out: ByteArrayOutputStream, fields: List<NbtField>) {
-        for (f in fields) {
-            out.write(f.type)
-            writeString(out, f.name)
-            out.write(f.payload)
+    private fun DataOutputStream.compound(fields: Map<String, Any>) {
+        for ([name, value] in fields) {
+            writeByte(typeOf(value))
+            writeUTF(name)
+            value(value)
         }
-        out.write(NbtType.END)
+        writeByte(END)
     }
 
-    private fun writeString(out: ByteArrayOutputStream, value: String) = out.write(string(value))
+    private fun DataOutputStream.value(value: Any) {
+        when (value) {
+            is Byte -> writeByte(value.toInt())
+            is Short -> writeShort(value.toInt())
+            is Int -> writeInt(value)
+            is Long -> writeLong(value)
+            is Float -> writeFloat(value)
+            is Double -> writeDouble(value)
+            is String -> writeUTF(value)
+            is NbtMap -> compound(value)
+            is NbtList -> {
+                writeByte(value.type)
+                writeInt(value.size)
+                value.forEach { value(it) }
+            }
+            is ByteArray -> {
+                writeInt(value.size)
+                write(value)
+            }
+            is IntArray -> {
+                writeInt(value.size)
+                value.forEach(::writeInt)
+            }
+            is LongArray -> {
+                writeInt(value.size)
+                value.forEach(::writeLong)
+            }
+        }
+    }
+}
 
-    private fun writeInt(out: ByteArrayOutputStream, value: Int) =
-        out.write(ByteBuffer.allocate(4).putInt(value).array())
+private fun typeOf(value: Any): Int = when (value) {
+    is Byte -> BYTE
+    is Short -> SHORT
+    is Int -> INT
+    is Long -> LONG
+    is Float -> FLOAT
+    is Double -> DOUBLE
+    is ByteArray -> BYTES
+    is String -> STRING
+    is NbtList -> LIST
+    is NbtMap -> COMPOUND
+    is IntArray -> INTS
+    is LongArray -> LONGS
+    else -> error("${value.javaClass.name} is not NBT.")
 }

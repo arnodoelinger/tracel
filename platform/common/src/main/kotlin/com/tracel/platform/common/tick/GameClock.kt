@@ -23,16 +23,12 @@ public object GameClock {
     @Volatile
     private var running = false
 
+    public val ticker: Ticker = Ticker { now() * NANOS_PER_TICK }
+
     /**
      * The tick now.
      */
     public fun now(): Long = if (running) ticks.get() else System.currentTimeMillis() / MILLIS_PER_TICK
-
-    /**
-     * This clock as a `Caffeine` ticker, so `expireAfterWrite(Duration.ofMillis(ticks * 50))`
-     * counts game ticks and not wall time.
-     */
-    public val ticker: Ticker = Ticker { now() * NANOS_PER_TICK }
 
     /**
      * [ticks] game ticks as the duration a [ticker] cache is told.

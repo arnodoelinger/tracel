@@ -31,7 +31,7 @@ internal suspend fun LotLedger.coverShortfall(flows: List<Flow>, mintable: (Hold
                 mints += Flow(
                     itemKey = itemKey,
                     quantity = Quantity(missing),
-                    source = HolderId.Source(SourceKind.UNATTRIBUTED),
+                    source = HolderId.Source(if (source is HolderId.Entity) SourceKind.MOB_DROP else SourceKind.UNATTRIBUTED),
                     destination = source,
                     kind = FlowKind.MINT,
                 )

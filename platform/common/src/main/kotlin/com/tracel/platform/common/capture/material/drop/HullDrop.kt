@@ -57,7 +57,7 @@ public class HullDrop {
             }
         }
         bestId?.let(claims::remove)
-        return best?.let { Hull(it.holder, it.by) }
+        return best?.let { (val holder, val by) -> Hull(holder, by) }
     }
 
     companion {

@@ -38,7 +38,8 @@ internal class StepLog : AutoCloseable {
     fun flush() = drain()
 
     /**
-     * Visits the entries from [from] up to [to]: from the first to the last, or backwards with [reverse].
+     * Visits the entries from [from] up to [to]: from the first to the last,
+     * or backwards with [reverse].
      */
     fun scan(from: Long, to: Long, reverse: Boolean, visit: (pos: Long, before: Int, after: Int) -> Unit) {
         val count = (to - from).toInt()

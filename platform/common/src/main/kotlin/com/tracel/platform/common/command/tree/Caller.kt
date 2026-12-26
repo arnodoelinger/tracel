@@ -3,7 +3,7 @@ package com.tracel.platform.common.command.tree
 import com.tracel.api.addon.QueryFlag
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.Extensions
 import net.kyori.adventure.audience.ForwardingAudience
 import java.util.*
 

@@ -21,8 +21,8 @@ internal class ScrubTimeline(
     val size: Int get() = steps.size
 
     /**
-     * One notch of the wheel, from [oldest] to [newest]: [size] changes, [actor] doing most of them,
-     * mostly to [block].
+     * One notch of the wheel, from [oldest] to [newest]: [size] changes, [actor]
+     * doing most of them, mostly to [block].
      *
      * Its entries on disk are [from] up to [to].
      */

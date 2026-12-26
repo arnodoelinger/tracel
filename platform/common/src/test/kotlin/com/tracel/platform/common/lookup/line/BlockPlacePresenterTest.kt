@@ -14,9 +14,9 @@ import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.support.Fixtures
+import com.tracel.platform.common.api.ApiConversions
+import com.tracel.platform.common.api.history.Actors
 import com.tracel.platform.common.capture.AIR
-import com.tracel.platform.common.history.Actors
-import com.tracel.platform.common.history.ApiConversions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.util.*

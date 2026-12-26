@@ -10,19 +10,17 @@ import java.util.*
  * [CoroutineDispatcher]s.
  */
 public interface TracelSchedulers {
+    public val global: CoroutineDispatcher
+    public val async: CoroutineDispatcher
+    public val storage: CoroutineDispatcher
+
     /**
      * The region thread that currently owns [location].
      */
     public fun region(location: HolderId.Block): CoroutineDispatcher
 
     /**
-     * Whichever thread currently owns [entity] — follows it across regions and teleports.
+     * Whichever thread currently owns [entity] (follows it across regions and teleports).
      */
     public fun entity(entity: UUID): CoroutineDispatcher
-
-    public val global: CoroutineDispatcher
-
-    public val async: CoroutineDispatcher
-
-    public val storage: CoroutineDispatcher
 }

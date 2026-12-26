@@ -146,7 +146,8 @@ public class PresetStore(
 }
 
 /**
- * Reads [tokens] like [parseLookupArgs] does, and fills what they leave open from the presets named in them.
+ * Reads [tokens] like [parseLookupArgs] does, and fills what they leave open from
+ * the presets named in them.
  */
 public fun PresetStore.parse(tokens: List<String>, caller: Caller, addons: Collection<AddonFlag>): ParsedLookupArgs {
     val now = System.currentTimeMillis()

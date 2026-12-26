@@ -18,7 +18,8 @@ internal const val MIN_SLICE_NANOS: Long = 200_000L
 
 /**
  * What a rollback may spend on a tick thread: never less than [minNanos], so it
- * always makes progress, never more than [maxNanos]. Both stay between 1 ms and a whole tick.
+ * always makes progress, never more than [maxNanos]. Both stay between 1 ms
+ * and a whole tick.
  */
 public data class GovernorSettings(
     val minNanos: Long = 10_000_000L,
@@ -318,9 +319,6 @@ public object TickBudgets {
 
     private val pendingLength = ThreadLocal.withInitial { -1L }
 
-    /**
-     * The game that ticks. Set before anything asks for a budget.
-     */
     @Volatile
     public var game: Ticks? = null
 

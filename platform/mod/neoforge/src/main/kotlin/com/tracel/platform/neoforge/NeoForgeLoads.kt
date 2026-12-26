@@ -1,6 +1,7 @@
 package com.tracel.platform.neoforge
 
 //? if >=26.4 {
+import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck
 //?}
 import com.tracel.platform.common.api.ApiHost
 import com.tracel.platform.common.command.tree.Permission
@@ -14,7 +15,6 @@ import net.neoforged.fml.loading.FMLPaths
 import net.neoforged.neoforge.attachment.AttachmentType
 import net.neoforged.neoforge.registries.DeferredRegister
 import net.neoforged.neoforge.registries.NeoForgeRegistries
-import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck
 import java.nio.file.Path
 import java.util.*
 import java.util.function.Predicate

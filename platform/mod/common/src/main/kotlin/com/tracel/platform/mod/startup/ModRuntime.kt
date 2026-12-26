@@ -19,13 +19,19 @@ import com.tracel.engine.rollback.ledger.undo.UndoWriter
 import com.tracel.engine.rollback.signals.SignaledRollbacks
 import com.tracel.engine.rollback.structure.StructureRestoration
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
-import com.tracel.platform.common.addon.Extensions
-import com.tracel.platform.common.admin.TracelAdmin
 import com.tracel.platform.common.api.Capabilities
-import com.tracel.platform.common.api.ServiceWrites
+import com.tracel.platform.common.api.PlayerScrubbing
+import com.tracel.platform.common.api.TracelAdmin
 import com.tracel.platform.common.api.TracelAttribution
 import com.tracel.platform.common.api.TracelBackend
 import com.tracel.platform.common.api.TracelQuiet
+import com.tracel.platform.common.api.TracelRollbacks
+import com.tracel.platform.common.api.TracelWrites
+import com.tracel.platform.common.api.addon.Extensions
+import com.tracel.platform.common.api.history.ConfiguredLogging
+import com.tracel.platform.common.api.history.HistoryRows
+import com.tracel.platform.common.api.history.ItemNames
+import com.tracel.platform.common.api.history.TracelReads
 import com.tracel.platform.common.capture.ActorLog
 import com.tracel.platform.common.capture.ActorWrites
 import com.tracel.platform.common.capture.CaptureQueues
@@ -62,10 +68,6 @@ import com.tracel.platform.common.command.flag.builtInFlags
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.rollback.RollbackLimits
 import com.tracel.platform.common.command.scrub.ScrubDesk
-import com.tracel.platform.common.history.ConfiguredLogging
-import com.tracel.platform.common.history.HistoryRows
-import com.tracel.platform.common.history.ItemNames
-import com.tracel.platform.common.history.TracelReads
 import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
 import com.tracel.platform.common.lookup.Inspector
@@ -85,12 +87,10 @@ import com.tracel.platform.common.rollback.GameRules
 import com.tracel.platform.common.rollback.PlayerRollbacks
 import com.tracel.platform.common.rollback.RollbackCare
 import com.tracel.platform.common.rollback.TracelLiveWorld
-import com.tracel.platform.common.rollback.TracelRollbacks
 import com.tracel.platform.common.rollback.items.MaterialRestorer
 import com.tracel.platform.common.rollback.preview.Ghosts
 import com.tracel.platform.common.rollback.preview.PreviewWarmup
 import com.tracel.platform.common.rollback.structure.StructureRestorer
-import com.tracel.platform.common.scrub.PlayerScrubbing
 import com.tracel.platform.common.scrub.PlayerScrubs
 import com.tracel.platform.common.scrub.Scrubs
 import com.tracel.platform.common.server.Viewers
@@ -480,7 +480,7 @@ internal class ModRuntime(
                 origin = genesis?.origin(),
             ),
         ),
-        Extensions.live,
+        Extensions.live.rollbacks,
     )
     private val warmup = PreviewWarmup(structureRestorer, restoration)
 
@@ -717,7 +717,7 @@ internal class ModRuntime(
         alive = alive,
     )
 
-    private fun writesFor(running: () -> Boolean) = ServiceWrites(
+    private fun writesFor(running: () -> Boolean) = TracelWrites(
         server = live,
         scope = scope,
         rolledRecords = rolledRecords,

@@ -45,7 +45,8 @@ public class BlockDrop {
     }
 
     /**
-     * The window a drop spawning at this point will most likely be claimed by, or `null` if none is open near.
+     * The window a drop spawning at this point will most likely be claimed by, or `null`
+     * if none is open near.
      */
     public fun nearestToken(at: Place): Long? {
         val radiusSq = MATCH_RADIUS * MATCH_RADIUS
@@ -57,8 +58,8 @@ public class BlockDrop {
 
     /**
      * Prefer a nearby release that believed it held this item over a closer empty one,
-     * so chest contents are not credited to the stone beside it. If none did, the one that was nearest
-     * when the drop appeared, [token], comes first.
+     * so chest contents are not credited to the stone beside it. If none did, the one that
+     * was nearest when the drop appeared, [token], comes first.
      */
     public fun claim(
         at: Place,

@@ -37,15 +37,15 @@ public fun readSettings(
     api: TomlTable? = null,
     lookup: TomlTable? = null,
 ): Settings {
-    val defaults = StoreSettings()
+    (val memtableBytes, val maxFrozenMemtables, val sync1 = sync) = StoreSettings()
 
-    val sync = advanced.setting("advanced", "sync", defaults.sync, complain) { parseSync(it.toString()) }
+    val sync = advanced.setting("advanced", "sync", sync1, complain) { parseSync(it.toString()) }
 
-    val memtable = advanced.setting("advanced", "memtable-size", defaults.memtableBytes, complain) {
+    val memtable = advanced.setting("advanced", "memtable-size", memtableBytes, complain) {
         parseBytes(it.toString())?.takeIf { bytes -> bytes >= StoreSettings.MIN_MEMTABLE_BYTES }
     }
 
-    val pending = advanced.setting("advanced", "max-pending-flushes", defaults.maxFrozenMemtables, complain) {
+    val pending = advanced.setting("advanced", "max-pending-flushes", maxFrozenMemtables, complain) {
         (it as? Number)?.toInt()?.takeIf { count -> count >= StoreSettings.MIN_PENDING_FLUSHES }
     }
 
@@ -86,14 +86,14 @@ public fun readSettings(
         else (it as? Number)?.toInt()?.takeIf { radius -> radius > 0 }
     }.takeIf { it != Int.MAX_VALUE }
 
-    val governorDefaults = GovernorSettings()
+    (val minNanos, val maxNanos) = GovernorSettings()
     val minTickTime = rollback.setting(
-        "rollback", "min-tick-time", governorDefaults.minNanos / NANOS_PER_MILLI, complain,
+        "rollback", "min-tick-time", minNanos / NANOS_PER_MILLI, complain,
     ) {
         parseDuration(it.toString().trim().lowercase())?.takeIf { millis -> millis in 1..TICK_MILLIS }
     }
     val maxTickTime = rollback.setting(
-        "rollback", "max-tick-time", governorDefaults.maxNanos / NANOS_PER_MILLI, complain,
+        "rollback", "max-tick-time", maxNanos / NANOS_PER_MILLI, complain,
     ) {
         parseDuration(it.toString().trim().lowercase())?.takeIf { millis -> millis in minTickTime..TICK_MILLIS }
     }

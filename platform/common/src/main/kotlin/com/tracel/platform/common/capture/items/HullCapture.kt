@@ -16,7 +16,8 @@ import com.tracel.platform.common.capture.material.drop.HullDrop
 import com.tracel.platform.common.capture.material.flow.DESTROYED_SINK
 
 /**
- * What entities are made of and what they carry: boats, carts, frames, stands, saddled horses, mobs with a gift.
+ * What entities are made of and what they carry: boats, carts, frames, stands,
+ * saddled horses, mobs with a gift.
  */
 public class HullCapture(
     private val material: MaterialCapture,
@@ -29,18 +30,9 @@ public class HullCapture(
      * An entity somebody put there, or one that carries something.
      */
     public interface Hull : Body {
-        /**
-         * The item it was, and becomes again if it [dropsSelf].
-         */
         public val item: ItemKey?
-
         public val dropsSelf: Boolean
-
-        /**
-         * What it carries is lost with it.
-         */
         public val isTrader: Boolean
-
         public val isGone: Boolean
 
         /**
@@ -119,7 +111,8 @@ public class HullCapture(
     /**
      * [player] is about to give [hull] something or to take it.
      *
-     * No seed: the differ already marks unseen holders as gaps, and a rebaseline would hide that drift.
+     * No seed: the differ already marks unseen holders as gaps, and a rebaseline would
+     * hide that drift.
      */
     public fun changing(hull: Hull, player: Pockets) {
         val carried = hull.cargo() ?: return

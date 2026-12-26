@@ -24,11 +24,11 @@ private val PURGE_KINDS: List<Triple<String, PurgeCategory, String>> = listOf(
 )
 
 /**
- * The welcome setup: a few screens, one after the other, that ask how long to keep history, how careful
- * rollbacks should be and what to log.
+ * The welcome setup: a few screens, one after the other, that ask how long to keep history,
+ * how careful rollbacks should be and what to log.
  *
- * Their answers go into `config.toml` once the last question is answered. With the history of another plugin
- * [found] on the server it offers to bring that over before saying goodbye.
+ * Their answers go into `config.toml` once the last question is answered. With the history
+ * of another plugin [found] on the server it offers to bring that over before saying goodbye.
  */
 public class SetupWizard(
     private val folder: Path,
@@ -63,7 +63,7 @@ public class SetupWizard(
             next { answers ->
                 for ([key, category, _] in PURGE_KINDS) {
                     choices.keepMonths[category] = answers.text("keep_$key")?.toIntOrNull()
-                        ?.takeIf { it in SetupChoices.KEEP_CHOICES }
+                        ?.takeIf { it in SetupChoices.ints }
                         ?: SetupChoices.FOREVER
                 }
                 entityLimit()
@@ -73,7 +73,7 @@ public class SetupWizard(
                 SetupInput.Choice(
                     key = "keep_$key",
                     label = text("setup.purge.$key.label"),
-                    options = SetupChoices.KEEP_CHOICES.map { "$it" to text("setup.purge.option.$it") },
+                    options = SetupChoices.ints.map { "$it" to text("setup.purge.option.$it") },
                     selected = choices.keepMonths.getValue(category).toString(),
                 )
             },
@@ -260,7 +260,7 @@ internal class SetupChoices {
         const val LIMIT_STEP = 64
         const val MAX_LIMIT = 1024
 
-        val KEEP_CHOICES: List<Int> = listOf(FOREVER, 1, 3, 6, 9, YEAR_MONTHS)
+        val ints: List<Int> = listOf(FOREVER, 1, 3, 6, 9, YEAR_MONTHS)
 
         fun days(months: Int): Int = if (months >= YEAR_MONTHS) DAYS_PER_YEAR else months * DAYS_PER_MONTH
     }

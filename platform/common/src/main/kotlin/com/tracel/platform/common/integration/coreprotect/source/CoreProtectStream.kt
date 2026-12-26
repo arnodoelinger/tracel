@@ -6,9 +6,6 @@ package com.tracel.platform.common.integration.coreprotect.source
  * Each table is read in the order it was written, and the row taken next is the oldest of what the tables have
  * at their heads. `CoreProtect` leans on that itself: what a sign said is written five seconds into the past, so
  * that it is read before the row that says the sign was broken.
- *
- * @param after the last row already taken from each table, in [SourceTable] order
- * @param upTo the row each table is read up to, so a database still being written to has an end
  */
 internal class CoreProtectStream(
     private val database: CoreProtectDatabase,

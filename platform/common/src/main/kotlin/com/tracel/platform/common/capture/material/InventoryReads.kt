@@ -30,7 +30,8 @@ private val COMMAND_SOURCE = HolderId.Source(SourceKind.COMMAND)
 private val COMMAND_SINK = HolderId.Sink(SinkKind.COMMAND)
 
 /**
- * The inventory reads players have coming: at most one per player per tick, however many clicks asked for it.
+ * The inventory reads players have coming: at most one per player per tick, however
+ * many clicks asked for it.
  *
  * A read waits while a craft is still owed, and is dropped for a player who just died.
  */
@@ -95,18 +96,21 @@ public class InventoryReads internal constructor(
     }
 
     /**
-     * [player] is back from death: empty pockets until the queued delivery lands, a read now burns what it owes.
+     * [player] is back from death: empty pockets until the queued delivery lands, a read now
+     * burns what it owes.
      */
     public fun respawned(player: UUID): Unit = died(player)
 
     /**
-     * Whether a queued click read will diff [holder]: it accounts for what the click moved in or out of it.
+     * Whether a queued click read will diff [holder]: it accounts for what the click moved
+     * in or out of it.
      */
     public fun reconcilePending(holder: HolderId): Boolean =
         pendingInventories.values.any { queue -> queue.any { it.holder == holder } }
 
     /**
-     * Whoever just put something into [holder] is read now: a moment later [holder] uses some of it up.
+     * Whoever just put something into [holder] is read now: a moment later [holder] uses
+     * some of it up.
      */
     public fun settle(holder: HolderId) {
         for ([id, queue] in pendingInventories) {
@@ -128,8 +132,8 @@ public class InventoryReads internal constructor(
     public fun rebaseline(player: Pockets): Unit = differ.rebaseline(player.holder, player.totals())
 
     /**
-     * Compares [player] and [stocks] with what they were and books the difference. A [command] takes the blame
-     * if there was one, nobody does if [anonymous].
+     * Compares [player] and [stocks] with what they were and books the difference. A [command]
+     * takes the blame if there was one, nobody does if [anonymous].
      */
     @RunsOn(ThreadContext.REGION)
     public fun reconcile(

@@ -10,14 +10,15 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.Quantity
 import com.tracel.platform.common.capture.material.drop.BlockDrop
 
-internal val WORLDGEN_SOURCE: HolderId.Source = HolderId.Source(SourceKind.WORLDGEN)
 public val DESTROYED_SINK: HolderId.Sink = HolderId.Sink(SinkKind.UNATTRIBUTED)
 public val CREATIVE_SOURCE: HolderId.Source = HolderId.Source(SourceKind.CREATIVE)
 public val CREATIVE_SINK: HolderId.Sink = HolderId.Sink(SinkKind.CREATIVE)
 
+internal val WORLDGEN_SOURCE: HolderId.Source = HolderId.Source(SourceKind.WORLDGEN)
+
 /**
- * Generates a list of transaction flows (mints, moves, and burns) based on the provided believed state,
- * claimed items, and their respective resulting destinations or sources.
+ * Generates a list of transaction flows (mints, moves, and burns) based on the provided
+ * believed state, claimed items, and their respective resulting destinations or sources.
  */
 internal fun flowsFor(
     holder: HolderId,
@@ -41,12 +42,16 @@ internal fun flowsFor(
     val burns = available.filterValues { it > 0L }
         .map { [itemKey, left] -> Flow(itemKey, Quantity(left), holder, DESTROYED_SINK, FlowKind.BURN) }
 
-    return mints + moves + burns
+    return buildList {
+        addAll(mints)
+        addAll(moves)
+        addAll(burns)
+    }
 }
 
 /**
- * Releases items from a holder, generating flows for mints, moves, and burns based on the believed
- * state and the actual release.
+ * Releases items from a holder, generating flows for mints, moves, and burns based on
+ * the believed state and the actual release.
  */
 internal fun releaseFlows(
     holder: HolderId,
@@ -58,16 +63,24 @@ internal fun releaseFlows(
         val have = believed[itemKey] ?: 0L
         if (qty <= have) null else Flow(itemKey, Quantity(qty - have), WORLDGEN_SOURCE, holder, FlowKind.MINT)
     }
-    val moves = spawned.map { Flow(it.itemKey, Quantity(it.delta), holder, it.holder, FlowKind.MOVE) }
+    val moves = spawned.map { (val holder1 = holder, val itemKey, val delta) ->
+        Flow(
+            itemKey, Quantity(delta), holder,
+            holder1, FlowKind.MOVE) }
     val burns = believed.mapNotNull { [itemKey, have] ->
         val qty = release[itemKey] ?: 0L
         if (have <= qty) null else Flow(itemKey, Quantity(have - qty), holder, DESTROYED_SINK, FlowKind.BURN)
     }
-    return mints + moves + burns
+    return buildList {
+        addAll(mints)
+        addAll(moves)
+        addAll(burns)
+    }
 }
 
 /**
- * Generates flows for minting items during world generation, based on the provided totals and destination holder.
+ * Generates flows for minting items during world generation, based on the provided totals
+ * and destination holder.
  */
 internal fun worldgenMintFlows(
     totals: Map<ItemKey, Long>,

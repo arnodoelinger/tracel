@@ -13,9 +13,8 @@ import com.tracel.engine.model.world.chunkKey
 import com.tracel.engine.model.world.packCell
 import com.tracel.engine.rollback.structure.fluid.settleWritten
 import com.tracel.engine.rollback.structure.fluid.wakeByPlace
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.util.collection.LongHashSet
 import com.tracel.platform.common.rollback.block.BlockTrait
-import com.tracel.platform.common.rollback.block.blockAt
 import com.tracel.platform.common.rollback.block.eachAround
 import com.tracel.platform.common.rollback.block.isFluid
 import com.tracel.platform.common.rollback.block.isWet
