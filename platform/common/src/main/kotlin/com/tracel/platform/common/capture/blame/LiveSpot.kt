@@ -11,10 +11,6 @@ public interface LiveSpot {
     public val now: Long
     public val fluid: Fluid?
     public val lavaDelay: Int
-
-    /**
-     * How many ticks after a change beside it the game may have made this block answer.
-     */
     public val answers: IntRange
     public val cracks: Boolean
 

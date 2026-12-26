@@ -81,11 +81,11 @@ public class BlockReleaseQueue(
     }
 
     /**
-     * Queues [work], which takes something [from] these holders [to] those, behind the window they wait for.
-     * From then on [to] waits for it too.
+     * Queues [work], which takes something [from] these holders [to] those, behind the window
+     * they wait for. From then on [to] waits for it too.
      *
-     * A drop is picked up in a tick or two, long before its window closes. Booked at once, the pickup found
-     * no lot, and a block placed right after it was minted out of nowhere.
+     * A drop is picked up in a tick or two, long before its window closes. Booked at once,
+     * the pickup found no lot, and a block placed right after it was minted out of nowhere.
      *
      * @return `false` when nobody waits and [work] can go straight to the ledger.
      */
@@ -103,8 +103,8 @@ public class BlockReleaseQueue(
     public fun open(deed: Deed, releases: List<BlockRelease>) {
         if (releases.isEmpty()) return
         val tokens = LongArray(releases.size) { i ->
-            val release = releases[i]
-            blockDrops.open(release.at).also { token -> release.contents?.let { blockDrops.credit(token, it) } }
+            (val at, val contents) = releases[i]
+            blockDrops.open(at).also { token -> contents?.let { blockDrops.credit(token, it) } }
         }
         windows += tokens.asIterable()
         open += Batch(
@@ -123,6 +123,10 @@ public class BlockReleaseQueue(
         while (isActive) {
             delay(TICK_MILLIS.milliseconds)
             runCatching { pass() }.onFailure {
+                if (it is CancellationException) {
+                    ensureActive()
+                }
+            }.onFailure {
                 logger.log(
                     Level.WARNING,
                     "Block release pass failed (${it.messageOrName()}). The loop continues.",
@@ -155,8 +159,8 @@ public class BlockReleaseQueue(
         if (uncredited.isNotEmpty()) {
             unit.atomically {
                 for (batch in uncredited) {
-                    batch.believed = batch.releases.mapIndexed { i, release ->
-                        release.contents ?: ledger.totalsAt(release.holder).mapValues { it.value.raw }
+                    batch.believed = batch.releases.mapIndexed { i, (val holder, val contents) ->
+                        contents ?: ledger.totalsAt(holder).mapValues { it.value.raw }
                             .also { blockDrops.credit(batch.tokens[i], it) }
                     }
                 }
@@ -228,19 +232,19 @@ public class BlockReleaseQueue(
 
     private suspend fun book(finished: List<Pair<Batch, List<BlockDrop.ReleaseResult>>>) {
         val work = finished.map { [batch, results] ->
-            val flows = batch.releases.flatMapIndexed { i, release ->
-                val contents = release.contents ?: return@flatMapIndexed flowsFor(
-                    release.holder,
+            val flows = batch.releases.flatMapIndexed { i, (val holder, val contents1 = contents) ->
+                val contents = contents1 ?: return@flatMapIndexed flowsFor(
+                    holder,
                     batch.believed?.getOrNull(i).orEmpty(),
                     results[i]
                 )
-                recorder.topUp(batch.deed.unseen(), release.holder, contents)
-                flowsFor(release.holder, contents, results[i])
+                recorder.topUp(batch.deed.unseen(), holder, contents)
+                flowsFor(holder, contents, results[i])
             }
             batch to flows
         }
         for ([batch, flows] in work) {
-            val [mints, rest] = flows.partition { it.kind == FlowKind.MINT && it.destination !is HolderId.Entity }
+            val [mints, rest] = flows.partition { (val destination, val kind) -> kind == FlowKind.MINT && destination !is HolderId.Entity }
             attempting("Block release touched untracked material") {
                 recorder.book(batch.deed.unseen(), mints)
                 recorder.book(batch.deed, rest)

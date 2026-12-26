@@ -7,7 +7,9 @@ public enum class RemovalKind {
     IGNORE,
     SCENERY_ONLY,
     BLAMED_ONLY,
-    RECORD;
+    RECORD,
+
+    ;
 
     /**
      * @return whether this kind of removal is a world-log row.

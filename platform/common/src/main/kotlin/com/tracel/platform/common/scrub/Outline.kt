@@ -4,7 +4,7 @@ import com.tracel.engine.model.world.packCell
 import com.tracel.engine.model.world.unpackCellX
 import com.tracel.engine.model.world.unpackCellY
 import com.tracel.engine.model.world.unpackCellZ
-import com.tracel.platform.common.collection.LongHashSet
+import com.tracel.platform.common.util.collection.LongHashSet
 
 /**
  * The edges of a pile of blocks, the way a structure block draws its box:

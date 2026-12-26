@@ -41,7 +41,8 @@ internal class Census(private val restorer: MaterialRestorer) {
     }
 
     /**
-     * One census of the entities [deltas] name. The [respawning] ones are left out, to be asked for once they are there.
+     * One census of the entities [deltas] name. The [respawning] ones are left out,
+     * to be asked for once they are there.
      */
     suspend fun locate(deltas: Deltas, respawning: Set<UUID>): EntityCensus {
         val wanted = deltas.filterKeys { (it is HolderId.ItemEntity || it is HolderId.Entity) && it.entityUuid() !in respawning }

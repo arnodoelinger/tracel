@@ -69,7 +69,8 @@ public class SelfManagedWorldGuard {
     }
 
     /**
-     * Marks where [steps] are as written, so that listeners can ignore them. The mark expires after a second of game time.
+     * Marks where [steps] are as written, so that listeners can ignore them.
+     * The mark expires after a second of game time.
      *
      * This is used for the same reason as [isRestoring].
      */

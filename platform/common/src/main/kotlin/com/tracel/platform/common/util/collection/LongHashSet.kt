@@ -1,4 +1,4 @@
-package com.tracel.platform.common.collection
+package com.tracel.platform.common.util.collection
 
 /**
  * A set of longs without a boxed `Long` per element: open addressing over a primitive array.

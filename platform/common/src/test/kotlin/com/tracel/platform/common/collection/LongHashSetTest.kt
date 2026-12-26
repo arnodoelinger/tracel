@@ -1,5 +1,6 @@
 package com.tracel.platform.common.collection
 
+import com.tracel.platform.common.util.collection.LongHashSet
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import kotlin.random.Random

@@ -20,18 +20,17 @@ import java.util.concurrent.atomic.LongAdder
  */
 public object Telemetry {
     private const val DRILL = '\u001f'
-
+    private const val OWN_PACKAGE = "com.tracel."
     private const val PARTIAL_PER_ROLLBACK = 12
     private const val REASON_CHARS = 70
+    private const val HOUR = MILLIS_PER_HOUR
+    private const val DAY = MILLIS_PER_DAY
+
     private val UUID_TEXT = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val NAMESPACED = Regex("\\b[a-z0-9_.-]+:[a-z0-9_./-]+")
     private val MATERIAL = Regex("\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b|\\b[A-Z]{4,}\\b")
     private val DIGITS = Regex("-?\\d+")
     private val SPACES = Regex("\\s+")
-
-    private const val OWN_PACKAGE = "com.tracel."
-    private const val HOUR = MILLIS_PER_HOUR
-    private const val DAY = MILLIS_PER_DAY
 
     private val charts = ConcurrentHashMap<String, ConcurrentHashMap<String, LongAdder>>()
     private val peakBacklog = AtomicLong()

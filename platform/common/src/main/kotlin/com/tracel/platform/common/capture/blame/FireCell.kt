@@ -6,7 +6,8 @@ import com.tracel.platform.common.tick.tickMap
 import java.util.*
 
 /**
- * Who lit a fire, carried along as it spreads, so the house it burns down is theirs to roll back.
+ * Who lit a fire, carried along as it spreads, so the house it burns down
+ * is theirs to roll back.
  */
 public object FireCell {
     private val byCell = tickMap<BlockPos, UUID>(TTL_TICKS, MAX_REMEMBERED)

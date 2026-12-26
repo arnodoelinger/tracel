@@ -1,6 +1,6 @@
 package com.tracel.platform.common.shadow;
 
-import com.tracel.platform.common.collection.LongHashSet;
+import com.tracel.platform.common.util.collection.LongHashSet;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;

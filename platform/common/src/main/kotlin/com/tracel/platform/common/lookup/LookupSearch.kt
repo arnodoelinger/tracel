@@ -148,7 +148,7 @@ internal class LookupSearch(
             val walk = LookupPass(reads, queries, parsed, (at - 1) * PAGE, PAGE + 1) { rows += it }
             while (!walk.finished) walk.step()?.let { return Res.Err(it) }
             if (rows.isNotEmpty() || at == 1) {
-                if (walk.finished && !walk.truncated) stacks = walk.stacked
+                if (!walk.truncated) stacks = walk.stacked
                 return Res.Ok(View(at, rows.take(PAGE), pagesOf(stacks), stacks, rows.size > PAGE))
             }
             // It ended before the page: what it made is all there is

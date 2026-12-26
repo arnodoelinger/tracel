@@ -9,13 +9,13 @@ package com.tracel.platform.common.lookup.line
  * that only has to stay clear of the edge.
  */
 internal object Glyphs {
-    private const val ELLIPSIS = "..."
-
     private val NARROW = mapOf(
         ' ' to 4, '!' to 2, '"' to 5, '\'' to 3, '(' to 5, ')' to 5, '*' to 5, ',' to 2, '.' to 2, ':' to 2, ';' to 2,
         '<' to 5, '>' to 5, 'I' to 4, '[' to 4, ']' to 4, '`' to 3, 'f' to 5, 'i' to 2, 'k' to 5, 'l' to 3, 't' to 4,
         '{' to 5, '}' to 5, '|' to 2, '~' to 7, '@' to 7,
     )
+
+    private const val ELLIPSIS = "..."
 
     const val LINE: Int = 306
 

@@ -15,7 +15,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * Decorated stacks seen on a region thread, waiting for the storage thread.
  *
  * Region thread cannot touch the store. The same enchanted sword shows up thousands
- * of times; [seen] writes it once. [com.tracel.platform.common.capture.CaptureQueues] drains this later.
+ * of times; [seen] writes it once. [com.tracel.platform.common.capture.CaptureQueues]
+ * drains this later.
  *
  * Dropping an entry loses fidelity. Missing bytes restore as a plain stack of the
  * right material — which is what every decorated item used to do anyway.
@@ -27,7 +28,8 @@ public object PendingItemForms {
     private val keys = CopyOnWriteArrayList<Cache<*, *>>()
 
     /**
-     * Keys of stacks already looked at. Forgotten together with the forms: a key from here has written its form.
+     * Keys of stacks already looked at. Forgotten together with the forms: a key from here
+     * has written its form.
      */
     public fun <S : Any> keysOf(): Cache<S, ItemKey> =
         Caffeine.newBuilder().maximumSize(16_384).build<S, ItemKey>().also { keys += it }

@@ -6,7 +6,8 @@ import com.tracel.engine.model.rollback.ApplyResult
 /**
  * What a move into or out of one holder could not do.
  *
- * Overflow: the ledger already credited it, so it must spill. Shortfall: the world still has it, so it is named.
+ * Overflow: the ledger already credited it, so it must spill. Shortfall: the world still has it,
+ * so it is named.
  */
 internal class Moves {
     private val shortfall = LinkedHashMap<ItemKey, Long>()

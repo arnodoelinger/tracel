@@ -13,7 +13,7 @@ import com.tracel.platform.common.lookup.line.Stackable
 internal class LookupKeys(
     private val reads: HistoryReads,
     private val facts: ActorFacts,
-    private val queries: List<HistoryQuery>,
+    queries: List<HistoryQuery>,
     parsed: ParsedLookupArgs,
     from: List<HistoryCursor?> = emptyList(),
 ) {

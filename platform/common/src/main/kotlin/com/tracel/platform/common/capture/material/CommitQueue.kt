@@ -18,7 +18,8 @@ private const val MAX_COMMIT_BATCH = 256
 /**
  * Storage writes the capture path owes, committed in batches off the event thread.
  *
- * Each one runs under its own mark: a write that fails is rolled back alone and the rest of the batch stands.
+ * Each one runs under its own mark: a write that fails is rolled back alone and
+ * the rest of the batch stands.
  */
 internal class CommitQueue(
     private val scope: CoroutineScope,

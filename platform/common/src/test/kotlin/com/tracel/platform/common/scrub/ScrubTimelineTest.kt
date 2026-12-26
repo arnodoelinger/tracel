@@ -11,7 +11,7 @@ import com.tracel.engine.model.world.packCell
 import com.tracel.engine.model.world.unpackCellX
 import com.tracel.engine.model.world.unpackCellY
 import com.tracel.engine.model.world.unpackCellZ
-import com.tracel.platform.common.collection.IntIntMap
+import com.tracel.platform.common.util.collection.IntIntMap
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.time.Instant

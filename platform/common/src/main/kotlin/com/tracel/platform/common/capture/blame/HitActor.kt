@@ -10,15 +10,7 @@ import java.util.*
  */
 public interface Struck {
     public val uuid: UUID
-
-    /**
-     * The tick its world is in.
-     */
     public val now: Long
-
-    /**
-     * Whether its fuse is burning.
-     */
     public val fused: Boolean
 }
 

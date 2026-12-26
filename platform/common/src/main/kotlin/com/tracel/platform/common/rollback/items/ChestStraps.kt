@@ -7,8 +7,9 @@ private val CHEST = ItemKey("CHEST")
 private val LEAD = ItemKey("LEAD")
 
 /**
- * Applies [deltas] to an entity whose own chest is one of them: a donkey, a llama. The chest goes on before
- * [rest] is applied, or its slots are not there yet, and comes off after it.
+ * Applies [deltas] to an entity whose own chest is one of them: a donkey, a llama.
+ * The chest goes on before [rest] is applied, or its slots are not there yet,
+ * and comes off after it.
  */
 internal fun Exchange.strap(
     entity: LiveEntity,
@@ -36,7 +37,8 @@ internal fun Exchange.strap(
 }
 
 /**
- * Applies [deltas] to an entity whose lead is one of them. It comes and goes with the knot, not through a slot.
+ * Applies [deltas] to an entity whose lead is one of them. It comes and goes with the knot,
+ * not through a slot.
  */
 internal fun leash(entity: LiveEntity, deltas: Map<ItemKey, Long>, rest: (Map<ItemKey, Long>) -> Unit) {
     val wanted = deltas[LEAD] ?: 0L

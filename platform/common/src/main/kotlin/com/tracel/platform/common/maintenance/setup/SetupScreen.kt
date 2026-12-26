@@ -3,7 +3,9 @@ package com.tracel.platform.common.maintenance.setup
 import net.kyori.adventure.text.Component
 
 /**
- * One window of the setup, in the language of who sees it. Each platform draws it with the dialogs the game has.
+ * One window of the setup, in the language of who sees it.
+ *
+ * Each platform draws it with the dialogs the game has.
  */
 public class SetupScreen(
     public val title: Component,

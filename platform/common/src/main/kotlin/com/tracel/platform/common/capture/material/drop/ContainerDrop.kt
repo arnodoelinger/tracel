@@ -20,9 +20,9 @@ internal object ContainerDrop {
     }
 
     fun take(player: UUID, itemKey: ItemKey): HolderId? {
-        val pending = byPlayer[player] ?: return null
-        if (pending.itemKey != itemKey) return null
+        (val from, val itemKey1 = itemKey) = byPlayer[player] ?: return null
+        if (itemKey1 != itemKey) return null
         byPlayer.remove(player)
-        return pending.from
+        return from
     }
 }

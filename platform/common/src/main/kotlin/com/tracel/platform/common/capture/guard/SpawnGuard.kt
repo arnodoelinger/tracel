@@ -11,14 +11,14 @@ public class SpawnGuard {
     private val active = ThreadFlag()
     private val tracked = ConcurrentHashMap.newKeySet<UUID>()
 
+    public val isSelfManagedSpawn: Boolean get() = active.isSet
+
     /**
      * Run [action] with spawn capture off.
      */
     public fun <T> whileSpawning(action: () -> T): T {
         return active.during(action)
     }
-
-    public val isSelfManagedSpawn: Boolean get() = active.isSet
 
     /**
      * This ground UUID is already on the ledger.

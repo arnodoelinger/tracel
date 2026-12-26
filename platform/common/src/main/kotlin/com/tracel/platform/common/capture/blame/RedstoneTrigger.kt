@@ -12,7 +12,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 
 /**
- * Who pressed what, lit which creeper and set off which blast, for the redstone and the explosions that follow.
+ * Who pressed what, lit which creeper and set off which blast, for the redstone
+ * and the explosions that follow.
  */
 @Unstable
 public class RedstoneTrigger {
@@ -51,7 +52,8 @@ public class RedstoneTrigger {
         presses.getIfPresent(at) ?: at.around.firstNotNullOfOrNull { presses.getIfPresent(it) }
 
     /**
-     * Who pressed something in this very tick, as far from [at] as redstone dust carries a signal at once.
+     * Who pressed something in this very tick, as far from [at] as redstone dust carries
+     * a signal at once.
      */
     public fun pressedNow(at: BlockPos): HolderId? = latest?.takeIf {
         it.tick == GameClock.now() && it.at.world == at.world &&
@@ -62,13 +64,15 @@ public class RedstoneTrigger {
         detonations.note(from, causedBy, EXPLOSION_CHAIN_WINDOW_TICKS)
 
     /**
-     * A dispenser went off [at] this place, on account of [causedBy]: whoever pressed it, or the dispenser itself.
+     * A dispenser went off [at] this place, on account of [causedBy]: whoever pressed it,
+     * or the dispenser itself.
      */
     public fun recordDispense(at: Place, causedBy: HolderId): Unit =
         dispenses.note(at, causedBy, DISPENSE_WINDOW_TICKS)
 
     /**
-     * Who a dispenser's output near [place] is to be put down to: its flow, its shot, what it let loose.
+     * Who a dispenser's output near [place] is to be put down to: its flow, its shot,
+     * what it let loose.
      */
     public fun recentDispenseNear(place: Place): HolderId? =
         dispenses.latestNear(place, DISPENSE_WINDOW_TICKS, DISPENSE_RADIUS)

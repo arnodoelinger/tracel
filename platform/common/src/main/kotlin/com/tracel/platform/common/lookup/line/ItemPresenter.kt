@@ -77,9 +77,9 @@ internal object ItemPresenter {
     }
 
     private fun stacked(top: ItemHolder, bottom: ItemHolder): Boolean {
-        val a = (top as? ItemHolder.Container)?.place ?: return false
-        val b = (bottom as? ItemHolder.Container)?.place ?: return false
-        return a.world == b.world && a.x == b.x && a.z == b.z && a.y == b.y + 1
+        (val world, val x, val y, val z) = (top as? ItemHolder.Container)?.place ?: return false
+        (val world1 = world, val x1 = x, val y1 = y, val z1 = z) = (bottom as? ItemHolder.Container)?.place ?: return false
+        return world == world1 && x == x1 && z == z1 && y == y1 + 1
     }
 
     private fun isPlayer(holder: ItemHolder) = holder is ItemHolder.Player && !holder.stash

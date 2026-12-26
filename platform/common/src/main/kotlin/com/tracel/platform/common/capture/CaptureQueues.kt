@@ -14,8 +14,8 @@ private const val LAST_WAIT_MILLIS = 500L
 private const val NOTES_EVERY_MILLIS = 5_000L
 
 /**
- * The queues between an event and the storage: they start together, are flushed one after the other,
- * and write the last of what they hold before they stop.
+ * The queues between an event and the storage: they start together,
+ * are flushed one after the other, and write the last of what they hold before they stop.
  *
  * [drain] empties the capture ring, and says whether it got through; [startDrain] keeps doing so.
  * [watch] is told of every loop, for the case that it dies.
@@ -45,9 +45,6 @@ public class CaptureQueues(
         )
     }
 
-    /**
-     * [flush] for a shutdown, which waits for nobody longer than it has to.
-     */
     override suspend fun stop(): Unit = try {
         val _ = pending.await(LAST_WAIT_MILLIS)
         releases.flush()

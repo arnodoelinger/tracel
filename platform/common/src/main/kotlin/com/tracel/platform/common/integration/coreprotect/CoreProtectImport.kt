@@ -17,8 +17,6 @@ import kotlinx.coroutines.withContext
  *
  * Tables are bounded by what they held when the run began, so a `CoreProtect` still
  * writing beside us cannot keep it going for ever.
- *
- * @param slice runs one batch's write; whoever hands it in may make it wait for a rollback to finish first
  */
 public class CoreProtectImport(
     private val foreign: ForeignHistory,
@@ -29,8 +27,8 @@ public class CoreProtectImport(
      * What importing [database] would do, without doing it.
      */
     public suspend fun outlook(database: CoreProtectDatabase): ImportOutlook = withContext(Dispatchers.IO) {
-        val room = foreign.room(database.fingerprint())
-        ImportOutlook(database.version(), room.mark, database.lastRows(), database.span(), room.ownSince)
+        (val ownSince, val mark) = foreign.room(database.fingerprint())
+        ImportOutlook(database.version(), mark, database.lastRows(), database.span(), ownSince)
     }
 
     /**

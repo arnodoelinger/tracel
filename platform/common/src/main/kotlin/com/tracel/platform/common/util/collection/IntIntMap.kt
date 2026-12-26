@@ -1,4 +1,4 @@
-package com.tracel.platform.common.collection
+package com.tracel.platform.common.util.collection
 
 /**
  * `Int` keys, to `Int` values, without a box in sight.

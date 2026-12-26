@@ -1,7 +1,8 @@
 package com.tracel.platform.common.monitoring
 
 /**
- * Counts how fast the store takes writes: samples of a running total, read as a rate over the last minute.
+ * Counts how fast the store takes writes: samples of a running total, read as a rate
+ * over the last minute.
  */
 public class WriteRate(
     private val total: () -> Long,

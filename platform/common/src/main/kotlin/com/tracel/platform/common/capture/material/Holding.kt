@@ -55,7 +55,8 @@ public interface Body {
     public val at: BlockPos get() = place.block
 
     /**
-     * Runs [work] so many [ticks] on, wherever this is by then; [gone] if it is not any more.
+     * Runs [work] so many [ticks] on, wherever this is by then; [gone] if
+     * it is not anymore.
      *
      * A flush waits for it.
      */
