@@ -10,7 +10,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ContentHash
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.namesMaterial
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.capture.AirBlock
 import com.tracel.platform.common.history.Actors
 import com.tracel.platform.common.history.ApiConversions

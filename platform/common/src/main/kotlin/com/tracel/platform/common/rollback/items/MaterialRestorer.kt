@@ -33,7 +33,7 @@ import com.tracel.engine.rollback.material.delivery.PendingWear
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.world.SharedSink
 import com.tracel.engine.store.ContainerSlotLog
-import com.tracel.platform.common.addon.preflightAddons
+import com.tracel.platform.common.api.addon.preflightAddons
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import com.tracel.platform.common.capture.guard.SpawnGuard

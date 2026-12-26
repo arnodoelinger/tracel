@@ -6,7 +6,7 @@ import com.tracel.api.history.RecordKind
 import com.tracel.api.history.What
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.util.concurrent.ClickGate

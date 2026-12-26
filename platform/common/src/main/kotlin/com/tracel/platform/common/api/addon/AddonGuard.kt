@@ -1,4 +1,4 @@
-package com.tracel.platform.common.addon
+package com.tracel.platform.common.api.addon
 
 import com.tracel.engine.common.io.failed
 import com.tracel.platform.common.util.runtime.Warnings

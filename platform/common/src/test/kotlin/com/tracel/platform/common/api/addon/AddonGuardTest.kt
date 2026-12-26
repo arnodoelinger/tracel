@@ -1,4 +1,4 @@
-package com.tracel.platform.common.addon
+package com.tracel.platform.common.api.addon
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

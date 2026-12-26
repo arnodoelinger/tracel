@@ -1,4 +1,4 @@
-package com.tracel.platform.common.addon
+package com.tracel.platform.common.api.addon
 
 import com.tracel.api.access.AccessError
 import com.tracel.api.access.Grant

@@ -22,11 +22,10 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.foreign.ForeignSteps
 import com.tracel.engine.rollback.foreign.apply.ForeignReconciler
 import com.tracel.engine.rollback.job.RolledRecords
-import com.tracel.platform.common.addon.AddonWrites
-import com.tracel.platform.common.addon.BoundHolder
-import com.tracel.platform.common.addon.Extensions
-import com.tracel.platform.common.addon.Owned
-import com.tracel.platform.common.api.Capabilities
+import com.tracel.platform.common.api.addon.AddonWrites
+import com.tracel.platform.common.api.addon.BoundHolder
+import com.tracel.platform.common.api.addon.Extensions
+import com.tracel.platform.common.api.addon.Owned
 import com.tracel.platform.common.capture.EditBuffer
 import com.tracel.platform.common.capture.PendingCaptures
 import com.tracel.platform.common.capture.material.MaterialCapture
@@ -51,7 +50,7 @@ private const val MAX_BATCH = 4_000
 /**
  * [AddonWrites] over the running plugin's capture.
  */
-public class ServiceWrites(
+public class TracelWrites(
     private val server: LiveServer,
     private val scope: CoroutineScope,
     private val rolledRecords: RolledRecords,

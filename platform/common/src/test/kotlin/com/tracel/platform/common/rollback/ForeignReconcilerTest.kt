@@ -3,8 +3,8 @@ package com.tracel.platform.common.rollback
 import com.tracel.api.addon.RollbackStep
 import com.tracel.engine.model.rollback.ForeignStep
 import com.tracel.engine.rollback.foreign.apply.ForeignReconciler
-import com.tracel.platform.common.addon.AddonGuard
-import com.tracel.platform.common.addon.BoundReversible
+import com.tracel.platform.common.api.addon.AddonGuard
+import com.tracel.platform.common.api.addon.BoundReversible
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest

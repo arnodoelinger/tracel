@@ -13,8 +13,8 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.rollback.material.HolderRun
 import com.tracel.engine.rollback.material.delivery.Round
 import com.tracel.engine.rollback.world.SharedSink
-import com.tracel.platform.common.addon.BoundHolder
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.BoundHolder
+import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.capture.material.LiveProjectile
 import com.tracel.platform.common.history.ApiConversions
 import com.tracel.platform.common.rollback.block.blockAt

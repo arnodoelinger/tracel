@@ -6,8 +6,8 @@ import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.namesMaterial
-import com.tracel.platform.common.addon.AddonNames
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.AddonNames
+import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.server.game
 
 /**

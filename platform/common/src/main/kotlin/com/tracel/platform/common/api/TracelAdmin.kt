@@ -1,4 +1,4 @@
-package com.tracel.platform.common.admin
+package com.tracel.platform.common.api
 
 import com.tracel.api.admin.*
 import com.tracel.api.result.Res

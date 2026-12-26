@@ -1,4 +1,4 @@
-package com.tracel.platform.common.addon
+package com.tracel.platform.common.api.addon
 
 import com.tracel.api.addon.ActorKind
 import com.tracel.api.addon.CustomEventType

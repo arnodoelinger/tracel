@@ -1,6 +1,6 @@
 package com.tracel.platform.common.history
 
-import com.tracel.platform.common.addon.Extensions
+import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.server.game
 
 /**
