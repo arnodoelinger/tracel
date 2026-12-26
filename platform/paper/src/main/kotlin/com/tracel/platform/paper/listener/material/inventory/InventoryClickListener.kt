@@ -4,12 +4,12 @@ import com.tracel.annotations.Observes
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.items.stock
-import com.tracel.platform.paper.capture.items.toHolderId
-import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.material.machine.JukeboxPlaylist
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.items.stock
+import com.tracel.platform.paper.server.items.toHolderId
+import com.tracel.platform.paper.server.items.toItemKey
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.*
 import org.bukkit.event.inventory.InventoryEvent

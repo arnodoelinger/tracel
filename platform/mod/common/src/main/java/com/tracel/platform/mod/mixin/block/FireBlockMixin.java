@@ -1,7 +1,7 @@
 package com.tracel.platform.mod.mixin.block;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import com.tracel.platform.mod.capture.RollbackWatch;
+import com.tracel.platform.mod.watch.RollbackWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FireBlock;

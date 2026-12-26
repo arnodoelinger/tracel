@@ -17,14 +17,14 @@ import com.tracel.platform.game.blame.dried
 import com.tracel.platform.game.blame.flowed
 import com.tracel.platform.game.blame.hardened
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.spot
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toShape
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.ChangeEcho
 import com.tracel.platform.paper.listener.support.freezesWaterBeside
 import com.tracel.platform.paper.listener.support.waterBeside
 import com.tracel.platform.paper.server.at
+import com.tracel.platform.paper.server.block.spot
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toShape
 import com.tracel.platform.paper.server.handle
 import org.bukkit.Material
 import org.bukkit.Tag

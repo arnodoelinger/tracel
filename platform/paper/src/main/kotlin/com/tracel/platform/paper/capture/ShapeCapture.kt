@@ -19,10 +19,10 @@ import com.tracel.platform.common.tick.GameClock
 import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.util.geometry.regionKey
 import com.tracel.platform.game.blame.Reason
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toShape
-import com.tracel.platform.paper.capture.shadow.UnseenChanges
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toShape
 import com.tracel.platform.paper.server.toPlace
+import com.tracel.platform.paper.unseen.UnseenChanges
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.World

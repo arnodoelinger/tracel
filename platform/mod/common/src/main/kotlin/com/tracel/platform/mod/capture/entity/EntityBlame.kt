@@ -6,9 +6,9 @@ import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.game.blame.Blame
 import com.tracel.platform.game.blame.damageBlame
 import com.tracel.platform.game.blame.madeBy
-import com.tracel.platform.mod.capture.Act
-import com.tracel.platform.mod.capture.Acting
 import com.tracel.platform.mod.mixin.access.ZombieVillagerAccess
+import com.tracel.platform.mod.watch.Act
+import com.tracel.platform.mod.watch.Acting
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity

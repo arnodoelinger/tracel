@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.block;
 
-import com.tracel.platform.mod.capture.CargoWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;

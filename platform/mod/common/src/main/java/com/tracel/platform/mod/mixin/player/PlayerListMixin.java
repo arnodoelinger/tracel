@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.player;
 
-import com.tracel.platform.mod.capture.PlayerWatch;
+import com.tracel.platform.mod.watch.PlayerWatch;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;

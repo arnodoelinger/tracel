@@ -2,7 +2,7 @@ package com.tracel.platform.mod.mixin.entity;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.GroundWatch;
+import com.tracel.platform.mod.watch.GroundWatch;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import org.spongepowered.asm.mixin.Mixin;

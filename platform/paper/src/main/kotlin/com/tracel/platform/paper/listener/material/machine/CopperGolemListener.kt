@@ -5,11 +5,11 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.container
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.items.stock
-import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.container
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.items.stock
+import com.tracel.platform.paper.server.items.toItemTotals
 import org.bukkit.Bukkit
 import org.bukkit.GameEvent
 import org.bukkit.entity.CopperGolem

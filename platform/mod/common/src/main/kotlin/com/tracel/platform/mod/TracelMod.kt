@@ -28,7 +28,6 @@ import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
 import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.version.isDevelopmentBuild
-import com.tracel.platform.mod.capture.WorldWatch
 import com.tracel.platform.mod.command.CommandWatch
 import com.tracel.platform.mod.command.Tooltip
 import com.tracel.platform.mod.command.clickable
@@ -43,6 +42,7 @@ import com.tracel.platform.mod.server.ModTicks
 import com.tracel.platform.mod.startup.ModDesk
 import com.tracel.platform.mod.startup.ModRuntime
 import com.tracel.platform.mod.startup.enableTracel
+import com.tracel.platform.mod.watch.WorldWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

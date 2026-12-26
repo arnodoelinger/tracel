@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.entity;
 
-import com.tracel.platform.mod.capture.ActorWatch;
+import com.tracel.platform.mod.watch.ActorWatch;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.item.trading.MerchantOffer;
 import org.spongepowered.asm.mixin.Mixin;

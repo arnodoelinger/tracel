@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.support
 
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.common.tick.tickMap
-import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.server.block.toBlockPos
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
 

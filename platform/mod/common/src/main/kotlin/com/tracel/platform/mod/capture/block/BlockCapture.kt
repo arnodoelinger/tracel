@@ -16,8 +16,8 @@ import com.tracel.platform.game.block.fluid
 import com.tracel.platform.game.block.isPushed
 import com.tracel.platform.game.cell
 import com.tracel.platform.game.worldId
-import com.tracel.platform.mod.capture.Act
-import com.tracel.platform.mod.capture.Acting
+import com.tracel.platform.mod.watch.Act
+import com.tracel.platform.mod.watch.Acting
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer

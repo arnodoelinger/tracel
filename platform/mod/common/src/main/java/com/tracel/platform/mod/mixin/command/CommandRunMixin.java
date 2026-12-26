@@ -2,7 +2,7 @@ package com.tracel.platform.mod.mixin.command;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.BlockWatch;
+import com.tracel.platform.mod.watch.BlockWatch;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.execution.ExecutionContext;

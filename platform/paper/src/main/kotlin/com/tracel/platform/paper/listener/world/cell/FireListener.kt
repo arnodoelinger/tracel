@@ -13,13 +13,13 @@ import com.tracel.platform.game.blame.catches
 import com.tracel.platform.game.blame.changedBy
 import com.tracel.platform.game.blame.litByLava
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.around
-import com.tracel.platform.paper.capture.block.spot
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toShape
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.recentExplosionNear
 import com.tracel.platform.paper.server.at
+import com.tracel.platform.paper.server.block.around
+import com.tracel.platform.paper.server.block.spot
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toShape
 import com.tracel.platform.paper.server.handle
 import org.bukkit.Tag
 import org.bukkit.entity.Player

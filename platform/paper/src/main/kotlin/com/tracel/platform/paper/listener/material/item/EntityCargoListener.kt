@@ -10,10 +10,10 @@ import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.game.item.cargo
 import com.tracel.platform.game.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.cargo
-import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.cargo
 import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.items.toItemKey
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player

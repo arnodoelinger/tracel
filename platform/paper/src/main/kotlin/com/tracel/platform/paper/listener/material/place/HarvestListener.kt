@@ -7,10 +7,10 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.material.drop.BlockRelease
 import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.entity.toBlockPos
-import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.entity.toBlockPos
+import com.tracel.platform.paper.server.items.toItemTotals
 import io.papermc.paper.event.block.PlayerShearBlockEvent
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity

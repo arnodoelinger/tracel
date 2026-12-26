@@ -18,12 +18,12 @@ import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.game.blame.blaster
 import com.tracel.platform.game.host
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.*
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.items.stock
-import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.*
+import com.tracel.platform.paper.server.block.toBlockPos
 import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.items.stock
+import com.tracel.platform.paper.server.items.toItemKey
 import net.minecraft.world.level.block.BaseFireBlock
 import net.minecraft.world.phys.Vec3
 import org.bukkit.ExplosionResult

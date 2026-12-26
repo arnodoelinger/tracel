@@ -8,11 +8,11 @@ import com.tracel.platform.common.capture.blame.causeOr
 import com.tracel.platform.common.capture.items.PlacedCapture
 import com.tracel.platform.common.capture.material.drop.BlockRelease
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toHolderId
-import com.tracel.platform.paper.capture.items.toHolderId
-import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toHolderId
+import com.tracel.platform.paper.server.items.toHolderId
+import com.tracel.platform.paper.server.items.toItemTotals
 import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockDispenseLootEvent
 import org.bukkit.event.world.LootGenerateEvent

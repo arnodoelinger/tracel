@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.entity;
 
-import com.tracel.platform.mod.capture.GroundWatch;
+import com.tracel.platform.mod.watch.GroundWatch;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.boat.AbstractChestBoat;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;

@@ -9,9 +9,9 @@ import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.spot
-import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.spot
+import com.tracel.platform.paper.server.block.toBlockPos
 import com.tracel.platform.paper.server.handle
 import org.bukkit.Tag
 import org.bukkit.block.data.type.Bed

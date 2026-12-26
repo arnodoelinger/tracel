@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.entity;
 
-import com.tracel.platform.mod.capture.EntityWatch;
+import com.tracel.platform.mod.watch.EntityWatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;

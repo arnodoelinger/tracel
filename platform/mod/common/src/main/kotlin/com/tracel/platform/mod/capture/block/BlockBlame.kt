@@ -25,8 +25,9 @@ import com.tracel.platform.game.block.shapedByNeighbours
 import com.tracel.platform.game.cell
 import com.tracel.platform.game.item.at
 import com.tracel.platform.game.item.level
-import com.tracel.platform.mod.capture.Act
-import com.tracel.platform.mod.capture.Acting
+import com.tracel.platform.mod.server.block.BlockSpot
+import com.tracel.platform.mod.watch.Act
+import com.tracel.platform.mod.watch.Acting
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity

@@ -1,7 +1,7 @@
 package com.tracel.platform.mod.mixin.command;
 
 import com.mojang.brigadier.context.CommandContext;
-import com.tracel.platform.mod.capture.CommandItems;
+import com.tracel.platform.mod.watch.CommandItems;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;

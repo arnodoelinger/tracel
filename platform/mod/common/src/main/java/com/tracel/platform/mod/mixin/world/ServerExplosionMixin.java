@@ -2,7 +2,7 @@ package com.tracel.platform.mod.mixin.world;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.BlockWatch;
+import com.tracel.platform.mod.watch.BlockWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ServerExplosion;
 import org.spongepowered.asm.mixin.Mixin;

@@ -7,10 +7,10 @@ import com.tracel.platform.game.blame.hit
 import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.capture.at
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.entity.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.server.at
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.entity.toBlockPos
 import com.tracel.platform.paper.server.handle
 import io.papermc.paper.event.player.AsyncChatEvent
 import io.papermc.paper.event.player.PlayerTradeEvent

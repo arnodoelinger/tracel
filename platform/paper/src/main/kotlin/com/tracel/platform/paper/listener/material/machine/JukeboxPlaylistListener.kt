@@ -4,9 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.items.stock
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.items.stock
 import org.bukkit.GameEvent
 import org.bukkit.event.world.GenericGameEvent
 

@@ -2,8 +2,8 @@ package com.tracel.platform.mod.mixin.block;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.CargoWatch;
-import com.tracel.platform.mod.capture.GroundWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
+import com.tracel.platform.mod.watch.GroundWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;

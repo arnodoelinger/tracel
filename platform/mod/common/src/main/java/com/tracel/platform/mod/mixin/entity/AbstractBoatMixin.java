@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.entity;
 
-import com.tracel.platform.mod.capture.EntityWatch;
+import com.tracel.platform.mod.watch.EntityWatch;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import org.jetbrains.annotations.Nullable;

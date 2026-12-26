@@ -2,9 +2,9 @@ package com.tracel.platform.paper.listener.command
 
 import com.mojang.brigadier.CommandDispatcher
 import com.tracel.platform.paper.TracelPlugin
-import com.tracel.platform.paper.capture.command.CommandCapture
-import com.tracel.platform.paper.capture.command.observeVanilla
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.vanilla.CommandCapture
+import com.tracel.platform.paper.vanilla.observeVanilla
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Bukkit
 

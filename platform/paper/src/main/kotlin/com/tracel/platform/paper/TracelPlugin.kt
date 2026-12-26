@@ -8,7 +8,6 @@ import com.tracel.platform.common.command.tree.tracelTree
 import com.tracel.platform.common.startup.isRefusal
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
-import com.tracel.platform.paper.capture.command.CommandCapture
 import com.tracel.platform.paper.command.PluginDesk
 import com.tracel.platform.paper.command.registerCommands
 import com.tracel.platform.paper.server.killServer
@@ -16,6 +15,7 @@ import com.tracel.platform.paper.server.serverIsStopping
 import com.tracel.platform.paper.startup.PaperPlatform
 import com.tracel.platform.paper.startup.TracelRuntime
 import com.tracel.platform.paper.startup.enableTracel
+import com.tracel.platform.paper.vanilla.CommandCapture
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit

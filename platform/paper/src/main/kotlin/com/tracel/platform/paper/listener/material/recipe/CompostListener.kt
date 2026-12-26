@@ -6,9 +6,9 @@ import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.items.goods
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.items.goods
 import io.papermc.paper.event.block.CompostItemEvent
 import io.papermc.paper.event.entity.EntityCompostItemEvent
 import org.bukkit.entity.Player

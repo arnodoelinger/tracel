@@ -8,12 +8,12 @@ import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.game.item.cargo
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.cargo
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toHolderId
-import com.tracel.platform.paper.capture.items.stock
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
+import com.tracel.platform.paper.server.block.cargo
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toHolderId
+import com.tracel.platform.paper.server.items.stock
 import org.bukkit.block.Block
 import org.bukkit.event.Cancellable
 import org.bukkit.event.block.BlockCookEvent

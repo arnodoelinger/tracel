@@ -8,12 +8,12 @@ import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
-import com.tracel.platform.paper.capture.block.toHolderId
-import com.tracel.platform.paper.capture.items.goods
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
 import com.tracel.platform.paper.listener.support.recordDispense
+import com.tracel.platform.paper.server.block.toBlockPos
+import com.tracel.platform.paper.server.block.toHolderId
+import com.tracel.platform.paper.server.items.goods
 import org.bukkit.Material
 import org.bukkit.block.data.Directional
 import org.bukkit.entity.Player

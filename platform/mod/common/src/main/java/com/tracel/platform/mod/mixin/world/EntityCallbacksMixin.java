@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.world;
 
-import com.tracel.platform.mod.capture.WorldWatch;
+import com.tracel.platform.mod.watch.WorldWatch;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -36,10 +36,10 @@ import com.tracel.platform.game.item.layout
 import com.tracel.platform.game.item.totals
 import com.tracel.platform.paper.capture.ShapeCapture
 import com.tracel.platform.paper.capture.at
-import com.tracel.platform.paper.capture.block.cargo
-import com.tracel.platform.paper.capture.block.mayHaveTile
-import com.tracel.platform.paper.capture.block.toHolderId
-import com.tracel.platform.paper.capture.block.toShape
+import com.tracel.platform.paper.server.block.cargo
+import com.tracel.platform.paper.server.block.mayHaveTile
+import com.tracel.platform.paper.server.block.toHolderId
+import com.tracel.platform.paper.server.block.toShape
 import com.tracel.platform.paper.server.ownsChunkAt
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.Bukkit

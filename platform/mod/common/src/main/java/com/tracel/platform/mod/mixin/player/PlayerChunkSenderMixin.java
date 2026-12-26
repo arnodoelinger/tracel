@@ -2,7 +2,7 @@ package com.tracel.platform.mod.mixin.player;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.RollbackWatch;
+import com.tracel.platform.mod.watch.RollbackWatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.PlayerChunkSender;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;

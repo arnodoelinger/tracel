@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.block;
 
-import com.tracel.platform.mod.capture.CargoWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;

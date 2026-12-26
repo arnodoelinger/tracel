@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.command;
 
-import com.tracel.platform.mod.capture.CommandItems;
+import com.tracel.platform.mod.watch.CommandItems;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.world.entity.Entity;

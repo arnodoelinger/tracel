@@ -5,11 +5,11 @@ import com.tracel.platform.common.capture.items.HullCapture
 import com.tracel.platform.common.capture.items.PlacedCapture
 import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.capture.material.Pockets
-import com.tracel.platform.paper.capture.block.rolledCargo
-import com.tracel.platform.paper.capture.items.BlockChest
-import com.tracel.platform.paper.capture.items.hull
-import com.tracel.platform.paper.capture.items.pockets
 import com.tracel.platform.paper.listener.support.TrackedDrops
+import com.tracel.platform.paper.server.block.rolledCargo
+import com.tracel.platform.paper.server.items.BlockChest
+import com.tracel.platform.paper.server.items.hull
+import com.tracel.platform.paper.server.items.pockets
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity

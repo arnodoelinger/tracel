@@ -7,9 +7,9 @@ import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.capture.at
-import com.tracel.platform.paper.capture.items.stock
-import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.items.stock
+import com.tracel.platform.paper.server.items.toItemKey
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.player.*

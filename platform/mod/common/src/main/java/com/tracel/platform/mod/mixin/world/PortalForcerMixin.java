@@ -2,8 +2,8 @@ package com.tracel.platform.mod.mixin.world;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.Act;
-import com.tracel.platform.mod.capture.Acting;
+import com.tracel.platform.mod.watch.Act;
+import com.tracel.platform.mod.watch.Acting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.portal.PortalForcer;

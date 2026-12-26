@@ -3,7 +3,7 @@ package com.tracel.platform.mod.mixin.item;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.tracel.platform.mod.capture.CargoWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;

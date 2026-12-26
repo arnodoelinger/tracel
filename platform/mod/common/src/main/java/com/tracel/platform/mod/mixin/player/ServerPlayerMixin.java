@@ -2,10 +2,10 @@ package com.tracel.platform.mod.mixin.player;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.ActorWatch;
-import com.tracel.platform.mod.capture.BlockWatch;
-import com.tracel.platform.mod.capture.HandWatch;
-import com.tracel.platform.mod.capture.PlayerWatch;
+import com.tracel.platform.mod.watch.ActorWatch;
+import com.tracel.platform.mod.watch.BlockWatch;
+import com.tracel.platform.mod.watch.HandWatch;
+import com.tracel.platform.mod.watch.PlayerWatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;

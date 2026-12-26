@@ -2,7 +2,7 @@ package com.tracel.platform.mod.mixin.item;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.tracel.platform.mod.capture.CargoWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;

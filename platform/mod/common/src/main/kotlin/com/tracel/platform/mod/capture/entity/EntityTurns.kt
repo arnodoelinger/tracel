@@ -12,11 +12,11 @@ import com.tracel.platform.game.capture.EntityCapture
 import com.tracel.platform.game.entity.isScenery
 import com.tracel.platform.game.entity.kind
 import com.tracel.platform.game.entity.logsWorldShape
-import com.tracel.platform.mod.capture.Act
-import com.tracel.platform.mod.capture.Acting
-import com.tracel.platform.mod.capture.block.BlockSpot
 import com.tracel.platform.mod.loader.LOADER
 import com.tracel.platform.mod.mixin.access.ArrowAccess
+import com.tracel.platform.mod.server.block.BlockSpot
+import com.tracel.platform.mod.watch.Act
+import com.tracel.platform.mod.watch.Acting
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource

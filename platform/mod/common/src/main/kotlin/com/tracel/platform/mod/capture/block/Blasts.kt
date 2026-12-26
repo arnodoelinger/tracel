@@ -2,7 +2,7 @@ package com.tracel.platform.mod.capture.block
 
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.game.blame.blaster
-import com.tracel.platform.mod.capture.Act
+import com.tracel.platform.mod.watch.Act
 import net.minecraft.world.level.Explosion
 
 /**

@@ -11,10 +11,10 @@ import com.tracel.platform.game.BlockStates
 import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.game.block.isPushed
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.support.freezesWaterBeside
 import com.tracel.platform.paper.listener.support.waterBeside
+import com.tracel.platform.paper.server.block.toBlockPos
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Directional

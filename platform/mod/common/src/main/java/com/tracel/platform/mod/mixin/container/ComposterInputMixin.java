@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.container;
 
-import com.tracel.platform.mod.capture.CargoWatch;
+import com.tracel.platform.mod.watch.CargoWatch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.LevelAccessor;

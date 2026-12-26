@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.command;
 
-import com.tracel.platform.mod.capture.EntityWatch;
+import com.tracel.platform.mod.watch.EntityWatch;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.commands.data.EntityDataAccessor;
 import net.minecraft.world.entity.Entity;

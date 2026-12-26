@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.entity;
 
-import com.tracel.platform.mod.capture.EntityWatch;
+import com.tracel.platform.mod.watch.EntityWatch;
 import net.minecraft.world.entity.monster.Creeper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

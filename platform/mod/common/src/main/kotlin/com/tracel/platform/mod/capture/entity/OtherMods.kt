@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.capture.entity
 
-import com.tracel.platform.mod.capture.Acting
+import com.tracel.platform.mod.watch.Acting
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.LevelWriter

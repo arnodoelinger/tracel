@@ -3,7 +3,7 @@ package com.tracel.platform.paper.listener.support
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.guard.SpawnGuard
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
-import com.tracel.platform.paper.capture.entity.remember
+import com.tracel.platform.paper.server.entity.remember
 import org.bukkit.Location
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.Vector

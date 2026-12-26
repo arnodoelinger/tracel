@@ -15,10 +15,11 @@ import com.tracel.platform.game.capture.EntityCapture
 import com.tracel.platform.game.entity.isScenery
 import com.tracel.platform.game.entity.logsWorldShape
 import com.tracel.platform.game.entity.toShape
+import com.tracel.platform.paper.capture.*
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.entity.*
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.server.SelfManagedLink
+import com.tracel.platform.paper.server.entity.*
 import com.tracel.platform.paper.server.handle
 import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent

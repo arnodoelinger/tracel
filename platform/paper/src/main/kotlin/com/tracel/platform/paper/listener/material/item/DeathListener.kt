@@ -6,8 +6,8 @@ import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.capture.items.HullCapture
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.items.toItemTotals
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.EntityDeathEvent
 import org.bukkit.event.entity.PlayerDeathEvent

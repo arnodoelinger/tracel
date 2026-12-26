@@ -2,8 +2,8 @@ package com.tracel.platform.paper.listener.world.chronicle
 
 import com.tracel.annotations.Observes
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.shadow.UnseenChanges
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.unseen.UnseenChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import org.bukkit.Bukkit

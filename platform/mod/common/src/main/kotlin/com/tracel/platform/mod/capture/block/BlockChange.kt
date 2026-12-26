@@ -1,5 +1,6 @@
 package com.tracel.platform.mod.capture.block
 
+import com.tracel.platform.mod.server.block.BlockSpot
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.BaseFireBlock
