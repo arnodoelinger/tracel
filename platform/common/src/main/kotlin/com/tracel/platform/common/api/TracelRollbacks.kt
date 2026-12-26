@@ -1,4 +1,4 @@
-package com.tracel.platform.common.rollback
+package com.tracel.platform.common.api
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
@@ -24,13 +24,10 @@ import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.job.RolledRecords
+import com.tracel.platform.common.api.history.MaterialAliases
 import com.tracel.platform.common.capture.isAirLike
 import com.tracel.platform.common.command.flag.ScopeLimits
 import com.tracel.platform.common.command.rollback.RollbackLimits
-import com.tracel.platform.common.history.ActorHolders
-import com.tracel.platform.common.history.ApiConversions
-import com.tracel.platform.common.history.MaterialAliases
-import com.tracel.platform.common.history.MaterialResolver
 import com.tracel.platform.common.maintenance.PurgeGate
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.rollback.preview.PreviewWarmup

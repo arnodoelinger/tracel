@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.*
@@ -12,6 +12,7 @@ import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.ledger.ItemForms
+import com.tracel.platform.common.api.ApiConversions
 import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.capture.CaptureBacklog
 import com.tracel.platform.common.server.game

@@ -1,8 +1,7 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.server
 
 import com.tracel.engine.model.world.block.BlockExtras
 import com.tracel.engine.model.world.block.BlockShape
-import com.tracel.platform.common.server.game
 
 /**
  * What a sign says, by the lines of its sides: `one / two | the back`.

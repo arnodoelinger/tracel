@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
@@ -12,6 +12,7 @@ import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.lookup.WorldRows
 import com.tracel.engine.rollback.job.RolledAt
+import com.tracel.platform.common.api.ApiConversions
 import com.tracel.platform.common.monitoring.Telemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

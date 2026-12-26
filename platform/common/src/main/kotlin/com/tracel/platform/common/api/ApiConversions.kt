@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.*
@@ -17,6 +17,11 @@ import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.model.world.entity.leashHolder
+import com.tracel.platform.common.api.history.ChangeSearch
+import com.tracel.platform.common.api.history.MaterialAliases
+import com.tracel.platform.common.api.history.Row
+import com.tracel.platform.common.server.said
+import com.tracel.platform.common.server.signText
 import com.tracel.platform.common.util.units.instant
 import java.time.Instant
 import java.util.*

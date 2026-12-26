@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.api.history.HistoryCursor
 import com.tracel.engine.log.lookup.HistoryWalk

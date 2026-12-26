@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.HistoryReadError

@@ -10,7 +10,7 @@ import com.tracel.engine.rollback.foreign.apply.ForeignRestoration
 import com.tracel.engine.store.EventLog
 import com.tracel.platform.common.api.addon.EventText
 import com.tracel.platform.common.api.addon.Extensions
-import com.tracel.platform.common.history.ItemNames
+import com.tracel.platform.common.api.history.ItemNames
 
 /**
  * The addons' side of a rollback. Records that live outside the world, kept by addons.

@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.actor.PlayerMode

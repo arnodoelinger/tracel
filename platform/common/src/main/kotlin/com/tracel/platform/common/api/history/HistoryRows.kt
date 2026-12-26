@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
@@ -19,6 +19,8 @@ import com.tracel.engine.model.transaction.Transaction
 import com.tracel.engine.model.world.WorldChange
 import com.tracel.engine.rollback.job.RolledRecords
 import com.tracel.engine.store.EventLog
+import com.tracel.platform.common.api.ApiConversions
+import com.tracel.platform.common.api.MaterialResolver
 import com.tracel.platform.common.monitoring.Telemetry
 import kotlinx.coroutines.sync.withLock
 

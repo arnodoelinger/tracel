@@ -5,9 +5,9 @@ import com.tracel.api.paper.game
 import com.tracel.api.paper.stack
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.world.entity.EntityTypeKey
-import com.tracel.platform.common.history.signText
 import com.tracel.platform.common.rollback.block.BlockTrait
 import com.tracel.platform.common.server.Game
+import com.tracel.platform.common.server.signText
 import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
 import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.cartridges.cargo.containerBlockNamed

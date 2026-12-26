@@ -7,7 +7,7 @@ import com.tracel.api.rollback.RollbackUndone
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.rollback.*
 import com.tracel.engine.rollback.signals.RollbackSignals
-import com.tracel.platform.common.history.ActorHolders
+import com.tracel.platform.common.api.ActorHolders
 import java.util.concurrent.atomic.AtomicLong
 import java.util.logging.Logger
 

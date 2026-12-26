@@ -1,10 +1,12 @@
-package com.tracel.platform.common.scrub
+package com.tracel.platform.common.api
 
 import com.tracel.api.history.*
 import com.tracel.api.result.Res
 import com.tracel.api.result.getOrElse
 import com.tracel.api.scrub.ScrubError
 import com.tracel.api.scrub.Scrubbing
+import com.tracel.platform.common.scrub.ScrubTimelineBuilder
+import com.tracel.platform.common.scrub.Scrubs
 import com.tracel.platform.common.server.Viewers
 import java.util.*
 

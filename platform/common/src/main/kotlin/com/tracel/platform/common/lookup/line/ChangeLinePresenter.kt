@@ -10,10 +10,10 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ContentHash
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.namesMaterial
+import com.tracel.platform.common.api.ApiConversions
 import com.tracel.platform.common.api.addon.Extensions
+import com.tracel.platform.common.api.history.Actors
 import com.tracel.platform.common.capture.AirBlock
-import com.tracel.platform.common.history.Actors
-import com.tracel.platform.common.history.ApiConversions
 import com.tracel.platform.common.server.game
 import com.tracel.platform.common.util.concurrent.ExpiringMap
 import com.tracel.platform.common.util.text.*
@@ -197,12 +197,12 @@ public object ChangeLinePresenter {
         everything: Boolean,
         facts: ActorFacts,
     ): List<LoggedLine> = parts(flows, items, everything, facts).map { part ->
-        val flow = part.flow
+        (val at, val place, val amount) = part.flow
         val act = part.act
         val id = part.id
         val name = NamePresenter.of(id)
         val family = part.family
-        val delta = if (family == null) 0 else if (act.name == family.plus) flow.amount else -flow.amount
+        val delta = if (family == null) 0 else if (act.name == family.plus) amount else -amount
         LoggedLine(
             millis = part.stack.millis,
             key = part.stack.key,
@@ -213,9 +213,9 @@ public object ChangeLinePresenter {
             whatText = { total -> "$total ${NamePresenter.pretty(id)}" },
             title = act.name,
             what = { total -> quantity(total, name) },
-            quantity = flow.amount,
-            at = flow.place ?: (act.place as? ItemHolder.Container)?.place,
-            mode = modeOf(part.doer, flow.at, facts),
+            quantity = amount,
+            at = place ?: (act.place as? ItemHolder.Container)?.place,
+            mode = modeOf(part.doer, at, facts),
             net = family?.let { LineNet(it, delta, name, id) },
             visit = part.stack.visit,
             rolledAt = part.rolledAt,
@@ -241,7 +241,11 @@ public object ChangeLinePresenter {
             add("")
         }
         val tail = if (more) listOf("", tr("lookup.file.more").plain(locale)) else emptyList()
-        return (head + lines + tail).joinToString("\n")
+        return buildList {
+            addAll(head)
+            addAll(lines)
+            addAll(tail)
+        }.joinToString("\n")
     }
 
     /**
@@ -371,7 +375,7 @@ public object ChangeLinePresenter {
             verb,
             what,
             if (stack.count > 1) tr("lookup.file.repeat", "n" to stack.count, "since" to since) else null,
-            entry.at?.let { tr("lookup.file.place", "at" to "${it.x},${it.y},${it.z}") },
+            entry.at?.let { (val x, val y, val z) -> tr("lookup.file.place", "at" to "$x,$y,$z") },
         )
         return "$time ${parts.joinToString(" ") { it.plain(locale) }}"
     }
@@ -458,7 +462,7 @@ public object ChangeLinePresenter {
     }
 
     private fun eventKey(event: EventRecord, raw: String): LineKey =
-        LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, raw), null, true, false)
+        LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, raw), null, counted = true, pairs = false)
 
     private fun said(kind: EventKind, raw: String): Said = when (kind) {
         EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> Said(NamePresenter.entity(raw))
@@ -495,9 +499,8 @@ public object ChangeLinePresenter {
     }
 
     private fun parts(flows: List<ItemFlow>, items: Set<String>, everything: Boolean, facts: ActorFacts): List<FlowPart> {
-        val first = flows.firstOrNull() ?: return emptyList()
-        val cause = first.cause
-        val rolledAt = first.rolledBack?.toEpochMilli()
+        (val cause, val rolledBack) = flows.firstOrNull() ?: return emptyList()
+        val rolledAt = rolledBack?.toEpochMilli()
         if (cause.isBookkeeping || (cause == CauseKind.WEAR && !everything)) return emptyList()
         val unseen = flows.filter { mint ->
             mint.kind == FlowKind.MINT && isPlayer(mint.to) && flows.any { out ->
@@ -523,7 +526,9 @@ public object ChangeLinePresenter {
             } else null
             val key = if (visit != null) listOf(doer, "visit", visit, id, rolledAt != null)
             else listOf(doer ?: cause, family?.name ?: act.name, id, place, rolledAt != null)
-            FlowPart(flow, act, doer, cause, id, family, rolledAt, LineKey(flow.at.toEpochMilli(), key, visit, true, false))
+            FlowPart(flow, act, doer, cause, id, family, rolledAt, LineKey(flow.at.toEpochMilli(), key, visit, true,
+                pairs = false
+            ))
         }
     }
 
@@ -629,12 +634,15 @@ public object ChangeLinePresenter {
     }
 
     private fun who(by: Actor?, cause: CauseKind, facts: ActorFacts): Component =
-        if (by == null && cause == CauseKind.UNSEEN) tr("lookup.unseen")
-        else if (by == null && cause == CauseKind.PREDATES) tr("lookup.predates") else (by as? Actor.Player)?.let { player ->
-            val name = Component.text(playerName(player.uuid))
-            if (cause == CauseKind.PROJECTILE) Component.textOfChildren(name, lower("common.via.projectile")) else name
+        when (by) {
+            null if cause == CauseKind.UNSEEN -> tr("lookup.unseen")
+            null if cause == CauseKind.PREDATES -> tr("lookup.predates")
+            else -> (by as? Actor.Player)?.let { player ->
+                val name = Component.text(playerName(player.uuid))
+                if (cause == CauseKind.PROJECTILE) Component.textOfChildren(name, lower("common.via.projectile")) else name
+            }
+                ?: by?.let { actor(it, facts) } ?: tr("lookup.cause.${cause.name.lowercase()}")
         }
-            ?: by?.let { actor(it, facts) } ?: tr("lookup.cause.${cause.name.lowercase()}")
 
     private fun actor(actor: Actor, facts: ActorFacts): Component = when (actor) {
         is Actor.Player -> tr("holder.player", "name" to playerName(actor.uuid))
@@ -782,8 +790,6 @@ public object ChangeLinePresenter {
         val name = if (kind != null) NamePresenter.entity(kind) else tr("holder.entity_gone")
         return name.hoverEvent(HoverEvent.showText(Component.text(uuid.toString())))
     }
-
-    private fun verb(action: ActionKind): Component = lower("lookup.verb.${verbName(action)}")
 
     private fun verbName(action: ActionKind): String = when (action) {
         ActionKind.BLOCK_PLACE -> "placed"

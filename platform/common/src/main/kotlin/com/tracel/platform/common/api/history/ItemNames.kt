@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.ledger.ItemForms

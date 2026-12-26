@@ -1,4 +1,4 @@
-package com.tracel.platform.common.history
+package com.tracel.platform.common.api.history
 
 import com.tracel.platform.common.api.addon.Extensions
 import com.tracel.platform.common.server.game

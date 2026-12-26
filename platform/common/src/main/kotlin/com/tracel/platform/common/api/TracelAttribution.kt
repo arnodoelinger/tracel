@@ -29,8 +29,6 @@ import com.tracel.platform.common.capture.EditBuffer
 import com.tracel.platform.common.capture.PendingCaptures
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
 import com.tracel.platform.common.capture.material.MaterialCapture
-import com.tracel.platform.common.history.ActorHolders
-import com.tracel.platform.common.history.ApiConversions
 import com.tracel.platform.common.rollback.items.Slots
 import com.tracel.platform.common.rollback.items.Stack
 import com.tracel.platform.common.rollback.items.give

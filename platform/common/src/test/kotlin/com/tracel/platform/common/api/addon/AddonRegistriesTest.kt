@@ -13,7 +13,7 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.rollback.PreflightResult
 import com.tracel.engine.model.rollback.Unreachable
-import com.tracel.platform.common.history.ActorHolders
+import com.tracel.platform.common.api.ActorHolders
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.junit.jupiter.api.Assertions.*
