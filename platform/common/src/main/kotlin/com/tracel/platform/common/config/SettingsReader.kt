@@ -36,6 +36,7 @@ public fun readSettings(
     updates: TomlTable? = null,
     api: TomlTable? = null,
     lookup: TomlTable? = null,
+    startup: TomlTable? = null,
 ): Settings {
     (val memtableBytes, val maxFrozenMemtables, val sync1 = sync) = StoreSettings()
 
@@ -108,6 +109,9 @@ public fun readSettings(
 
     val checkUpdates = updates.setting("updates", "check", true, complain) { it as? Boolean }
 
+    val developerMode = startup.setting("startup", "developer-mode", false, complain) { it as? Boolean }
+    val forwardCompatibility = startup.setting("startup", "forward-compatibility-mode", false, complain) { it as? Boolean }
+
     val autoPurge = purge.setting("purge", "auto-purge", false, complain) { it as? Boolean }
     val purgeInterval = purge.setting("purge", "interval", DEFAULT_PURGE_INTERVAL_MILLIS, complain) {
         parseDuration(it.toString().trim().lowercase())
@@ -151,6 +155,7 @@ public fun readSettings(
             readSlowpokes(api, complain),
             api.setting("api", "allow-destructive", false, complain) { it as? Boolean },
         ),
+        startup = StartupSettings(developerMode, forwardCompatibility),
     )
 }
 

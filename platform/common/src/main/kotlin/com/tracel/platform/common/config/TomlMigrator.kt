@@ -350,6 +350,20 @@ public object FileVersions {
                     "# How long an uploaded paste stays online, e.g., 1d, 3d, 1w",
                 ),
                 Change.AddKey(
+                    "startup", "developer-mode", "false",
+                    listOf(
+                        "# Lets a development build start. Such builds may lose history; not for production",
+                    ),
+                    before = "advanced",
+                ),
+                Change.AddKey(
+                    "startup", "forward-compatibility-mode", "false",
+                    listOf(
+                        "# Lets Tracel start on a Minecraft newer than it was tested on",
+                        "# Usually works fine, only brand-new things may go unrecorded until Tracel is updated",
+                    ),
+                ),
+                Change.AddKey(
                     "advanced", "encryption", "false",
                     listOf(
                         "# Encrypts the history on disk",

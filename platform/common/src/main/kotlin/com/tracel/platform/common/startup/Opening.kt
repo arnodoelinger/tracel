@@ -41,7 +41,7 @@ public class Opening(
  */
 public val Throwable.isRefusal: Boolean
     get() = this is CriticalDiskSpace || this is StoreFormatException || this is ImportInterrupted ||
-        this is DeveloperFlagMissing || this is UnsupportedMinecraft
+        this is DeveloperModeOff || this is UnsupportedMinecraft
 
 /**
  * Checks the server and reads the config. Throws if the server must not run with `Tracel`.
@@ -50,15 +50,15 @@ public fun Platform.prepare(): Opening {
     currentGame = game
     TickBudgets.game = ticks
     GameClock.start(ticks)
-    // A development build runs only in developer mode
-    Developer.require(version)
-    val forwardCompatible = MinecraftVersion.check(minecraft, logger)
 
     Files.createDirectories(folder)
     // No room to write history: the server does not start. Nothing is opened before this
     DiskGuard.requireRoom(database)
     val setup = SetupState(folder)
-    return Opening(loadSettings(setup), setup, forwardCompatible)
+    val settings = loadSettings(setup)
+    requireDeveloperMode(version, settings.startup.developerMode)
+    val forwardCompatible = MinecraftVersion.check(minecraft, settings.startup.forwardCompatibility, logger)
+    return Opening(settings, setup, forwardCompatible)
 }
 
 /**
@@ -110,6 +110,7 @@ private fun Platform.loadSettings(setup: SetupState): Settings {
         updates = config.getTable("updates"),
         api = config.getTable("api"),
         lookup = config.getTable("lookup"),
+        startup = config.getTable("startup"),
     )
     ScopeLimits.rollbackMaxBlocks = settings.rollbackMaxRadius
     ScopeLimits.nearRadius = settings.nearRadius

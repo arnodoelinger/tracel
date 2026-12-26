@@ -15,19 +15,21 @@ class MinecraftVersionTest {
 
     @Test
     fun `below 26_1 refuses`() {
-        assertThrows(UnsupportedMinecraft::class.java) { MinecraftVersion.check("1.21.1", RecordingLogger()) }
+        assertThrows(UnsupportedMinecraft::class.java) { MinecraftVersion.check("1.21.1", false, RecordingLogger()) }
     }
 
     @Test
     fun `26_1 starts normally`() {
-        assertFalse(MinecraftVersion.check("26.1.2", RecordingLogger()))
+        assertFalse(MinecraftVersion.check("26.1.2", false, RecordingLogger()))
     }
 
     @Test
-    fun `newer than the newest tested is forward-compat`() {
+    fun `newer than the newest tested needs forward compatibility`() {
         val logger = RecordingLogger()
         (val major, val minor) = MinecraftVersion.newest
-        assertTrue(MinecraftVersion.check("$major.${minor + 1}.0", logger))
+        val newer = "$major.${minor + 1}.0"
+        assertThrows(UnsupportedMinecraft::class.java) { MinecraftVersion.check(newer, false, logger) }
+        assertTrue(MinecraftVersion.check(newer, true, logger))
         assertTrue(logger.records.any { it.level == Level.WARNING })
     }
 
@@ -35,7 +37,7 @@ class MinecraftVersionTest {
     fun `garbage refuses`() {
         assertNull(MinecraftVersion.parse("not-a-version"))
         assertThrows(UnsupportedMinecraft::class.java) {
-            MinecraftVersion.check("not-a-version", RecordingLogger())
+            MinecraftVersion.check("not-a-version", false, RecordingLogger())
         }
     }
 

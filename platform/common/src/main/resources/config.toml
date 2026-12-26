@@ -101,6 +101,14 @@ excuse-slowpokes = []
 # Lets plugins purge or replace your history through the API. There is no undoing it
 allow-destructive = false
 
+[startup]
+# Lets a development build start. Such builds may lose history; not for production
+developer-mode = false
+
+# Lets Tracel start on a Minecraft newer than it was tested on
+# Usually works fine, only brand-new things may go unrecorded until Tracel is updated
+forward-compatibility-mode = false
+
 [advanced]
 # How often Tracel forces pending history to disk
 # "every-batch" = saves every commit safely before continuing

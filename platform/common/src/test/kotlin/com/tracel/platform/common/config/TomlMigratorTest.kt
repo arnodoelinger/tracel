@@ -60,7 +60,7 @@ class TomlMigratorTest {
     @Test
     fun `a config from before every step migrates into the shipped one`() {
         val shipped = javaClass.getResource("/config.toml")!!.readText()
-        val before = shipped.replace(Regex("(?ms)^\\[api]\\n.*?\\n\\n(?=\\[)"), "")
+        val before = shipped.replace(Regex("(?ms)^\\[(?:api|startup)]\\n.*?\\n\\n(?=\\[)"), "")
         assertNotEquals(shipped, before)
         val out = TomlMigrator.migrate(before, Versions.Format.CONFIG, FileVersions.CONFIG_STEPS).text
         assertEquals(shipped.trimEnd(), out.substringBefore("\n[version]").trimEnd())

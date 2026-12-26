@@ -41,6 +41,7 @@ public data class Settings(
     val updates: UpdateSettings = UpdateSettings(),
     val autoPurge: AutoPurgeSettings = AutoPurgeSettings(),
     val api: ApiSettings = ApiSettings(),
+    val startup: StartupSettings = StartupSettings(),
 )
 
 /**
@@ -128,3 +129,11 @@ public fun pasteExpireName(text: String): String? {
  * Whether to look for a newer `Tracel` on `GitHub` and tell operators about it.
  */
 public data class UpdateSettings(val check: Boolean = true)
+
+/**
+ * What `Tracel` starts on besides a release and a Minecraft it was tested on.
+ */
+public data class StartupSettings(
+    val developerMode: Boolean = false,
+    val forwardCompatibility: Boolean = false,
+)
