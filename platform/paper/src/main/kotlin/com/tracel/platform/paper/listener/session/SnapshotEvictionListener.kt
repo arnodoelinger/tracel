@@ -4,8 +4,8 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.capture.material.SnapshotEviction
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.toHolderId
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.world.ChunkUnloadEvent

@@ -3,11 +3,11 @@ package com.tracel.platform.mod.capture
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.store.Chronicle
 import com.tracel.platform.common.shadow.GenesisAudit
-import com.tracel.platform.mod.capture.entity.EntityCapture
+import com.tracel.platform.game.cell
+import com.tracel.platform.game.item.canCarry
+import com.tracel.platform.game.worldId
+import com.tracel.platform.mod.capture.entity.EntityTurns
 import com.tracel.platform.mod.capture.items.ItemCapture
-import com.tracel.platform.mod.capture.items.canCarry
-import com.tracel.platform.mod.server.cell
-import com.tracel.platform.mod.server.worldId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.minecraft.server.level.ServerLevel
@@ -29,7 +29,7 @@ internal object WorldWatch {
         private val scope: CoroutineScope,
         private val chronicle: Chronicle,
         val genesis: GenesisAudit?,
-        val entities: EntityCapture,
+        val entities: EntityTurns,
         val items: ItemCapture,
     ) {
         fun tell(work: suspend Chronicle.() -> Unit) {

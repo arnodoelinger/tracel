@@ -3,8 +3,8 @@ package com.tracel.platform.mod.capture
 import com.tracel.engine.model.event.EventKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.maintenance.Welcome
-import com.tracel.platform.mod.capture.actor.ActorCapture
-import com.tracel.platform.mod.capture.block.id
+import com.tracel.platform.game.block.id
+import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.mod.capture.items.ItemCapture
 import com.tracel.platform.mod.command.InspectWatch
 import com.tracel.platform.mod.command.ModCaller

@@ -3,18 +3,18 @@ package com.tracel.platform.paper.listener.material.place
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.annotations.Observes
 import com.tracel.platform.common.capture.blame.FluidCell
-import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.common.capture.items.PlacedCapture
-import com.tracel.platform.paper.bukkit.bridge.block.spot
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.ledger.cargoSlots
-import com.tracel.platform.paper.bukkit.ledger.cargoTotals
+import com.tracel.platform.game.item.at
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.totals
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
-import com.tracel.platform.paper.cartridges.nature.isMeltingIcicle
+import com.tracel.platform.paper.capture.block.cargo
+import com.tracel.platform.paper.capture.block.spot
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.block.toHolderId
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.at
 import io.papermc.paper.event.block.BlockBreakBlockEvent
 import org.bukkit.block.Block
 import org.bukkit.block.ShulkerBox
@@ -39,7 +39,7 @@ class BlockListener(capture: EventCapture, private val placed: PlacedCapture) : 
             player = event.player.pockets(),
             item = event.itemInHand.toItemKey(),
             at = block.toBlockPos(),
-            carried = if (block.state is ShulkerBox) block.cargoTotals().orEmpty() else emptyMap(),
+            carried = if (block.state is ShulkerBox) block.cargo()?.stacks()?.totals().orEmpty() else emptyMap(),
         )
     }
 
@@ -76,11 +76,9 @@ class BlockListener(capture: EventCapture, private val placed: PlacedCapture) : 
     fun onDestroy(event: BlockDestroyEvent) {
         if (!event.willDrop()) return
         val block = event.block
-        val by = if (block.isMeltingIcicle()) null
-        else TouchCell.causeOf(block.spot()) ?: FluidCell.ownerOf(block.spot()).takeIf { block.holdsFreeFluid() }
-        fell(block, by)
+        fell(block, block.spot().undoneBy)
     }
 
     private fun fell(block: Block, by: UUID?) =
-        placed.fell(block.toBlockPos(), by, chest = block.takeIf { it.cargoSlots() != null }?.toHolderId())
+        placed.fell(block.toBlockPos(), by, chest = block.takeIf { it.cargo() != null }?.toHolderId())
 }

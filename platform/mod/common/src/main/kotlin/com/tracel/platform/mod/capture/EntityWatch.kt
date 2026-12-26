@@ -4,9 +4,9 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.config.LoggingSettings
-import com.tracel.platform.mod.capture.actor.ActorCapture
-import com.tracel.platform.mod.capture.entity.EntityCapture
-import com.tracel.platform.mod.capture.entity.hit
+import com.tracel.platform.game.blame.hit
+import com.tracel.platform.game.capture.ActorCapture
+import com.tracel.platform.mod.capture.entity.EntityTurns
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.animal.equine.AbstractHorse
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.decoration.ItemFrame
 import net.minecraft.world.entity.monster.Creeper
 import net.minecraft.world.entity.npc.InventoryCarrier
 import net.minecraft.world.entity.projectile.Projectile
@@ -35,7 +36,7 @@ internal object EntityWatch {
     /**
      * What entities go to, and what players do.
      */
-    class Watching(val entities: EntityCapture, val actors: ActorCapture)
+    class Watching(val entities: EntityTurns, val actors: ActorCapture)
 
     /**
      * [entity] was put into the world.
@@ -68,7 +69,12 @@ internal object EntityWatch {
     fun hurt(entity: LivingEntity, source: DamageSource, health: Float) {
         val now = live ?: return
         if (!entity.isHere) return
-        now.actors.hit(entity, source, damage = entity.health - health, left = health)
+        now.actors.hit(
+            victim = entity,
+            direct = source.directEntity,
+            damage = (entity.health - health).toDouble(),
+            left = health.toDouble(),
+        )
         now.entities.hurt(entity, source, health)
     }
 
@@ -79,7 +85,12 @@ internal object EntityWatch {
     fun struck(entity: Entity, source: DamageSource, damage: Float) {
         val now = live ?: return
         if (!entity.isHere) return
-        if (entity is ArmorStand) now.actors.hit(entity, source, damage, left = entity.health)
+        if (entity is ArmorStand) now.actors.hit(
+            victim = entity,
+            direct = source.directEntity,
+            damage = damage.toDouble(),
+            left = entity.health.toDouble(),
+        )
         now.entities.struck(entity, source)
     }
 
@@ -106,7 +117,9 @@ internal object EntityWatch {
     fun hitting(player: Entity, entity: Entity, work: Runnable) {
         val now = live
         if (now == null || player !is ServerPlayer) return work.run()
-        now.actors.hitting(player, entity) { Acting.run(Act.Touching(player, entity, hits = true), work) }
+        val inside = (entity as? ItemFrame)?.item?.copy()
+        Acting.run(Act.Touching(player, entity, hits = true), work)
+        if (inside != null && entity.item.isEmpty) now.actors.took(player, entity, inside)
     }
 
     /**

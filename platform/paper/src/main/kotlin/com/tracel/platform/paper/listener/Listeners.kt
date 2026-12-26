@@ -6,12 +6,8 @@ import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.engine.store.Chronicle
-import com.tracel.engine.store.Counters
-import com.tracel.engine.store.EventLog
 import com.tracel.platform.common.capture.ActorLog
 import com.tracel.platform.common.capture.EntityWrites
-import com.tracel.platform.common.capture.Ignored
-import com.tracel.platform.common.capture.PendingCaptures
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
@@ -31,11 +27,14 @@ import com.tracel.platform.common.scrub.Scrubs
 import com.tracel.platform.common.shadow.GenesisAudit
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
-import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.bukkit.world.at
-import com.tracel.platform.paper.bukkit.world.world
+import com.tracel.platform.game.capture.ActorCapture
+import com.tracel.platform.game.capture.EntityCapture
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.PaperCaptures
+import com.tracel.platform.paper.capture.at
+import com.tracel.platform.paper.capture.entity.Births
 import com.tracel.platform.paper.capture.items.isLedgered
+import com.tracel.platform.paper.capture.shadow.UnseenChanges
 import com.tracel.platform.paper.listener.command.listenToCommands
 import com.tracel.platform.paper.listener.material.inventory.CraftListener
 import com.tracel.platform.paper.listener.material.inventory.HandMutationListener
@@ -49,18 +48,24 @@ import com.tracel.platform.paper.listener.material.place.HarvestListener
 import com.tracel.platform.paper.listener.material.recipe.CauldronListener
 import com.tracel.platform.paper.listener.material.recipe.CompostListener
 import com.tracel.platform.paper.listener.session.*
+import com.tracel.platform.paper.listener.support.world
 import com.tracel.platform.paper.listener.world.cell.BlockChangeListener
 import com.tracel.platform.paper.listener.world.cell.BlockInteractListener
+import com.tracel.platform.paper.listener.world.cell.FireListener
 import com.tracel.platform.paper.listener.world.cell.NaturalChangeListener
 import com.tracel.platform.paper.listener.world.cell.PistonListener
 import com.tracel.platform.paper.listener.world.chronicle.ChronicleListener
 import com.tracel.platform.paper.listener.world.chronicle.GenesisListener
 import com.tracel.platform.paper.listener.world.chronicle.UnseenListener
+import com.tracel.platform.paper.listener.world.entity.EntityBreaks
+import com.tracel.platform.paper.listener.world.entity.EntityChangeListener
 import com.tracel.platform.paper.listener.world.entity.EntityLifecycleListener
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
 import com.tracel.platform.paper.listener.world.entity.RedstoneListener
+import com.tracel.platform.paper.server.bukkit
 import kotlinx.coroutines.CoroutineScope
 import org.bukkit.Bukkit
+import org.bukkit.event.Event
 import org.bukkit.plugin.Plugin
 
 /**
@@ -78,9 +83,9 @@ internal class Listeners(
     private val scope: CoroutineScope,
     private val unit: UnitOfWork,
     private val logging: LoggingSettings,
-    private val counters: Counters,
     private val repo: LotRepository,
-    private val events: EventLog,
+    private val actors: ActorCapture,
+    private val actorLog: ActorLog,
     private val chronicle: Chronicle,
     private val redstoneTriggers: RedstoneTrigger,
     private val whereabouts: EntityWhereabouts,
@@ -90,11 +95,10 @@ internal class Listeners(
     private val blockDrops: BlockDrop,
     private val hullDrops: HullDrop,
     private val inspectors: InspectorState,
-    private val ignored: Ignored,
     private val unseen: UnseenChanges?,
     private val genesis: GenesisAudit?,
     private val differ: SnapshotDiffer,
-    private val pending: PendingCaptures,
+    private val pending: PaperCaptures,
     private val blockReleases: BlockReleaseQueue,
     private val fluidFreeze: FluidFreeze,
     private val structureRestorer: StructureRestorer,
@@ -116,14 +120,15 @@ internal class Listeners(
      */
     fun register() {
         for ([listener, logs] in all()) {
-            val handlers = registerObserved(listener, plugin) { event ->
-                logs == null || logging.worlds.isEmpty() || event.world()?.let { logs(logging.at(it)) } != false
-            }
+            val handlers = registerObserved(listener, plugin) { logs == null || hears(it, logs) }
             check(handlers > 0) {
                 "${listener.javaClass.simpleName} is in Listeners.kt with no @Observes handler on it."
             }
         }
     }
+
+    private fun hears(event: Event, logs: Logs): Boolean =
+        logging.worlds.isEmpty() || event.world()?.let { logs(logging.at(it)) } != false
 
     private fun all(): List<Pair<TracelListener, Logs?>> = buildList {
         fun hear(logs: Logs, listeners: () -> List<TracelListener>) {
@@ -155,22 +160,16 @@ internal class Listeners(
         genesis?.let { always(GenesisListener(capture, it)) }
         hear(LoggingSettings::entities) { entityListeners() }
         hear(LoggingSettings::items) { itemListeners() }
-        hear(LoggingSettings::events) { listOf(actorListener()) }
+        hear(LoggingSettings::events) { listOf(ActorEventListener(capture, actors, actorLog)) }
         sessionListeners().forEach(::always)
     }
-
-    private fun actorListener(): TracelListener =
-        ActorEventListener(
-            capture = capture,
-            logging = logging,
-            log = ActorLog(counters, events, ignored, pending),
-        )
 
     /**
      * Cells, and the items that go with placing and breaking them.
      */
     private fun blockListeners(): List<TracelListener> = listOf(
         BlockChangeListener(capture, redstoneTriggers),
+        FireListener(capture, redstoneTriggers),
         NaturalChangeListener(capture),
         BlockInteractListener(capture, hands),
         PistonListener(
@@ -192,22 +191,42 @@ internal class Listeners(
     /**
      * Entity lifecycles, and what mobs carry and drop.
      */
-    private fun entityListeners(): List<TracelListener> = listOf(
-        EntityLifecycleListener(
-            capture = capture,
-            plugin = plugin,
-            logging = logging,
-            redstoneTriggers = redstoneTriggers,
-            whereabouts = whereabouts,
+    private fun entityListeners(): List<TracelListener> {
+        val entities = EntityCapture(
             writes = EntityWrites(capture.shape.writes, whereabouts),
-        ),
-        EntityCargoListener(capture, hulls),
-        DeathListener(
+            logging = logging::at,
+            triggers = redstoneTriggers,
+            later = { entity, work -> pending.later(entity.bukkit, work = work) },
+        )
+        val births = Births(entities, pending, plugin.logger)
+        EntityBreaks(
             capture = capture,
-            hands = hands,
+            entities = entities,
             hulls = hulls,
-        ),
-    )
+            triggers = redstoneTriggers,
+        ).register(plugin) { hears(it, LoggingSettings::entities) }
+        return listOf(
+            EntityLifecycleListener(
+                capture = capture,
+                entities = entities,
+                births = births,
+                triggers = redstoneTriggers,
+                whereabouts = whereabouts,
+            ),
+            EntityChangeListener(
+                capture = capture,
+                entities = entities,
+                births = births,
+                triggers = redstoneTriggers,
+            ),
+            EntityCargoListener(capture, hulls),
+            DeathListener(
+                capture = capture,
+                hands = hands,
+                hulls = hulls,
+            ),
+        )
+    }
 
     /**
      * Lots moving between holders, apart from the blocks and mobs above.

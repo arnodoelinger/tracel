@@ -3,7 +3,8 @@ package com.tracel.platform.paper.integration.worldedit
 import com.sk89q.worldedit.world.block.BlockState
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
+import com.tracel.platform.game.BlockStates
+import com.tracel.platform.game.block.BlockShapes
 import java.util.concurrent.ConcurrentHashMap
 
 private val shapes = ConcurrentHashMap<BlockState, BlockShape>()
@@ -13,5 +14,5 @@ private val shapes = ConcurrentHashMap<BlockState, BlockShape>()
  */
 internal fun logShape(state: BlockState): BlockShape = shapes.getOrPut(state) {
     val raw = state.asString
-    BlockShape(BlockDataKey(BlockDataCache.of(BlockDataKey(raw))?.asString ?: raw))
+    BlockStates.of(raw)?.let(BlockShapes::of) ?: BlockShape(BlockDataKey(raw))
 }

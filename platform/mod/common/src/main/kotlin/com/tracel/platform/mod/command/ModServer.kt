@@ -4,10 +4,8 @@ import com.tracel.api.mod.id
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.GameServer
 import com.tracel.platform.common.command.tree.Region
+import com.tracel.platform.game.server.GameNames
 import com.tracel.platform.mod.server.worldName
-import net.minecraft.core.Registry
-import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.storage.LevelResource
@@ -22,9 +20,9 @@ import kotlin.io.path.nameWithoutExtension
 internal class ModServer(private val server: MinecraftServer) : GameServer {
     override val players: List<String> get() = server.playerList.players.map { it.gameProfile.name }
     override val worlds: List<String> get() = server.allLevels.map(ServerLevel::worldName)
-    override val items: List<String> by lazy { names(BuiltInRegistries.ITEM) }
-    override val blocks: List<String> by lazy { names(BuiltInRegistries.BLOCK) }
-    override val entities: List<String> by lazy { names(BuiltInRegistries.ENTITY_TYPE) }
+    override val items: List<String> get() = GameNames.items
+    override val blocks: List<String> get() = GameNames.blocks
+    override val entities: List<String> get() = GameNames.entities
     override val hasRegions: Boolean get() = false
 
     override fun everyPlayer(): List<String> {
@@ -59,8 +57,4 @@ internal class ModServer(private val server: MinecraftServer) : GameServer {
         Files.isRegularFile(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve("$player.dat"))
 
     private fun cachedName(player: UUID): String? = server.services().nameToIdCache().get(player).orElse(null)?.name
-
-    // The game's own go without its name
-    private fun names(registry: Registry<*>): List<String> =
-        registry.keySet().map { if (it.namespace == Identifier.DEFAULT_NAMESPACE) it.path else it.toString() }
 }

@@ -1,13 +1,18 @@
 package com.tracel.platform.paper.listener.world.entity
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
+import com.tracel.engine.model.world.ActionKind
+import com.tracel.platform.common.capture.blame.DispenseCell
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.item.ignitesCreepers
-import com.tracel.platform.paper.bukkit.server.isSignalSource
+import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.spot
+import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.handle
 import org.bukkit.Tag
 import org.bukkit.block.data.type.Bed
 import org.bukkit.block.data.type.RespawnAnchor
@@ -17,6 +22,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockMultiPlaceEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.block.TNTPrimeEvent
 import org.bukkit.event.entity.EntityInteractEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
@@ -33,7 +39,7 @@ class RedstoneListener(capture: EventCapture, private val redstoneTriggers: Reds
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
         if (event is BlockMultiPlaceEvent) return
-        if (!event.block.blockData.isSignalSource()) return
+        if (!event.block.handle.isSignalSource) return
         val block = event.block
         redstoneTriggers.recordPress(block.toBlockPos(), HolderId.Player(event.player.uniqueId))
     }
@@ -58,6 +64,26 @@ class RedstoneListener(capture: EventCapture, private val redstoneTriggers: Reds
         redstoneTriggers.recordPress(block.toBlockPos(), HolderId.Entity(event.entity.uniqueId))
     }
 
+    @Observes
+    fun onTntPrime(event: TNTPrimeEvent) {
+        val block = event.block
+        val at = block.toBlockPos()
+        val shot = event.cause == TNTPrimeEvent.PrimeCause.DISPENSER
+        val by = when (event.cause) {
+            TNTPrimeEvent.PrimeCause.DISPENSER -> DispenseCell.at(at)
+            TNTPrimeEvent.PrimeCause.REDSTONE -> redstoneTriggers.recentPressNear(at) ?: redstoneTriggers.pressedNow(at)
+                ?: TouchCell.sameTick(block.spot())?.let(HolderId::Player)
+
+            else -> (event.primingEntity as? Player)?.uniqueId?.let(HolderId::Player)
+        }
+        if (by is HolderId.Player) TouchCell.remember(by.uuid, block.spot())
+        val lit = Reason.of(ActionKind.BLOCK_CHANGE, by)
+        // Event of its own
+        if (shot || event.cause == TNTPrimeEvent.PrimeCause.REDSTONE) {
+            shape.removed(block, if (shot) lit.copy(cause = CauseKind.DISPENSER) else lit)
+        }
+    }
+
     /**
      * ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
      * ⠀⠀⠀⠀⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀
@@ -77,7 +103,7 @@ class RedstoneListener(capture: EventCapture, private val redstoneTriggers: Reds
     fun onPlayerInteractEntity(event: PlayerInteractEntityEvent) {
         val creeper = event.rightClicked as? Creeper ?: return
         val item = event.player.inventory.getItem(event.hand)
-        if (!item.type.ignitesCreepers()) return
+        if (!Tag.ITEMS_CREEPER_IGNITERS.isTagged(item.type)) return
         redstoneTriggers.recordCreeperIgnition(creeper.uniqueId, HolderId.Player(event.player.uniqueId))
     }
 }

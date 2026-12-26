@@ -31,16 +31,16 @@ import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.common.util.runtime.Warnings
-import com.tracel.platform.paper.bukkit.bridge.block.mayHaveTile
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
-import com.tracel.platform.paper.bukkit.ledger.cargoSlots
-import com.tracel.platform.paper.bukkit.ledger.cargoTotals
-import com.tracel.platform.paper.bukkit.ledger.holdsAnything
-import com.tracel.platform.paper.bukkit.world.at
-import com.tracel.platform.paper.bukkit.world.ownsChunkAt
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.layout
+import com.tracel.platform.game.item.totals
 import com.tracel.platform.paper.capture.ShapeCapture
-import com.tracel.platform.paper.capture.items.layout
+import com.tracel.platform.paper.capture.at
+import com.tracel.platform.paper.capture.block.cargo
+import com.tracel.platform.paper.capture.block.mayHaveTile
+import com.tracel.platform.paper.capture.block.toHolderId
+import com.tracel.platform.paper.capture.block.toShape
+import com.tracel.platform.paper.server.ownsChunkAt
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
 import org.bukkit.Bukkit
 import org.bukkit.World
@@ -230,11 +230,11 @@ internal class WorldEditHook(
             val block = world.getBlockAt(x, y, z)
             if (!tiles.getOrPut(state.blockType) { block.mayHaveTile() }) return Before(logShape(state))
 
-            val slots = block.cargoSlots()
-            val cargo = if (slots != null && slots.holdsAnything()) {
+            val slots = block.cargo()
+            val cargo = if (slots != null && slots.stacks().isNotEmpty()) {
                 val holder = block.toHolderId()
                 material.layouts.capture(holder, slots.layout())
-                block.cargoTotals()?.takeIf { it.isNotEmpty() }?.let { Cargo(holder, it) }
+                block.cargo()?.stacks()?.totals()?.takeIf { it.isNotEmpty() }?.let { Cargo(holder, it) }
             } else {
                 null
             }

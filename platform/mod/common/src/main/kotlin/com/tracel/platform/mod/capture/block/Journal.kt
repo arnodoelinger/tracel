@@ -1,28 +1,18 @@
 package com.tracel.platform.mod.capture.block
 
-import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.capture.Owed
 import com.tracel.platform.common.capture.PendingCaptures
 import com.tracel.platform.common.capture.WorldCapture
-import com.tracel.platform.mod.server.cell
-import com.tracel.platform.mod.server.worldId
+import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.block.BlockShapes
+import com.tracel.platform.game.block.isPushed
+import com.tracel.platform.game.cell
+import com.tracel.platform.game.worldId
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.state.BlockState
-
-/**
- * Why a block changed. Changes that belong to one moment share its [millis].
- */
-internal data class Reason(
-    val action: ActionKind,
-    val cause: CauseKind,
-    val by: HolderId?,
-    val millis: Long? = null,
-)
 
 /**
  * What changed in this tick: a line for each block, whatever it went through meanwhile.

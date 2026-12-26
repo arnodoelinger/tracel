@@ -2,10 +2,10 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.model.cause.CauseKind
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
+import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
-import com.tracel.platform.paper.cartridges.cargo.JukeboxPlaylist
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.items.stock
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.GameEvent
 import org.bukkit.event.world.GenericGameEvent
@@ -23,8 +23,8 @@ class JukeboxPlaylistListener(capture: EventCapture) : TracelListener(capture) {
         material.automation.settleLater(
             block.toBlockPos(),
             CauseKind.MACHINE,
-            CargoStock(block),
-            CargoStock(chest.block),
+            block.stock(),
+            chest.block.stock(),
         )
     }
 }

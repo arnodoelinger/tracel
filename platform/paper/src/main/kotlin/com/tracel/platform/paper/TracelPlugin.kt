@@ -2,27 +2,26 @@ package com.tracel.platform.paper
 
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.tree.tracelTree
 import com.tracel.platform.common.startup.isRefusal
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
-import com.tracel.platform.paper.bukkit.server.killServer
-import com.tracel.platform.paper.bukkit.server.serverIsStopping
-import com.tracel.platform.paper.capture.CommandCapture
+import com.tracel.platform.paper.capture.command.CommandCapture
+import com.tracel.platform.paper.command.PluginDesk
 import com.tracel.platform.paper.command.registerCommands
-import com.tracel.platform.paper.features.developer.PluginDesk
+import com.tracel.platform.paper.server.killServer
+import com.tracel.platform.paper.server.serverIsStopping
 import com.tracel.platform.paper.startup.PaperPlatform
 import com.tracel.platform.paper.startup.TracelRuntime
 import com.tracel.platform.paper.startup.enableTracel
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
+import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.logging.Level
-import kotlinx.coroutines.*
 
 /**
  * Entry point of `Tracel`.

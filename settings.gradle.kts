@@ -29,10 +29,9 @@ plugins {
 val loaders = listOf("fabric", "neoforge")
 val asked = loaders.filter { it in gradle.startParameter.taskNames }
 val mods = asked.isNotEmpty() || providers.gradleProperty("minecraft").isPresent || providers.systemProperty("idea.active").orNull == "true"
-if (mods) {
-    apply(plugin = "net.fabricmc.fabric-loom-repositories")
-    apply(plugin = "net.neoforged.moddev.repositories")
-}
+
+apply(plugin = "net.fabricmc.fabric-loom-repositories")
+if (mods) apply(plugin = "net.neoforged.moddev.repositories")
 
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
@@ -52,6 +51,7 @@ include(
     "api-paper",
     "engine",
     "platform:common",
+    "platform:game",
     "platform:paper",
     "annotations",
     "storage",

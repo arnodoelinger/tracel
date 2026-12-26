@@ -10,7 +10,6 @@ import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.platform.common.capture.items.Experience
 import com.tracel.platform.common.rollback.block.blockAt
-import com.tracel.platform.common.rollback.world.LiveEntity
 import com.tracel.platform.common.rollback.world.LiveWorld
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -123,5 +122,4 @@ internal class Census(private val restorer: MaterialRestorer) {
     }
 
     private val HolderId.ItemEntity.lies: Boolean get() = server.entity(uuid)?.isPile == true
-    private val LiveEntity.isPile: Boolean get() = pile != null || points != null
 }

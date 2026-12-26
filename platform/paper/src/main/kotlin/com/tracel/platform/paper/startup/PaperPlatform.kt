@@ -4,9 +4,12 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.server.Game
 import com.tracel.platform.common.server.Platform
 import com.tracel.platform.common.server.Ticks
-import com.tracel.platform.paper.bukkit.server.PaperGame
-import com.tracel.platform.paper.bukkit.server.killServer
-import com.tracel.platform.paper.bukkit.server.serverIsStopping
+import com.tracel.platform.game.host
+import com.tracel.platform.paper.server.PaperGame
+import com.tracel.platform.paper.server.PaperHost
+import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.killServer
+import com.tracel.platform.paper.server.serverIsStopping
 import org.bukkit.Bukkit
 import org.bukkit.World
 import org.bukkit.plugin.Plugin
@@ -25,9 +28,13 @@ internal class PaperPlatform(private val plugin: Plugin, private val halted: () 
     override val folder: Path = plugin.dataFolder.toPath()
     override val database: Path = folder.resolve("database")
     override val ticks: Ticks = PaperTicks(plugin)
-    override val game: Game = PaperGame
+    override val game: Game = PaperGame(plugin.server.handle)
     override val mspt: Double? get() = runCatching { Bukkit.getAverageTickTime() }.getOrNull()
     override val isStopping: Boolean get() = !plugin.isEnabled || halted() || serverIsStopping()
+
+    init {
+        host = PaperHost(plugin, plugin.server.handle)
+    }
 
     override fun stop() = killServer(plugin)
 }

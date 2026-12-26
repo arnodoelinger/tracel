@@ -9,10 +9,10 @@ import com.tracel.platform.common.lookup.InspectorState
 import com.tracel.platform.common.rollback.items.MaterialRestorer
 import com.tracel.platform.common.rollback.structure.StructureRestorer
 import com.tracel.platform.common.scrub.Scrubs
-import com.tracel.platform.mod.capture.items.holder
-import com.tracel.platform.mod.capture.items.holderAt
+import com.tracel.platform.game.item.holder
+import com.tracel.platform.game.item.holderAt
+import com.tracel.platform.game.worldId
 import com.tracel.platform.mod.server.ModTicks
-import com.tracel.platform.mod.server.worldId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos

@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":api-paper"))
     implementation(project(":engine"))
     implementation(project(":platform:common"))
+    implementation(project(":platform:game")) { isTransitive = false }
     implementation(project(":storage"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.caffeine)
@@ -28,6 +29,7 @@ dependencies {
     ksp(project(":codegen"))
 
     compileOnly(libs.paper.api)
+    compileOnly(project(":platform:game", "minecraftClasses"))
     compileOnly(libs.luckperms.api)
     compileOnly(libs.worldguard.core) { isTransitive = false }
     compileOnly(libs.fawe.core) { exclude(group = "net.kyori") }

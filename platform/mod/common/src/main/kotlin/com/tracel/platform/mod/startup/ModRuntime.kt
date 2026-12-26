@@ -103,6 +103,10 @@ import com.tracel.platform.common.startup.stopIfDies
 import com.tracel.platform.common.tick.TickGovernor
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
+import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.capture.ActorCapture
+import com.tracel.platform.game.capture.EntityCapture
+import com.tracel.platform.game.host
 import com.tracel.platform.mod.capture.ActorWatch
 import com.tracel.platform.mod.capture.BlockWatch
 import com.tracel.platform.mod.capture.EntityWatch
@@ -110,21 +114,19 @@ import com.tracel.platform.mod.capture.ItemWatch
 import com.tracel.platform.mod.capture.PlayerWatch
 import com.tracel.platform.mod.capture.RollbackWatch
 import com.tracel.platform.mod.capture.WorldWatch
-import com.tracel.platform.mod.capture.actor.ActorCapture
 import com.tracel.platform.mod.capture.block.BlockCapture
 import com.tracel.platform.mod.capture.block.Journal
-import com.tracel.platform.mod.capture.entity.EntityCapture
+import com.tracel.platform.mod.capture.entity.EntityTurns
 import com.tracel.platform.mod.capture.items.ItemCapture
 import com.tracel.platform.mod.capture.items.OwnDrops
 import com.tracel.platform.mod.capture.items.isLedgered
-import com.tracel.platform.mod.command.CommandWatch
 import com.tracel.platform.mod.command.InspectWatch
 import com.tracel.platform.mod.command.ModCaller
 import com.tracel.platform.mod.command.ModServer
 import com.tracel.platform.mod.command.SetupDialogs
-import com.tracel.platform.mod.item.ItemRegistries
 import com.tracel.platform.mod.live.ModLiveServer
 import com.tracel.platform.mod.loader.LOADER
+import com.tracel.platform.mod.server.ModHost
 import com.tracel.platform.mod.server.ModPlatform
 import com.tracel.platform.mod.server.ModSchedulers
 import com.tracel.platform.mod.server.ModTicks
@@ -316,10 +318,13 @@ internal class ModRuntime(
         ),
     )
     private val blocks = BlockCapture(writes, Journal(writes, pending), triggers)
-    private val entities = EntityCapture(
-        writes = EntityWrites(writes, whereabouts),
-        logging = ::loggingAt,
-        pending = pending,
+    private val entities = EntityTurns(
+        capture = EntityCapture(
+            writes = EntityWrites(writes, whereabouts),
+            logging = ::loggingAt,
+            triggers = triggers,
+            later = { entity, work -> pending.later(entity.cell, work = work) },
+        ),
         triggers = triggers,
         whereabouts = whereabouts,
         kinds = entityKinds,
@@ -396,7 +401,7 @@ internal class ModRuntime(
         ),
     )
     private val live = ModLiveServer(server, selfManagedWorld)
-    private val genesis = if (!settings.logging.anywhere { it.blocks && it.predates }) null
+    private val genesis = if (!settings.logging.anywhere { (val blocks, val predates) -> blocks && predates }) null
     else GenesisAudit.of(platform.logger, ModPlatform.path.resolve("genesis")) { handles, genesis, audited ->
         GenesisAudit(
             logger = platform.logger,
@@ -569,7 +574,6 @@ internal class ModRuntime(
         logging = ::loggingAt,
         facts = actors,
         writes = ActorWrites(scope),
-        commands = CommandWatch::all,
     )
 
     val admin: Admin = adminFor("Tracel") { true }
@@ -605,7 +609,7 @@ internal class ModRuntime(
      * From here on history is written.
      */
     fun start() {
-        ItemRegistries.live = server.registryAccess()
+        host = ModHost(server)
         LecternPages.open(StoredBlockNotes(storage))
         LiveProjectile.open(StoredLiveEntities(storage))
         captures.start()

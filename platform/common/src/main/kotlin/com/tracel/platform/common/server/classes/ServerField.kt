@@ -13,7 +13,6 @@ public enum class ServerField(public val id: String) {
     CAPTURE_TREE_GENERATION("captureTreeGeneration"),
     CONTAINER_DATA("data"),
     NON_EMPTY_BLOCK_COUNT("nonEmptyBlockCount"),
-    LAVA("LAVA"),
     RECORDS("records"),
     BY_TYPE("byType"),
     SET_DIRTY("setDirty"),

@@ -6,7 +6,11 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.material.Stock
-import com.tracel.platform.mod.capture.block.cell
+import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.item.BlockStock
+import com.tracel.platform.game.item.EntityStock
+import com.tracel.platform.game.item.canCarry
+import com.tracel.platform.game.item.cargoAt
 import com.tracel.platform.mod.capture.items.*
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos

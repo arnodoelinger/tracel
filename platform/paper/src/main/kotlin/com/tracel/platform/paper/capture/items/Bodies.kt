@@ -8,18 +8,20 @@ import com.tracel.platform.common.capture.material.Fallen
 import com.tracel.platform.common.capture.material.Pockets
 import com.tracel.platform.common.capture.material.Stock
 import com.tracel.platform.common.util.geometry.Place
-import com.tracel.platform.paper.bukkit.item.heldTotals
-import com.tracel.platform.paper.bukkit.item.toItemTotals
-import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
-import com.tracel.platform.paper.bukkit.ledger.entity.emptyCargo
-import com.tracel.platform.paper.bukkit.world.toPlace
+import com.tracel.platform.game.item.canCarry
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.dropsSelf
+import com.tracel.platform.game.item.held
+import com.tracel.platform.game.item.leftItem
+import com.tracel.platform.game.item.takeCargo
+import com.tracel.platform.game.item.toItemKey
+import com.tracel.platform.game.item.totals
 import com.tracel.platform.paper.capture.PaperCaptures
-import com.tracel.platform.paper.cartridges.entity.dropsSelf
-import com.tracel.platform.paper.cartridges.entity.hullItemKey
-import com.tracel.platform.paper.listener.support.drop.TrackedDrops
+import com.tracel.platform.paper.listener.support.TrackedDrops
+import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.toPlace
 import org.bukkit.GameMode
 import org.bukkit.entity.*
-import org.bukkit.inventory.InventoryHolder
 import java.util.*
 
 private open class EntityBody(private val entity: Entity, private val pending: PaperCaptures) : Body {
@@ -40,7 +42,7 @@ private class PlayerPockets(private val player: Player, pending: PaperCaptures) 
     override val isDead: Boolean get() = player.isDead
     override val opened: Stock? get() = player.openInventory.topInventory.stock()?.takeIf { it.holder !is HolderId.Player }
 
-    override fun totals(): Map<ItemKey, Long> = player.heldTotals()
+    override fun totals(): Map<ItemKey, Long> = player.handle.held.totals()
 }
 
 private class EntityHull(
@@ -48,16 +50,14 @@ private class EntityHull(
     pending: PaperCaptures,
     private val drops: TrackedDrops,
 ) : EntityBody(entity, pending), HullCapture.Hull {
-    override val item: ItemKey? get() = entity.hullItemKey()
-    override val dropsSelf: Boolean get() = entity.dropsSelf()
+    override val item: ItemKey? get() = entity.handle.leftItem?.toItemKey()
+    override val dropsSelf: Boolean get() = entity.handle.dropsSelf
     override val isTrader: Boolean get() = entity is AbstractVillager
     override val isGone: Boolean get() = !entity.isValid
 
-    override fun cargo(): Map<ItemKey, Long>? =
-        if (entity is Player || entity !is Mob && entity !is InventoryHolder && entity !is ItemFrame && entity !is ArmorStand) null
-        else entity.cargoStacks().toItemTotals()
+    override fun cargo(): Map<ItemKey, Long>? = entity.handle.let { if (it.canCarry) it.cargo.totals() else null }
 
-    override fun unload(): List<Fallen> = entity.cargoStacks().map { FallenStack(it, drops) }.also { entity.emptyCargo() }
+    override fun unload(): List<Fallen> = entity.handle.takeCargo().map { FallenStack(it, drops) }
 }
 
 internal val Player.isLedgered: Boolean get() = gameMode != GameMode.SPECTATOR

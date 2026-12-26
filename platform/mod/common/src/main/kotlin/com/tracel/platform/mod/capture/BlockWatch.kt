@@ -1,5 +1,6 @@
 package com.tracel.platform.mod.capture
 
+import com.tracel.platform.game.blame.Reason
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
@@ -8,13 +9,12 @@ import com.tracel.platform.common.capture.blame.DispenseCell
 import com.tracel.platform.common.capture.blame.DragonEggCell
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.game.block.blastsWhenUsed
+import com.tracel.platform.game.cell
+import com.tracel.platform.game.origin
 import com.tracel.platform.mod.capture.block.BlockCapture
 import com.tracel.platform.mod.capture.block.BlockSpot
-import com.tracel.platform.mod.capture.block.Reason
 import com.tracel.platform.mod.capture.block.blastOf
-import com.tracel.platform.mod.capture.block.blastsWhenUsed
-import com.tracel.platform.mod.capture.block.origin
-import com.tracel.platform.mod.server.cell
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
@@ -97,7 +97,7 @@ internal object BlockWatch {
             now.blocks.writing(
                 level = level,
                 at = at,
-                reason = Reason(ActionKind.BLOCK_CHANGE, CauseKind.PLAYER_ACTION, HolderId.Player(player.uuid)),
+                reason = Reason.byPlayer(player.uuid),
                 work = work::get,
             )
         }
@@ -112,7 +112,7 @@ internal object BlockWatch {
         now.blocks.writing(
             level = player.level(),
             at = at,
-            reason = Reason(ActionKind.SIGN_EDIT, CauseKind.PLAYER_ACTION, HolderId.Player(player.uuid)),
+            reason = Reason.byPlayer(player.uuid, ActionKind.SIGN_EDIT),
             work = work::run,
         )
     }

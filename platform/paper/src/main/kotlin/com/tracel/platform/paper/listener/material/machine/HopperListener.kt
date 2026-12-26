@@ -6,11 +6,11 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.common.capture.material.Stock
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.item.toHolderId
-import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.capture.items.goods
+import com.tracel.platform.paper.capture.items.toHolderId
+import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.block.Crafter
 import org.bukkit.event.inventory.InventoryMoveItemEvent

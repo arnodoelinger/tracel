@@ -1,60 +1,34 @@
 package com.tracel.platform.mod.live
 
-import com.tracel.api.item.GameItem
-import com.tracel.api.mod.stack
 import com.tracel.engine.common.io.awaitOrNull
-import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.world.WorldId
-import com.tracel.engine.model.world.block.BlockShape
-import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.packPair
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
-import com.tracel.platform.common.rollback.items.Stack
-import com.tracel.platform.common.rollback.world.Box
-import com.tracel.platform.common.rollback.world.LiveBlock
 import com.tracel.platform.common.rollback.world.LiveEntity
 import com.tracel.platform.common.rollback.world.LivePlayer
-import com.tracel.platform.common.rollback.world.LiveServer
 import com.tracel.platform.common.rollback.world.LiveWorld
-import com.tracel.platform.common.util.geometry.Place
-import com.tracel.platform.mod.capture.block.BlockShapes
-import com.tracel.platform.mod.item.itemOf
-import com.tracel.platform.mod.item.stackOf
+import com.tracel.platform.game.live.GameLiveServer
+import com.tracel.platform.game.live.GameLiveWorld
+import com.tracel.platform.game.worldId
 import com.tracel.platform.mod.mixin.access.ChunkMapAccess
-import com.tracel.platform.mod.server.worldId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import net.minecraft.commands.arguments.blocks.BlockStateParser
-import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.level.TicketType
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.ExperienceOrb
-import net.minecraft.world.entity.item.ItemEntity
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ChunkPos
-import net.minecraft.world.level.block.entity.BlockEntity
-import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
 import net.minecraft.world.level.chunk.status.ChunkStatus
 import net.minecraft.world.level.chunk.storage.SerializableChunkData
-import net.minecraft.world.level.dimension.DimensionType
-import net.minecraft.world.level.gamerules.GameRules
-import net.minecraft.world.level.levelgen.Heightmap
-import net.minecraft.world.level.storage.LevelResource
 import net.minecraft.world.phys.AABB
-import net.minecraft.world.phys.Vec3
-import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -67,13 +41,12 @@ private const val ENTITIES_ASK_MILLIS = 50L
 
 // Entities may be far above and below the blocks
 private const val BEYOND = 512.0
-private const val SPREAD = 0.25
 
 /**
  * The running server for a restore.
  */
-internal class ModLiveServer(private val server: MinecraftServer, private val guard: SelfManagedWorldGuard) : LiveServer {
-    private val known = ConcurrentHashMap<ServerLevel, LiveWorld>()
+internal class ModLiveServer(private val server: MinecraftServer, private val guard: SelfManagedWorldGuard) : GameLiveServer() {
+    private val known = ConcurrentHashMap<ServerLevel, ModLiveWorld>()
     override val worlds: List<LiveWorld> get() = server.allLevels.map(::live)
     override val players: List<UUID> get() = server.playerList.players.map { it.uuid }
 
@@ -81,22 +54,15 @@ internal class ModLiveServer(private val server: MinecraftServer, private val gu
 
     private fun live(level: ServerLevel) = known.computeIfAbsent(level) { ModLiveWorld(it, guard) }
 
-    override fun entity(id: UUID): LiveEntity? = server.allLevels.firstNotNullOfOrNull { it.getEntity(id) }?.live(guard)
-    override fun player(id: UUID): LivePlayer? = server.playerList.getPlayer(id)?.let { ModLivePlayer(it, guard) }
-    override fun stack(item: ItemKey): Stack? = itemOf(item)?.let { ModStack(ItemStack(it)) }
-    override fun stack(form: ByteArray): Stack = ModStack(stackOf(form))
-    override fun stack(item: GameItem): Stack = ModStack(item.stack.copy())
+    override fun entity(id: UUID): LiveEntity? = server.allLevels.firstNotNullOfOrNull { level -> level.getEntity(id)?.let(live(level)::live) }
+
+    override fun player(id: UUID): LivePlayer? = server.playerList.getPlayer(id)?.let { live(it.level()).player(it) }
 }
 
 /**
  * A world of the game for a restore.
  */
-internal class ModLiveWorld(override val level: ServerLevel, private val guard: SelfManagedWorldGuard) : LiveWorld {
-    override val id: WorldId = level.worldId
-    override val minY: Int = level.minY
-    override val maxY: Int = level.maxY + 1
-    override val keepsFire: Boolean get() = level.gameRules.get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER) == 0
-    override val folder: Path get() = DimensionType.getStorageFolder(level.dimension(), level.server.getWorldPath(LevelResource.ROOT))
+internal class ModLiveWorld(level: ServerLevel, guard: SelfManagedWorldGuard) : GameLiveWorld(level, guard) {
     override val loadedChunks: List<Long>
         get() = (level.chunkSource.chunkMap as ChunkMapAccess).`tracel$visible`().values
             .filter { it.latestChunk is LevelChunk }.map { packPair(it.pos.x, it.pos.z) }
@@ -174,46 +140,13 @@ internal class ModLiveWorld(override val level: ServerLevel, private val guard: 
         }
     }
 
-    override fun blockAt(x: Int, y: Int, z: Int): LiveBlock = ModLiveBlock(level, BlockPos(x, y, z), guard)
-
-    override fun shapeOf(x: Int, y: Int, z: Int, state: Any, tile: Any): BlockShape =
-        BlockShapes.of(state as BlockState, tile as BlockEntity)
-
     override fun entitiesIn(cx: Int, cz: Int): List<LiveEntity> {
         val x = (cx shl 4).toDouble()
         val z = (cz shl 4).toDouble()
         return level.getEntities(null, AABB(x, minY - BEYOND, z, x + 16, maxY + BEYOND, z + 16))
             .filter { it.chunkPosition() == ChunkPos(cx, cz) }
-            .map { it.live(guard) }
+            .map(::live)
     }
-
-    override fun entitiesIn(box: Box): List<LiveEntity> =
-        level.getEntities(null, AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)).map { it.live(guard) }
-
-    override fun surfaceAt(x: Int, z: Int): Int = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1
-
-    override fun spawn(shape: EntityShape, entity: UUID, keepCargo: Boolean, resurrect: Boolean): LiveEntity? =
-        guard.whileRestoring { shape.spawnInto(level, entity, keepCargo, resurrect) }?.live(guard)
-
-    override fun drop(stack: Stack, at: Place, still: Boolean): LiveEntity {
-        fun spread() = if (still) 0.0 else level.random.nextDouble() * 2 * SPREAD - SPREAD
-        val item = ItemEntity(level, at.x + spread(), at.y + spread(), at.z + spread(), stack.native)
-        if (still) item.deltaMovement = Vec3.ZERO
-        item.setDefaultPickUpDelay()
-        guard.whileRestoring { level.addFreshEntity(item) }
-        return item.live(guard)
-    }
-
-    override fun dropExperience(points: Int, at: Place): LiveEntity {
-        val orb = ExperienceOrb(level, at.x, at.y, at.z, points)
-        guard.whileRestoring { level.addFreshEntity(orb) }
-        return orb.live(guard)
-    }
-
-    override fun unshoulder(entity: UUID, x: Double, y: Double, z: Double): Boolean = unshoulder(level, entity, Vec3(x, y, z))
-
-    override fun stateOf(data: String): Any? = BlockStates.of(data)
-    override fun textOf(state: Any): String = BlockStateParser.serialize(state as BlockState)
 
     override fun resend(cx: Int, cz: Int) {
         val chunk = level.chunkSource.getChunkNow(cx, cz) ?: return
@@ -242,6 +175,3 @@ internal class ModLiveWorld(override val level: ServerLevel, private val guard: 
         light.checkBlock(LightBatch(cx, cz, cells.copyOfRange(from, until)))
     }
 }
-
-private fun Entity.live(guard: SelfManagedWorldGuard): LiveEntity =
-    if (this is ServerPlayer) ModLivePlayer(this, guard) else ModLiveEntity(this, guard)

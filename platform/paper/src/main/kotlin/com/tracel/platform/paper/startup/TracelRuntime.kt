@@ -30,6 +30,7 @@ import com.tracel.platform.common.api.history.ConfiguredLogging
 import com.tracel.platform.common.api.history.HistoryRows
 import com.tracel.platform.common.api.history.ItemNames
 import com.tracel.platform.common.api.history.TracelReads
+import com.tracel.platform.common.capture.ActorLog
 import com.tracel.platform.common.capture.ActorWrites
 import com.tracel.platform.common.capture.CaptureQueues
 import com.tracel.platform.common.capture.EntityKinds
@@ -104,33 +105,35 @@ import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.version.isDevelopmentBuild
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
+import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.paper.TracelPlugin
 import com.tracel.platform.paper.api.PaperHost
-import com.tracel.platform.paper.bukkit.live.PaperLiveServer
-import com.tracel.platform.paper.bukkit.server.PaperViewer
-import com.tracel.platform.paper.bukkit.shadow.ShadowLook
-import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.capture.*
+import com.tracel.platform.paper.capture.at
+import com.tracel.platform.paper.capture.command.CommandCapture
 import com.tracel.platform.paper.capture.items.pockets
+import com.tracel.platform.paper.capture.shadow.ShadowLook
+import com.tracel.platform.paper.capture.shadow.UnseenChanges
 import com.tracel.platform.paper.command.CommandRules
 import com.tracel.platform.paper.command.PaperServer
+import com.tracel.platform.paper.command.PluginDesk
 import com.tracel.platform.paper.command.clickable
 import com.tracel.platform.paper.command.player
-import com.tracel.platform.paper.features.developer.PluginDesk
-import com.tracel.platform.paper.features.lookup.teleport
-import com.tracel.platform.paper.features.maintenance.showSetup
+import com.tracel.platform.paper.command.showSetup
+import com.tracel.platform.paper.command.teleport
 import com.tracel.platform.paper.integration.coreprotect.CoreProtectMigration
 import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
 import com.tracel.platform.paper.listener.Listeners
 import com.tracel.platform.paper.listener.registerObserved
+import com.tracel.platform.paper.listener.session.ActorFactsListener
 import com.tracel.platform.paper.listener.session.WelcomeListener
-import com.tracel.platform.paper.listener.session.specifics.PlayerModes
-import com.tracel.platform.paper.listener.session.specifics.PlayerSessions
-import com.tracel.platform.paper.listener.support.drop.TrackedDrops
+import com.tracel.platform.paper.listener.support.TrackedDrops
 import com.tracel.platform.paper.listener.world.EntityKindListener
+import com.tracel.platform.paper.live.PaperLiveServer
+import com.tracel.platform.paper.server.PaperViewer
+import com.tracel.platform.paper.server.handle
 import com.tracel.platform.paper.services.*
 import com.tracel.platform.paper.services.TracelSchedulers
 import com.tracel.storage.TracelStorage
@@ -245,7 +248,7 @@ internal class TracelRuntime(
             handles = handles,
         )
     }
-    private val live = PaperLiveServer(plugin)
+    private val live = PaperLiveServer(plugin, selfManagedWorld)
     private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(plugin.logger, plugin.dataFolder.toPath().resolve("genesis")) { handles, genesis, audited ->
         GenesisAudit(
             logger = plugin.logger,
@@ -681,14 +684,21 @@ internal class TracelRuntime(
             drops = drops,
             selfManagedWorld = selfManagedWorld,
         )
+        val log = ActorLog(counters, events, ignored, pending)
+        val players = ActorCapture(
+            log = log,
+            logging = logging::at,
+            facts = actors,
+            writes = ActorWrites(scope),
+        )
         Listeners(
             plugin = plugin,
             scope = scope,
             unit = unit,
             logging = logging,
-            counters = counters,
             repo = ledger,
-            events = events,
+            actors = players,
+            actorLog = log,
             chronicle = ChronoLog(storage, chrono),
             redstoneTriggers = redstoneTriggers,
             whereabouts = whereabouts,
@@ -698,7 +708,6 @@ internal class TracelRuntime(
             blockDrops = blockDrops,
             hullDrops = hullDrops,
             inspectors = inspectors,
-            ignored = ignored,
             unseen = unseen,
             genesis = genesis,
             differ = differ,
@@ -717,9 +726,9 @@ internal class TracelRuntime(
 
         registerObserved(CommandRules { commands }, plugin)
         registerObserved(EntityKindListener(entityKinds), plugin)
-        val actorWrites = ActorWrites(scope)
-        registerObserved(PlayerModes(actorWrites, actors).also { it.noteOnline() }, plugin)
-        registerObserved(PlayerSessions(actorWrites, actors), plugin)
+        // For a server that was reloaded under them
+        for (player in Bukkit.getOnlinePlayers()) players.mode(player.handle)
+        registerObserved(ActorFactsListener(players), plugin)
         registerObserved(WelcomeListener(welcome()), plugin)
     }
 

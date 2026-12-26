@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.support
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
-import com.tracel.platform.paper.bukkit.world.toPlace
+import com.tracel.platform.paper.server.toPlace
 import org.bukkit.Location
 
 internal fun RedstoneTrigger.recentExplosionNear(at: Location): HolderId? = at.toPlace()?.let(::recentExplosionNear)

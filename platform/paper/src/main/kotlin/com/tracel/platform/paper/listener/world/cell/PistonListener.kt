@@ -7,12 +7,14 @@ import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.items.PistonCapture
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
+import com.tracel.platform.game.BlockStates
+import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.block.isPushed
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
-import com.tracel.platform.paper.cartridges.fluid.waterBeside
-import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
+import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.listener.support.freezesWaterBeside
+import com.tracel.platform.paper.listener.support.waterBeside
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Directional
@@ -48,8 +50,8 @@ class PistonListener(
         }
         val by = redstoneTriggers.recentPressNear(piston.toBlockPos())
         val cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.NATURAL
-        shape.reread(ActionKind.BLOCK_CHANGE, cause, by, touched.distinct(), delayTicks = PISTON_SETTLE_TICKS) {
-            !it.after.isMovingPiston()
+        shape.reread(Reason(ActionKind.BLOCK_CHANGE, cause, by), touched.distinct(), delayTicks = PISTON_SETTLE_TICKS) {
+            BlockStates.of(it.after.data.value)?.isPushed != true
         }
         pistons.moved(
             at = piston.toBlockPos(),

@@ -2,26 +2,29 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
-import com.tracel.engine.model.world.ActionKind
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.capture.blame.DragonEggCell
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.tick.tickSet
-import com.tracel.platform.paper.bukkit.bridge.block.mayHaveTile
-import com.tracel.platform.paper.bukkit.bridge.block.spot
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
-import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.ledger.cargoTotals
-import com.tracel.platform.paper.bukkit.ledger.container
+import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.blame.changedBy
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.stock
+import com.tracel.platform.game.item.totals
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
+import com.tracel.platform.paper.capture.block.cargo
+import com.tracel.platform.paper.capture.block.container
+import com.tracel.platform.paper.capture.block.mayHaveTile
+import com.tracel.platform.paper.capture.block.spot
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.block.toShape
+import com.tracel.platform.paper.capture.items.stock
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.handle
 import io.papermc.paper.block.TileStateInventoryHolder
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -81,7 +84,7 @@ class BlockInteractListener(capture: EventCapture, private val hands: HandCaptur
         if (event.action == Action.RIGHT_CLICK_BLOCK && block.container() != null) return
         before[event.player.uniqueId] = block to block.toShape()
         if (event.action == Action.RIGHT_CLICK_BLOCK && block.mayHaveTile()) {
-            block.cargoTotals()?.let { cargoBefore[event.player.uniqueId] = it }
+            block.cargo()?.stacks()?.totals()?.let { cargoBefore[event.player.uniqueId] = it }
         }
     }
 
@@ -103,14 +106,14 @@ class BlockInteractListener(capture: EventCapture, private val hands: HandCaptur
         if (event.action == Action.RIGHT_CLICK_BLOCK && ejected != null && !ejected.isEmpty) {
             hands.ejected(
                 player = player.pockets(),
-                stock = CargoStock(block),
+                stock = block.stock(),
                 at = block.toBlockPos(),
                 disc = mapOf(ejected.toItemKey() to ejected.amount.toLong()),
             )
         } else if (cargo) {
             hands.filling(
                 player = player.pockets(),
-                stock = CargoStock(block),
+                stock = block.stock(),
                 at = block.toBlockPos(),
                 before = cargoBeforeClick,
             )
@@ -119,30 +122,10 @@ class BlockInteractListener(capture: EventCapture, private val hands: HandCaptur
             block.getRelative(if (half.half == Bisected.Half.TOP) BlockFace.DOWN else BlockFace.UP)
         }?.takeIf { it.type == block.type && event.action == Action.RIGHT_CLICK_BLOCK }
         if (partner != null) {
-            shape.reread(
-                ActionKind.BLOCK_CHANGE,
-                CauseKind.PLAYER_ACTION,
-                HolderId.Player(player.uniqueId),
-                listOf(partner)
-            ) { it.before != it.after }
+            shape.reread(Reason.byPlayer(player.uniqueId), listOf(partner))
         }
-        later(block.location) {
-            if (snapshot != null) {
-                if (block.toBlockPos() in placedBlocks) return@later
-                val after = block.toShape()
-                if (snapshot.second != after) {
-                    shape.edit(
-                        block = block,
-                        before = snapshot.second,
-                        after = after,
-                        action = ActionKind.BLOCK_CHANGE,
-                        cause = CauseKind.PLAYER_ACTION,
-                        causedBy = HolderId.Player(
-                            player.uniqueId
-                        ),
-                    )
-                }
-            }
+        if (snapshot != null) later(block.location) {
+            if (block.toBlockPos() !in placedBlocks) settled(block, snapshot.second, Reason.byPlayer(player.uniqueId))
         }
     }
 
@@ -158,17 +141,13 @@ class BlockInteractListener(capture: EventCapture, private val hands: HandCaptur
         if (entity is Player) return
         val block = event.block
         val snapshot = beforeEntity.remove(entity.uniqueId) ?: return
-        later(block.location) {
-            val after = block.toShape()
-            if (snapshot.second == after) return@later
-            shape.edit(
-                block = block,
-                before = snapshot.second,
-                after = after,
-                action = ActionKind.BLOCK_CHANGE,
-                cause = CauseKind.ENTITY_ACTION,
-                causedBy = HolderId.Entity(entity.uniqueId),
-            )
-        }
+        later(block.location) { settled(block, snapshot.second, changedBy(entity.handle)) }
     }
+
+    private fun settled(block: Block, before: BlockShape, reason: Reason) = shape.edit(
+        block = block,
+        reason = reason,
+        after = block.toShape(),
+        before = before,
+    )
 }

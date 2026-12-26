@@ -4,12 +4,12 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.capture.material.drop.BlockRelease
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.item.toItemTotals
+import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.entity.toBlockPos
+import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
 import io.papermc.paper.event.block.PlayerShearBlockEvent
 import org.bukkit.block.Block
@@ -38,16 +38,10 @@ class HarvestListener(capture: EventCapture) : TracelListener(capture) {
     fun onDispenserShear(event: BlockShearEntityEvent) = shorn(event.entity, Deed(CauseKind.NATURAL), event.drops)
 
     private fun cut(block: Block, player: Player, drops: List<ItemStack>) {
-        val by = HolderId.Player(player.uniqueId)
         // Age change is world log; without it rollback took berries and left a still-stripped bush
-        shape.reread(
-            action = ActionKind.BLOCK_CHANGE,
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = by,
-            blocks = listOf(block),
-        )
+        shape.reread(Reason.byPlayer(player.uniqueId), listOf(block))
         val at = block.toBlockPos()
-        yielded(Deed(CauseKind.PLAYER_ACTION, by, at), HolderId.Block(at), drops)
+        yielded(Deed(CauseKind.PLAYER_ACTION, HolderId.Player(player.uniqueId), at), HolderId.Block(at), drops)
     }
 
     private fun shorn(entity: Entity, deed: Deed, drops: List<ItemStack>) =

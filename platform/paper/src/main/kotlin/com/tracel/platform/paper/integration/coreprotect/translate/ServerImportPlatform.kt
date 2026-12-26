@@ -8,7 +8,7 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.integration.coreprotect.translate.BlockDetail
 import com.tracel.platform.common.integration.coreprotect.translate.ImportPlatform
 import com.tracel.platform.common.util.runtime.Tried
-import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.integration.coreprotect.legacy.LegacyRegistry
 import io.papermc.paper.entity.EntitySerializationFlag
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer

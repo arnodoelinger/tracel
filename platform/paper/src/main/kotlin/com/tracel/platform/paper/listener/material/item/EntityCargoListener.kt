@@ -7,11 +7,13 @@ import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.capture.items.HullCapture
 import com.tracel.platform.common.tick.tickSet
-import com.tracel.platform.paper.bukkit.bridge.entity.of
-import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.ledger.entity.cargoStacks
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.cargo
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.handle
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -69,11 +71,11 @@ class EntityCargoListener(capture: EventCapture, private val hulls: HullCapture)
     }
 
     private fun withholdManagedCargo(event: EntityDeathEvent) {
-        val cargo = event.entity.cargoStacks()
+        val cargo = event.entity.handle.cargo
         if (cargo.isEmpty()) return
 
         val owed = HashMap<ItemKey, Long>()
-        for (stack in cargo) owed.merge(stack.toItemKey(), stack.amount.toLong(), Long::plus)
+        for (stack in cargo) owed.merge(stack.toItemKey(), stack.count.toLong(), Long::plus)
 
         val drops = event.drops.iterator()
         while (drops.hasNext()) {
@@ -99,7 +101,7 @@ class EntityCargoListener(capture: EventCapture, private val hulls: HullCapture)
     }
 
     private fun destroyed(entity: Entity, by: Player?) =
-        hulls.destroyed(entity.hull(), by?.let { HolderId.Player(it.uniqueId) } ?: HitActor.of(entity))
+        hulls.destroyed(entity.hull(), by?.let { HolderId.Player(it.uniqueId) } ?: HitActor.of(entity.uniqueId))
 
     @Observes
     fun onInteract(event: PlayerInteractEntityEvent) {

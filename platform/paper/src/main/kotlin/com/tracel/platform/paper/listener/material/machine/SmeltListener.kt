@@ -5,11 +5,13 @@ import com.tracel.annotations.Priority
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.MachineCapture
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.ledger.cargoSlots
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
+import com.tracel.platform.paper.capture.block.cargo
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.block.toHolderId
+import com.tracel.platform.paper.capture.items.stock
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
 import org.bukkit.block.Block
@@ -36,10 +38,6 @@ class SmeltListener(
     @Observes(priority = Priority.HIGHEST)
     fun holdBrewWhileRestoring(event: BrewEvent) = holdWhileRestoring(event.block, event)
 
-    private fun holdWhileRestoring(block: Block, event: Cancellable) {
-        frozen.cancelIfFrozen(block.toHolderId(), event)
-    }
-
     @Observes
     fun onCook(event: BlockCookEvent) = afterTick(event.block, CauseKind.CRAFT)
 
@@ -52,6 +50,10 @@ class SmeltListener(
     @Observes
     fun onBrew(event: BrewEvent) = afterTick(event.block, CauseKind.CRAFT)
 
+    private fun holdWhileRestoring(block: Block, event: Cancellable) {
+        frozen.cancelIfFrozen(block.toHolderId(), event)
+    }
+
     private fun afterTick(block: Block, cause: CauseKind) =
-        machines.cooked(block.toBlockPos(), cause) { block.takeIf { it.cargoSlots() != null }?.let(::CargoStock) }
+        machines.cooked(block.toBlockPos(), cause) { block.takeIf { it.cargo() != null }?.stock() }
 }

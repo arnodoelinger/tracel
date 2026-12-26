@@ -7,7 +7,6 @@ import com.tracel.api.Unstable
  */
 @Unstable
 public enum class ServerMethod(public val id: String) {
-    GET_HANDLE("getHandle"),
     GET_CHUNK_SOURCE("getChunkSource"),
     GET_LIGHT_ENGINE("getLightEngine"),
     GET_CHUNK_IF_LOADED("getChunkIfLoaded"),
@@ -31,7 +30,6 @@ public enum class ServerMethod(public val id: String) {
     IS_SPECIAL_COLLIDING_BLOCK("isSpecialCollidingBlock"),
     IS_AIR("isAir"),
     HAS_BLOCK_ENTITY("hasBlockEntity"),
-    GET_STATE("getState"),
     UPDATE("update"),
     GET_FIRST_AVAILABLE("getFirstAvailable"),
     IS_OPAQUE("isOpaque"),
@@ -50,19 +48,10 @@ public enum class ServerMethod(public val id: String) {
     SECTION_RELATIVE_POS("sectionRelativePos"),
     GET_POI_TYPE("getPoiType"),
     ADD("add"),
-    GET_POSITION("getPosition"),
-    GET_BLOCK_ENTITY("getBlockEntity"),
-    REGISTRY_ACCESS("registryAccess"),
-    SAVE_WITHOUT_METADATA("saveWithoutMetadata"),
-    SIZE_IN_BYTES("sizeInBytes"),
     HAS_DIFFERENT_LIGHT_PROPERTIES("hasDifferentLightProperties"),
     GET_POS("getPos"),
     MAYBE_HAS("maybeHas"),
-    GET_REDSTONE_GAME_TIME("getRedstoneGameTime"),
-    GET_TICK_DELAY("getTickDelay"),
     STARLIGHT_SERVER_RELIGHT_CHUNKS($$"starlight$serverRelightChunks"),
     GET_DISPATCHER("getDispatcher"),
     DOWNSTREAM_NODE("downstreamNode"),
-    SERIALIZE("serialize"),
-    GET_PATH_TYPE_FROM_STATE("getPathTypeFromState"),
 }

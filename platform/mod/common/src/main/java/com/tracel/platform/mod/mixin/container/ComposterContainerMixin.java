@@ -1,6 +1,6 @@
 package com.tracel.platform.mod.mixin.container;
 
-import com.tracel.platform.mod.capture.InBlock;
+import com.tracel.platform.game.item.InBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
 import org.spongepowered.asm.mixin.Final;

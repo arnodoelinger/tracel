@@ -4,8 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.capture.items.MachineCapture
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
+import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.block.toBlockPos
 import com.tracel.platform.paper.capture.items.goods
 import com.tracel.platform.paper.listener.TracelListener
 import io.papermc.paper.event.block.CompostItemEvent
@@ -26,7 +27,7 @@ class CompostListener(capture: EventCapture, private val machines: MachineCaptur
         val item = event.item
         if (item.type.isAir || item.amount <= 0) return
         val block = event.block
-        shape.reread(ActionKind.BLOCK_CHANGE, CauseKind.NATURAL, null, listOf(block))
+        shape.reread(Reason(ActionKind.BLOCK_CHANGE, CauseKind.NATURAL), listOf(block))
         machines.composted(block.toBlockPos(), item.goods())
     }
 

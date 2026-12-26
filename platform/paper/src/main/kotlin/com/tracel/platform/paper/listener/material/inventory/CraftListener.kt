@@ -5,13 +5,12 @@ import com.tracel.annotations.Priority
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.capture.items.MachineCapture
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.item.*
-import com.tracel.platform.paper.bukkit.ledger.container
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
+import com.tracel.platform.paper.capture.block.container
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.block.toHolderId
+import com.tracel.platform.paper.capture.entity.toBlockPos
+import com.tracel.platform.paper.capture.items.*
 import com.tracel.platform.paper.capture.items.goods
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
@@ -39,7 +38,7 @@ class CraftListener(
         val grid = event.inventory
         hands.crafting(
             player = player.pockets(),
-            grid = { grid.matrix.toItemTotals() },
+            grid = { grid.matrix.asIterable().toItemTotals() },
             // Recipe result name, now: a tick later it still exists but we need it to tell craft output from hopper / mob / off-hand gains
             product = runCatching { event.recipe.result.type.name }.getOrNull(),
             // Player holders have no coords; without the bench (or feet for 2 x 2) "scope:" never sees "a:craft"
@@ -67,7 +66,7 @@ class CraftListener(
         val block = event.block
         machines.crafted(
             at = block.toBlockPos(),
-            stock = CargoStock(block),
+            stock = block.stock(),
             product = result.goods(),
             into = crafterFront(block)?.let(block::getRelative)?.takeIf { it.container() != null }?.toHolderId(),
         )

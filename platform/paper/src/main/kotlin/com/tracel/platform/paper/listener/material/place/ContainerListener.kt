@@ -6,10 +6,10 @@ import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.items.PlacedCapture
 import com.tracel.platform.common.capture.material.LecternPages
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.items.stock
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
 import org.bukkit.block.ShulkerBox
@@ -47,7 +47,7 @@ class ContainerListener(capture: EventCapture, private val placed: PlacedCapture
             deed = Deed(CauseKind.BLOCK_BREAK, HolderId.Player(event.player.uniqueId), at),
             at = at,
             product = drop.toItemKey(),
-            box = CargoStock(block),
+            box = block.stock(),
         )
     }
 }

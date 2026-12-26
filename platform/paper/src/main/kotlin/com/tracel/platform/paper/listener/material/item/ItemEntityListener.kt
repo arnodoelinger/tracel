@@ -11,26 +11,24 @@ import com.tracel.platform.common.capture.guard.SpawnGuard
 import com.tracel.platform.common.capture.items.GroundCapture
 import com.tracel.platform.common.capture.material.drop.FramePop
 import com.tracel.platform.common.util.geometry.Place
-import com.tracel.platform.paper.bukkit.bridge.entity.damageBlame
-import com.tracel.platform.paper.bukkit.bridge.entity.of
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.item.toHolderId
-import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.item.toItemTotals
-import com.tracel.platform.paper.bukkit.ledger.entity.toCargoHolderId
-import com.tracel.platform.paper.bukkit.world.toPlace
+import com.tracel.platform.game.blame.damageBlame
+import com.tracel.platform.game.item.dropsSelf
+import com.tracel.platform.game.item.made
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.entity.toBlockPos
+import com.tracel.platform.paper.capture.entity.toHolderId
 import com.tracel.platform.paper.capture.items.goods
-import com.tracel.platform.paper.cartridges.entity.dropsManagedCargo
+import com.tracel.platform.paper.capture.items.toHolderId
+import com.tracel.platform.paper.capture.items.toItemKey
+import com.tracel.platform.paper.capture.items.toItemTotals
 import com.tracel.platform.paper.listener.TracelListener
-import io.papermc.paper.datacomponent.DataComponentTypes
+import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.toPlace
 import org.bukkit.entity.*
 import org.bukkit.event.block.BlockShearEntityEvent
 import org.bukkit.event.entity.*
 import org.bukkit.event.inventory.InventoryPickupItemEvent
 import org.bukkit.event.player.PlayerShearEntityEvent
-import org.bukkit.inventory.InventoryHolder
-import org.bukkit.inventory.ItemStack
 
 /**
  * Ground item entity listener: spawn, pickup, merge, despawn, and removals with no dedicated event
@@ -136,15 +134,15 @@ class ItemEntityListener(
     fun onEntityDrop(event: EntityDropItemEvent) {
         val entity = event.entity
         if (entity is Player) return
-        val holder = entity.toCargoHolderId()
+        val holder = entity.toHolderId()
         if (entity is ItemFrame && entity.isValid) {
             val stack = event.itemDrop.itemStack
             material.adjust(holder, stack.toItemKey(), -stack.amount.toLong())
-            ground.letGo(event.itemDrop.uniqueId, holder, by = HitActor.of(entity) ?: holder)
+            ground.letGo(event.itemDrop.uniqueId, holder, by = HitActor.of(entity.uniqueId) ?: holder)
             return
         }
-        if (entity.dropsManagedCargo() || entity is FallingBlock || ground.isSheared(entity.uniqueId)) return
-        ground.letGo(event.itemDrop.uniqueId, holder, made = entity.made(event.itemDrop.itemStack))
+        if (entity.handle.dropsSelf || entity is FallingBlock || ground.isSheared(entity.uniqueId)) return
+        ground.letGo(event.itemDrop.uniqueId, holder, made = entity.handle.made(event.itemDrop.itemStack.handle))
     }
 
     @Observes
@@ -155,8 +153,8 @@ class ItemEntityListener(
         if (stack.type.isAir) return
         framePops.expect(
             FramePop.Pop(
-                holder = frame.toCargoHolderId(),
-                by = redstoneTriggers.damageBlame(event).who,
+                holder = frame.toHolderId(),
+                by = redstoneTriggers.damageBlame(frame.handle, event.damageSource.handle).who,
                 at = frame.place,
                 key = stack.toItemKey(),
             )
@@ -204,8 +202,3 @@ class ItemEntityListener(
         private const val FAKE_ITEM_DELAY = 32767
     }
 }
-
-@Suppress("UnstableApiUsage")
-private fun Entity.made(stack: ItemStack): Boolean =
-    this is Mob && this !is InventoryHolder && !stack.hasData(DataComponentTypes.EQUIPPABLE) &&
-            !equipment.itemInMainHand.isSimilar(stack)

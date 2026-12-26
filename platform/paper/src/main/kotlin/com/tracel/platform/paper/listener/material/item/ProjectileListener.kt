@@ -1,20 +1,21 @@
 package com.tracel.platform.paper.listener.material.item
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.capture.items.ProjectileCapture
 import com.tracel.platform.common.util.geometry.Place
-import com.tracel.platform.paper.bukkit.world.toPlace
+import com.tracel.platform.game.item.thrownItem
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.entity.isReclaimable
-import com.tracel.platform.paper.cartridges.entity.projectileItemKey
-import com.tracel.platform.paper.cartridges.entity.shouldLogProjectile
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.toPlace
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
 import org.bukkit.event.entity.EntityRemoveEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.PlayerPickupArrowEvent
 import org.bukkit.projectiles.BlockProjectileSource
+import net.minecraft.world.entity.projectile.Projectile as GameProjectile
 
 /**
  * Projectile listener.
@@ -23,8 +24,8 @@ class ProjectileListener(capture: EventCapture, private val projectiles: Project
     @Observes
     fun onLaunch(event: ProjectileLaunchEvent) {
         val projectile = event.entity
-        if (restoring || !projectile.shouldLogProjectile()) return
-        val item = projectile.projectileItemKey() ?: return
+        if (restoring) return
+        val item = projectile.thrownItem ?: return
         when (val shooter = projectile.shooter) {
             is Player -> projectiles.shot(
                 projectile = projectile.uniqueId,
@@ -40,13 +41,11 @@ class ProjectileListener(capture: EventCapture, private val projectiles: Project
     @Observes
     fun onPickup(event: PlayerPickupArrowEvent) {
         val arrow = event.arrow
-
-        // Creative-only arrows were never booked; moving them out would be rejected; fall through to reconcile mint
-        if (!arrow.isReclaimable()) return
         projectiles.picked(
             projectile = arrow.uniqueId,
             at = arrow.place,
-            item = arrow.projectileItemKey() ?: return,
+            // Creative-only arrows were never booked; moving them out would be rejected; fall through to reconcile mint
+            item = arrow.thrownItem ?: return,
             player = event.player.pockets(),
         )
     }
@@ -64,5 +63,6 @@ class ProjectileListener(capture: EventCapture, private val projectiles: Project
         }
     }
 
+    private val Projectile.thrownItem: ItemKey? get() = (handle as GameProjectile).thrownItem
     private val Projectile.place: Place get() = checkNotNull(location.toPlace())
 }

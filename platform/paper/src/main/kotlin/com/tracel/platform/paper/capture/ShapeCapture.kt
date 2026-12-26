@@ -14,18 +14,20 @@ import com.tracel.platform.common.capture.AIR
 import com.tracel.platform.common.capture.ChunkCopy
 import com.tracel.platform.common.capture.WorldCapture
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.tick.GameClock
 import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.util.geometry.regionKey
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.block.toShape
-import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
-import com.tracel.platform.paper.bukkit.world.toPlace
+import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.block.toShape
+import com.tracel.platform.paper.capture.shadow.UnseenChanges
+import com.tracel.platform.paper.server.toPlace
 import org.bukkit.Bukkit
 import org.bukkit.Location
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
-import org.bukkit.block.data.BlockData
 import java.util.concurrent.ConcurrentHashMap
 
 private const val TOLD_TICKS = 2L
@@ -97,28 +99,29 @@ class ShapeCapture internal constructor(
     }
 
     /**
+     * Records [edits] of one world, made for one [reason].
+     */
+    fun edits(reason: Reason, world: World, edits: List<BlockEdit>) = edits(
+        action = reason.action,
+        cause = reason.cause,
+        causedBy = reason.by,
+        world = WorldId(world.uid),
+        edits = edits,
+        epochMillis = reason.millis ?: System.currentTimeMillis(),
+    )
+
+    /**
      * One cell whose [before] and [after] shapes are already known.
      */
-    fun edit(
-        block: Block,
-        before: BlockShape,
-        after: BlockShape,
-        action: ActionKind = ActionKind.BLOCK_CHANGE,
-        cause: CauseKind = CauseKind.NATURAL,
-        causedBy: HolderId? = null,
-        epochMillis: Long = System.currentTimeMillis(),
-    ) = edits(
-        action, cause, causedBy, WorldId(block.world.uid),
-        listOf(BlockEdit(block.toBlockPos(), before, after)), epochMillis,
-    )
+    fun edit(block: Block, reason: Reason, after: BlockShape, before: BlockShape = block.toShape()) =
+        edits(reason, block.world, listOf(BlockEdit(block.toBlockPos(), before, after)))
 
     /**
      * This cell is about to be empty: current shape -> air.
      *
      * Call while the block is still there.
      */
-    fun removed(block: Block, cause: CauseKind = CauseKind.NATURAL, causedBy: HolderId? = null) =
-        edit(block, block.toShape(), AIR, ActionKind.BLOCK_BREAK, cause, causedBy)
+    fun removed(block: Block, reason: Reason = Reason(ActionKind.BLOCK_BREAK, CauseKind.NATURAL)) = edit(block, reason, AIR)
 
     /**
      * This cell is becoming [newState]: current shape -> that state's shape.
@@ -126,9 +129,8 @@ class ShapeCapture internal constructor(
     fun became(
         block: Block,
         newState: BlockState,
-        cause: CauseKind = CauseKind.NATURAL,
-        causedBy: HolderId? = null,
-    ) = edit(block, block.toShape(), newState.toShape(), ActionKind.BLOCK_CHANGE, cause, causedBy)
+        reason: Reason = Reason(ActionKind.BLOCK_CHANGE, CauseKind.NATURAL),
+    ) = edit(block, reason, newState.toShape())
 
     /**
      * The event fired too early to know the final shape. Snapshot [blocks] now, read them
@@ -143,9 +145,7 @@ class ShapeCapture internal constructor(
      * schedule until that run: the world has moved and the log has not.
      */
     fun reread(
-        action: ActionKind,
-        cause: CauseKind,
-        causedBy: HolderId?,
+        reason: Reason,
         blocks: List<Block>,
         delayTicks: Long = 1L,
         gone: Set<Block> = emptySet(),
@@ -153,26 +153,16 @@ class ShapeCapture internal constructor(
     ) {
         if (restoring) return
         if (blocks.isEmpty()) return
-        val epochMillis = System.currentTimeMillis()
+        val now = reason.copy(millis = reason.millis ?: System.currentTimeMillis())
         val readTick = GameClock.now()
-        val initialCache = HashMap<BlockData, BlockShape>(blocks.size.coerceAtMost(1024))
-        val snapshots = blocks.map { Triple(it, it.toBlockPos(), if (it in gone) AIR else it.toShape(initialCache)) }
+        val snapshots = blocks.map { Triple(it, it.toBlockPos(), if (it in gone) AIR else it.toShape()) }
         unseen?.let { unseen -> for (s in snapshots) unseen.explain(s.second) }
         for ([_, group] in snapshots.groupBy { it.second.regionKey() }) {
-            val world = group.first().second.world
-            pending.later(group.first().first.location, delayTicks.coerceAtLeast(1L)) {
-                val afterCache = HashMap<BlockData, BlockShape>(group.size.coerceAtMost(256))
-                edits(
-                    action,
-                    cause,
-                    causedBy,
-                    world,
-                    group.filter { !selfManagedWorld.wroteSince(it.second, readTick) }
-                        .map { [block, at, shape] ->
-                            BlockEdit(at, shape, block.toShape(afterCache))
-                        }.filter(keep),
-                    epochMillis,
-                )
+            val first = group.first().first
+            pending.later(first.location, delayTicks.coerceAtLeast(1L)) {
+                val edits = group.filter { !selfManagedWorld.wroteSince(it.second, readTick) }
+                    .map { [block, at, shape] -> BlockEdit(at, shape, block.toShape()) }
+                edits(now, first.world, edits.filter { it.before != it.after && keep(it) })
             }
         }
     }
@@ -191,31 +181,29 @@ class ShapeCapture internal constructor(
      * Region thread of [block] only, which is also the only thread the batch's task runs on.
      */
     @RunsOn(ThreadContext.REGION)
-    fun flowed(block: Block, cause: CauseKind, causedBy: HolderId?) {
+    fun flowed(block: Block, reason: Reason) {
         if (restoring) return
         val at = block.toBlockPos()
         unseen?.explain(at)
         val key = at.regionKey()
         var batch = flows[key]
         if (batch == null) {
-            val fresh = FlowBatch(at.world, System.currentTimeMillis())
+            val fresh = FlowBatch(System.currentTimeMillis())
             flows[key] = fresh
             batch = fresh
             pending.later(block.location) {
                 flows.remove(key, fresh)
                 for (pos in fresh.cells.keys) flowing.remove(pos, fresh)
-                val byWhom = LinkedHashMap<Pair<CauseKind, HolderId?>, MutableList<BlockEdit>>()
+                val byWhom = LinkedHashMap<Reason, MutableList<BlockEdit>>()
                 for ([pos, cell] in fresh.cells) {
                     if (selfManagedWorld.wroteSince(pos, cell.readTick)) continue
-                    byWhom.getOrPut(cell.cause to cell.causedBy) { ArrayList() } +=
+                    byWhom.getOrPut(cell.reason) { ArrayList() } +=
                         BlockEdit(pos, cell.shape, cell.block.toShape())
                 }
-                for ([who, changed] in byWhom) {
-                    edits(ActionKind.BLOCK_CHANGE, who.first, who.second, fresh.world, changed, fresh.epochMillis)
-                }
+                for ([why, changed] in byWhom) edits(why.copy(millis = fresh.epochMillis), block.world, changed)
             }
         }
-        val first = FlowCell(block, block.toShape(), System.nanoTime(), cause, causedBy)
+        val first = FlowCell(block, block.toShape(), System.nanoTime(), reason)
         if (batch.cells.putIfAbsent(at, first) == null) flowing[at] = batch
     }
 
@@ -235,11 +223,10 @@ class ShapeCapture internal constructor(
         val block: Block,
         val shape: BlockShape,
         val readTick: Long,
-        val cause: CauseKind,
-        val causedBy: HolderId?,
+        val reason: Reason,
     )
 
-    private class FlowBatch(val world: WorldId, val epochMillis: Long) {
+    private class FlowBatch(val epochMillis: Long) {
         val cells = ConcurrentHashMap<BlockPos, FlowCell>()
     }
 
@@ -248,7 +235,7 @@ class ShapeCapture internal constructor(
         var before = edit.before
         batch.cells.computeIfPresent(edit.at) { _, cell ->
             before = cell.shape
-            FlowCell(cell.block, edit.after, System.nanoTime(), cell.cause, cell.causedBy)
+            FlowCell(cell.block, edit.after, System.nanoTime(), cell.reason)
         }
         return if (before == edit.before) edit else edit.copy(before = before)
     }

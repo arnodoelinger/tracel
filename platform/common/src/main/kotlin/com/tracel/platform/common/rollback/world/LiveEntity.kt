@@ -26,6 +26,7 @@ public interface LiveEntity {
     public val hangs: Boolean // On a block: a painting, a frame
     public val isHere: Boolean // Not removed, and its chunk is loaded
     public val isOurs: Boolean // Of the thread that asks
+    public val isPile: Boolean
     public var pile: Stack?
     public var points: Long?
     public val slots: Slots?

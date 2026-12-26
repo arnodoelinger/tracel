@@ -5,11 +5,11 @@ import com.tracel.platform.common.capture.items.HullCapture
 import com.tracel.platform.common.capture.items.PlacedCapture
 import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.capture.material.Pockets
-import com.tracel.platform.paper.bukkit.ledger.cargoSlots
+import com.tracel.platform.paper.capture.block.rolledCargo
 import com.tracel.platform.paper.capture.items.BlockChest
 import com.tracel.platform.paper.capture.items.hull
 import com.tracel.platform.paper.capture.items.pockets
-import com.tracel.platform.paper.listener.support.drop.TrackedDrops
+import com.tracel.platform.paper.listener.support.TrackedDrops
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity
@@ -54,5 +54,5 @@ class EventCapture internal constructor(
     /**
      * [block] as something that keeps items, or `null` if it is not.
      */
-    internal fun chest(block: Block): PlacedCapture.Chest? = block.cargoSlots()?.let { BlockChest(block, it, drops) }
+    internal fun chest(block: Block): PlacedCapture.Chest? = block.rolledCargo()?.let { BlockChest(block, it, drops) }
 }

@@ -1,6 +1,9 @@
 package com.tracel.platform.mod.capture
 
-import com.tracel.platform.mod.capture.actor.ActorCapture
+import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.block.id
+import com.tracel.platform.game.capture.ActorCapture
+import com.tracel.platform.mod.command.CommandWatch
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
@@ -9,9 +12,11 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.npc.villager.AbstractVillager
 import net.minecraft.world.entity.projectile.FishingHook
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.trading.MerchantOffer
+import net.minecraft.world.level.block.Portal
 import java.util.function.Supplier
 
 /**
@@ -25,7 +30,11 @@ internal object ActorWatch {
 
     @JvmStatic
     fun typed(player: ServerPlayer, command: String) {
-        live?.command(player, command)
+        val now = live ?: return
+        val all = CommandWatch.all
+        val node = all?.root?.getChild(command.substringBefore(' '))
+        val help = node?.let { all.getSmartUsage(it, player.createCommandSourceStack()).values.joinToString(" ") }
+        now.command(player, command, help)
     }
 
     /**
@@ -54,7 +63,8 @@ internal object ActorWatch {
     @JvmStatic
     fun beacon(player: ServerPlayer, work: Runnable) {
         val now = live
-        if (now == null || !player.level().server.isSameThread) work.run() else now.beaconSet(player, work::run)
+        work.run()
+        if (now != null && player.level().server.isSameThread) now.beaconSet(player)
     }
 
     @JvmStatic
@@ -89,7 +99,7 @@ internal object ActorWatch {
         if (done && player is ServerPlayer) live?.dressed(
             player = player,
             stand = stand,
-            slot = slot,
+            slot = slot.serializedName,
             put = put,
             took = took,
         )
@@ -98,8 +108,7 @@ internal object ActorWatch {
 
     @JvmStatic
     fun <T> teleporting(player: ServerPlayer, work: Supplier<T>): T {
-        val now = live ?: return work.get()
-        return now.teleporting(player, work = work::get)
+        return teleporting(player, howNow(player), work)
     }
 
     /**
@@ -107,8 +116,36 @@ internal object ActorWatch {
      */
     @JvmStatic
     fun <T> jumping(entity: Entity, work: Supplier<T>): T {
-        val now = live
-        if (now == null || entity !is ServerPlayer) return work.get()
-        return now.teleporting(entity, "chorus_fruit", work::get)
+        return if (entity is ServerPlayer) teleporting(entity, "chorus_fruit", work) else work.get()
     }
+
+    private fun <T> teleporting(player: ServerPlayer, how: String?, work: Supplier<T>): T {
+        val now = live
+        if (now == null || how == null) return work.get()
+        val from = player.cell
+        val result = work.get()
+        now.teleported(
+            player = player,
+            how = how,
+            from = from,
+            to = player.cell,
+        )
+        return result
+    }
+
+    private fun howNow(player: ServerPlayer): String? = Acting.acts.firstNotNullOfOrNull { act ->
+        when (act) {
+            is Act.Command -> "command"
+            is Act.Living if act.entity is ThrownEnderpearl -> "ender_pearl"
+            is Act.Living if act.entity === player -> portalAt(player)
+            else -> null
+        }
+    }
+
+    private fun portalAt(player: ServerPlayer): String? = BlockPos.betweenClosedStream(player.boundingBox)
+        .map { player.level().getBlockState(it).block }
+        .filter { it is Portal }
+        .findFirst()
+        .map { it.id }
+        .orElse(null)
 }

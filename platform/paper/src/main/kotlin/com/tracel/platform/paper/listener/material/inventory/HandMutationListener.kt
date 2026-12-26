@@ -1,15 +1,14 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.world.ActionKind
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.config.LoggingSettings
-import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.world.at
+import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.items.CargoStock
+import com.tracel.platform.paper.capture.at
+import com.tracel.platform.paper.capture.items.stock
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.PlayerLeashEntityEvent
@@ -68,13 +67,8 @@ class HandMutationListener(
     fun onTakeLecternBook(event: PlayerTakeLecternBookEvent) {
         val player = event.player
         val lectern = event.lectern.block
-        shape.reread(
-            action = ActionKind.BLOCK_CHANGE,
-            cause = CauseKind.PLAYER_ACTION,
-            causedBy = HolderId.Player(player.uniqueId),
-            blocks = listOf(lectern),
-        )
-        hands.changed(player.pockets(), listOf(CargoStock(lectern)))
+        shape.reread(Reason.byPlayer(player.uniqueId), listOf(lectern))
+        hands.changed(player.pockets(), listOf(lectern.stock()))
     }
 
     @Observes

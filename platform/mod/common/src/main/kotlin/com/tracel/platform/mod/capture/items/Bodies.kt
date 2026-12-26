@@ -8,23 +8,22 @@ import com.tracel.platform.common.capture.material.Fallen
 import com.tracel.platform.common.capture.material.Pockets
 import com.tracel.platform.common.capture.material.Stock
 import com.tracel.platform.common.util.geometry.Place
-import com.tracel.platform.mod.capture.block.origin
-import com.tracel.platform.mod.item.toItemKey
-import net.minecraft.core.component.DataComponents
-import net.minecraft.core.registries.BuiltInRegistries
+import com.tracel.platform.game.item.at
+import com.tracel.platform.game.item.canCarry
+import com.tracel.platform.game.item.cargo
+import com.tracel.platform.game.item.dropsSelf
+import com.tracel.platform.game.item.held
+import com.tracel.platform.game.item.leftItem
+import com.tracel.platform.game.item.openStock
+import com.tracel.platform.game.item.takeCargo
+import com.tracel.platform.game.item.toItemKey
+import com.tracel.platform.game.item.totals
+import com.tracel.platform.game.origin
+import com.tracel.platform.mod.capture.Acting
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.entity.decoration.BlockAttachedEntity
 import net.minecraft.world.entity.npc.villager.AbstractVillager
-import net.minecraft.world.entity.projectile.ItemSupplier
-import net.minecraft.world.entity.projectile.Projectile
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow
-import net.minecraft.world.entity.vehicle.VehicleEntity
-import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 import java.util.*
 
 internal abstract class EntityBody<E : Entity>(private var known: E, private val pending: PendingCaptures) : Body {
@@ -67,43 +66,10 @@ internal class EntityHull(entity: Entity, pending: PendingCaptures, private val 
 
     override fun cargo(): Map<ItemKey, Long>? = if (entity.canCarry) entity.cargo.totals() else null
 
-    override fun unload(): List<Fallen> = entity.takeCargo().map { FallenStack(it, level, drops) }
+    override fun unload(): List<Fallen> = entity.takeCargo(Acting.player).map { FallenStack(it, level, drops) }
 }
 
 /**
  * Whether the ledger keeps an account for them: spectators have none.
  */
 internal val ServerPlayer.isLedgered: Boolean get() = !isSpectator
-
-/**
- * Whether this leaves itself behind as an item when broken.
- */
-internal val Entity.dropsSelf: Boolean get() = this is BlockAttachedEntity || this is ArmorStand || this is VehicleEntity
-
-/**
- * The item this is while it does not stand in the world. The game calls both the same.
- */
-internal val Entity.asItem: Item?
-    get() = BuiltInRegistries.ITEM.getValue(BuiltInRegistries.ENTITY_TYPE.getKey(type)).takeIf { it !== Items.AIR }
-
-/**
- * What this leaves behind when broken. The game writes its name on it.
- */
-private val Entity.leftItem: ItemStack?
-    get() = asItem?.let(::ItemStack)?.also { if (this !is BlockAttachedEntity) it.set(DataComponents.CUSTOM_NAME, customName) }
-
-internal val Entity.ownItem: ItemKey? get() = asItem?.let { ItemStack(it).toItemKey() }
-
-/**
- * The item this flies as. `null` if nobody ever had it: a fireball, a skeleton's arrow.
- */
-internal val Projectile.thrownItem: ItemKey?
-    get() {
-        if (if (this is AbstractArrow) pickup != AbstractArrow.Pickup.ALLOWED else asItem == null) return null
-        val stack = when (this) {
-            is AbstractArrow -> pickupItemStackOrigin
-            is ItemSupplier -> item
-            else -> null
-        }
-        return stack?.takeIf { !it.isEmpty }?.toItemKey() ?: ownItem
-    }

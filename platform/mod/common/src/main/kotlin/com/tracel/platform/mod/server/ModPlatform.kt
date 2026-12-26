@@ -2,6 +2,7 @@ package com.tracel.platform.mod.server
 
 import com.tracel.platform.common.server.Game
 import com.tracel.platform.common.server.Platform
+import com.tracel.platform.game.server.MinecraftGame
 import com.tracel.platform.mod.loader.LOADER
 import net.minecraft.SharedConstants
 import net.minecraft.server.MinecraftServer
@@ -22,7 +23,7 @@ internal class ModPlatform(private val server: MinecraftServer, private val halt
     override val folder: Path = path
     override val database: Path = server.getWorldPath(LevelResource.ROOT).resolve(ID).resolve("database").normalize()
     override val ticks: ModTicks = ModTicks(server)
-    override val game: Game = ModGame(server)
+    override val game: Game = MinecraftGame(server)
     override val mspt: Double get() = server.averageTickTimeNanos / NANOS_PER_MILLI
     override val isStopping: Boolean get() = halted() || !server.isRunning
 

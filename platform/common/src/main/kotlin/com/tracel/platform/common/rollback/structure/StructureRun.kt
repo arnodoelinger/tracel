@@ -36,6 +36,7 @@ import com.tracel.platform.common.rollback.paste.PalettePaste
 import com.tracel.platform.common.rollback.paste.chunk.SectionDraft
 import com.tracel.platform.common.rollback.world.LiveEntity
 import com.tracel.platform.common.rollback.world.LiveWorld
+import com.tracel.platform.common.rollback.world.PARROT
 import com.tracel.platform.common.tick.CLOCK_EVERY
 import com.tracel.platform.common.tick.ENTITY_WEIGHT
 import com.tracel.platform.common.tick.NBT_WEIGHT
@@ -358,6 +359,10 @@ internal class StructureRun(
             // Do not remove() a living hull before respawn
             val inPlace = step.expected != null
             val before = if (inPlace) null else restorer.server.entity(step.entity)
+            // It may have sat down on a shoulder since
+            if (!inPlace && before == null && step.shape.type.value == PARROT) {
+                val _ = world.unshoulder(step.entity, step.shape.x, step.shape.y, step.shape.z)
+            }
             val hull = world.spawn(step.shape, step.entity, keepCargo = step.entity in pass.keepCargoFor, resurrect = !inPlace)
             if (hull != null) {
                 if (hull.id != before?.id) applied += step

@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
-import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.capture.items.isLedgered
+import com.tracel.platform.paper.capture.items.toItemKey
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerItemDamageEvent

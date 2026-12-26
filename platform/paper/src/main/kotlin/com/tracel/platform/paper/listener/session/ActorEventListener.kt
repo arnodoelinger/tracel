@@ -2,43 +2,37 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.model.event.EventKind
-import com.tracel.engine.model.holder.HolderId
-import com.tracel.engine.model.world.BlockPos
-import com.tracel.engine.model.world.WorldId
 import com.tracel.platform.common.capture.ActorLog
-import com.tracel.platform.common.capture.blame.HitActor
-import com.tracel.platform.common.config.LoggingSettings
-import com.tracel.platform.common.tick.tickSet
-import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
-import com.tracel.platform.paper.bukkit.bridge.entity.hit
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
-import com.tracel.platform.paper.bukkit.world.at
+import com.tracel.platform.game.blame.hit
+import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.at
+import com.tracel.platform.paper.capture.block.toBlockPos
+import com.tracel.platform.paper.capture.entity.toBlockPos
 import com.tracel.platform.paper.listener.TracelListener
+import com.tracel.platform.paper.server.at
+import com.tracel.platform.paper.server.handle
 import io.papermc.paper.event.player.AsyncChatEvent
 import io.papermc.paper.event.player.PlayerTradeEvent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.decoration.ItemFrame
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart
 import org.bukkit.Bukkit
-import org.bukkit.Material
-import org.bukkit.block.Beacon
-import org.bukkit.block.Block
-import org.bukkit.block.data.type.Bed
 import org.bukkit.entity.*
-import org.bukkit.entity.minecart.ExplosiveMinecart
 import org.bukkit.event.block.Action
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
-import org.bukkit.event.inventory.InventoryCloseEvent
-import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.*
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause
 import org.bukkit.event.vehicle.VehicleEntityCollisionEvent
 import org.bukkit.inventory.EquipmentSlot
 import java.util.*
-import java.util.concurrent.ConcurrentHashMap
-
-private class BeaconSession(val block: Block, val before: Pair<String?, String?>)
+import net.minecraft.world.entity.projectile.Projectile as GameProjectile
 
 /**
  * The event log: what players say and type, when they come and go, how they die, what they shoot,
@@ -46,164 +40,84 @@ private class BeaconSession(val block: Block, val before: Pair<String?, String?>
  *
  * Nothing here is ever rolled back.
  */
-class ActorEventListener internal constructor(
+internal class ActorEventListener(
     capture: EventCapture,
-    private val logging: LoggingSettings,
+    private val actors: ActorCapture,
     private val log: ActorLog,
 ) : TracelListener(capture) {
-    private val beaconBefore = ConcurrentHashMap<UUID, BeaconSession>()
-
-    private val pushed = tickSet<Pair<UUID, UUID>>(PUSH_QUIET_TICKS, 4_096)
-
     @Observes
     fun onChat(event: AsyncChatEvent) =
-        record(EventKind.CHAT, event.player, PlainTextComponentSerializer.plainText().serialize(event.message()))
+        actors.write(EventKind.CHAT, event.player.handle, PlainTextComponentSerializer.plainText().serialize(event.message()))
 
     @Observes
     fun onCommand(event: PlayerCommandPreprocessEvent) {
-        val label = event.message.removePrefix("/").substringBefore(' ')
-        val help = Bukkit.getCommandMap().getCommand(label.lowercase())?.let { "${it.usage} ${it.description}" }
-        log.command(event.player.uniqueId, event.message, help, event.player.here())
+        val command = event.message.removePrefix("/")
+        val known = Bukkit.getCommandMap().getCommand(command.substringBefore(' ').lowercase())
+        actors.command(event.player.handle, command, help = known?.let { "${it.usage} ${it.description}" })
     }
 
     @Observes
-    fun onJoin(event: PlayerJoinEvent) = record(EventKind.JOIN, event.player, null)
+    fun onJoin(event: PlayerJoinEvent) = actors.write(EventKind.JOIN, event.player.handle, null)
 
     @Observes
-    fun onQuit(event: PlayerQuitEvent) = record(EventKind.QUIT, event.player, null)
+    fun onQuit(event: PlayerQuitEvent) = actors.write(EventKind.QUIT, event.player.handle, null)
 
     @Observes
-    fun onDeath(event: PlayerDeathEvent) {
-        val source = event.damageSource
-        val falling = (source.directEntity as? FallingBlock)?.blockData?.material?.key?.key?.let { "falling $it" }
-        val killer = (source.causingEntity as? Player)?.name
-            ?: source.causingEntity?.type?.key?.key
-            ?: falling
-            ?: source.directEntity?.type?.key?.key
-            ?: source.damageType.key.key
-        log.death(event.player.uniqueId, killer, event.player.here())
-    }
+    fun onDeath(event: PlayerDeathEvent) = actors.died(event.player.handle, event.damageSource.handle)
 
     @Observes
-    fun onLaunch(event: ProjectileLaunchEvent) {
-        val projectile = event.entity
-        if (projectile is FishHook) return
-        val player = projectile.shooter as? Player ?: return
-        record(EventKind.SHOOT, player, projectile.type.key.key)
-    }
+    fun onLaunch(event: ProjectileLaunchEvent) = actors.shot(event.entity.handle as GameProjectile)
 
     @Observes
     fun onDamage(event: EntityDamageByEntityEvent) {
-        val damager = event.damager
-        val victim = event.entity
-        val shooter = (damager as? Projectile)?.shooter as? Player
-        if (victim is ItemFrame && damager is Player && !victim.item.type.isAir) {
-            log.frameTook(
-                player = damager.uniqueId,
-                inside = victim.item.type.key.key,
-                at = victim.toBlockPos(),
-                frame = victim.uniqueId,
-            )
-            return
-        }
-        val attacker = shooter ?: (damager as? Player)?.takeIf { victim is LivingEntity } ?: return
-        if (victim !is Player && !logging.at(victim.world).entityDamage) return
-        log.hit(
-            player = attacker.uniqueId,
-            victim = (victim as? Player)?.let { "@${it.name}" } ?: victim.type.key.key,
-            projectile = if (shooter != null) damager.type.key.key else null,
+        val damager = event.damager.handle
+        val victim = event.entity.handle
+        if (victim is LivingEntity) actors.hit(
+            victim = victim,
+            direct = damager,
             damage = event.finalDamage,
-            left = (victim as? LivingEntity)?.let { it.health - event.finalDamage },
-            at = victim.toBlockPos(),
-            about = victim.uniqueId,
-        )
+            left = victim.health - event.finalDamage,
+        ) else if (victim is ItemFrame && damager is ServerPlayer) actors.took(damager, victim, victim.item)
     }
 
     @Observes
-    fun onBedClick(event: PlayerInteractEvent) {
+    fun onClick(event: PlayerInteractEvent) {
         if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
-        val bed = event.clickedBlock?.takeIf { it.blockData is Bed } ?: return
-        record(EventKind.CLICK, event.player, bed.type.key.key, bed.toBlockPos())
+        event.clickedBlock?.let { actors.clicked(event.player.handle, it.at) }
     }
 
     @Observes
-    fun onCompassClick(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
-        val lodestone = event.clickedBlock?.takeIf { it.type == Material.LODESTONE } ?: return
-        if (event.item?.type != Material.COMPASS) return
-        log.compass(event.player.uniqueId, lodestone.toBlockPos())
-    }
-
-    @Observes
-    fun onBeaconClick(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) return
-        val block = event.clickedBlock?.takeIf { it.type == Material.BEACON } ?: return
-        beaconBefore[event.player.uniqueId] = BeaconSession(block, effects(block))
-    }
-
-    @Observes
-    fun onBeaconClose(event: InventoryCloseEvent) {
-        if (event.inventory.type != InventoryType.BEACON) return
-        val player = event.player as? Player ?: return
-        val session = beaconBefore.remove(player.uniqueId) ?: return
-        val after = effects(session.block)
-        if (after == session.before) return
-        val [primary, secondary] = after
-        log.beacon(
-            player = player.uniqueId,
-            primary = primary,
-            secondary = secondary,
-            at = session.block.toBlockPos(),
-        )
-    }
+    fun onClick(event: PlayerInteractEntityEvent) = actors.clicked(
+        player = event.player.handle,
+        entity = event.rightClicked.handle,
+        hand = if (event.hand == EquipmentSlot.HAND) InteractionHand.MAIN_HAND else InteractionHand.OFF_HAND,
+    )
 
     @Observes
     fun onFish(event: PlayerFishEvent) {
-        if (event.state != PlayerFishEvent.State.CAUGHT_ENTITY) return
-        val caught = event.caught ?: return
-        val what = (caught as? Item)?.itemStack?.type?.key?.key ?: caught.type.key.key
-        record(EventKind.PULL, event.player, what, caught.toBlockPos())
+        if (event.state == PlayerFishEvent.State.CAUGHT_ENTITY) event.caught?.let { actors.pulled(event.player.handle, it.handle) }
     }
 
     @Observes
-    fun onStand(event: PlayerArmorStandManipulateEvent) {
-        log.stand(
-            player = event.player.uniqueId,
-            slot = event.slot.name.lowercase(Locale.ROOT),
-            put = event.playerItem.type.known(),
-            took = event.armorStandItem.type.known(),
-            at = event.rightClicked.toBlockPos(),
-        )
-    }
-
-    @Observes
-    fun onFrameUse(event: PlayerInteractEntityEvent) {
-        val frame = event.rightClicked as? ItemFrame ?: return
-        val inside = frame.item.type.known()
-        if (inside != null && event.hand != EquipmentSlot.HAND) return
-        log.frameUsed(
-            player = event.player.uniqueId,
-            inside = inside,
-            held = event.player.inventory.getItem(event.hand).type.known(),
-            at = frame.toBlockPos(),
-        )
-    }
+    fun onStand(event: PlayerArmorStandManipulateEvent) = actors.dressed(
+        player = event.player.handle,
+        stand = event.rightClicked.handle as ArmorStand,
+        slot = event.slot.name.lowercase(Locale.ROOT),
+        put = event.playerItem.handle,
+        took = event.armorStandItem.handle,
+    )
 
     @Observes
     fun onPush(event: VehicleEntityCollisionEvent) {
-        val cart = event.vehicle as? Minecart ?: return
         val player = event.entity as? Player ?: return
-        if (cart.velocity.lengthSquared() > PUSHED_SPEED_SQ) return
-        if (cart is ExplosiveMinecart) HitActor.hit(cart, HolderId.Player(player.uniqueId))
-        if (!pushed.add(player.uniqueId to cart.uniqueId)) return
-        record(EventKind.PUSH, player, cart.type.key.key, cart.toBlockPos())
+        (event.vehicle.handle as? AbstractMinecart)?.let { actors.pushed(player.handle, it) }
     }
 
     @Observes
     @Suppress("DEPRECATION")
     fun onSleep(event: PlayerBedEnterEvent) {
         if (event.bedEnterResult != PlayerBedEnterEvent.BedEnterResult.OK) return
-        record(EventKind.SLEEP, event.player, event.bed.type.key.key, event.bed.toBlockPos())
+        actors.write(EventKind.SLEEP, event.player.handle, event.bed.type.key.key, event.bed.at)
     }
 
     @Observes
@@ -222,31 +136,15 @@ class ActorEventListener internal constructor(
     @Observes
     fun onTeleport(event: PlayerTeleportEvent) {
         if (event.cause !in TELEPORTS) return
-        val to = event.to
-        val world = to.world ?: return
-        val from = event.from
-        val sameSpot = from.blockX == to.blockX && from.blockY == to.blockY && from.blockZ == to.blockZ
-        if (from.world == world && sameSpot) return
-        record(
-            EventKind.TELEPORT,
-            event.player,
-            event.cause.name.lowercase(Locale.ROOT),
-            BlockPos(WorldId(world.uid), to.blockX, to.blockY, to.blockZ),
+        actors.teleported(
+            player = event.player.handle,
+            how = event.cause.name.lowercase(Locale.ROOT),
+            from = event.from.toBlockPos(),
+            to = event.to.toBlockPos(),
         )
     }
 
-    private fun effects(block: Block): Pair<String?, String?> {
-        val beacon = block.getState(false) as? Beacon ?: return null to null
-        return beacon.primaryEffect?.type?.key?.key to beacon.secondaryEffect?.type?.key?.key
-    }
-
-    private fun record(kind: EventKind, player: Player, text: String?, at: BlockPos? = player.here()) =
-        log.write(kind, player.uniqueId, text, at)
-
     companion {
-        private const val PUSH_QUIET_TICKS = 200L
-        private const val PUSHED_SPEED_SQ = 0.04
-
         @Suppress("REMOVAL", "DEPRECATION")
         private val TELEPORTS = setOf(
             TeleportCause.COMMAND,
@@ -258,7 +156,3 @@ class ActorEventListener internal constructor(
         )
     }
 }
-
-private fun Player.here(): BlockPos? = runCatching { toBlockPos() }.getOrNull()
-
-private fun Material.known(): String? = takeUnless { it.isAir }?.key?.key

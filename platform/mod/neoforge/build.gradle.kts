@@ -22,6 +22,7 @@ dependencies {
     bundled(project(path.replace(":platform:mod:neoforge", ":platform:mod:common"))) { isTransitive = false }
     bundled(project(":engine"))
     bundled(project(":platform:common"))
+    bundled(project(":platform:game")) { isTransitive = false }
     bundled(project(":storage"))
     shared(kotlin("stdlib", kotlin.coreLibrariesVersion))
     shared(libs.kotlinx.coroutines.core)

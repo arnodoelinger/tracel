@@ -4,8 +4,8 @@ import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.guard.FreezeGuard
-import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.items.toHolderId
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable

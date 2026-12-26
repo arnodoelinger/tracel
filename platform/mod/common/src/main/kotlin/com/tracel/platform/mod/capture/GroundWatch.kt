@@ -7,26 +7,31 @@ import com.tracel.engine.model.holder.SinkKind
 import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.capture.items.GroundCapture
-import com.tracel.platform.common.capture.items.OrbCapture
 import com.tracel.platform.common.capture.material.drop.BlockRelease
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.common.tick.tickSet
-import com.tracel.platform.mod.capture.block.cell
-import com.tracel.platform.mod.capture.block.origin
+import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.cell
+import com.tracel.platform.game.entity.isScenery
+import com.tracel.platform.game.item.asItem
+import com.tracel.platform.game.item.dropsSelf
+import com.tracel.platform.game.item.goods
+import com.tracel.platform.game.item.holder
+import com.tracel.platform.game.item.made
+import com.tracel.platform.game.item.seen
+import com.tracel.platform.game.item.thrownItem
+import com.tracel.platform.game.item.totals
+import com.tracel.platform.game.origin
 import com.tracel.platform.mod.capture.entity.behind
-import com.tracel.platform.mod.capture.entity.isScenery
 import com.tracel.platform.mod.capture.items.*
 import com.tracel.platform.mod.mixin.access.ItemEntityAccess
 import com.tracel.platform.mod.mixin.access.OrbAccess
 import com.tracel.platform.mod.server.ModTicks
-import com.tracel.platform.mod.server.cell
-import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.Container
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.ExperienceOrb
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.Shearable
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.decoration.BlockAttachedEntity
@@ -74,7 +79,7 @@ internal object GroundWatch {
      */
     fun came(entity: Entity) = when (entity) {
         is ItemEntity -> dropped(entity)
-        is ExperienceOrb -> ItemWatch.at(entity.level())?.orbs?.appeared(entity.seen())
+        is ExperienceOrb -> ItemWatch.at(entity.level())?.orbs?.appeared(entity.seen)
         is Projectile -> shot(entity)
         else -> if (entity.isScenery) placed(entity) else null
     }
@@ -95,7 +100,7 @@ internal object GroundWatch {
             }
             is ExperienceOrb -> {
                 val old = (entity as OrbAccess).`tracel$age`() >= LIFETIME
-                now.orbs.perished(entity.seen(), if (old) SinkKind.DESPAWN else SinkKind.UNATTRIBUTED)
+                now.orbs.perished(entity.seen, if (old) SinkKind.DESPAWN else SinkKind.UNATTRIBUTED)
             }
             is Projectile -> now.projectiles.perished(entity.uuid, entity.origin)
         }
@@ -288,7 +293,7 @@ internal object GroundWatch {
     @JvmStatic
     fun merging(into: ExperienceOrb, from: ExperienceOrb, work: Runnable) {
         val now = ItemWatch.at(into.level()) ?: return work.run()
-        now.orbs.merged(from.seen(), into.seen())
+        now.orbs.merged(from.seen, into.seen)
         taking(from, work)
     }
 
@@ -318,7 +323,7 @@ internal object GroundWatch {
 
     @JvmStatic
     fun picked(orb: ExperienceOrb, player: Player) {
-        ItemWatch.at(orb.level())?.orbs?.picked(orb.seen(), player.uuid)
+        ItemWatch.at(orb.level())?.orbs?.picked(orb.seen, player.uuid)
     }
 
     @JvmStatic
@@ -428,8 +433,6 @@ internal object GroundWatch {
         )
     }
 
-    private fun ExperienceOrb.seen() = OrbCapture.Orb(uuid, origin, value.toLong())
-
     private val ItemEntity.thrower: Entity?
         get() = (this as ItemEntityAccess).`tracel$thrower`()?.getEntity(level(), Entity::class.java)
 
@@ -448,7 +451,3 @@ internal object GroundWatch {
 }
 
 private val Entity.isFrozen: Boolean get() = RollbackWatch.frozen(HolderId.ItemEntity(uuid))
-
-private fun Entity.made(stack: ItemStack): Boolean =
-    this is Mob && carriedSlots() == null && !stack.has(DataComponents.EQUIPPABLE) &&
-            !ItemStack.isSameItemSameComponents(mainHandItem, stack)

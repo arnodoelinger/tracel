@@ -9,7 +9,9 @@ import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.capture.material.Pockets
 import com.tracel.platform.common.capture.material.SnapshotEviction
 import com.tracel.platform.common.config.LoggingSettings
-import com.tracel.platform.mod.server.worldId
+import com.tracel.platform.game.item.rolledCargoAt
+import com.tracel.platform.game.worldId
+import com.tracel.platform.mod.capture.Acting
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -43,7 +45,7 @@ internal class ItemCapture(
 
     fun hull(entity: Entity): HullCapture.Hull = EntityHull(entity, pending, drops)
 
-    fun chest(level: ServerLevel, at: BlockPos): PlacedCapture.Chest? = level.rolledCargoAt(at)?.let {
+    fun chest(level: ServerLevel, at: BlockPos): PlacedCapture.Chest? = level.rolledCargoAt(at, Acting.player)?.let {
         BlockChest(
             level = level,
             at = at,
