@@ -50,8 +50,11 @@ class TracelPlugin : JavaPlugin() {
         try {
             open()
         } catch (failure: Throwable) {
-            if (failure.isRefusal) logger.severe(failure.message)
-            else logger.log(Level.SEVERE, "Tracel failed to enable (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
+            if (failure.isRefusal) {
+                logger.severe(failure.message)
+                return killServer(this)
+            }
+            logger.log(Level.SEVERE, "Tracel failed to enable (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
             killServer(this)
             throw failure
         }
