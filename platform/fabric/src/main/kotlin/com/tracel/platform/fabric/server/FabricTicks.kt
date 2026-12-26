@@ -66,6 +66,10 @@ internal class FabricTicks(private val server: MinecraftServer) : Ticks {
         @Volatile
         private var live: FabricTicks? = null
 
+         // Whether this is the thread of the server.
+         // In a singleplayer world the client runs the same code beside it.
+        val here: Boolean get() = live?.onTickThread == true
+
         fun listen(ticks: FabricTicks?) {
             live = ticks
         }

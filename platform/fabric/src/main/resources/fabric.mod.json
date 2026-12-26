@@ -9,9 +9,9 @@
     "sources": "https://github.com/arnodoelinger/Tracel"
   },
   "license": "LGPL-3.0",
-  "environment": "server",
+  "environment": "*",
   "entrypoints": {
-    "server": ["com.tracel.platform.fabric.TracelMod"]
+    "main": ["com.tracel.platform.fabric.TracelMod"]
   },
   "mixins": ["tracel.mixins.json"],
   "jars": [

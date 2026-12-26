@@ -2,6 +2,7 @@ package com.tracel.platform.fabric.capture
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.blame.CommandRun
+import com.tracel.platform.fabric.server.FabricTicks
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
@@ -124,7 +125,7 @@ internal object Acting {
     /**
      * From the inside out.
      */
-    val acts: Sequence<Act> get() = generateSequence(now) { it.outer }.map { it.act }
+    val acts: Sequence<Act> get() = if (FabricTicks.here) generateSequence(now) { it.outer }.map { it.act } else emptySequence()
 
     /**
      * What it is all about, leaving out blocks that only answer or drink.
@@ -150,6 +151,7 @@ internal object Acting {
      */
     @JvmStatic
     fun <T> during(act: Act, work: Supplier<T>): T {
+        if (!FabricTicks.here) return work.get()
         val before = now
         now = Frame(act, before)
         try {

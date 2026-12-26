@@ -18,6 +18,7 @@ import com.tracel.platform.fabric.capture.entity.isScenery
 import com.tracel.platform.fabric.capture.items.*
 import com.tracel.platform.fabric.mixin.access.ItemEntityAccess
 import com.tracel.platform.fabric.mixin.access.OrbAccess
+import com.tracel.platform.fabric.server.FabricTicks
 import com.tracel.platform.fabric.server.cell
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.Container
@@ -139,6 +140,7 @@ internal object GroundWatch {
      * A block becomes the items [work] drops.
      */
     fun apart(work: Runnable) {
+        if (!FabricTicks.here) return work.run()
         val before = apart
         apart = true
         try {
@@ -153,6 +155,7 @@ internal object GroundWatch {
      */
     @JvmStatic
     fun popping(work: Runnable) {
+        if (!FabricTicks.here) return work.run()
         popping = true
         try {
             work.run()
@@ -300,6 +303,7 @@ internal object GroundWatch {
      */
     @JvmStatic
     fun taking(entity: Entity, work: Runnable) {
+        if (!FabricTicks.here) return work.run()
         val before = taken
         taken = entity
         takenCount = 0

@@ -49,7 +49,7 @@ import com.tracel.platform.fabric.startup.enableTracel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import net.fabricmc.api.DedicatedServerModInitializer
+import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
@@ -61,9 +61,9 @@ import java.util.logging.Level
 private const val CLOSE_MILLIS = 5_000L
 
 /**
- * Entry point of `Tracel` on `Fabric`.
+ * Entry point of `Tracel` on `Fabric`, on a server and in a game that opens its own worlds.
  */
-class TracelMod : DedicatedServerModInitializer {
+class TracelMod : ModInitializer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
@@ -76,7 +76,7 @@ class TracelMod : DedicatedServerModInitializer {
 
     internal var server: MinecraftServer? = null; private set
 
-    override fun onInitializeServer() {
+    override fun onInitialize() {
         val tune = NothingWeCanDo(::clickable) { _, ticks, work -> FabricTicks.after(ticks, work) }
         val all = commands { tune.on(tr("common.nothing")) }
         val stopped = tree(listOf(developerCommand(desk)))
