@@ -66,7 +66,7 @@ internal object PaperGame : Game {
     override fun effectTranslation(id: String): String? = keyOf(id)?.let { Registry.MOB_EFFECT.get(it)?.translationKey() }
 
     override fun material(name: String): Pair<String, Set<String>>? {
-        val material = Material.matchMaterial(name) ?: return null
+        val material = Material.matchMaterial(name.lowercase()) ?: return null
         val item = when {
             material.isItem -> material
             else -> runCatching { material.createBlockData().placementMaterial }.getOrNull()?.takeIf { it.isItem }

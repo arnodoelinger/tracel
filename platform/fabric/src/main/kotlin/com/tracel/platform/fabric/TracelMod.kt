@@ -7,6 +7,7 @@ import com.tracel.platform.common.command.LookupCommand
 import com.tracel.platform.common.command.PresetCommand
 import com.tracel.platform.common.command.RollbackCommand
 import com.tracel.platform.common.command.ScrubCommand
+import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.inspectCommand
 import com.tracel.platform.common.command.lookup.LookupDesk
 import com.tracel.platform.common.command.lookup.Lookups
@@ -32,6 +33,7 @@ import com.tracel.platform.fabric.capture.actor.ActorEvents
 import com.tracel.platform.fabric.capture.entity.registerMarks
 import com.tracel.platform.fabric.capture.items.ItemEvents
 import com.tracel.platform.fabric.command.CommandWatch
+import com.tracel.platform.fabric.command.FabricCaller
 import com.tracel.platform.fabric.command.InspectEvents
 import com.tracel.platform.fabric.command.Tooltip
 import com.tracel.platform.fabric.command.clickable
@@ -42,6 +44,7 @@ import com.tracel.platform.fabric.server.FabricPlatform
 import com.tracel.platform.fabric.server.FabricTicks
 import com.tracel.platform.fabric.server.LOG
 import com.tracel.platform.fabric.startup.FabricRuntime
+import com.tracel.platform.fabric.startup.ModDesk
 import com.tracel.platform.fabric.startup.enableTracel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +52,7 @@ import kotlinx.coroutines.SupervisorJob
 import net.fabricmc.api.DedicatedServerModInitializer
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.kyori.adventure.text.Component
 import net.minecraft.server.MinecraftServer
 import java.nio.file.Files
@@ -63,11 +67,20 @@ class TracelMod : DedicatedServerModInitializer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
-    private var runtime: FabricRuntime? = null
+    private var stoppedOnPurpose: Boolean = false
+
+    private val desk = ModDesk(this)
+
+    @Volatile
+    internal var runtime: FabricRuntime? = null; private set
+
+    internal var server: MinecraftServer? = null; private set
 
     override fun onInitializeServer() {
         val tune = NothingWeCanDo(::clickable) { _, ticks, work -> FabricTicks.after(ticks, work) }
-        val tree = commands { tune.on(tr("common.nothing")) }
+        val all = commands { tune.on(tr("common.nothing")) }
+        val stopped = tree(listOf(developerCommand(desk)))
+        val tree = { if (server == null || desk.running) all else stopped }
         Messages.tooltip = ::Tooltip
         Messages.words = gameWords
         CommandWatch.watch(tree)
@@ -76,6 +89,9 @@ class TracelMod : DedicatedServerModInitializer {
             registerCommands(dispatcher, tree)
         }
         registerMarks()
+        ServerPlayConnectionEvents.JOIN.register { joined, _, _ ->
+            runtime?.welcome?.joined(FabricCaller(joined.player.createCommandSourceStack()))
+        }
         InspectEvents { runtime?.inspecting }.register()
         ActorEvents { runtime?.actorCapture }.register()
         ItemEvents { runtime?.itemCapture }.register()
@@ -93,8 +109,8 @@ class TracelMod : DedicatedServerModInitializer {
         val folder = Files.createDirectories(FabricPlatform.FOLDER)
         val presets = PresetStore(folder.resolve("presets.toml")) { LOG.info("Updated presets.toml to version $it.") }
         val lookups = Lookups(late<LookupDesk> { runtime?.searches }, presets, server)
-        return tracelTree(
-            branches = listOf(
+        return tree(
+            listOf(
                 LookupCommand(lookups).branch,
                 nearCommand(lookups),
                 inspectCommand { caller -> runtime?.inspecting?.inspector?.toggle(caller) == true },
@@ -115,16 +131,27 @@ class TracelMod : DedicatedServerModInitializer {
                 ).branch,
                 PresetCommand(presets, server, nothing).branch,
                 statusCommand(scope, admin::status, isDevelopmentBuild(version)),
-                DataCommand(scope, admin, server).branch,
+                DataCommand(
+                    scope = scope,
+                    admin = admin,
+                    server = server,
+                    migrates = false,
+                ).branch,
+                developerCommand(desk),
             ),
-            version = version,
-            authors = FabricPlatform.ABOUT.authors.map { it.name },
         )
     }
 
+    private fun tree(branches: List<Branch>) = tracelTree(
+        branches = branches,
+        version = FabricPlatform.ABOUT.version.friendlyString,
+        authors = FabricPlatform.ABOUT.authors.map { it.name },
+    )
+
     // Whatever is thrown here stops the server: it must not run without a ledger
     private fun open(server: MinecraftServer) {
-        val platform = FabricPlatform(server)
+        this.server = server
+        val platform = FabricPlatform(server) { stoppedOnPurpose }
         FabricTicks.listen(platform.ticks)
         try {
             runtime = enableTracel(server, platform)
@@ -135,7 +162,34 @@ class TracelMod : DedicatedServerModInitializer {
         }
     }
 
+    /**
+     * Developer `Tracel` halt.
+     */
+    internal fun halt() {
+        check(runtime != null) { "Tracel is already stopped." }
+        stoppedOnPurpose = true
+        stop()
+        LOG.warning("Tracel was correctly stopped by a developer.")
+    }
+
+    /**
+     * Developer `Tracel` start.
+     */
+    internal fun resume() {
+        check(runtime == null) { "Tracel is already running." }
+        open(checkNotNull(server))
+        stoppedOnPurpose = false
+        LOG.info("Tracel was started again by a developer.")
+    }
+
     private fun close() {
+        stop()
+        server = null
+        Messages.unload()
+        LOG.info("Tracel disabled.")
+    }
+
+    private fun stop() {
         val run = runtime
         runtime = null
         if (run != null) stopping(LOG, "storage") {
@@ -143,7 +197,5 @@ class TracelMod : DedicatedServerModInitializer {
             if (!clean) LOG.warning("Stopped waiting for the last writes after 5 s. Shutdown goes on.")
         }
         FabricTicks.listen(null)
-        Messages.unload()
-        LOG.info("Tracel disabled.")
     }
 }

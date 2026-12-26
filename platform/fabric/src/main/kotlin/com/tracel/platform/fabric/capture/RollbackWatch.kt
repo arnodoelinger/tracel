@@ -5,6 +5,7 @@ import com.tracel.engine.rollback.RollbackFeature
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.lookup.InspectorState
 import com.tracel.platform.common.rollback.items.MaterialRestorer
 import com.tracel.platform.common.rollback.structure.StructureRestorer
 import com.tracel.platform.common.scrub.Scrubs
@@ -48,6 +49,7 @@ internal object RollbackWatch {
         val fluids: FluidFreeze,
         val world: SelfManagedWorldGuard,
         val scrubs: Scrubs,
+        val inspectors: InspectorState,
         val restorer: MaterialRestorer,
         val structure: StructureRestorer,
         val rollbacks: RollbackFeature,
@@ -136,7 +138,7 @@ internal object RollbackWatch {
 
     /**
      * Whether the key [player] pressed is not for the game: it is one of a scrub,
-     * or their pockets are frozen.
+     * or their pockets are frozen. The inspector still answers while they scrub.
      */
     @JvmStatic
     fun refusesKey(player: ServerPlayer, key: Action, sequence: Int): Boolean {
@@ -151,6 +153,7 @@ internal object RollbackWatch {
             pockets -> now.scrubs.end(player.uuid)
             else -> scrub.touched()
         }
+        if (!pockets && now.inspectors.isActive(player.uuid)) return false
         if (pockets) player.inventoryMenu.sendAllDataToRemote() else player.connection.ackBlockChangesUpTo(sequence)
         return true
     }
@@ -161,9 +164,10 @@ internal object RollbackWatch {
     @JvmStatic
     fun refusesTouch(player: ServerPlayer, sequence: Int): Boolean {
         val scrub = scrubOf(player) ?: return false
+        scrub.touched()
+        if (live?.inspectors?.isActive(player.uuid) == true) return false
         if (sequence > 0) player.connection.ackBlockChangesUpTo(sequence)
         player.inventoryMenu.sendAllDataToRemote()
-        scrub.touched()
         return true
     }
 

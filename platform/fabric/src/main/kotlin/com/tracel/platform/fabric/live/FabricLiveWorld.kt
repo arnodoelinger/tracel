@@ -100,6 +100,7 @@ internal class FabricLiveWorld(override val level: ServerLevel, private val guar
         get() = (level.chunkSource.chunkMap as ChunkMapAccess).`tracel$visible`().values
             .filter { it.latestChunk is LevelChunk }.map { packPair(it.pos.x, it.pos.z) }
     private val holds = ConcurrentHashMap<Long, Int>()
+    private val ticketed = HashSet<Long>()
 
     companion {
         private val TICKET = TicketType(0L, TicketType.FLAG_LOADING or TicketType.FLAG_SIMULATION)
@@ -110,14 +111,16 @@ internal class FabricLiveWorld(override val level: ServerLevel, private val guar
     override fun isLoaded(cx: Int, cz: Int): Boolean =
         level.chunkSource.getChunkNow(cx, cz) != null && level.areEntitiesLoaded(ChunkPos.pack(cx, cz))
 
-    // The game waits for a chunk its own thread asks for
+    // The game waits for a chunk its own thread asks for,
+    // and tells what is loaded to that thread alone.
     override suspend fun load(cx: Int, cz: Int): Boolean = withContext(Dispatchers.Default) {
-        val hold = withContext(level.server.asCoroutineDispatcher()) { hold(cx, cz) }
+        val main = level.server.asCoroutineDispatcher()
+        val hold = withContext(main) { if (isLoaded(cx, cz)) null else hold(cx, cz) } ?: return@withContext true
         try {
             val chunk = level.chunkSource.getChunkFuture(cx, cz, ChunkStatus.FULL, true).awaitOrNull()
             // Its entities come from another file
             val _ = withTimeoutOrNull(ENTITIES_WAIT_MILLIS.milliseconds) {
-                while (!level.areEntitiesLoaded(ChunkPos.pack(cx, cz))) delay(ENTITIES_ASK_MILLIS.milliseconds)
+                while (!withContext(main) { level.areEntitiesLoaded(ChunkPos.pack(cx, cz)) }) delay(ENTITIES_ASK_MILLIS.milliseconds)
             }
             chunk?.isSuccess == true
         } finally {
@@ -143,14 +146,27 @@ internal class FabricLiveWorld(override val level: ServerLevel, private val guar
             .whenComplete { _, _ -> hold.release() }
     }
 
-    // The game keeps one ticket per chunk, however many ask for it
     override fun hold(cx: Int, cz: Int): ChunkHold {
         val at = ChunkPos(cx, cz)
-        if (holds.merge(at.pack(), 1, Int::plus) == 1) level.chunkSource.addTicketWithRadius(TICKET, at, HELD_RADIUS)
-        return ChunkHold {
-            level.server.execute {
-                val left = holds.computeIfPresent(at.pack()) { _, many -> (many - 1).takeIf { it > 0 } }
-                if (left == null) level.chunkSource.removeTicketWithRadius(TICKET, at, HELD_RADIUS)
+        count(at, 1)
+        return ChunkHold { count(at, -1) }
+    }
+
+    // The game keeps one ticket per chunk, however many ask for it,
+    // and only its own thread may touch those.
+    private fun count(at: ChunkPos, by: Int) {
+        val _ = holds.merge(at.pack(), by) { many, more -> (many + more).takeIf { it != 0 } }
+        if (level.server.isSameThread) ticket(at) else level.server.execute { ticket(at) }
+    }
+
+    private fun ticket(at: ChunkPos) {
+        val key = at.pack()
+        when {
+            holds.containsKey(key) == key in ticketed -> Unit
+            ticketed.add(key) -> level.chunkSource.addTicketWithRadius(TICKET, at, HELD_RADIUS)
+            else -> {
+                ticketed -= key
+                level.chunkSource.removeTicketWithRadius(TICKET, at, HELD_RADIUS)
             }
         }
     }
@@ -219,8 +235,8 @@ internal class FabricLiveWorld(override val level: ServerLevel, private val guar
                 told = section
             }
             val _ = chunk.skyLightSources.update(chunk, x, y, z)
-            light.checkBlock(BlockPos((cx shl 4) + x, y, (cz shl 4) + z))
         }
+        light.checkBlock(LightBatch(cx, cz, cells.copyOfRange(from, until)))
     }
 }
 

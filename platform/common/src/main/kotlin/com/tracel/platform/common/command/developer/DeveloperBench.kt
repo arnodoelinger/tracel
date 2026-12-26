@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.features.developer
+package com.tracel.platform.common.command.developer
 
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescueAll
@@ -16,7 +16,7 @@ private const val SETTLE_MILLIS = 10_000L
 /**
  * What `/tracel developer` needs of a running `Tracel` to settle its store.
  */
-internal class DeveloperBench(
+public class DeveloperBench(
     private val scope: CoroutineScope,
     private val store: StoreAdmin,
     private val captures: CaptureQueues,
@@ -26,7 +26,7 @@ internal class DeveloperBench(
     /**
      * Waits for the captures, then does [work] with the store and tells [caller] it is [done].
      */
-    fun run(caller: Caller, done: String, work: suspend StoreWorkbench.() -> Unit) {
+    public fun run(caller: Caller, done: String, work: suspend StoreWorkbench.() -> Unit) {
         if (!busy.compareAndSet(false, true)) return caller.send("developer.busy")
         scope.launch {
             try {

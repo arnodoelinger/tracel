@@ -1,4 +1,4 @@
-package com.tracel.platform.paper.features.maintenance
+package com.tracel.platform.common.maintenance
 
 import com.tracel.platform.common.util.version.Version
 import com.tracel.platform.common.util.version.isDevelopment

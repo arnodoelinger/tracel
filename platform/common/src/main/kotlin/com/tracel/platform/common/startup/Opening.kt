@@ -10,7 +10,7 @@ import com.tracel.platform.common.config.FileVersions
 import com.tracel.platform.common.config.Settings
 import com.tracel.platform.common.config.TomlMigrator
 import com.tracel.platform.common.config.readSettings
-import com.tracel.platform.common.maintenance.SetupState
+import com.tracel.platform.common.maintenance.setup.SetupState
 import com.tracel.platform.common.monitoring.CriticalDiskSpace
 import com.tracel.platform.common.monitoring.DiskGuard
 import com.tracel.platform.common.monitoring.Telemetry

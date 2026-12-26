@@ -28,9 +28,9 @@ import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion
 /**
  * Registers `/tracel` and its short name with the game.
  */
-internal fun registerCommands(dispatcher: CommandDispatcher<CommandSourceStack>, tree: Branch) = dispatcher.add(
+internal fun registerCommands(dispatcher: CommandDispatcher<CommandSourceStack>, tree: () -> Branch) = dispatcher.add(
     brigadier(
-        root = { tree },
+        root = tree,
         caller = ::FabricCaller,
         //? if >=26.4 {
         // The game wants to know its checks and arguments since it sends and completes the tree without us
@@ -44,8 +44,8 @@ internal fun registerCommands(dispatcher: CommandDispatcher<CommandSourceStack>,
 /**
  * The same commands apart from the game, to complete them ourselves: since 26.4 it drops the tooltips.
  */
-internal fun completing(tree: Branch): CommandDispatcher<CommandSourceStack> =
-    CommandDispatcher<CommandSourceStack>().apply { add(brigadier({ tree }, ::FabricCaller)) }
+internal fun completing(tree: () -> Branch): CommandDispatcher<CommandSourceStack> =
+    CommandDispatcher<CommandSourceStack>().apply { add(brigadier(tree, ::FabricCaller)) }
 
 /**
  * What a client is told of our command [node]: to ask us.

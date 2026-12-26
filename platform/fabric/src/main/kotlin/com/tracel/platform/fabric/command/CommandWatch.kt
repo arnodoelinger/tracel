@@ -15,6 +15,7 @@ import net.kyori.adventure.nbt.api.BinaryTagHolder
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.nbt.Tag
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import java.util.*
@@ -37,7 +38,7 @@ internal fun clickable(text: Component, click: (UUID, Audience) -> Unit): Compon
  */
 internal object CommandWatch {
     @Volatile
-    private var tree: Branch? = null
+    private var tree: (() -> Branch)? = null
 
     @Volatile
     private var completing: CommandDispatcher<CommandSourceStack>? = null
@@ -51,7 +52,7 @@ internal object CommandWatch {
     /**
      * From here on `/tracel` is [commands].
      */
-    fun watch(commands: Branch) {
+    fun watch(commands: () -> Branch) {
         completing = completing(commands)
         tree = commands
     }
@@ -100,16 +101,17 @@ internal object CommandWatch {
     @JvmStatic
     fun refused(player: ServerPlayer, command: String): Boolean {
         val caller = FabricCaller(player.createCommandSourceStack())
-        if (tree?.lacking(command, caller) == null) return false
+        if (tree?.invoke()?.lacking(command, caller) == null) return false
         caller.audience().send("common.no_permission")
         return true
     }
 
     /**
-     * [player] clicked a text that carries [id].
+     * [player] clicked a text or a button that carries [id], which sent [answers].
      */
     @JvmStatic
-    fun clicked(player: ServerPlayer, id: Identifier) {
+    fun clicked(player: ServerPlayer, id: Identifier, answers: Tag?) {
         if (id.toString() == NOTHING) click?.invoke(player.uuid, PlayerScreen(player))
+        if (id == SetupDialogs.ID) SetupDialogs.clicked(player, answers)
     }
 }

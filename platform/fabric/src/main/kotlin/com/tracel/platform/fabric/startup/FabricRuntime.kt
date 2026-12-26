@@ -59,6 +59,7 @@ import com.tracel.platform.common.capture.material.drop.FramePop
 import com.tracel.platform.common.capture.material.drop.HullDrop
 import com.tracel.platform.common.capture.material.drop.Spilling
 import com.tracel.platform.common.capture.material.flow.ignoranceIsPermanent
+import com.tracel.platform.common.command.developer.DeveloperBench
 import com.tracel.platform.common.command.flag.builtInFlags
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.rollback.RollbackLimits
@@ -72,9 +73,11 @@ import com.tracel.platform.common.lifecycle.Lifecycle
 import com.tracel.platform.common.lookup.Inspector
 import com.tracel.platform.common.lookup.InspectorState
 import com.tracel.platform.common.lookup.Searches
-import com.tracel.platform.common.lookup.WorldLook
 import com.tracel.platform.common.maintenance.AutoPurge
 import com.tracel.platform.common.maintenance.PurgeGate
+import com.tracel.platform.common.maintenance.UpdateChecker
+import com.tracel.platform.common.maintenance.Welcome
+import com.tracel.platform.common.maintenance.setup.SetupWizard
 import com.tracel.platform.common.monitoring.DiskGuard
 import com.tracel.platform.common.monitoring.StorageGuard
 import com.tracel.platform.common.monitoring.Telemetry
@@ -112,18 +115,20 @@ import com.tracel.platform.fabric.capture.RollbackWatch
 import com.tracel.platform.fabric.capture.actor.ActorCapture
 import com.tracel.platform.fabric.capture.block.BlockCapture
 import com.tracel.platform.fabric.capture.block.Journal
-import com.tracel.platform.fabric.capture.block.origin
 import com.tracel.platform.fabric.capture.entity.EntityCapture
 import com.tracel.platform.fabric.capture.items.ItemCapture
 import com.tracel.platform.fabric.capture.items.OwnDrops
 import com.tracel.platform.fabric.capture.items.isLedgered
 import com.tracel.platform.fabric.command.CommandWatch
+import com.tracel.platform.fabric.command.FabricCaller
 import com.tracel.platform.fabric.command.FabricServer
 import com.tracel.platform.fabric.command.InspectEvents
+import com.tracel.platform.fabric.command.SetupDialogs
 import com.tracel.platform.fabric.item.ItemRegistries
 import com.tracel.platform.fabric.live.FabricLiveServer
 import com.tracel.platform.fabric.server.FabricPlatform
 import com.tracel.platform.fabric.server.FabricSchedulers
+import com.tracel.platform.fabric.server.FabricTicks
 import com.tracel.platform.fabric.server.FabricViewer
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.admin.InterruptedImport
@@ -572,6 +577,23 @@ internal class FabricRuntime(
     val itemCapture: ItemCapture get() = items
     val chronicle: ChronicleEvents.Watching = ChronicleEvents.Watching(scope, ChronoLog(storage, chrono), genesis, entities)
     val admin: Admin = adminFor("Tracel") { true }
+    val bench: DeveloperBench = DeveloperBench(scope, store, captures)
+
+    val welcome: Welcome = Welcome(
+        version = platform.version,
+        updates = if (settings.updates.check) UpdateChecker(platform.version, platform.logger, scope).also { it.start() } else null,
+        setup = SetupWizard(
+            folder = platform.folder,
+            logging = settings.logging,
+            autoPurge = autoPurge,
+            limits = limits,
+            state = opening.setup,
+            show = SetupDialogs::show,
+        ),
+        later = { caller, ticks, work ->
+            FabricTicks.after(ticks) { if ((caller as FabricCaller).player?.hasDisconnected() == false) work() }
+        },
+    )
 
     init {
         val state = InspectorState()
@@ -601,6 +623,7 @@ internal class FabricRuntime(
             fluids = fluidFreeze,
             world = selfManagedWorld,
             scrubs = scrubs,
+            inspectors = inspecting.state,
             restorer = restorer,
             structure = structureRestorer,
             rollbacks = rollbacks,

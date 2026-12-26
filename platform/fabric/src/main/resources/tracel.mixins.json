@@ -79,6 +79,7 @@
     "world.EndPlatformFeatureMixin",
     "world.LevelChunkMixin",
     "world.LevelMixin",
+    "world.LightEngineMixin",
     "world.MinecraftServerMixin",
     "world.PortalForcerMixin",
     "world.PortalShapeMixin",

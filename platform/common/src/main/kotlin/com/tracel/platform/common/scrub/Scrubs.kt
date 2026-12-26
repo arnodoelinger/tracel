@@ -2,6 +2,7 @@ package com.tracel.platform.common.scrub
 
 import com.tracel.platform.common.lifecycle.Part
 import com.tracel.platform.common.server.Viewers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -39,18 +40,25 @@ public class Scrubs(private val viewers: Viewers, private val names: (UUID) -> S
     internal fun cancelRead(player: UUID): Boolean = reads.remove(player)?.also { it.cancel() } != null
 
     /**
-     * Puts [player] into a scrub of [timeline], ending the one they were in.
+     * Puts [player] into a scrub of [timeline], ending the one they were in. Says whether they were still there.
      *
      * Safe from any thread.
      */
-    internal fun begin(player: UUID, timeline: ScrubTimeline) {
-        val viewer = viewers[player] ?: return timeline.close()
-        viewer.after(0, gone = timeline::close) {
+    internal suspend fun begin(player: UUID, timeline: ScrubTimeline): Boolean {
+        val begun = CompletableDeferred<Boolean>()
+        val gone = {
+            timeline.close()
+            val _ = begun.complete(false)
+        }
+        val viewer = viewers[player]
+        if (viewer == null) gone() else viewer.after(0, gone) {
             sessions.remove(player)?.end(restore = true)
             val scrub = Scrub(viewer, timeline, names)
             sessions[player] = scrub
             scrub.start()
+            val _ = begun.complete(true)
         }
+        return begun.await()
     }
 
     /**
@@ -59,7 +67,9 @@ public class Scrubs(private val viewers: Viewers, private val names: (UUID) -> S
      * Safe from any thread.
      */
     public fun end(player: UUID) {
-        viewers[player]?.after(0) { sessions.remove(player)?.end(restore = true) }
+        val scrub = sessions.remove(player) ?: return
+        viewers[player]?.after(0, gone = { scrub.end(restore = false) }) { scrub.end(restore = true) }
+            ?: scrub.end(restore = false)
     }
 
     /**

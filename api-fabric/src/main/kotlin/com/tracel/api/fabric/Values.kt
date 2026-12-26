@@ -10,13 +10,18 @@ import com.tracel.api.item.GameItem
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import net.minecraft.core.BlockPos
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameType
+import net.minecraft.world.level.Level
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
+
+private val ids = ConcurrentHashMap<ResourceKey<Level>, UUID>()
 
 /**
  * What `Tracel` knows this world by. The game has no ID for it, so it is made of the name.
@@ -25,7 +30,7 @@ import java.util.*
  */
 @Unstable
 public val ServerLevel.id: UUID
-    get() = UUID.nameUUIDFromBytes(dimension().identifier().toString().toByteArray())
+    get() = ids.computeIfAbsent(dimension()) { UUID.nameUUIDFromBytes("${it.identifier()}".toByteArray()) }
 
 /**
  * Where the block [at] of this world is.

@@ -14,7 +14,7 @@ private const val NANOS_PER_MILLI = 1_000_000.0
 /**
  * `Fabric` as [Platform]. The history lives inside the world it is of.
  */
-internal class FabricPlatform(private val server: MinecraftServer) : Platform {
+internal class FabricPlatform(private val server: MinecraftServer, private val halted: () -> Boolean) : Platform {
     override val version: String = ABOUT.version.friendlyString
     override val authors: List<String> = ABOUT.authors.map { it.name }
     override val minecraft: String = FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().metadata.version.friendlyString
@@ -24,7 +24,7 @@ internal class FabricPlatform(private val server: MinecraftServer) : Platform {
     override val ticks: FabricTicks = FabricTicks(server)
     override val game: Game = FabricGame(server)
     override val mspt: Double get() = server.averageTickTimeNanos / NANOS_PER_MILLI
-    override val isStopping: Boolean get() = !server.isRunning
+    override val isStopping: Boolean get() = halted() || !server.isRunning
 
     override fun stop() = server.halt(false)
 

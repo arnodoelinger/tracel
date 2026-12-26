@@ -10,12 +10,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Clicks on texts of ours.
+ * Clicks on texts and dialogs of ours.
  */
 @Mixin(ServerCommonPacketListenerImpl.class)
 abstract class ServerCommonPacketListenerImplMixin {
     @Inject(method = "handleCustomClickAction", at = @At("TAIL"))
     private void tracel$click(ServerboundCustomClickActionPacket packet, CallbackInfo info) {
-        if ((Object) this instanceof ServerGamePacketListenerImpl game) CommandWatch.clicked(game.player, packet.id());
+        if ((Object) this instanceof ServerGamePacketListenerImpl game) {
+            CommandWatch.clicked(game.player, packet.id(), packet.payload().orElse(null));
+        }
     }
 }

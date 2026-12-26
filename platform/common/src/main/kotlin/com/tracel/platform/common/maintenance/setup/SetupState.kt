@@ -1,4 +1,4 @@
-package com.tracel.platform.common.maintenance
+package com.tracel.platform.common.maintenance.setup
 
 import com.tracel.engine.common.io.orLog
 import com.tracel.platform.common.util.runtime.Tried

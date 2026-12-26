@@ -52,8 +52,7 @@ public class PlayerScrubbing(
                 return Res.Err(refused)
             }
             val steps = timeline.size
-            scrubs.begin(player, timeline)
-            Res.Ok(steps)
+            if (scrubs.begin(player, timeline)) Res.Ok(steps) else Res.Err(ScrubError.Offline)
         }
     }
 

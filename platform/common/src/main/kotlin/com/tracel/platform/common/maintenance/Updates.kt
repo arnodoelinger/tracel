@@ -1,22 +1,10 @@
-package com.tracel.platform.paper.features.maintenance
+package com.tracel.platform.common.maintenance
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.tracel.annotations.Observes
-import com.tracel.platform.common.command.tree.Permission
-import com.tracel.platform.common.util.text.say
-import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.version.Version
 import com.tracel.platform.common.util.version.isDevelopment
-import com.tracel.platform.paper.command.has
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.JoinConfiguration
-import net.kyori.adventure.text.event.ClickEvent
-import net.kyori.adventure.text.event.HoverEvent
-import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerJoinEvent
-import org.bukkit.plugin.Plugin
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
@@ -24,6 +12,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.logging.Level
+import java.util.logging.Logger
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.*
 
@@ -32,7 +21,6 @@ private val EVERY = 12.hours
 
 private const val FEED = "https://api.github.com/repos/arnodoelinger/Tracel/releases?per_page=20"
 private const val MODRINTH = "https://modrinth.com/plugin/tracel"
-private const val SHOW_AFTER_TICKS = 40L
 
 /**
  * A published `Tracel` release.
@@ -40,29 +28,7 @@ private const val SHOW_AFTER_TICKS = 40L
  * @param page the release page on Modrinth, with the changes
  * @param download where the .jar is taken from, which is [page] too: Modrinth has the download button there
  */
-data class Release(val version: Version, val page: String, val download: String)
-
-/**
- * Tells operators who join that this `Tracel` is a development build, and what that means.
- */
-internal class DevBuildListener(private val version: String, private val plugin: Plugin) : Listener {
-    @Observes
-    fun onJoin(event: PlayerJoinEvent) {
-        val player = event.player
-        if (!player.has(Permission.STATUS)) return
-        player.scheduler.runDelayed(plugin, { _ ->
-            player.say(
-                Component.join(
-                    JoinConfiguration.newlines(),
-                    tr("update.dev_title", "version" to version),
-                    Component.empty(),
-                    tr("update.ran", "version" to version),
-                    tr("update.dev_advice"),
-                )
-            )
-        }, null, SHOW_AFTER_TICKS)
-    }
-}
+public data class Release(val version: Version, val page: String, val download: String)
 
 /**
  * The releases `GitHub` lists for `Tracel`.
@@ -110,19 +76,21 @@ internal object ReleaseFeed {
 /**
  * Looks for a newer `Tracel` now and then, and remembers the newest it found.
  */
-internal class UpdateChecker(private val plugin: Plugin, private val scope: CoroutineScope) {
+public class UpdateChecker(
+    public val running: String,
+    private val logger: Logger,
+    private val scope: CoroutineScope,
+) {
     /**
      * The release to tell operators about, or `null` if this one is the newest known.
      */
     @Volatile
-    var available: Release? = null; private set
-
-    val running: String = plugin.pluginMeta.version
+    public var available: Release? = null; private set
 
     /**
      * Starts the periodic check. A server whose version cannot be read has nothing to compare, so it does not start.
      */
-    fun start() {
+    public fun start() {
         val current = Version.parse(running) ?: return
         if (current.isDevelopment()) return
         scope.launch {
@@ -130,52 +98,16 @@ internal class UpdateChecker(private val plugin: Plugin, private val scope: Coro
                 try {
                     val found = ReleaseFeed.newerThan(current)
                     if (found != null && found.version != available?.version) {
-                        plugin.logger.info(
+                        logger.info(
                             "Update available: $running -> ${found.version}. Download: ${found.page}"
                         )
                     }
                     available = found
                 } catch (failure: Exception) {
-                    plugin.logger.log(Level.FINE, "Could not check for updates ($failure).")
+                    logger.log(Level.FINE, "Could not check for updates ($failure).")
                 }
                 delay(EVERY)
             }
         }
-    }
-}
-
-/**
- * Tells operators who join that a newer `Tracel` is out.
- */
-internal class UpdateListener(private val checker: UpdateChecker, private val plugin: Plugin) : Listener {
-    /**
-     * Shows the notice to whoever may see the status panel.
-     */
-    @Observes
-    fun onJoin(event: PlayerJoinEvent) {
-        val player = event.player
-        if (checker.available == null || !player.has(Permission.STATUS)) return
-        player.scheduler.runDelayed(plugin, { _ ->
-            val release = checker.available ?: return@runDelayed
-            player.say(
-                Component.join(
-                    JoinConfiguration.newlines(),
-                    tr("update.title", "version" to release.version),
-                    Component.empty(),
-                    tr("update.ran", "version" to checker.running),
-                    tr("update.advice"),
-                    Component.empty(),
-                    Component.join(
-                        JoinConfiguration.separator(Component.text("  ")),
-                        tr("update.download")
-                            .hoverEvent(HoverEvent.showText(tr("update.download_hover")))
-                            .clickEvent(ClickEvent.openUrl(release.download)),
-                        tr("update.news")
-                            .hoverEvent(HoverEvent.showText(tr("update.news_hover")))
-                            .clickEvent(ClickEvent.openUrl(release.page)),
-                    ),
-                )
-            )
-        }, null, SHOW_AFTER_TICKS)
     }
 }

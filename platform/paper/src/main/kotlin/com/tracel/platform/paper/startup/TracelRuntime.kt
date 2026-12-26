@@ -48,6 +48,7 @@ import com.tracel.platform.common.command.LookupCommand
 import com.tracel.platform.common.command.PresetCommand
 import com.tracel.platform.common.command.RollbackCommand
 import com.tracel.platform.common.command.ScrubCommand
+import com.tracel.platform.common.command.developer.DeveloperBench
 import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.flag.builtInFlags
 import com.tracel.platform.common.command.inspectCommand
@@ -71,7 +72,10 @@ import com.tracel.platform.common.lookup.InspectorState
 import com.tracel.platform.common.lookup.Searches
 import com.tracel.platform.common.maintenance.AutoPurge
 import com.tracel.platform.common.maintenance.PurgeGate
-import com.tracel.platform.common.maintenance.SetupState
+import com.tracel.platform.common.maintenance.UpdateChecker
+import com.tracel.platform.common.maintenance.Welcome
+import com.tracel.platform.common.maintenance.setup.SetupState
+import com.tracel.platform.common.maintenance.setup.SetupWizard
 import com.tracel.platform.common.monitoring.DiskGuard
 import com.tracel.platform.common.monitoring.StorageGuard
 import com.tracel.platform.common.monitoring.Telemetry
@@ -112,16 +116,17 @@ import com.tracel.platform.paper.capture.items.pockets
 import com.tracel.platform.paper.command.CommandRules
 import com.tracel.platform.paper.command.PaperServer
 import com.tracel.platform.paper.command.clickable
-import com.tracel.platform.paper.features.developer.DeveloperBench
+import com.tracel.platform.paper.command.player
 import com.tracel.platform.paper.features.developer.PluginDesk
 import com.tracel.platform.paper.features.lookup.teleport
-import com.tracel.platform.paper.features.maintenance.*
-import com.tracel.platform.paper.features.maintenance.SetupListener
+import com.tracel.platform.paper.features.maintenance.showSetup
 import com.tracel.platform.paper.integration.coreprotect.CoreProtectMigration
+import com.tracel.platform.paper.integration.coreprotect.source.CoreProtectLocator
 import com.tracel.platform.paper.integration.luckperms.LuckPermsSupport
 import com.tracel.platform.paper.integration.worldedit.WorldEditSupport
 import com.tracel.platform.paper.listener.Listeners
 import com.tracel.platform.paper.listener.registerObserved
+import com.tracel.platform.paper.listener.session.WelcomeListener
 import com.tracel.platform.paper.listener.session.specifics.PlayerModes
 import com.tracel.platform.paper.listener.session.specifics.PlayerSessions
 import com.tracel.platform.paper.listener.support.drop.TrackedDrops
@@ -715,23 +720,24 @@ internal class TracelRuntime(
         val actorWrites = ActorWrites(scope)
         registerObserved(PlayerModes(actorWrites, actors).also { it.noteOnline() }, plugin)
         registerObserved(PlayerSessions(actorWrites, actors), plugin)
-        if (isDevelopmentBuild(version)) registerObserved(DevBuildListener(version, plugin), plugin)
-        if (settings.updates.check) {
-            val updates = UpdateChecker(plugin, scope).also { it.start() }
-            registerObserved(UpdateListener(updates, plugin), plugin)
-        }
-        if (setup.pending) registerObserved(
-            SetupListener(
-                plugin = plugin,
-                logging = logging,
-                autoPurge = autoPurge,
-                limits = limits,
-                data = data,
-                state = setup,
-            ),
-            plugin,
-        )
+        registerObserved(WelcomeListener(welcome()), plugin)
     }
+
+    private fun welcome() = Welcome(
+        version = version,
+        updates = if (settings.updates.check) UpdateChecker(version, plugin.logger, scope).also { it.start() } else null,
+        setup = SetupWizard(
+            folder = platform.folder,
+            logging = logging,
+            autoPurge = autoPurge,
+            limits = limits,
+            state = setup,
+            show = { caller, screen -> showSetup(plugin, caller, screen) },
+            found = { CoreProtectLocator.find(platform.folder.toAbsolutePath().parent) != null },
+            migrate = data::migrate,
+        ),
+        later = { caller, ticks, work -> caller.player?.scheduler?.runDelayed(plugin, { work() }, null, ticks) },
+    )
 
     private fun watch() {
         DiskGuard.start(platform, scope)
