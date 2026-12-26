@@ -2,10 +2,9 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.platform.paper.bukkit.rollback.material.apply.applyPending
+import com.tracel.platform.common.rollback.items.MaterialRestorer
+import com.tracel.platform.common.rollback.structure.StructureRestorer
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.features.rollback.MaterialRestorer
-import com.tracel.platform.paper.features.rollback.StructureRestorer
 import com.tracel.platform.paper.listener.TracelListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -41,6 +40,6 @@ class PendingDeliveryListener(
     }
 
     private fun deliver(player: Player) {
-        scope.launch { restorer.applyPending(player) }
+        scope.launch { restorer.deliver(player.uniqueId) }
     }
 }

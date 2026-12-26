@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
+import com.tracel.platform.common.capture.SpawnKind
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason
 
 /**
@@ -29,8 +30,6 @@ fun SpawnReason?.kind(): SpawnKind = when (this) {
 }
 
 /**
- * `true` when somebody made this spawn: egg, command, breeding.
- *
- * Natural wildlife is `false`.
+ * Whether the mob was put together from blocks, which are gone then.
  */
-fun shouldLogSpawn(reason: SpawnReason?): Boolean = reason.kind() != SpawnKind.WORLD
+fun SpawnReason?.isBuilt(): Boolean = this?.name?.startsWith("BUILD_") == true

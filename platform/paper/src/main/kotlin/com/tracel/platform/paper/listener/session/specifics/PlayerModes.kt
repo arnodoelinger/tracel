@@ -2,7 +2,7 @@ package com.tracel.platform.paper.listener.session.specifics
 
 import com.tracel.annotations.Observes
 import com.tracel.engine.store.ActorFacts
-import com.tracel.platform.paper.services.ActorWrites
+import com.tracel.platform.common.capture.ActorWrites
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
@@ -37,14 +37,6 @@ internal class PlayerModes(private val writes: ActorWrites, private val facts: A
             GameMode.CREATIVE -> 1
             GameMode.ADVENTURE -> 2
             GameMode.SPECTATOR -> 3
-        }
-
-        fun mode(code: Int): GameMode? = when (code) {
-            0 -> GameMode.SURVIVAL
-            1 -> GameMode.CREATIVE
-            2 -> GameMode.ADVENTURE
-            3 -> GameMode.SPECTATOR
-            else -> null
         }
     }
 }

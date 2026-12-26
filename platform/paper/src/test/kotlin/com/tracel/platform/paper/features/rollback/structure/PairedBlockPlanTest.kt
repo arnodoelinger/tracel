@@ -8,9 +8,9 @@ import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.engine.rollback.structure.plan.StructurePlanner
-import com.tracel.platform.paper.bukkit.rollback.VanillaWorldRules
-import com.tracel.platform.paper.bukkit.world.structuralPartnerOf
-import com.tracel.platform.paper.cartridges.common.AIR
+import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.rollback.GameRules
+import com.tracel.platform.common.util.geometry.structuralPartnerOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.util.*
@@ -47,7 +47,7 @@ class PairedBlockPlanTest {
         destroy: List<StructureStep>,
         pairing: List<Pair<BlockPos?, BlockPos?>>,
     ) {
-        val [actualCreate, actualDestroy] = StructurePlanner(VanillaWorldRules).plan(changes)
+        val [actualCreate, actualDestroy] = StructurePlanner(GameRules).plan(changes)
 
         assertEquals(create, actualCreate, "ordered create, including target and expected")
         assertEquals(destroy, actualDestroy, "ordered destroy, including target and expected")

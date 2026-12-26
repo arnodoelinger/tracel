@@ -3,7 +3,6 @@ package com.tracel.platform.common.util.text
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.Translator
 import net.kyori.adventure.util.TriState
@@ -27,7 +26,7 @@ internal object LowerCase : Translator {
         val key = component.key()
         if (!key.startsWith(PREFIX)) return null
         val real = Component.translatable(Messages.PREFIX + key.removePrefix(PREFIX), component.arguments())
-        val text = PlainTextComponentSerializer.plainText().serialize(GlobalTranslator.render(real, locale))
+        val text = Messages.words.serialize(GlobalTranslator.render(real, locale))
         return Component.text(text.replaceFirstChar { it.lowercase(locale) })
     }
 }

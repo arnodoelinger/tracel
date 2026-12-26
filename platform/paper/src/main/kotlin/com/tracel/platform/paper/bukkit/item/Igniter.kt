@@ -1,22 +1,9 @@
 package com.tracel.platform.paper.bukkit.item
 
 import org.bukkit.Material
-
-/**
- * Items that light a creeper's fuse when used on it.
- */
-internal enum class Igniter(override val material: Material?) : GameMaterial {
-    FLINT_AND_STEEL(Material.FLINT_AND_STEEL),
-    FIRE_CHARGE(Material.FIRE_CHARGE),
-
-    ;
-
-    companion {
-        val materials: Set<Material> = materialsOf(entries)
-    }
-}
+import org.bukkit.Tag
 
 /**
  * Whether using this item on a creeper sets it off.
  */
-internal fun Material.ignitesCreepers(): Boolean = this in Igniter.materials
+internal fun Material.ignitesCreepers(): Boolean = Tag.ITEMS_CREEPER_IGNITERS.isTagged(this)

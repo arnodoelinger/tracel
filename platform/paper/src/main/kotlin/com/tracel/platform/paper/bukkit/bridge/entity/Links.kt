@@ -1,11 +1,10 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.engine.common.io.orLog
-import com.tracel.platform.paper.util.concurrent.ThreadFlag
-import com.tracel.platform.paper.util.runtime.Tried
+import com.tracel.platform.common.util.concurrent.ThreadFlag
+import com.tracel.platform.common.util.runtime.Tried
 import io.papermc.paper.entity.Leashable
 import org.bukkit.Bukkit
-import org.bukkit.Location
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import java.util.*
@@ -126,12 +125,6 @@ internal object SelfManagedLink {
         return active.during(action)
     }
 }
-
-/**
- * Clears [uuid] off any online player's shoulder so a restore can spawn
- * the bird in the world.
- */
-internal fun takeOffShoulder(uuid: UUID, near: Location): Boolean = ShoulderAdapter.takeOff(uuid, near)
 
 /**
  * The vehicle this entity is sitting in. `null` if it is standing.

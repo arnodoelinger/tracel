@@ -1,20 +1,17 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.capture.Deed
-import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
+import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.item.toItemTotals
-import com.tracel.platform.paper.bukkit.item.transientInputs
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.items.stock
 import com.tracel.platform.paper.cartridges.cargo.JukeboxPlaylist
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.drop.ContainerDrop
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.*
+import org.bukkit.event.inventory.InventoryEvent
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.Inventory
 
@@ -23,7 +20,7 @@ import org.bukkit.inventory.Inventory
  *
  * Diff after the click; never interpret click types.
  */
-class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
+class InventoryClickListener(capture: EventCapture, private val hands: HandCapture) : TracelListener(capture) {
     @Observes
     fun onClick(event: InventoryClickEvent) {
         // Only CraftItemEvent is CraftCaptureListener
@@ -39,16 +36,12 @@ class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
         val player = event.whoClicked as? Player ?: return
         val view = event.view
         if ((event.action == InventoryAction.DROP_ALL_SLOT || event.action == InventoryAction.DROP_ONE_SLOT) && event.clickedInventory == view.topInventory) {
-            val from = view.topInventory.toHolderId()
             val stack = event.currentItem
-            if ((from is HolderId.Block || from is HolderId.Entity) && stack != null && !stack.type.isAir) {
-                ContainerDrop.expect(player.uniqueId, from, stack.toItemKey())
+            if (stack != null && !stack.type.isAir) {
+                view.topInventory.toHolderId()?.let { hands.throwing(player.pockets(), it, stack.toItemKey()) }
             }
         }
-        material.reads.scheduleReconcile(
-            player = player,
-            inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
-        )
+        reconcile(event)
     }
 
     @Observes
@@ -57,31 +50,19 @@ class InventoryClickListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onCreative(event: InventoryCreativeEvent) = reconcile(event)
 
-    private fun reconcile(event: InventoryInteractEvent) {
-        val player = event.whoClicked as? Player ?: return
-        val view = event.view
-        material.reads.scheduleReconcile(
-            player = player,
-            inventories = listOfNotNull(view.topInventory, view.bottomInventory, view.topInventory.playlistJukebox())
-        )
-    }
-
     @Observes
     fun onOpen(event: InventoryOpenEvent) {
         val top = event.inventory
-        if (top is CraftingInventory || top.transientInputs() != null) return
-        val holder = top.toHolderId() ?: return
-        if (holder !is HolderId.Block && holder !is HolderId.Entity) return
-        material.opened(Deed(CauseKind.NATURAL, at = top.location?.block?.toBlockPos()), holder, top.toItemTotals())
+        hands.opened(top.stock() ?: return, top.location?.block?.toBlockPos())
     }
 
     @Observes
-    fun onClose(event: InventoryCloseEvent) {
-        val player = event.player as? Player ?: return
-        material.reads.scheduleReconcile(
-            player = player,
-            inventories = listOfNotNull(event.view.topInventory, player.inventory, event.view.topInventory.playlistJukebox())
-        )
+    fun onClose(event: InventoryCloseEvent) = reconcile(event)
+
+    private fun reconcile(event: InventoryEvent) {
+        val player = event.view.player as? Player ?: return
+        val top = event.view.topInventory
+        hands.changed(player.pockets(), listOfNotNull(top.stock(), top.playlistJukebox()?.stock()))
     }
 }
 

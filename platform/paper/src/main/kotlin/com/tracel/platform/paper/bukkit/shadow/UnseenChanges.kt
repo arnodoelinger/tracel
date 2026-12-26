@@ -15,20 +15,21 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
-import com.tracel.platform.paper.bukkit.bridge.block.BlockDataCache
-import com.tracel.platform.paper.bukkit.shadow.chunk.AreaChunks
-import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
-import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
-import com.tracel.platform.paper.capture.Ignored
-import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.cartridges.common.AirBlock
-import com.tracel.platform.paper.cartridges.mechanics.leavesSilently
-import com.tracel.platform.paper.config.LoggingSettings
-import com.tracel.platform.paper.listener.support.cell.TouchCell
-import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.listener.support.guard.SelfManagedWorldGuard
-import com.tracel.platform.paper.services.TickBudgets
-import com.tracel.platform.paper.services.TickGovernor
+import com.tracel.platform.common.capture.AirBlock
+import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.PendingCaptures
+import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.common.capture.blame.causeOr
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.shadow.chunk.AreaChunks
+import com.tracel.platform.common.shadow.chunk.SectionHandles
+import com.tracel.platform.common.shadow.chunk.SectionShadow
+import com.tracel.platform.common.tick.TickBudgets
+import com.tracel.platform.common.tick.TickGovernor
+import com.tracel.platform.paper.bukkit.server.ServerStates
+import com.tracel.platform.paper.bukkit.world.at
+import com.tracel.platform.paper.cartridges.mechanics.leavesWithOthers
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
@@ -131,7 +132,7 @@ internal class UnseenChanges(
             record(old, old.settle())
         }
         if (bytes.get() > MAX_BYTES) return
-        val live = handles.chunk(chunk.world, chunk.x, chunk.z) ?: return
+        val live = handles.chunk(ServerStates.levelOf(chunk.world), chunk.x, chunk.z) ?: return
         val sections = handles.sections(live)
         val shadow = ChunkShadow(
             chunk.world.uid, chunk.x, chunk.z, handles.minSectionY(live),
@@ -223,7 +224,7 @@ internal class UnseenChanges(
             looked.map { shadow ->
                 async {
                     val done = CompletableDeferred<Boolean>()
-                    governor.whenRoom(world, shadow.x, shadow.z) {
+                    governor.whenRoom(WorldId(world.uid), shadow.x, shadow.z) {
                         done.complete(runCatching { look(world, shadow); shadow.suspects() }.getOrDefault(false))
                         true
                     }
@@ -254,7 +255,7 @@ internal class UnseenChanges(
                             continue
                         }
                         if (now - shadow.lookedAt < FAR_NANOS) continue
-                        governor.whenRoom(world, shadow.x, shadow.z) {
+                        governor.whenRoom(WorldId(world.uid), shadow.x, shadow.z) {
                             if (shadow.retiredAt == 0L) look(world, shadow)
                             true
                         }
@@ -278,7 +279,7 @@ internal class UnseenChanges(
     private fun look(world: World, shadow: ChunkShadow) {
         // Parked: a look now would take what it found to a closed store
         if (!scope.isActive) return
-        val live = handles.chunk(world, shadow.x, shadow.z) ?: return
+        val live = handles.chunk(ServerStates.levelOf(world), shadow.x, shadow.z) ?: return
         if (quietAt.get() - shadow.lookedAt > 0) {
             val before = shadow.bytes
             shadow.absorb(handles, live)
@@ -303,7 +304,7 @@ internal class UnseenChanges(
             }
             val edit = s.edit(world, shadow.x, shadow.z)
             if (ignored.edit(edit)) continue
-            val by = if (isAir(s.now) && BlockDataCache.of(edit.before.data)?.material?.leavesSilently() == true) TouchCell.lately(edit.at) else null
+            val by = if (isAir(s.now) && edit.before.leavesWithOthers(edit.at)) TouchCell.lately(edit.at) else null
             alike.getOrPut(Triple(action, s.millis, by)) { ArrayList() } += edit
         }
         pending.launch {

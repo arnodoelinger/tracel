@@ -46,13 +46,14 @@ public interface Materials {
         census: EntityCensus = EntityCensus.empty,
         settled: CompletableDeferred<Set<HolderId>>? = null,
         asOf: Long? = null,
+        undo: Boolean = false,
     ): RestorationReport
 
     /**
-     * What of [deltas] the world still lacks, for a job whose ledger moved and whose
-     * items may or may not have.
+     * What of [deltas] the world still lacks, for a [job], or its [undo], whose ledger moved
+     * and whose items may or may not have.
      */
-    public suspend fun owed(deltas: Deltas): Owed
+    public suspend fun owed(deltas: Deltas, job: RollbackJobId, undo: Boolean): Owed
 
     /**
      * After the ledger undid. [asOf] is the original job's run time, not the historical target.

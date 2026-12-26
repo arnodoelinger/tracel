@@ -42,14 +42,14 @@ import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.text.usage
 import com.tracel.platform.common.util.units.millisSince
 import com.tracel.platform.common.util.units.seconds
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.event.ClickEvent
-import java.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
+import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val PLANNING_NOTICE_MILLIS = 3_000L
 private const val NOW_SLACK_MILLIS = 1_000L
@@ -63,7 +63,7 @@ private const val SHOWN_SECONDS = 10
 public class RollbackCommand(
     private val scope: CoroutineScope,
     private val desk: RollbackDesk,
-    limits: RollbackLimits,
+    limits: () -> RollbackLimits,
     private val presets: PresetStore,
     private val server: GameServer,
     nothing: () -> Component,
@@ -99,7 +99,7 @@ public class RollbackCommand(
         val query = asked.query
         val halves = halvesOf(parsed, asked.actions)
         val upToNow = query.until?.isAfter(now.minusMillis(NOW_SLACK_MILLIS)) == true
-        var started = 0L
+        var started: Long
         var approved: Long? = null
         var notice: Job? = null
         val done = try {

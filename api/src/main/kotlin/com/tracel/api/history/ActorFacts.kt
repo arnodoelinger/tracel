@@ -1,8 +1,8 @@
 package com.tracel.api.history
 
 import com.tracel.api.Unstable
+import com.tracel.api.actor.PlayerMode
 import com.tracel.api.world.NamespacedName
-import org.bukkit.GameMode
 import java.time.Instant
 import java.util.*
 
@@ -29,7 +29,7 @@ public interface ActorFacts {
     /**
      * The mode [player] was in at [at], if history knows it.
      */
-    public fun mode(player: UUID, at: Instant): GameMode?
+    public fun mode(player: UUID, at: Instant): PlayerMode?
 
     /**
      * When the container visit [player] was in at [at] began, if they were in one.

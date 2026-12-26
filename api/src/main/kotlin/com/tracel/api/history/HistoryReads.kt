@@ -3,25 +3,22 @@ package com.tracel.api.history
 import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.internal.async
+import com.tracel.api.item.GameItem
 import com.tracel.api.item.ItemKind
 import com.tracel.api.result.Res
+import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
-import com.tracel.api.world.area
-import kotlinx.coroutines.flow.Flow
-import org.bukkit.Server
-import org.bukkit.World
-import org.bukkit.block.Block
-import org.bukkit.inventory.ItemStack
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.time.Duration
+import kotlinx.coroutines.flow.Flow
 import java.time.Duration as JavaDuration
 
 /**
  * Reading history. Open to every plugin:
  *
  * ```
- * val history = reads.read(server, last = 2.hours) {
+ * val history = reads.read(LookupArea.Server, last = 2.hours) {
  *     what { by(griefer); only(RecordKind.BLOCK) }
  * }
  * history.records.collect { ... }
@@ -29,8 +26,8 @@ import java.time.Duration as JavaDuration
  *
  * Where is always said; the time is not, and without one it reads from the very beginning.
  *
- * Every call copies what it needs off the live object on the calling thread and touches
- * the world no further. What comes back is plain values, safe on any thread.
+ * What comes back is plain values, safe on any thread. `api-paper` and `api-fabric` also take the
+ * blocks, worlds and items of the server.
  *
  * @since 1.0.x
  */
@@ -52,51 +49,6 @@ public interface HistoryReads {
     ): History = read(Reading(last?.let(::ago), what).apply(build).of(where))
 
     /**
-     * [read] of all of [block].
-     */
-    public fun read(
-        block: Block,
-        last: Duration? = null,
-        what: What = What(),
-        build: Reading.() -> Unit = {},
-    ): History = read(
-        where = block.area,
-        last = last,
-        what = what,
-        build = build,
-    )
-
-    /**
-     * [read] of all of [world].
-     */
-    public fun read(
-        world: World,
-        last: Duration? = null,
-        what: What = What(),
-        build: Reading.() -> Unit = {},
-    ): History = read(
-        where = world.area,
-        last = last,
-        what = what,
-        build = build,
-    )
-
-    /**
-     * [read] of all of [server].
-     */
-    public fun read(
-        server: Server,
-        last: Duration? = null,
-        what: What = What(),
-        build: Reading.() -> Unit = {},
-    ): History = read(
-        where = server.area,
-        last = last,
-        what = what,
-        build = build,
-    )
-
-    /**
      * Records as they are written from now on, oldest first, for as long
      * as the flow is collected.
      *
@@ -111,37 +63,37 @@ public interface HistoryReads {
         watch(Reading(what = what).apply(build).of(where))
 
     /**
-     * Whoever last changed [block], the world's own doings left out.
+     * Whoever last changed the block at [place], the world's own doings left out.
      *
      * [HistoryReadError.NotFound] when nobody has.
      */
-    public suspend fun lastTouched(block: Block): Res<Actor, HistoryReadError>
+    public suspend fun lastTouched(place: BlockPlace): Res<Actor, HistoryReadError>
 
     /**
      * Who took [kind] out of the container [chest], most taken first,
      * with [build] narrowing what is counted.
      */
     public suspend fun whoTook(
-        chest: Block,
+        chest: BlockPlace,
         kind: ItemKind,
         last: Duration? = null,
         build: Reading.() -> Unit = {},
     ): Res<List<ContainerTaker>, HistoryReadError>
 
     /**
-     * What kind of item [stack] is, as history names it: for `what { item(kind) }` and [whoTook].
+     * What kind of item [item] is, as history names it: for `what { item(kind) }` and [whoTook].
      */
-    public fun kindOf(stack: ItemStack): ItemKind
+    public fun kindOf(item: GameItem): ItemKind
 
     /**
-     * Where this kind of item last came into being: crafted, dropped by a mob,
+     * Where an item of [kind] last came into being: crafted, dropped by a mob,
      * spawned in creative. For a renamed or enchanted item that is usually
      * the one and only time; for plain cobblestone it is just the latest.
      *
      * Reads back through history until it finds one, so a kind that never
      * appeared reads all of it.
      */
-    public suspend fun origin(stack: ItemStack): Res<ItemFlow, HistoryReadError>
+    public suspend fun origin(kind: ItemKind): Res<ItemFlow, HistoryReadError>
 
     /**
      * A fresh, empty [ActorFacts], to learn from the records read through here.
@@ -170,14 +122,14 @@ public interface HistoryReads {
     /**
      * [lastTouched], for `Java`.
      */
-    public fun lastTouchedAsync(block: Block): CompletableFuture<Res<Actor, HistoryReadError>> =
-        async { lastTouched(block) }
+    public fun lastTouchedAsync(place: BlockPlace): CompletableFuture<Res<Actor, HistoryReadError>> =
+        async { lastTouched(place) }
 
     /**
      * [whoTook], for `Java`.
      */
     public fun whoTookAsync(
-        chest: Block,
+        chest: BlockPlace,
         kind: ItemKind,
         build: Consumer<Reading>,
     ): CompletableFuture<Res<List<ContainerTaker>, HistoryReadError>> =
@@ -186,6 +138,6 @@ public interface HistoryReads {
     /**
      * [origin], for `Java`.
      */
-    public fun originAsync(stack: ItemStack): CompletableFuture<Res<ItemFlow, HistoryReadError>> =
-        async { origin(stack) }
+    public fun originAsync(kind: ItemKind): CompletableFuture<Res<ItemFlow, HistoryReadError>> =
+        async { origin(kind) }
 }

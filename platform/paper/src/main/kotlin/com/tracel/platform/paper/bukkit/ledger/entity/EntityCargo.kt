@@ -6,8 +6,6 @@ import org.bukkit.entity.Entity
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 
-fun Entity.toPlacedEntityId(): HolderId.PlacedEntity = HolderId.PlacedEntity(uniqueId)
-
 fun Entity.toCargoHolderId(): HolderId.Entity = HolderId.Entity(uniqueId)
 
 /**

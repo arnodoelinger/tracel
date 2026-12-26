@@ -3,6 +3,7 @@ package com.tracel.platform.paper.util.geometry
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
+import com.tracel.platform.common.util.geometry.regionKey
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test

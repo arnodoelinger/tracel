@@ -1,5 +1,7 @@
 package com.tracel.platform.paper.util.geometry
 
+import com.tracel.platform.common.util.geometry.Facing
+import com.tracel.platform.common.util.geometry.anchorPoint
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

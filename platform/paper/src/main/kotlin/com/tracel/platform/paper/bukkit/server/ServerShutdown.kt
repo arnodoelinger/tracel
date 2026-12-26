@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.bukkit.server
 
 import com.tracel.engine.common.io.orLog
-import com.tracel.platform.paper.util.runtime.Tried
+import com.tracel.platform.common.util.runtime.Tried
 import org.bukkit.Bukkit
 import org.bukkit.plugin.Plugin
 

@@ -8,17 +8,34 @@ import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.engine.store.Chronicle
 import com.tracel.engine.store.Counters
 import com.tracel.engine.store.EventLog
-import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.platform.common.capture.ActorLog
+import com.tracel.platform.common.capture.EntityWrites
+import com.tracel.platform.common.capture.Ignored
+import com.tracel.platform.common.capture.PendingCaptures
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.guard.FreezeGuard
+import com.tracel.platform.common.capture.guard.SelfManagedWorldGuard
+import com.tracel.platform.common.capture.guard.SpawnGuard
+import com.tracel.platform.common.capture.items.*
+import com.tracel.platform.common.capture.material.SnapshotEviction
+import com.tracel.platform.common.capture.material.drop.BlockDrop
+import com.tracel.platform.common.capture.material.drop.BlockReleaseQueue
+import com.tracel.platform.common.capture.material.drop.FramePop
+import com.tracel.platform.common.capture.material.drop.HullDrop
+import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.lookup.Inspector
+import com.tracel.platform.common.lookup.InspectorState
+import com.tracel.platform.common.rollback.items.MaterialRestorer
+import com.tracel.platform.common.rollback.structure.StructureRestorer
+import com.tracel.platform.common.scrub.Scrubs
+import com.tracel.platform.common.shadow.GenesisAudit
+import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
+import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.paper.bukkit.shadow.UnseenChanges
+import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.bukkit.world.world
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.capture.Ignored
-import com.tracel.platform.paper.capture.PendingCaptures
-import com.tracel.platform.paper.features.lookup.Inspector
-import com.tracel.platform.paper.config.LoggingSettings
-import com.tracel.platform.paper.features.rollback.MaterialRestorer
-import com.tracel.platform.paper.features.rollback.StructureRestorer
-import com.tracel.platform.paper.features.scrub.Scrubs
+import com.tracel.platform.paper.capture.items.isLedgered
 import com.tracel.platform.paper.listener.command.listenToCommands
 import com.tracel.platform.paper.listener.material.inventory.CraftListener
 import com.tracel.platform.paper.listener.material.inventory.HandMutationListener
@@ -32,13 +49,6 @@ import com.tracel.platform.paper.listener.material.place.HarvestListener
 import com.tracel.platform.paper.listener.material.recipe.CauldronListener
 import com.tracel.platform.paper.listener.material.recipe.CompostListener
 import com.tracel.platform.paper.listener.session.*
-import com.tracel.platform.paper.listener.session.specifics.InspectorState
-import com.tracel.platform.paper.listener.support.drop.BlockDrop
-import com.tracel.platform.paper.listener.support.drop.BlockReleaseQueue
-import com.tracel.platform.paper.listener.support.drop.HullDrop
-import com.tracel.platform.paper.listener.support.guard.FreezeGuard
-import com.tracel.platform.paper.listener.support.guard.SpawnGuard
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import com.tracel.platform.paper.listener.world.cell.BlockChangeListener
 import com.tracel.platform.paper.listener.world.cell.BlockInteractListener
 import com.tracel.platform.paper.listener.world.cell.NaturalChangeListener
@@ -49,10 +59,9 @@ import com.tracel.platform.paper.listener.world.chronicle.UnseenListener
 import com.tracel.platform.paper.listener.world.entity.EntityLifecycleListener
 import com.tracel.platform.paper.listener.world.entity.ExplosionListener
 import com.tracel.platform.paper.listener.world.entity.RedstoneListener
-import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
-import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
-import org.bukkit.plugin.Plugin
 import kotlinx.coroutines.CoroutineScope
+import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 
 /**
  * What has to be logged in a world for a listener to hear of what happens there.
@@ -93,8 +102,15 @@ internal class Listeners(
     private val scrubs: Scrubs,
     private val inspector: Inspector,
     private val restorer: MaterialRestorer,
+    private val selfManagedWorld: SelfManagedWorldGuard,
+    private val hulls: HullCapture,
     private val capture: EventCapture,
 ) {
+    private val material = capture.material
+    private val placed = PlacedCapture(material)
+    private val hands = HandCapture(material, pending, differ)
+    private val machines = MachineCapture(material, pending, redstoneTriggers)
+
     /**
      * Registers every listener the config leaves on; each hears only of worlds that log its kind.
      */
@@ -147,9 +163,7 @@ internal class Listeners(
         ActorEventListener(
             capture = capture,
             logging = logging,
-            counters = counters,
-            events = events,
-            ignored = ignored,
+            log = ActorLog(counters, events, ignored, pending),
         )
 
     /**
@@ -158,17 +172,20 @@ internal class Listeners(
     private fun blockListeners(): List<TracelListener> = listOf(
         BlockChangeListener(capture, redstoneTriggers),
         NaturalChangeListener(capture),
-        BlockInteractListener(capture, differ),
+        BlockInteractListener(capture, hands),
         PistonListener(
             capture = capture,
-            unit = unit,
-            repo = repo,
+            pistons = PistonCapture(repo, pending),
             redstoneTriggers = redstoneTriggers,
         ),
-        ExplosionListener(capture, redstoneTriggers),
+        ExplosionListener(
+            capture = capture,
+            placed = placed,
+            redstoneTriggers = redstoneTriggers,
+        ),
         RedstoneListener(capture, redstoneTriggers),
-        BlockListener(capture),
-        ContainerListener(capture),
+        BlockListener(capture, placed),
+        ContainerListener(capture, placed),
         HarvestListener(capture),
     )
 
@@ -182,14 +199,14 @@ internal class Listeners(
             logging = logging,
             redstoneTriggers = redstoneTriggers,
             whereabouts = whereabouts,
+            writes = EntityWrites(capture.shape.writes, whereabouts),
         ),
-        EntityCargoListener(
+        EntityCargoListener(capture, hulls),
+        DeathListener(
             capture = capture,
-            redstoneTriggers = redstoneTriggers,
-            blockDrops = blockDrops,
-            hullDrops = hullDrops,
+            hands = hands,
+            hulls = hulls,
         ),
-        DeathListener(capture),
     )
 
     /**
@@ -197,54 +214,91 @@ internal class Listeners(
      */
     private fun itemListeners(): List<TracelListener> = listOf(
         // Inventories
-        InventoryClickListener(capture),
-        HandMutationListener(capture, logging),
+        InventoryClickListener(capture, hands),
+        HandMutationListener(
+            capture = capture,
+            hands = hands,
+            logging = logging,
+        ),
         CraftListener(
             capture = capture,
+            hands = hands,
+            machines = machines,
             frozen = frozen,
-            differ = differ,
         ),
         WearListener(capture),
 
         // Machines
-        HopperListener(capture, frozen),
+        HopperListener(
+            capture = capture,
+            machines = machines,
+            frozen = frozen,
+        ),
         DispenseListener(
             capture = capture,
+            machines = machines,
             redstoneTriggers = redstoneTriggers,
             frozen = frozen,
         ),
-        CopperGolemListener(capture),
+        CopperGolemListener(capture, machines),
         JukeboxPlaylistListener(capture),
-        SmeltListener(capture, frozen),
+        SmeltListener(
+            capture = capture,
+            machines = machines,
+            frozen = frozen,
+        ),
 
         // Items
-        ItemEntityListener(
-            capture = capture,
-            redstoneTriggers = redstoneTriggers,
-            groundWhereabouts = groundWhereabouts,
-            selfManagedSpawns = selfManagedSpawns,
-            frozen = frozen,
-            blockDrops = blockDrops,
-            hullDrops = hullDrops,
-            blockReleases = blockReleases,
-        ),
+        groundListener(),
         ExperienceListener(
             capture = capture,
-            groundWhereabouts = groundWhereabouts,
+            orbs = OrbCapture(
+                material = material,
+                world = selfManagedWorld,
+                spawns = selfManagedSpawns,
+                whereabouts = groundWhereabouts,
+            ),
             selfManagedSpawns = selfManagedSpawns,
             frozen = frozen,
         ),
         ProjectileListener(
             capture = capture,
-            groundWhereabouts = groundWhereabouts,
-            blockDrops = blockDrops,
+            projectiles = ProjectileCapture(
+                material = material,
+                world = selfManagedWorld,
+                whereabouts = groundWhereabouts,
+                blockDrops = blockDrops,
+            ),
         ),
-        LootCaptureListener(capture),
+        LootCaptureListener(capture, placed),
 
         // Recipes
         CauldronListener(capture),
-        CompostListener(capture),
+        CompostListener(capture, machines),
     )
+
+    private fun groundListener(): TracelListener {
+        val framePops = FramePop()
+        return ItemEntityListener(
+            capture = capture,
+            ground = GroundCapture(
+                material = material,
+                pending = pending,
+                world = selfManagedWorld,
+                spawns = selfManagedSpawns,
+                whereabouts = groundWhereabouts,
+                blockDrops = blockDrops,
+                hullDrops = hullDrops,
+                framePops = framePops,
+                blockReleases = blockReleases,
+                isLedgered = { Bukkit.getPlayer(it)?.isLedgered != false },
+            ),
+            framePops = framePops,
+            redstoneTriggers = redstoneTriggers,
+            selfManagedSpawns = selfManagedSpawns,
+            frozen = frozen,
+        )
+    }
 
     /**
      * The inspect wand, the scrub wheel, offline rollback
@@ -267,9 +321,7 @@ internal class Listeners(
         ),
         SnapshotEvictionListener(
             capture = capture,
-            scope = scope,
-            differ = differ,
-            pending = pending,
+            eviction = SnapshotEviction(scope, differ, pending),
         ),
         TickBoundaryListener(capture),
         FreezeGuardListener(capture, frozen),

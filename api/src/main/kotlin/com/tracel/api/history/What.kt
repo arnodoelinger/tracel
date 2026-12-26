@@ -4,7 +4,6 @@ import com.tracel.api.TracelDsl
 import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemKind
-import org.bukkit.entity.Player
 import java.util.*
 import java.util.function.Consumer
 
@@ -64,7 +63,7 @@ public data class What(
         /**
          * Only what [player] did.
          */
-        public fun by(player: Player): Unit = by(Actor.Player(player.uniqueId))
+        public fun by(player: UUID): Unit = by(Actor.Player(player))
 
         /**
          * Nothing [actors] did.

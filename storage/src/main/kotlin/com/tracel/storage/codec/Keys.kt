@@ -6,6 +6,10 @@ package com.tracel.storage.codec
 object Keys {
     const val PROGRESS_ROLLBACK: Byte = 0
     const val PROGRESS_INVOLUTION: Byte = 1
+    const val ROLLBACK_TOOK: Byte = 2
+    const val ROLLBACK_GAVE: Byte = 3
+    const val UNDO_TOOK: Byte = 4
+    const val UNDO_GAVE: Byte = 5
     const val NS_ITEM_KEY: Byte = 0
     const val NS_HOLDER: Byte = 1
     const val NS_WORLD: Byte = 2

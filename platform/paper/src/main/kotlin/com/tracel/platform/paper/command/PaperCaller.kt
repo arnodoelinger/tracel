@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.command
 
+import com.tracel.api.paper.place
 import com.tracel.api.world.BlockPlace
-import com.tracel.platform.common.command.tree.AddonFlag
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.GameServer
 import com.tracel.platform.common.command.tree.Permission
@@ -10,7 +10,6 @@ import com.tracel.platform.paper.bukkit.command.resolvePlayerUuid
 import com.tracel.platform.paper.bukkit.names.VANILLA_BLOCK_NAMES
 import com.tracel.platform.paper.bukkit.names.VANILLA_ENTITY_NAMES
 import com.tracel.platform.paper.bukkit.names.VANILLA_ITEM_NAMES
-import com.tracel.platform.paper.features.addon.Extensions
 import com.tracel.platform.paper.integration.worldguard.Regions
 import net.kyori.adventure.audience.Audience
 import org.bukkit.Bukkit
@@ -34,7 +33,7 @@ internal class PaperCaller(val sender: CommandSender) : Caller {
     override val uuid: UUID? get() = (sender as? Player)?.uniqueId
     override val name: String get() = sender.name
     override val locale: Locale get() = (sender as? Player)?.locale() ?: Locale.ENGLISH
-    override val place: BlockPlace? get() = (sender as? Player)?.location?.let(BlockPlace::of)
+    override val place: BlockPlace? get() = (sender as? Player)?.location?.place
 
     override fun may(permission: Permission): Boolean = sender.has(permission)
 
@@ -50,8 +49,6 @@ internal object PaperServer : GameServer {
     override val items: List<String> get() = VANILLA_ITEM_NAMES
     override val blocks: List<String> get() = VANILLA_BLOCK_NAMES
     override val entities: List<String> get() = VANILLA_ENTITY_NAMES
-    override val flags: Collection<AddonFlag>
-        get() = Extensions.live.flags.values.map { [flag, addon] -> AddonFlag(flag, addon) }
     override val hasRegions: Boolean get() = Regions.available
 
     override fun everyPlayer(): List<String> = Bukkit.getOfflinePlayers().mapNotNull { it.name }

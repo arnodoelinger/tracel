@@ -5,44 +5,63 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
+import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockEdit
+import com.tracel.platform.common.capture.AIR
+import com.tracel.platform.common.capture.blame.DispenseCell
+import com.tracel.platform.common.capture.blame.DragonEggCell
+import com.tracel.platform.common.capture.blame.FireCell
+import com.tracel.platform.common.capture.blame.FluidCell
+import com.tracel.platform.common.capture.blame.around
+import com.tracel.platform.common.capture.blame.causeOr
+import com.tracel.platform.common.tick.tickSet
+import com.tracel.platform.paper.bukkit.bridge.block.spot
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toShape
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.common.AIR
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.cartridges.fluid.makesBubbles
 import com.tracel.platform.paper.cartridges.fluid.waterBeside
 import com.tracel.platform.paper.cartridges.hazard.isFireBlock
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.cell.DragonEggCell
-import com.tracel.platform.paper.listener.support.cell.FireCell
-import com.tracel.platform.paper.listener.support.cell.FluidCell
-import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.util.concurrent.tickSet
 import org.bukkit.Material
+import org.bukkit.Tag
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.block.data.Directional
 import org.bukkit.block.data.Snowable
 import org.bukkit.entity.LightningStrike
 import org.bukkit.entity.Player
 import org.bukkit.event.block.*
+import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.weather.LightningStrikeEvent
 import org.bukkit.event.world.PortalCreateEvent
 import org.bukkit.event.world.StructureGrowEvent
 import java.util.*
 
-private val WEATHER_FORMED = setOf(Material.ICE, Material.SNOW, Material.FROSTED_ICE)
-
 /**
  * World-caused shape edits.
  */
 class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
+    private val fertilized = tickSet<BlockPos>(1)
+
+    @Observes
+    fun onBoneMeal(event: PlayerInteractEvent) {
+        val block = event.clickedBlock ?: return
+        if (event.action == Action.RIGHT_CLICK_BLOCK && event.item?.type == Material.BONE_MEAL) fertilized.add(block.toBlockPos())
+    }
+
+    @Observes
+    fun onBoneMealShot(event: BlockDispenseEvent) {
+        val facing = (event.block.blockData as? Directional)?.facing ?: return
+        if (event.item.type == Material.BONE_MEAL) fertilized.add(event.block.getRelative(facing).toBlockPos())
+    }
+
     @Observes
     fun onForm(event: BlockFormEvent) {
         if (event is BlockSpreadEvent || event is EntityBlockFormEvent) return
-        val by = if (event.newState.type in WEATHER_FORMED) null else FluidCell.mixedBy(event.block)?.let(HolderId::Player)
+        val by = if (event.newState.type.comesOfCold()) null else FluidCell.mixedBy(event.block.spot())?.let(HolderId::Player)
         shape.became(event.block, event.newState, causeOr(by, CauseKind.NATURAL), by)
     }
 
@@ -66,23 +85,24 @@ class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onSpread(event: BlockSpreadEvent) {
         if (!event.newState.type.isFireBlock()) {
+            if (event.block.isFertilized()) return
             shape.became(event.block, event.newState, CauseKind.GROWTH)
             return
         }
-        val by = FireCell.at(event.source)
+        val by = FireCell.at(event.source.toBlockPos())
         shape.edit(
             block = event.block,
             before = AIR,
             after = event.newState.toShape(),
             action = ActionKind.BLOCK_PLACE,
-            cause = causeOr(by, FireCell.originAt(event.source) ?: CauseKind.FIRE),
+            cause = causeOr(by, FireCell.originAt(event.source.toBlockPos()) ?: CauseKind.FIRE),
             causedBy = by?.let(HolderId::Player),
         )
     }
 
     @Observes
     fun onGrow(event: BlockGrowEvent) {
-        if (event is BlockFormEvent) return
+        if (event is BlockFormEvent || event.block.isFertilized()) return
         shape.became(event.block, event.newState, CauseKind.GROWTH)
     }
 
@@ -102,14 +122,18 @@ class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onFertilize(event: BlockFertilizeEvent) {
         val by = event.player?.let { HolderId.Player(it.uniqueId) }
+        val shotBy = if (by == null) DispenseCell.at(event.block.toBlockPos()) else null
         shape.edits(
             action = ActionKind.BLOCK_GROW,
-            cause = causeOr(by, CauseKind.GROWTH),
-            causedBy = by,
+            cause = if (shotBy != null) CauseKind.DISPENSER else causeOr(by, CauseKind.GROWTH),
+            causedBy = by ?: shotBy,
             world = WorldId(event.block.world.uid),
             edits = event.blocks.map { BlockEdit(it.toBlockPos(), it.block.toShape(), it.toShape()) },
         )
     }
+
+    // The game first says it grew, then that somebody made it grow
+    private fun Block.isFertilized(): Boolean = toBlockPos().let { at -> at in fertilized || at.around.any { it in fertilized } }
 
     @Observes
     fun onPortalCreate(event: PortalCreateEvent) {
@@ -125,8 +149,8 @@ class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
     @Observes
     fun onFromTo(event: BlockFromToEvent) {
         val egg = event.block.type == Material.DRAGON_EGG
-        val by = if (egg) DragonEggCell.lastAt(event.block)
-        else FluidCell.flowed(event.block, event.toBlock)
+        val by = if (egg) DragonEggCell.lastAt(event.block.toBlockPos())
+        else FluidCell.flowed(event.block.spot(), event.toBlock.toBlockPos())
         val cause = causeOr(by, CauseKind.FLUID)
         val causedBy = by?.let { HolderId.Player(it) }
         if (egg) shape.reread(ActionKind.BLOCK_CHANGE, cause, causedBy, listOf(event.block, event.toBlock))
@@ -135,7 +159,7 @@ class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
 
     @Observes
     fun onFluidLevel(event: FluidLevelChangeEvent) {
-        val by = FluidCell.levelChanged(event.block)
+        val by = FluidCell.levelChanged(event.block.spot())
         shape.flowed(
             event.block,
             causeOr(by, CauseKind.FLUID),
@@ -226,3 +250,5 @@ class NaturalChangeListener(capture: EventCapture) : TracelListener(capture) {
         private const val BOLT_SEEN_TICKS = 100L
     }
 }
+
+private fun Material.comesOfCold(): Boolean = Tag.ICE.isTagged(this) || Tag.SNOW.isTagged(this)

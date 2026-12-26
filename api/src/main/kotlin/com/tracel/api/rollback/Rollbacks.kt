@@ -7,9 +7,6 @@ import com.tracel.api.internal.async
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
-import com.tracel.api.world.area
-import org.bukkit.Server
-import org.bukkit.World
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
@@ -44,18 +41,6 @@ public interface Rollbacks {
      * [RollbackError.Busy] when somebody else is rolling back or undoing.
      */
     public suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Res<T, RollbackError>
-
-    /**
-     * [borrow] of a whole world.
-     */
-    public suspend fun <T> borrow(world: World, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
-        borrow(world.area, block)
-
-    /**
-     * [borrow] of every world.
-     */
-    public suspend fun <T> borrow(server: Server, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
-        borrow(server.area, block)
 
     /**
      * Undoes rollback [job], one this plugin made earlier, even before a restart.

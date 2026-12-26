@@ -7,7 +7,6 @@ import com.tracel.api.history.HistoryReads
 import com.tracel.api.internal.ApiBackend
 import com.tracel.api.internal.ApiHolder
 import com.tracel.api.result.Res
-import org.bukkit.plugin.Plugin
 
 /**
  * Entry point of the `Tracel` API.
@@ -66,18 +65,17 @@ public object Tracel {
     public val reads: HistoryReads get() = backend.reads
 
     /**
-     * [plugin]'s connection.
+     * The connection of [plugin]: the `Plugin` itself on `Paper`,
+     * the ID of the mod on `Fabric`.
      *
-     * Only [plugin]'s own code may ask: called from classes another plugin loaded,
-     * it answers [AccessError.NotYourPlugin].
+     * Only its own code may ask: anyone else gets [AccessError.NotYourPlugin].
      */
     @JvmStatic
-    public fun connect(plugin: Plugin): Res<TracelConnection, AccessError> {
+    public fun connect(plugin: Any): Res<TracelConnection, AccessError> {
         val caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk { frames ->
             frames.map { it.declaringClass }.filter { it != Tracel::class.java }.findFirst().orElse(null)
         }
-        if (caller?.classLoader !== plugin.javaClass.classLoader) return Res.Err(AccessError.NotYourPlugin(plugin.name))
-        return backend.connect(plugin)
+        return backend.connect(plugin, caller)
     }
 
     /**

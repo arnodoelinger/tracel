@@ -1,54 +1,49 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
-import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
-import com.tracel.platform.paper.bukkit.bridge.entity.toBlockPos
+import com.tracel.platform.common.capture.items.HandCapture
+import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.paper.bukkit.item.toItemKey
+import com.tracel.platform.paper.bukkit.world.at
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.cartridges.item.isSpawnEgg
-import com.tracel.platform.paper.config.LoggingSettings
+import com.tracel.platform.paper.capture.items.CargoStock
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.flow.DESTROYED_SINK
-import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import org.bukkit.entity.Player
 import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.player.*
-import org.bukkit.inventory.InventoryHolder
+import org.bukkit.event.player.PlayerFishEvent
+import org.bukkit.event.player.PlayerPickupArrowEvent
 
 /**
  * Hand mutations listener.
  */
-class HandMutationListener(capture: EventCapture, private val logging: LoggingSettings) : TracelListener(capture) {
+class HandMutationListener(
+    capture: EventCapture,
+    private val hands: HandCapture,
+    private val logging: LoggingSettings,
+) : TracelListener(capture) {
     @Observes
     fun onReturn(event: PlayerChangedWorldEvent) {
-        if (!logging.at(event.from).items) material.reads.scheduleRebaseline(event.player)
+        if (!logging.at(event.from).items) material.reads.scheduleRebaseline(event.player.pockets())
     }
 
     @Observes
     fun onConsume(event: PlayerItemConsumeEvent) = afterTick(event.player)
 
     @Observes(ignoreCancelled = false)
-    fun onItemBreak(event: PlayerItemBreakEvent) {
-        val player = event.player
-        if (!player.isLedgeredHolder()) return
-        val holder = HolderId.Player(player.uniqueId)
-        val itemKey = event.brokenItem.toItemKey()
-        material.adjust(holder, itemKey, -1L)
-        material.move(Deed(CauseKind.PLAYER_ACTION, holder, player.toBlockPos()), itemKey, 1L, holder, DESTROYED_SINK)
-    }
+    fun onItemBreak(event: PlayerItemBreakEvent) = hands.wornOut(event.player.pockets(), event.brokenItem.toItemKey())
 
     @Observes(ignoreCancelled = false)
-    fun onEgg(event: PlayerInteractEvent) {
-        if (event.item?.type?.isSpawnEgg() == true) afterTick(event.player)
+    fun onUse(event: PlayerInteractEvent) {
+        if (event.item != null) afterTick(event.player)
     }
 
     @Observes
-    fun onEggOnMob(event: PlayerInteractEntityEvent) {
-        val hand = event.player.inventory.getItem(event.hand)
-        if (hand.type.isSpawnEgg()) afterTick(event.player)
+    fun onUseOnEntity(event: PlayerInteractEntityEvent) {
+        if (!event.player.inventory.getItem(event.hand).isEmpty) afterTick(event.player)
     }
 
     @Observes
@@ -79,17 +74,21 @@ class HandMutationListener(capture: EventCapture, private val logging: LoggingSe
             causedBy = HolderId.Player(player.uniqueId),
             blocks = listOf(lectern),
         )
-        val inventory = (lectern.getState(false) as? InventoryHolder)?.inventory
-        material.reads.scheduleReconcile(player, listOfNotNull(inventory, player.inventory))
+        hands.changed(player.pockets(), listOf(CargoStock(lectern)))
     }
 
     @Observes
     fun onGameMode(event: PlayerGameModeChangeEvent) {
-        material.reads.scheduleRebaseline(event.player)
+        material.reads.scheduleRebaseline(event.player.pockets())
     }
 
-    private fun afterTick(player: Player) {
-        if (!player.isLedgeredHolder()) return
-        material.reads.scheduleReconcile(player)
+    @Observes
+    fun onFish(event: PlayerFishEvent) {
+        if (event.state == PlayerFishEvent.State.CAUGHT_FISH) afterTick(event.player)
     }
+
+    @Observes
+    fun onPickupArrow(event: PlayerPickupArrowEvent) = afterTick(event.player)
+
+    private fun afterTick(player: Player) = hands.changed(player.pockets())
 }
