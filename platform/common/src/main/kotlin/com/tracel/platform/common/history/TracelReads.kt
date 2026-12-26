@@ -169,7 +169,7 @@ public class TracelReads(
 
     private suspend fun learnItemNames(rows: List<Row>) {
         val keys = rows.filterIsInstance<Row.Txn>().flatMapTo(HashSet()) { row -> row.transaction.flows.map { it.itemKey } }
-        if (keys.isNotEmpty()) Extensions.live.learnItemNames(keys) { itemForms.get(it) }
+        if (keys.isNotEmpty()) Extensions.live.names.learn(keys) { itemForms.get(it) }
     }
 }
 

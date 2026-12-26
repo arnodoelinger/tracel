@@ -26,7 +26,7 @@ class AddonRegistriesTest {
     private val logger = Logger.getAnonymousLogger().apply { useParentHandlers = false }
     private val extensions = Extensions(logger)
 
-    private fun manager() = AddonManager(logger, isPluginEnabled = { true }, extensions = extensions)
+    private fun manager() = addonManager(logger, extensions)
 
     private fun plain(component: Component) = PlainTextComponentSerializer.plainText().serialize(component)
 
@@ -77,13 +77,13 @@ class AddonRegistriesTest {
         assertTrue("backpacks:backpack" in extensions.holders)
         assertTrue("backpacks:opened" in extensions.events)
         assertTrue("backpacks:courier" in extensions.actors)
-        assertEquals(1, extensions.lenses.all.size)
+        assertEquals(1, extensions.names.blockLenses.all.size)
 
         manager.stop()
         assertNull(extensions.holders["backpacks:backpack"])
         assertNull(extensions.events["backpacks:opened"])
         assertNull(extensions.actors["backpacks:courier"])
-        assertTrue(extensions.lenses.all.isEmpty())
+        assertTrue(extensions.names.blockLenses.all.isEmpty())
 
         manager.start()
         assertTrue("backpacks:backpack" in extensions.holders)

@@ -5,7 +5,6 @@ import com.tracel.api.history.*
 import com.tracel.api.rollback.RollbackJobId
 import com.tracel.api.rollback.RollbackUndone
 import com.tracel.api.world.BlockPlace
-import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -41,12 +40,10 @@ class AddonHandlersTest {
         }
     }
 
-    private fun manager() = AddonManager(
+    private fun manager() = addonManager(
         logger,
-        isPluginEnabled = { true },
-        extensions = extensions,
-        guards = { id, trip -> AddonGuard(id, logger, trip, lane = Dispatchers.Unconfined) },
-        binders = listOf(HandlerBinder(extensions, { only, sink -> Feed(only, sink).also { feeds += it } }, logger)),
+        extensions,
+        records = { only, sink -> Feed(only, sink).also { feeds += it } },
     )
 
     private val place = BlockPlace(UUID(1, 2), 3, 64, 5)
@@ -95,11 +92,9 @@ class AddonHandlersTest {
 
         assertEquals(setOf(RecordKind.EVENT), feeds.single().only)
         feeds.single().sink(record)
-        for (hearer in extensions.rollbacks.all) {
-            hearer.started(job)
-            hearer.finished(job, done)
-            hearer.undone(RollbackUndone(RollbackJobId(7), 1, 0, true))
-        }
+        extensions.rollbacks.onStarted.all.forEach { it(job) }
+        extensions.rollbacks.onFinished.all.forEach { it(job, done) }
+        extensions.rollbacks.onUndo.all.forEach { it(RollbackUndone(RollbackJobId(7), 1, 0, true)) }
         val lines = extensions.inspect(place)
 
         assertEquals(listOf("record hi", "started", "finished 12 $done", "undone #7"), addon.heard)
@@ -148,7 +143,7 @@ class AddonHandlersTest {
         manager.register(addon)
         manager.start()
 
-        extensions.rollbacks.all.forEach { it.started(job) }
+        extensions.rollbacks.onStarted.all.forEach { it(job) }
         val lines = extensions.inspect(place)
 
         assertEquals(listOf("started"), addon.heard)
@@ -165,11 +160,11 @@ class AddonHandlersTest {
         manager.stop()
 
         assertTrue(feeds.single().closed)
-        assertTrue(extensions.rollbacks.all.isEmpty())
+        assertTrue(extensions.rollbacks.onStarted.all.isEmpty())
         assertTrue(extensions.inspect(place).isEmpty())
 
         manager.start()
         assertEquals(2, feeds.size)
-        assertEquals(1, extensions.rollbacks.all.size)
+        assertEquals(1, extensions.rollbacks.onStarted.all.size)
     }
 }

@@ -13,10 +13,11 @@ import com.tracel.api.world.LookupArea
 import com.tracel.engine.common.io.Then
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.rescue
+import com.tracel.platform.common.addon.AddonGuard
 import com.tracel.platform.common.addon.AddonManager
 import com.tracel.platform.common.addon.AddonWrites
 import com.tracel.platform.common.addon.Extensions
-import com.tracel.platform.common.addon.HandlerBinder
+import com.tracel.platform.common.addon.Handlers
 import com.tracel.platform.common.addon.Owned
 import com.tracel.platform.common.config.ApiSettings
 import com.tracel.platform.common.lifecycle.Part
@@ -53,9 +54,9 @@ public class TracelBackend(
         isPluginEnabled = host::isEnabled,
         extensions = Extensions.live,
         writes = writes { running },
-        binders = listOf(HandlerBinder(Extensions.live, ::feed, logger)),
+        handlers = Handlers(Extensions.live, ::feed, logger),
+        guards = { addon, trip -> AddonGuard(addon, logger, trip, excused = access.excuses(addon)) },
         connect = { addon -> connection(host.ownerOf(addon)) },
-        excused = access::excuses,
     )
 
     /**

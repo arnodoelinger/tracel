@@ -752,13 +752,13 @@ public object ChangeLinePresenter {
         }
     }
 
-    private fun itemId(flow: ItemFlow): String = Extensions.live.itemName(keyOf(flow)) ?: flow.item.material
+    private fun itemId(flow: ItemFlow): String = Extensions.live.names.item(keyOf(flow)) ?: flow.item.material
 
     private fun namesItem(key: ItemKey, wanted: String): Boolean =
-        key.material.namesMaterial(wanted) || Extensions.live.itemName(key).equals(wanted, ignoreCase = true)
+        key.material.namesMaterial(wanted) || Extensions.live.names.item(key).equals(wanted, ignoreCase = true)
 
     // What the block is called: its material, or what a lens sees in it
-    private fun id(data: String): String = Extensions.live.blockName(data) ?: data.substringBefore('[')
+    private fun id(data: String): String = Extensions.live.names.block(data) ?: data.substringBefore('[')
 
     private fun airLike(data: String): Boolean = AirBlock.entries.any { it.id == data }
 

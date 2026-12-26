@@ -14,5 +14,5 @@ public object MaterialAliases {
      * for a custom block a lens knows, the one full state it is made of.
      */
     public fun resolve(name: String): Pair<String, Set<String>> =
-        game.material(name) ?: (name to setOfNotNull(Extensions.live.blockData(name)))
+        game.material(name) ?: (name to setOfNotNull(Extensions.live.names.blockData(name)))
 }

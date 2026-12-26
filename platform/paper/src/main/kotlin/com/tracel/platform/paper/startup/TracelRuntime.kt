@@ -423,7 +423,7 @@ internal class TracelRuntime(
                 origin = genesis?.origin(),
             ),
         ),
-        Extensions.live,
+        Extensions.live.rollbacks,
     )
     private val warmup = PreviewWarmup(structureRestorer, restoration)
     private val limits = RollbackLimits(settings.entityRestoreLimit, settings.blockConfirmLimit)

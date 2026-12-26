@@ -21,7 +21,7 @@ import java.util.logging.Logger
 
 class AddonFlagsTest {
     private val logger = Logger.getAnonymousLogger().apply { useParentHandlers = false }
-    private val manager = AddonManager(logger, isPluginEnabled = { true }, extensions = Extensions.live)
+    private val manager = addonManager(logger, Extensions.live)
     private val world = UUID(0, 7)
     private val spawn = LookupArea.Around(BlockPlace(world, 0, 64, 0), 32)
     private val now = 1_000_000L

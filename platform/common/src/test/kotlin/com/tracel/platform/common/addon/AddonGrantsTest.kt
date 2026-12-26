@@ -8,7 +8,6 @@ import com.tracel.api.result.Res
 import com.tracel.api.result.getOrNull
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import net.kyori.adventure.text.Component
 import org.junit.jupiter.api.Assertions.*
@@ -43,13 +42,7 @@ class AddonGrantsTest {
     private fun enabled(grants: Set<Grant>): Pair<Eco, TracelConnection> {
         val connection = DetachedConnection("Eco", grants)
         val addon = Eco()
-        AddonManager(
-            logger,
-            isPluginEnabled = { true },
-            extensions = Extensions(logger),
-            guards = { id, trip -> AddonGuard(id, logger, trip, lane = Dispatchers.Unconfined) },
-            connect = { connection },
-        ).apply {
+        addonManager(logger, Extensions(logger), connection).apply {
             register(addon)
             start()
         }

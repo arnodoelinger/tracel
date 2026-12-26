@@ -20,21 +20,18 @@ private val ADDON_ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 internal class AddonManager(
     private val logger: Logger,
     private val isPluginEnabled: (String) -> Boolean,
-    private val extensions: Extensions = Extensions(logger),
-    private val writes: AddonWrites = AddonWrites.none,
-    private val binders: List<AddonBinder> = emptyList(),
-    private val excused: (addon: String) -> Boolean = { false },
-    private val guards: (addon: String, trip: (String) -> Unit) -> AddonGuard = { addon, trip ->
-        AddonGuard(addon, logger, trip, excused = excused(addon))
-    },
-    private val connect: (addon: Any) -> TracelConnection = { addon -> DetachedConnection(addon.javaClass.simpleName) },
+    private val extensions: Extensions,
+    private val writes: AddonWrites,
+    private val handlers: Handlers,
+    private val guards: (addon: String, trip: (String) -> Unit) -> AddonGuard,
+    private val connect: (addon: Any) -> TracelConnection,
 ) {
     private val addons = LinkedHashMap<String, Entry>()
     private var running = false
 
     val enabledIds: Set<String> @Synchronized get() = addons.values.filter { it.context != null }.mapTo(LinkedHashSet()) { it.id }
 
-    private class Entry(val id: String, val requires: List<String>, val addon: Any, val bindings: List<AddonBinding>) {
+    private class Entry(val id: String, val requires: List<String>, val addon: Any, val handlers: List<Subscription>) {
         var context: AddonScope? = null
     }
 
@@ -52,8 +49,7 @@ internal class AddonManager(
             "Addon ID \"${meta.id}\" of ${addon.javaClass.name} must be lowercase letters and digits, split by dashes."
         }
         require(meta.id !in addons) { "Addon \"${meta.id}\" is already registered." }
-        val bindings = binders.mapNotNull { it.prepare(addon) }
-        val entry = Entry(meta.id, meta.requires.toList(), addon, bindings)
+        val entry = Entry(meta.id, meta.requires.toList(), addon, handlers.of(addon))
         addons[meta.id] = entry
         if (running) enable(entry)
     }
@@ -96,7 +92,7 @@ internal class AddonManager(
         entry.context = context
         try {
             (entry.addon as? TracelAddon)?.onEnable(context)
-            entry.bindings.forEach { it.bind(context) }
+            entry.handlers.forEach { it(context) }
             logger.info("Addon \"${entry.id}\" enabled.")
         } catch (failure: Throwable) {
             logger.log(Level.SEVERE, "Addon \"${entry.id}\" failed to enable (${failure.messageOrName()}). It was disabled.", failure)

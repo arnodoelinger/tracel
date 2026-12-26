@@ -16,47 +16,6 @@ import com.tracel.api.write.WriteError
 private val FLAG_NAME = Regex("[a-z0-9_-]+")
 
 /**
- * What an addon's registries need from a running `Tracel`: writing history down.
- */
-public interface AddonWrites {
-    /**
-     * The recorder for addon [addon]; batches it hands out are owned by [owned].
-     */
-    public fun recorder(addon: String, owned: Owned): AddonRecorder
-
-    /**
-     * Finishes what the addon behind reversible event [kind] was not told yet,
-     * now that it is here.
-     */
-    public fun reconcile(kind: String) {}
-
-    /**
-     * Writes a custom event [name] with [text], as [by]'s doing or [addon]'s own.
-     */
-    public suspend fun record(
-        addon: String,
-        name: NamespacedName,
-        text: String,
-        by: Actor?,
-        at: BlockPlace?,
-    ): Res<Unit, WriteError>
-
-    companion {
-        public val none: AddonWrites = object : AddonWrites {
-            override fun recorder(addon: String, owned: Owned): AddonRecorder = error("No recorder here.")
-
-            override suspend fun record(
-                addon: String,
-                name: NamespacedName,
-                text: String,
-                by: Actor?,
-                at: BlockPlace?,
-            ): Res<Unit, WriteError> = Res.Err(WriteError.Unsupported("Nothing is written here."))
-        }
-    }
-}
-
-/**
  * One enabled addon's [AddonContext].
  *
  * Whatever it registers goes into [extensions] and comes out of them again when
@@ -74,18 +33,14 @@ internal class AddonScope(
 
     private val reversing = object : Reversibles {
         override fun <T : Any> register(type: CustomEventType<T>, how: Reversible<T>): RegisteredEvent<T> {
-            val name = ours(type.name, "event type")
-            require(type.version >= 1) { "Event type $name must have a version of 1 or more, not ${type.version}." }
-            val guarded = guard.guarded("event ${type.name}", type)
-            owned.own(extensions.events.put(name.toString(), guarded))
-            owned.own(extensions.reversibles.put(name.toString(), BoundReversible(guard) { undone, step, text ->
-                val [version, payload] = EventText.split(text) ?: return@BoundReversible false
-                val value = type.decode(version, payload) ?: return@BoundReversible false
+            val event = event(type, reversible = true)
+            extensions.reversibles.keep(event.name, BoundReversible(guard) { undone, step, text ->
+                val value = EventText.read(type, text) ?: return@BoundReversible false
                 if (undone) how.undo(step, value) else how.redo(step, value)
                 true
-            }))
-            writes.reconcile(name.toString())
-            return Event(guarded, name, reversible = true)
+            })
+            writes.reconcile(event.name.toString())
+            return event
         }
     }
 
@@ -96,18 +51,18 @@ internal class AddonScope(
     override val holders: HolderTypes = object : HolderTypes {
         override fun <I : Any> register(type: ItemHolderType<I>): RegisteredHolder<I> {
             val name = ours(type.name, "holder type")
-            owned.own(extensions.holders.put(name.toString(), guard.guarded("holder ${type.name}", type)))
+            extensions.holders.keep(name, guard.guarded("holder ${type.name}", type))
             return Holder(type, name)
         }
     }
 
     override val lenses: Lenses = object : Lenses {
         override fun block(lens: BlockLens) {
-            owned.own(extensions.lenses.add(guard.guarded("block lens", lens)))
+            owned.own(extensions.names.blockLenses.add(guard.guarded("block lens", lens)))
         }
 
         override fun item(lens: ItemLens) {
-            owned.own(extensions.itemLenses.add(guard.guarded("item lens", lens)))
+            owned.own(extensions.names.itemLenses.add(guard.guarded("item lens", lens)))
         }
     }
 
@@ -121,19 +76,13 @@ internal class AddonScope(
     }
 
     override val eventTypes: EventTypes = object : EventTypes {
-        override fun <T : Any> register(type: CustomEventType<T>): RegisteredEvent<T> {
-            val name = ours(type.name, "event type")
-            require(type.version >= 1) { "Event type $name must have a version of 1 or more, not ${type.version}." }
-            val guarded = guard.guarded("event ${type.name}", type)
-            owned.own(extensions.events.put(name.toString(), guarded))
-            return Event(guarded, name, reversible = false)
-        }
+        override fun <T : Any> register(type: CustomEventType<T>): RegisteredEvent<T> = event(type, reversible = false)
     }
 
     override val actorKinds: ActorKinds = object : ActorKinds {
         override fun register(kind: ActorKind): RegisteredActorKind {
             val name = ours(kind.name, "actor kind")
-            owned.own(extensions.actors.put(name.toString(), guard.guarded("actor ${kind.name}", kind)))
+            extensions.actors.keep(name, guard.guarded("actor ${kind.name}", kind))
             return object : RegisteredActorKind {
                 override val kind: ActorKind = kind
 
@@ -151,7 +100,7 @@ internal class AddonScope(
 
     private inner class Event<T : Any>(
         override val type: CustomEventType<T>,
-        private val name: NamespacedName,
+        val name: NamespacedName,
         private val reversible: Boolean,
     ) : RegisteredEvent<T> {
         override suspend fun record(value: T, by: Actor?, at: BlockPlace?): Res<Unit, WriteError> {
@@ -162,12 +111,23 @@ internal class AddonScope(
 
         override fun read(record: EventRecord): T? {
             if (record.kind != EventKind.CUSTOM || record.name != name) return null
-            val [version, payload] = EventText.split(record.text.orEmpty()) ?: return null
-            return runCatching { type.decode(version, payload) }.getOrNull()
+            return runCatching { EventText.read(type, record.text.orEmpty()) }.getOrNull()
         }
     }
 
     override fun <T : AutoCloseable> own(resource: T): T = owned.own(resource)
+
+    private fun <T : Any> event(type: CustomEventType<T>, reversible: Boolean): Event<T> {
+        val name = ours(type.name, "event type")
+        require(type.version >= 1) { "Event type $name must have a version of 1 or more, not ${type.version}." }
+        val guarded = guard.guarded("event ${type.name}", type)
+        extensions.events.keep(name, guarded)
+        return Event(guarded, name, reversible)
+    }
+
+    private fun <V : Any> Shelf<V>.keep(name: NamespacedName, value: V) {
+        val _ = owned.own(put(name.toString(), value))
+    }
 
     private inline fun <T> granted(grant: Grant, capability: () -> T): Res<T, AccessError> = when {
         !connection.isOpen -> Res.Err(AccessError.Revoked)
@@ -178,5 +138,47 @@ internal class AddonScope(
     private fun ours(name: NamespacedName, what: String): NamespacedName {
         require(name.namespace == id) { "Addon \"$id\" can only register a $what in its own namespace, not $name." }
         return name
+    }
+}
+
+/**
+ * Things to close together, last in first out.
+ *
+ * One that fails to close is reported and the rest still close:
+ * a broken addon resource does not get to leak the others.
+ */
+public class Owned(private val failed: (AutoCloseable, Throwable) -> Unit) : AutoCloseable {
+    private val held = ArrayDeque<AutoCloseable>()
+    private var closed = false
+
+    public val isClosed: Boolean @Synchronized get() = closed
+
+    /**
+     * Holds [resource] until [close]; after it, closes [resource] at once,
+     * so nothing outlives its owner.
+     */
+    public fun <T : AutoCloseable> own(resource: T): T {
+        val late = synchronized(this) {
+            if (!closed) held.addLast(resource)
+            closed
+        }
+        if (late) shut(resource)
+        return resource
+    }
+
+    override fun close() {
+        val toClose = synchronized(this) {
+            closed = true
+            held.toList().asReversed().also { held.clear() }
+        }
+        toClose.forEach(::shut)
+    }
+
+    private fun shut(resource: AutoCloseable) {
+        try {
+            resource.close()
+        } catch (failure: Throwable) {
+            failed(resource, failure)
+        }
     }
 }

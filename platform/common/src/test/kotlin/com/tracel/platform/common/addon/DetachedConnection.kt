@@ -3,21 +3,22 @@ package com.tracel.platform.common.addon
 import com.tracel.api.access.AccessError
 import com.tracel.api.access.Grant
 import com.tracel.api.access.TracelConnection
+import com.tracel.api.actor.Actor
+import com.tracel.api.addon.AddonRecorder
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.LoggingRules
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
+import com.tracel.api.world.BlockPlace
+import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.Attribution
 import com.tracel.api.write.QuietWrites
+import com.tracel.api.write.WriteError
+import kotlinx.coroutines.Dispatchers
+import java.util.logging.Logger
 
-/**
- * A connection with [grants]: for an addon host with no running `Tracel`
- * around it, as in tests.
- *
- * Every capability that would need the server answers [AccessError.Revoked].
- */
 internal class DetachedConnection(
     override val plugin: String,
     override val grants: Set<Grant> = Grant.entries.toSet(),
@@ -38,3 +39,32 @@ internal class DetachedConnection(
         ended = true
     }
 }
+
+private object NoWrites : AddonWrites {
+    override fun recorder(addon: String, owned: Owned): AddonRecorder = error("No recorder here.")
+
+    override fun reconcile(kind: String) = Unit
+
+    override suspend fun record(
+        addon: String,
+        name: NamespacedName,
+        text: String,
+        by: Actor?,
+        at: BlockPlace?,
+    ): Res<Unit, WriteError> = Res.Err(WriteError.Unsupported("Nothing is written here."))
+}
+
+internal fun addonManager(
+    logger: Logger,
+    extensions: Extensions,
+    connection: TracelConnection = DetachedConnection("Test"),
+    records: RecordFeed = { _, _ -> AutoCloseable {} },
+) = AddonManager(
+    logger,
+    isPluginEnabled = { true },
+    extensions = extensions,
+    writes = NoWrites,
+    handlers = Handlers(extensions, records, logger),
+    guards = { id, trip -> AddonGuard(id, logger, trip, lane = Dispatchers.Unconfined) },
+    connect = { connection },
+)

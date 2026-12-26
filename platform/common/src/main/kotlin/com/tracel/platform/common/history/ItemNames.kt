@@ -6,6 +6,7 @@ import com.tracel.engine.log.TransactionLog
 import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.item.namesMaterial
+import com.tracel.platform.common.addon.AddonNames
 import com.tracel.platform.common.addon.Extensions
 import com.tracel.platform.common.server.game
 
@@ -37,9 +38,9 @@ public class ItemNames(
     }
 
     private suspend fun lensed(name: String): Set<ItemKey> {
-        val extensions = Extensions.live
-        if (extensions.itemLenses.all.isEmpty() || !Extensions.isCustomName(name)) return emptySet()
-        return extensions.itemKeysNamed(name, unit.reading { log.itemKeys() }) { hash -> itemForms.get(hash) }
+        val names = Extensions.live.names
+        if (names.itemLenses.all.isEmpty() || !AddonNames.isCustom(name)) return emptySet()
+        return names.itemsNamed(name, unit.reading { log.itemKeys() }) { hash -> itemForms.get(hash) }
     }
 
     private suspend fun named(wanted: String): List<ItemKey> =

@@ -480,7 +480,7 @@ internal class ModRuntime(
                 origin = genesis?.origin(),
             ),
         ),
-        Extensions.live,
+        Extensions.live.rollbacks,
     )
     private val warmup = PreviewWarmup(structureRestorer, restoration)
 

@@ -62,7 +62,6 @@ class AddonGuardTest {
                 withTimeout(5.seconds) { while (tripped.get() == null) delay(10.milliseconds) }
             }
             assertTrue(tripped.get()!!.contains("hang"), "the trip says which call hung")
-            assertTrue(guard.isTripped)
             assertThrows<AddonTripped> { guard.now("again") {} }
         }
     }

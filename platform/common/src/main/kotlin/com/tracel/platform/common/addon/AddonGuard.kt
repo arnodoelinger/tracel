@@ -1,11 +1,13 @@
 package com.tracel.platform.common.addon
 
 import com.tracel.engine.common.io.failed
+import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.common.util.units.millisSince
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.logging.Level
@@ -34,16 +36,13 @@ internal class AddonGuard(
     private val calls = Channel<Pair<String, () -> Unit>>(LANE_CAPACITY)
     private val running = AtomicReference<Running?>()
     private val tripped = AtomicBoolean()
-    private val warnedFull = AtomicBoolean()
-    private val warnedSlow = AtomicBoolean()
-    private val warnedStall = AtomicBoolean()
+    private val warned = ConcurrentHashMap.newKeySet<Warning>()
 
-    @Volatile
-    private var reported: Running? = null
+    private class Running(val what: String, val thread: Thread, val since: Long) {
+        var isTold = false
+    }
 
-    val isTripped: Boolean get() = tripped.get()
-
-    private class Running(val what: String, val thread: Thread, val since: Long)
+    private enum class Warning { FULL, SLOW, STALL }
 
     init {
         scope.launch {
@@ -63,10 +62,10 @@ internal class AddonGuard(
                 delay(WATCH_MILLIS.milliseconds)
                 val now = running.get() ?: continue
                 val millis = millisSince(now.since)
-                if (millis < hangMillis || now === reported) continue
-                reported = now
+                if (millis < hangMillis || now.isTold) continue
+                now.isTold = true
                 val stack = now.thread.stackTrace.joinToString("\n\tat ", prefix = "\n\tat ")
-                fail("its ${now.what} has been running for $millis ms and still has not returned: $stack", true)
+                fail("its ${now.what} has been running for $millis ms and still has not returned: $stack", hang = true)
                 if (tripped.get()) return@launch
             }
         }
@@ -79,9 +78,7 @@ internal class AddonGuard(
     fun later(what: String, work: () -> Unit) {
         if (tripped.get()) return
         if (calls.trySend(what to work).isSuccess) return
-        if (warnedFull.compareAndSet(false, true)) {
-            logger.warning("Addon \"$addon\" is $LANE_CAPACITY calls behind. Newer calls are dropped until it catches up.")
-        }
+        warnOnce(Warning.FULL, "is $LANE_CAPACITY calls behind. Newer calls are dropped until it catches up.")
     }
 
     /**
@@ -98,8 +95,7 @@ internal class AddonGuard(
             val millis = millisSince(start)
             when {
                 millis >= stallMillis -> fail("its $what kept the caller waiting $millis ms.")
-                millis >= SLOW_MILLIS && warnedSlow.compareAndSet(false, true) ->
-                    logger.warning("Addon \"$addon\" $what took $millis ms. The caller waits on it, so keep it quick.")
+                millis >= SLOW_MILLIS -> warnOnce(Warning.SLOW, "$what took $millis ms. The caller waits on it, so keep it quick.")
             }
         }
     }
@@ -112,15 +108,19 @@ internal class AddonGuard(
 
     private fun fail(why: String, hang: Boolean = false) {
         if (excused) {
-            if (hang || warnedStall.compareAndSet(false, true)) {
-                logger.warning("Addon \"$addon\" would be disabled, but the admin excused it ($why).")
-            }
-            return
+            val text = "would be disabled, but the admin excused it ($why)."
+            return if (hang) warn(text) else warnOnce(Warning.STALL, text)
         }
         if (!tripped.compareAndSet(false, true)) return
         logger.severe("Addon \"$addon\" was disabled ($why).")
         trip(why)
     }
+
+    private fun warnOnce(what: Warning, text: String) {
+        if (warned.add(what)) warn(text)
+    }
+
+    private fun warn(text: String) = logger.warning("Addon \"$addon\" $text")
 }
 
 /**
@@ -146,3 +146,15 @@ internal inline fun <reified I : Any> AddonGuard.guarded(what: String, inner: I)
             }
         }
     } as I
+
+/**
+ * What an addon answers to [work]. Addon code is never trusted to behave:
+ * what throws is logged once and treated as not knowing.
+ */
+internal inline fun <T> Logger.asking(what: String, work: () -> T): T? = try {
+    work()
+} catch (failure: Throwable) {
+    Warnings.once(this, "addon:$what") { "Addon $what threw ($failure). Treated as not knowing." }
+    failed("Addon $what threw", failure, level = Level.FINE)
+    null
+}
