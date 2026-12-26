@@ -57,6 +57,7 @@ internal fun <S : Any> asking(node: CommandNode<S>): CommandNode<S> = askingServ
     anything = StringArgument.greedyString(),
     ask = ServerOnlyCustomSuggestion { _, _, _ -> Suggestions.empty() }.toBrigadier(),
     //?}
+    may = { true },
 )
 
 private fun CommandDispatcher<CommandSourceStack>.add(command: LiteralArgumentBuilder<CommandSourceStack>) {

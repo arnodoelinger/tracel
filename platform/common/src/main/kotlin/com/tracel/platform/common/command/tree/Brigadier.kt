@@ -53,13 +53,14 @@ public fun <S> askingServer(
     sent: CommandNode<S>,
     anything: ArgumentType<String> = StringArgumentType.greedyString(),
     ask: SuggestionProvider<S> = SuggestionProvider { _, _ -> Suggestions.empty() },
+    may: Predicate<S> = sent.requirement,
 ): LiteralCommandNode<S> =
     LiteralArgumentBuilder.literal<S>(name).apply {
         sent.command?.let { val _ = executes(it) }
-        val _ = requires(sent.requirement)
+        val _ = requires(may)
         val _ = then(
             RequiredArgumentBuilder.argument<S, String>("command", anything)
-                .requires(sent.requirement)
+                .requires(may)
                 .executes { Command.SINGLE_SUCCESS }
                 .suggests(ask),
         )
