@@ -3,9 +3,9 @@ package com.tracel.api.item
 import com.tracel.api.Unstable
 
 /**
- * An item stack as the server has it: an `ItemStack` of `Paper` or of `Fabric`.
+ * An item stack as the server has it: the `ItemStack` of `Paper`, or of the game itself with mods.
  *
- * `api-paper` and `api-fabric` wrap and unwrap it: `stack.game` and `item.stack`.
+ * `api-paper` and `api-mod` wrap and unwrap it: `stack.game` and `item.stack`.
  *
  * @since 1.0.x
  */

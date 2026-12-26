@@ -10,12 +10,13 @@ import java.util.Arrays;
 /**
  * Writes a run of blocks into one section in a single pass over its packed palette IDs.
  *
- * <p>Only a block that stands exactly as expected is written; the run ends at the first cell that is anything
- * else. When both sides are {@link StateTraits#PLAIN}, all the section counts is how many blocks it has. The
- * rest goes through the section itself, which keeps its other counts.
+ * <p>Only a block that stands exactly as expected is written; the run ends at the first
+ * cell that is anything else. When both sides are {@link StateTraits#PLAIN}, all the section
+ * counts is how many blocks it has. The rest goes through the section itself, which keeps
+ * its other counts.
  *
- * <p>IDs are asked of the palette once and hold for as long as the section keeps the same data: a palette
- * only ever grows.
+ * <p>IDs are asked of the palette once and hold for as long as the section keeps the same
+ * data: a palette only ever grows.
  */
 public final class SectionPaste {
     private static final int CELL = 0xfff;
@@ -49,9 +50,9 @@ public final class SectionPaste {
     }
 
     /**
-     * Writes {@code tile} from block {@code from} on, as far as {@code section} and the plan agree.
-     * {@code states} are the tile's shapes, {@code null} for one that cannot be written this way.
-     * {@link #end} is where it stopped, also when it throws.
+     * Writes {@code tile} from block {@code from} on, as far as {@code section} and
+     * the plan agree. {@code states} are the tile's shapes, {@code null} for one that
+     * cannot be written this way. {@link #end} is where it stopped, also when it throws.
      */
     public void write(Object section, PackedBlocks tile, Object[] states, int from) throws Throwable {
         end = from;
@@ -67,9 +68,8 @@ public final class SectionPaste {
     }
 
     /**
-     * {@link #write} into {@code container}, which is nobody's yet:
-     * only what is {@link StateTraits#PLAIN}, and {@link #more} is left
-     * for the section to be told.
+     * {@link #write} into {@code container}, which is nobody's yet: only what is
+     * {@link StateTraits#PLAIN}, and {@link #more} is left for the section to be told.
      */
     public void draft(Object container, PackedBlocks tile, Object[] states, int from) throws Throwable {
         fill(container, null, tile, states, from);

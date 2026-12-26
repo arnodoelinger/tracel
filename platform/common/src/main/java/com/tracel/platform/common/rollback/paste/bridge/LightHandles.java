@@ -17,9 +17,7 @@ import java.util.function.IntConsumer;
 public final class LightHandles {
     public static final MethodHandle DIFFERS;
 
-    /**
-     * Bulk relight of chunks; {@code null} on a server that goes block by block.
-     */
+    // Bulk relight of chunks; null on a server that goes block by block
     public static final MethodHandle RELIGHT;
 
     static {

@@ -4,8 +4,8 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * Open-addressed map from a packed chunk key to a non-{@code null} value. A {@code null}
- * slot is empty.
+ * Open-addressed map from a packed chunk key to a non-{@code null} value.
+ * A {@code null} slot is empty.
  */
 public final class LongMap<T> {
     private long[] keys = new long[16];

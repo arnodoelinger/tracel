@@ -20,8 +20,9 @@ import java.util.logging.Logger;
 /**
  * Chunks whose light a paste may have changed, relit in one call at the end.
  *
- * <p>A write near a chunk edge can change the light of the neighbour as well. Each chunk keeps a bit per
- * neighbour that is within light range of something it changed.
+ * <p>A write near a chunk edge can change the light of the neighbor as well.
+ * Each chunk keeps a bit per neighbor that is within light range of something
+ * it changed.
  */
 public final class RelightQueue {
     private static final Logger LOG = Logger.getLogger("Tracel");
@@ -62,7 +63,8 @@ public final class RelightQueue {
     }
 
     /**
-     * The neighbors {@code draft} of {@code tile} can leave with stale light. Its own cells are noted in it.
+     * The neighbors {@code draft} of {@code tile} can leave with stale light.
+     * Its own cells are noted in it.
      */
     public int edges(PackedBlocks tile, Object[] states, SectionDraft draft, StateTraits traits) throws Throwable {
         int edges = 0;

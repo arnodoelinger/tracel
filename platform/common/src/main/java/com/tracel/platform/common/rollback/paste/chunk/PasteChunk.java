@@ -9,7 +9,8 @@ import java.util.Arrays;
 import java.util.Map;
 
 /**
- * One loaded chunk touched by a paste: sections, heightmaps, and the deferred client queue.
+ * One loaded chunk touched by a paste: sections, heightmaps, and the deferred
+ * client queue.
  */
 public final class PasteChunk {
     public final Object nms;

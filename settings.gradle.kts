@@ -12,19 +12,27 @@ pluginManagement {
         maven("https://maven.fabricmc.net/") {
             name = "fabric"
         }
+        maven("https://maven.neoforged.net/releases") {
+            name = "neoforge"
+        }
     }
 }
 
 plugins {
     id("net.fabricmc.fabric-loom") version "1.19.7" apply false
+    id("net.neoforged.moddev.repositories") version "2.0.151" apply false
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-// The mods are built for one Minecraft, like -Pminecraft=26.4, or for all of them by the task "fabric".
+// The mods are built for one Minecraft, like -Pminecraft=26.4, or for all of them by the tasks "fabric" and "neoforge".
 // Without either there is only the plugin, but IDEA always sees them, for the newest version
-val all = "fabric" in gradle.startParameter.taskNames
-val mods = all || providers.gradleProperty("minecraft").isPresent || providers.systemProperty("idea.active").orNull == "true"
-if (mods) apply(plugin = "net.fabricmc.fabric-loom-repositories")
+val loaders = listOf("fabric", "neoforge")
+val asked = loaders.filter { it in gradle.startParameter.taskNames }
+val mods = asked.isNotEmpty() || providers.gradleProperty("minecraft").isPresent || providers.systemProperty("idea.active").orNull == "true"
+if (mods) {
+    apply(plugin = "net.fabricmc.fabric-loom-repositories")
+    apply(plugin = "net.neoforged.moddev.repositories")
+}
 
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
@@ -50,10 +58,11 @@ include(
     "codegen",
 )
 
-if (all) {
+val shared = listOf("api-mod", "platform:mod:common")
+if (asked.isNotEmpty()) {
     val versions = JsonSlurper().parse(file("versions.json")) as Map<*, *>
-    for (version in (versions["versions"] as Map<*, *>).keys) for (module in listOf("api-fabric", "platform:fabric")) {
+    for (version in (versions["versions"] as Map<*, *>).keys) for (module in shared + asked.map { "platform:mod:$it" }) {
         include("$module-$version")
         project(":$module-$version").projectDir = file(module.replace(':', '/'))
     }
-} else if (mods) include("api-fabric", "platform:fabric")
+} else if (mods) include(shared + loaders.map { "platform:mod:$it" })

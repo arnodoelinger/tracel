@@ -17,7 +17,8 @@ import java.util.logging.Logger;
 /**
  * What a section keeps its blocks in, down to the packed palette IDs.
  *
- * <p>Unlike the other groups, this one may be missing: blocks are then written one at a time.
+ * <p>Unlike the other groups, this one may be missing: blocks are then
+ * written one at a time.
  */
 public final class SectionHandles {
     private static final Logger LOG = Logger.getLogger("Tracel");
@@ -126,7 +127,7 @@ public final class SectionHandles {
                 MethodType.methodType(fluid)
         );
         found[13] = Lookups.virtual(lookup, fluid, ServerMethod.IS_EMPTY.getId(), question);
-        found[14] = known("specialCollidingBlocks", section)
+        found[14] = known(section)
                 ? Lookups.statik(
                         lookup,
                         ServerClass.COLLISIONS.load(),
@@ -138,8 +139,8 @@ public final class SectionHandles {
         found[16] = Lookups.setter(lookup, container, ServerField.CONTAINER_DATA.getId(), data);
     }
 
-    private static boolean known(String field, Class<?> section) {
-        return Arrays.stream(section.getDeclaredFields()).anyMatch(it -> it.getName().equals(field));
+    private static boolean known(Class<?> section) {
+        return Arrays.stream(section.getDeclaredFields()).anyMatch(it -> it.getName().equals("specialCollidingBlocks"));
     }
 
     private SectionHandles() { }

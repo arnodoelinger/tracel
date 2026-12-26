@@ -8,7 +8,8 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
 /**
- * Client notification handles: which players watch a chunk, and telling them a block changed.
+ * Client notification handles: which players watch a chunk, and telling them
+ * a block changed.
  */
 public final class NotifyHandles {
     public static final MethodHandle PACK;

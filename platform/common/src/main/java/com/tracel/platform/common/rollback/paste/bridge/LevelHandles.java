@@ -18,11 +18,7 @@ public final class LevelHandles {
     public static final MethodHandle GET_LIGHT;
     public static final MethodHandle NEW_POS;
     public static final MethodHandle UPDATE_POI;
-
-    /**
-     * {@code null} on a server without the flag.
-     */
-    public static final MethodHandle CAPTURE_BLOCKS;
+    public static final MethodHandle CAPTURE_BLOCKS; // null on a server without the flag
 
     public static final MethodHandle CAPTURE_TREE;
 
