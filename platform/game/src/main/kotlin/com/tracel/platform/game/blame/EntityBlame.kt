@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.OwnableEntity
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.entity.boss.wither.WitherBoss
@@ -67,7 +68,7 @@ public fun HitActor.hit(entity: Entity, by: HolderId, projectile: Boolean = fals
 /**
  * Who set [entity] off, however long the chain.
  */
-public tailrec fun RedstoneTrigger.explosionActor(entity: Entity, depth: Int = 0): HolderId? {
+public fun RedstoneTrigger.explosionActor(entity: Entity, depth: Int = 0): HolderId? {
     val before = when (entity) {
         is ServerPlayer -> return HolderId.Player(entity.uuid)
         is PrimedTnt -> entity.owner
@@ -79,7 +80,8 @@ public tailrec fun RedstoneTrigger.explosionActor(entity: Entity, depth: Int = 0
         is WitherBoss -> return entity.madeBy
         else -> return null
     }
-    return if (depth > CHAIN) null else explosionActor(before, depth + 1)
+    if (depth > CHAIN) return null
+    return explosionActor(before, depth + 1) ?: (before as? LivingEntity)?.let { HolderId.Entity(it.uuid) }
 }
 
 /**

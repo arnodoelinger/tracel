@@ -5,8 +5,10 @@ import com.tracel.annotations.Unstable
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.capture.blame.HitActor
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.items.HullCapture
 import com.tracel.platform.common.tick.tickSet
+import com.tracel.platform.game.blame.breaker
 import com.tracel.platform.game.item.cargo
 import com.tracel.platform.game.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
@@ -34,7 +36,11 @@ import java.util.*
  * Unstable because of strange tick handling.
  */
 @Unstable
-class EntityCargoListener(capture: EventCapture, private val hulls: HullCapture) : TracelListener(capture) {
+class EntityCargoListener(
+    capture: EventCapture,
+    private val hulls: HullCapture,
+    private val triggers: RedstoneTrigger,
+) : TracelListener(capture) {
     private val byPlayer = tickSet<UUID>(RECENT_TICKS)
 
     @Observes
@@ -95,9 +101,12 @@ class EntityCargoListener(capture: EventCapture, private val hulls: HullCapture)
     @Observes
     fun onHangingBreak(event: HangingBreakEvent) {
         // HangingBreakByEntityEvent extends HangingBreakEvent; handling both released the painting twice
-        val by = (event as? HangingBreakByEntityEvent)?.remover as? Player
-        val hull = event.entity.hull()
-        hulls.destroyed(hull, by?.let { HolderId.Player(it.uniqueId) } ?: hulls.blastedOrDispensed(hull))
+        val blame = triggers.breaker(
+            entity = event.entity.handle,
+            by = (event as? HangingBreakByEntityEvent)?.remover?.handle,
+            blast = event.cause == HangingBreakEvent.RemoveCause.EXPLOSION,
+        )
+        hulls.destroyed(event.entity.hull(), blame?.who)
     }
 
     private fun destroyed(entity: Entity, by: Player?) =

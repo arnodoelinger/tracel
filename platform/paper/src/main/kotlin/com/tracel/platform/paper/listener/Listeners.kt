@@ -219,7 +219,7 @@ internal class Listeners(
                 births = births,
                 triggers = redstoneTriggers,
             ),
-            EntityCargoListener(capture, hulls),
+            EntityCargoListener(capture, hulls, redstoneTriggers),
             DeathListener(
                 capture = capture,
                 hands = hands,

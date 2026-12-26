@@ -124,12 +124,14 @@ internal class Births(
             ?: CommandRun.current?.who
             ?: ((entity as? AbstractArrow)?.shooter as? Player)?.let { HolderId.Player(it.uniqueId) }
             ?: TouchCell.sameTick(from.block.spot())?.let(HolderId::Player)
+        if (entity is TNTPrimed) made.madeBy = by
+        // An arrow out of a dispenser may hit before anybody claims it
+        if (entity is AbstractArrow) made.madeBy = by ?: DispenseCell.at(made.cell)
         if (before != null || reason.kind() == SpawnKind.IMMEDIATE) {
             val who = by ?: usedNear(from)
             entities.came(made, who)
             return who
         }
-        if (entity is TNTPrimed) made.madeBy = by
         // The event that names the hand is yet to come
         val looks = made.toShape()
         val at = made.cell
