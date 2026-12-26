@@ -19,6 +19,7 @@ import com.tracel.platform.common.capture.material.flow.CREATIVE_SINK
 import com.tracel.platform.common.capture.material.flow.CREATIVE_SOURCE
 import com.tracel.platform.common.capture.material.flow.DESTROYED_SINK
 import com.tracel.platform.common.capture.material.holder
+import com.tracel.platform.common.rollback.items.LEAD
 import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.common.util.geometry.Place
@@ -45,7 +46,7 @@ public class GroundCapture(
     private val let = tickMap<UUID, Let>(LET_TICKS)
     private val sheared = tickSet<UUID>(SHEAR_TICKS)
 
-    private class Let(val from: HolderId, val by: HolderId)
+    private class Let(val from: HolderId, val by: HolderId, val made: Boolean)
 
     /**
      * An item that just appeared [at] this point. [thrower] threw it, [owner] alone may take it.
@@ -71,9 +72,10 @@ public class GroundCapture(
 
     /**
      * The item [pile], about to appear, comes from this holder, on account of [by].
+     * It [made] that itself, like an egg, or had it all along.
      */
-    public fun letGo(pile: UUID, from: HolderId, by: HolderId = from) {
-        let.put(pile, Let(from, by))
+    public fun letGo(pile: UUID, from: HolderId, by: HolderId = from, made: Boolean = false) {
+        let.put(pile, Let(from, by, made))
     }
 
     public fun appeared(pile: Pile) {
@@ -192,7 +194,8 @@ public class GroundCapture(
 
     private fun credited(pile: Pile): Boolean {
         val let = let.remove(pile.uuid) ?: return false
-        credit(pile, let.from, let.by)
+        // A lead is dropped just like an egg, but it was tied to the mob
+        credit(pile, let.from, let.by, made = let.made && pile.goods.key != LEAD)
         return true
     }
 
@@ -281,20 +284,28 @@ public class GroundCapture(
         }
     }
 
-    private fun credit(pile: Pile, from: HolderId, by: HolderId) = toGround(
+    private fun credit(pile: Pile, from: HolderId, by: HolderId, made: Boolean = false) = toGround(
         pile = pile,
         from = from,
         cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.ENTITY_ACTION,
         by = by,
+        made = made,
     )
 
-    private fun toGround(pile: Pile, from: HolderId, cause: CauseKind, by: HolderId?) = material.changeNow(
+    private fun toGround(
+        pile: Pile,
+        from: HolderId,
+        cause: CauseKind,
+        by: HolderId?,
+        made: Boolean = false,
+    ) = material.changeNow(
         deed = Deed(cause, by, pile.at.block, pile.millis),
         deltas = listOf(
             HolderDelta(from, pile.goods.key, -pile.goods.count),
             HolderDelta(pile.ground, pile.goods.key, pile.goods.count),
         ),
         giver = from,
+        made = made,
     )
 
     private fun moved(cause: CauseKind, goods: Goods, many: Long, from: HolderId, to: HolderId) {

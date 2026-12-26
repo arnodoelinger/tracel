@@ -134,7 +134,7 @@ internal class MaterialRun(
                 val slots = entity.slots
                 if (slots != null) exchange.move(slots, rest, moves, layouts[holder].orEmpty())
                 else {
-                    // An egg out of a chicken: nothing to put it into, so it lies under the animal
+                    // Nothing to put it into, so it lies underneath
                     for ([key, delta] in rest) moves.short(key, -delta)
                     exchange.spill(rest, moves)
                 }

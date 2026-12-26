@@ -171,10 +171,10 @@ public class MaterialCapture(
 
     /**
      * [change] in a write of its own. [giver] had what it gave, whether the ledger
-     * knows or not.
+     * knows or not. If it [made] that itself, a rollback takes it out of the world.
      */
-    public fun changeNow(deed: Deed, deltas: List<HolderDelta>, giver: HolderId? = null) {
-        if (!after(deltas) { spills.record(deed, deltas, giver) }) spills.recordAt(deed, deltas, giver)
+    public fun changeNow(deed: Deed, deltas: List<HolderDelta>, giver: HolderId? = null, made: Boolean = false) {
+        if (!after(deltas) { spills.record(deed, deltas, giver, made) }) spills.recordAt(deed, deltas, giver, made)
     }
 
     /**

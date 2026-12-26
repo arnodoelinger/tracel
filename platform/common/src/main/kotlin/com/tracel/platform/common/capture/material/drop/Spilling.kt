@@ -91,14 +91,15 @@ public class Spilling(
     }
 
     /**
-     * Writes [deltas] on their own. [giver] had what it gave, whether the ledger knows or not.
+     * Writes [deltas] on their own. [giver] had what it gave, whether the ledger knows or not,
+     * or [made] it on the spot.
      */
-    internal fun recordAt(deed: Deed, deltas: List<HolderDelta>, giver: HolderId?) {
+    internal fun recordAt(deed: Deed, deltas: List<HolderDelta>, giver: HolderId?, made: Boolean) {
         if (deltas.isEmpty()) return
         // Owed before launch: click-then-rollback flush used to skip this write
         pending.launch {
             try {
-                unit.atomically { record(deed, deltas, giver) }
+                unit.atomically { record(deed, deltas, giver, made) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: IllegalStateException) {
@@ -110,8 +111,8 @@ public class Spilling(
         }
     }
 
-    internal suspend fun record(deed: Deed, deltas: List<HolderDelta>, giver: HolderId?) {
-        if (giver != null) {
+    internal suspend fun record(deed: Deed, deltas: List<HolderDelta>, giver: HolderId?, made: Boolean) {
+        if (giver != null && !made) {
             val leaving = LinkedHashMap<ItemKey, Long>()
             for ([holder, item, delta] in deltas) {
                 if (holder == giver && delta < 0L) leaving.merge(item, -delta, Long::plus)
@@ -119,7 +120,8 @@ public class Spilling(
             val missing = recorder.topUp(deed.unseen(), giver, leaving)
             for ([item, amount] in missing) differ.adjust(giver, item, amount)
         }
-        recorder.record(deed, deltas)
+        // Made and given in one transaction
+        recorder.record(deed, deltas) { made && it == giver }
     }
 
     private suspend fun settle(at: Place) = suspendCancellableCoroutine { waiting ->
