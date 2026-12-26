@@ -10,6 +10,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
+import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import com.mojang.brigadier.tree.CommandNode
@@ -21,28 +22,79 @@ import java.util.concurrent.CompletableFuture
 import java.util.function.Predicate
 
 /**
+ * Whether someone is offered a branch, by what they have the right to.
+ */
+public typealias Check = (may: (Permission) -> Boolean) -> Boolean
+
+/**
  * The command tree [root] describes, for a game whose command source is [S].
  *
  * The game keeps what it is given for as long as it runs, so every node asks [root] again
  * before it answers: a branch that is gone since then is not offered.
+ *
+ * Some games take only checks and arguments of their own making, so [allow] and [argument] turn ours
+ * into those. Where a game does not take our completions either, it is not told of them: [completing] is `false`.
  */
-public fun <S> brigadier(root: () -> Branch, caller: (S) -> Caller): LiteralArgumentBuilder<S> =
-    Grower(root, caller).grow(root(), emptyList()) as LiteralArgumentBuilder<S>
+public fun <S> brigadier(
+    root: () -> Branch,
+    caller: (S) -> Caller,
+    allow: (Check) -> Predicate<S> = { check -> Predicate { check(caller(it)::may) } },
+    argument: (Takes) -> ArgumentType<*> = ::argumentOf,
+    completing: Boolean = true,
+): LiteralArgumentBuilder<S> =
+    Grower(root, caller, allow, argument, completing).grow(root(), emptyList()) as LiteralArgumentBuilder<S>
 
-private class Grower<S>(private val root: () -> Branch, private val caller: (S) -> Caller) {
+/**
+ * What a client is told of the command [name] instead of [sent]: that anything may follow. It then asks
+ * the server for completions, or it would sort them itself and drop our tooltips.
+ */
+public fun <S> askingServer(
+    name: String,
+    sent: CommandNode<S>,
+    anything: ArgumentType<String> = StringArgumentType.greedyString(),
+    ask: SuggestionProvider<S> = SuggestionProvider { _, _ -> Suggestions.empty() },
+    may: Predicate<S> = sent.requirement,
+): LiteralCommandNode<S> =
+    LiteralArgumentBuilder.literal<S>(name).apply {
+        sent.command?.let { val _ = executes(it) }
+        val _ = requires(may)
+        val _ = then(
+            RequiredArgumentBuilder.argument<S, String>("command", anything)
+                .requires(may)
+                .executes { Command.SINGLE_SUCCESS }
+                .suggests(ask),
+        )
+    }.build()
+
+private fun argumentOf(takes: Takes): ArgumentType<*> = when (takes) {
+    Takes.WORD -> StringArgumentType.word()
+    Takes.TEXT -> StringArgumentType.string()
+    Takes.THE_REST -> StringArgumentType.greedyString()
+    Takes.NUMBER -> IntegerArgumentType.integer()
+    Takes.JOB -> LongArgumentType.longArg(1)
+}
+
+private class Grower<S>(
+    private val root: () -> Branch,
+    private val caller: (S) -> Caller,
+    private val allow: (Check) -> Predicate<S>,
+    private val argument: (Takes) -> ArgumentType<*>,
+    private val completing: Boolean,
+) {
     fun grow(branch: Branch, path: List<String>): ArgumentBuilder<S, *> {
         fun now(): Branch? = root().at(path)
 
         val node: ArgumentBuilder<S, *> = if (branch.takes == null) {
             TooltipBuilder<S>(branch.name, branch.tooltip)
         } else {
-            val argument = RequiredArgumentBuilder.argument<S, Any>(branch.name, typeOf(branch.takes))
-            if (branch.suggest != null) argument.suggests { ctx, builder ->
+            @Suppress("UNCHECKED_CAST")
+            val node = RequiredArgumentBuilder.argument<S, Any>(branch.name, argument(branch.takes) as ArgumentType<Any>)
+            if (completing && branch.suggest != null) node.suggests { ctx, builder ->
                 builder.reply(now()?.suggest?.invoke(caller(ctx.source), builder.remaining).orEmpty())
             }
-            argument
+            node
         }
-        node.requires { source -> now()?.visible(caller(source)) == true }
+        node.requires(allow { may -> now()?.visible(may) == true })
         if (branch.work != null) node.executes { ctx ->
             Telemetry.command(wordsOf(ctx))
             val typed = ctx.nodes.map { it.node }.filterNot { it is LiteralCommandNode<*> }
@@ -58,15 +110,6 @@ private class Grower<S>(private val root: () -> Branch, private val caller: (S) 
         ctx.nodes.map { it.node }.filterIsInstance<LiteralCommandNode<*>>().drop(1)
             .joinToString(" ") { it.literal }
             .ifEmpty { "help" }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun typeOf(takes: Takes): ArgumentType<Any> = when (takes) {
-        Takes.WORD -> StringArgumentType.word()
-        Takes.TEXT -> StringArgumentType.string()
-        Takes.THE_REST -> StringArgumentType.greedyString()
-        Takes.NUMBER -> IntegerArgumentType.integer()
-        Takes.JOB -> LongArgumentType.longArg(1)
-    } as ArgumentType<Any>
 }
 
 // Brigadier's own literals cannot have a tooltip

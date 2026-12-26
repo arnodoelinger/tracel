@@ -1,7 +1,10 @@
 package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.HitActor
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
+import com.tracel.platform.paper.listener.support.recentExplosionNear
 import org.bukkit.entity.*
 import org.bukkit.entity.minecart.ExplosiveMinecart
 import org.bukkit.event.entity.EntityExplodeEvent
@@ -36,13 +39,8 @@ fun RedstoneTrigger.explosionActor(entity: Entity): HolderId? {
 private fun RedstoneTrigger.blameStep(entity: Entity): Blame = when (entity) {
     is TNTPrimed -> when (val source = entity.source) {
         null -> Blame.Found(
-            recentPressNear(
-                entity.world,
-                entity.location.blockX,
-                entity.location.blockY,
-                entity.location.blockZ
-            )
-                ?: HitActor.builderOf(entity)
+            recentPressNear(entity.toBlockPos())
+                ?: entity.madeBy
                 ?: recentExplosionNear(entity.location)
         )
 
@@ -55,7 +53,7 @@ private fun RedstoneTrigger.blameStep(entity: Entity): Blame = when (entity) {
     is Fireball -> when (val shooter = entity.shooter) {
         is Player -> Blame.Found(HolderId.Player(shooter.uniqueId))
         is Entity -> Blame.Via(shooter)
-        else -> Blame.Found(HitActor.builderOf(entity))
+        else -> Blame.Found(entity.madeBy)
     }
 
     is Player -> Blame.Found(HolderId.Player(entity.uniqueId))
@@ -63,6 +61,6 @@ private fun RedstoneTrigger.blameStep(entity: Entity): Blame = when (entity) {
         HitActor.of(entity) ?: recentExplosionNear(entity.location)
     )
 
-    is Wither -> Blame.Found(HitActor.builderOf(entity))
+    is Wither -> Blame.Found(entity.madeBy)
     else -> Blame.Found(null)
 }

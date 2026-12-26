@@ -4,8 +4,6 @@ import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import java.util.*
-import org.bukkit.entity.Entity as BukkitEntity
-import org.bukkit.entity.Player as BukkitPlayer
 
 /**
  * Who did something.
@@ -45,18 +43,4 @@ public sealed interface Actor {
      * Nobody: fire, water, growth, the world being the world.
      */
     public data object Natural : Actor
-
-    public companion object {
-        @JvmStatic
-        public fun of(entity: BukkitEntity): Actor =
-            if (entity is BukkitPlayer) Player(entity.uniqueId) else Entity(entity.uniqueId)
-    }
 }
-
-/**
- * This entity as an [Actor].
- *
- * @since 1.0.x
- */
-@Unstable
-public val BukkitEntity.actor: Actor get() = Actor.of(this)

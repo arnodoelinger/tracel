@@ -61,7 +61,11 @@ fun AbstractArrow.isReclaimable(): Boolean = pickupStatus == AbstractArrow.Picku
 fun Entity.hullItemKey(): ItemKey? {
     val material = Material.matchMaterial(type.key.toString()) ?: return null
     if (!material.isItem) return null
-    return ItemStack(material).toItemKey()
+    val stack = ItemStack(material)
+    // The game gives its name to what a boat, a cart or a stand leaves
+    val name = if (this is Vehicle || this is ArmorStand) customName() else null
+    if (name != null) stack.editMeta { it.customName(name) }
+    return stack.toItemKey()
 }
 
 /**

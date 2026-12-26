@@ -80,7 +80,7 @@ public class Branch internal constructor(
         this.work = work
     }
 
-    internal fun visible(caller: Caller): Boolean = open() && (permission == null || caller.may(permission))
+    internal fun visible(may: (Permission) -> Boolean): Boolean = open() && (permission == null || may(permission))
 
     internal fun at(path: List<String>): Branch? =
         path.fold(this as Branch?) { branch, name -> branch?.children?.firstOrNull { it.name == name } }

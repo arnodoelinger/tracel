@@ -131,7 +131,9 @@ class StoredRollbackJobs(
     override suspend fun settled(id: RollbackJobId, status: RollbackStatus) {
         storage.write {
             if (get(Tag.RB_OPEN[id.raw])?.let(::statusIn) != status) return@write
-            if (status == RollbackStatus.UNDONE) forget(id) else delete(Tag.RB_OPEN[id.raw])
+            if (status == RollbackStatus.UNDONE) return@write forget(id)
+            delete(Tag.RB_OPEN[id.raw])
+            forgetServed(id)
         }
     }
 
@@ -384,9 +386,14 @@ class StoredRollbackJobs(
             Tag.APPLIED[Keys.PROGRESS_ROLLBACK, id.raw], Tag.APPLIED[Keys.PROGRESS_INVOLUTION, id.raw],
         )
         prefixes.forEach { deleteUnder(it) }
+        forgetServed(id)
         delete(Tag.RB_JOB[id.raw])
         delete(Tag.RB_RECENT[id.raw])
         delete(Tag.RB_OPEN[id.raw])
+    }
+
+    private fun StorageUnit.forgetServed(id: RollbackJobId) {
+        for (kind in Keys.ROLLBACK_TOOK..Keys.UNDO_GAVE) deleteUnder(Tag.APPLIED[kind, id.raw])
     }
 
     private fun StorageUnit.deleteUnder(prefix: ByteArray) {

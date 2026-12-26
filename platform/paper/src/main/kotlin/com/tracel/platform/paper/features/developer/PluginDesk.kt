@@ -1,10 +1,11 @@
 package com.tracel.platform.paper.features.developer
 
 import com.tracel.engine.store.admin.StoreWorkbench
-import com.tracel.platform.paper.TracelPlugin
-import org.bukkit.Bukkit
+import com.tracel.platform.common.command.developer.DeveloperBench
 import com.tracel.platform.common.command.developer.DeveloperDesk
 import com.tracel.platform.common.command.tree.Caller
+import com.tracel.platform.paper.TracelPlugin
+import org.bukkit.Bukkit
 
 /**
  * [DeveloperDesk] over [plugin]. There is no [bench] while it is stopped.

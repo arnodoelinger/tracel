@@ -2,12 +2,11 @@ package com.tracel.api.write
 
 import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
+import com.tracel.api.item.GameItem
 import com.tracel.api.result.Res
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
-import org.bukkit.block.data.BlockData
-import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemStack
+import java.util.*
 
 /**
  * Changing the world through `Tracel`, for a plugin granted `attribute`.
@@ -18,8 +17,8 @@ import org.bukkit.inventory.ItemStack
  * Example:
  * ```
  * with(attribution) {
- *     arenaFloor.forEach { it.set(sand) }
- *     winner.give(trophy, by = winner.actor)
+ *     arenaFloor.forEach { it.set("minecraft:sand") }
+ *     give(winner, trophy, by = Actor.Player(winner))
  * }
  * ```
  *
@@ -32,17 +31,19 @@ import org.bukkit.inventory.ItemStack
 @Unstable
 public interface Attribution {
     /**
-     * Sets this block to [data], on the region that owns it, and writes the change down.
+     * Sets this block to [state], as `minecraft:lever[powered=true]`, and writes the change down.
+     *
+     * [WriteError.Unsupported] when the server knows no such block.
      */
-    public suspend fun BlockPlace.set(data: BlockData, by: Actor? = null): Res<Unit, WriteError>
+    public suspend fun BlockPlace.set(state: String, by: Actor? = null): Res<Unit, WriteError>
 
     /**
-     * Puts [stack] into this player's inventory and writes down that it came
+     * Puts [item] into the inventory of [player] and writes down that it came
      * from the plugin.
      *
      * What did not fit is not given; the answer is how many that were.
      */
-    public suspend fun Player.give(stack: ItemStack, by: Actor? = null): Res<Int, WriteError>
+    public suspend fun give(player: UUID, item: GameItem, by: Actor? = null): Res<Int, WriteError>
 
     /**
      * Writes down an event of the plugin's own, found in lookups and as

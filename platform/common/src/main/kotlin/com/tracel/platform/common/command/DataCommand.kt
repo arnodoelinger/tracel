@@ -20,6 +20,7 @@ public class DataCommand(
     scope: CoroutineScope,
     admin: Admin,
     server: GameServer,
+    migrates: Boolean = true,
 ) {
     private val migration = Migrate(scope, admin)
 
@@ -27,7 +28,7 @@ public class DataCommand(
         run { it.caller.usage("data") }
         this += Export(scope, admin).branch
         this += Import(scope, admin).branch
-        this += migration.branch
+        if (migrates) this += migration.branch
         this += Purge(scope, admin, server).branch
     }
 

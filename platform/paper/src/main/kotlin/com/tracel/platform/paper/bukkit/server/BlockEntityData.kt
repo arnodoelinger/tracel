@@ -1,6 +1,8 @@
 package com.tracel.platform.paper.bukkit.server
 
 import com.tracel.annotations.Unstable
+import com.tracel.platform.common.server.classes.ServerClass
+import com.tracel.platform.common.server.classes.ServerMethod
 import org.bukkit.block.Block
 import java.lang.reflect.Method
 

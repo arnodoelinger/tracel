@@ -2,10 +2,12 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.api.paper.place
+import com.tracel.platform.common.lookup.Inspector
+import com.tracel.platform.common.lookup.InspectorState
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.features.lookup.Inspector
+import com.tracel.platform.paper.command.PaperCaller
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.session.specifics.InspectorState
 import org.bukkit.entity.Player
 import org.bukkit.event.Cancellable
 import org.bukkit.event.block.Action
@@ -37,7 +39,7 @@ internal class InspectListener(
         val block = event.clickedBlock ?: return
         if (event.hand != EquipmentSlot.HAND) return
 
-        inspector.inspect(player, block)
+        inspector.inspect(PaperCaller(player), block.place)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -46,7 +48,7 @@ internal class InspectListener(
         event.isCancelled = true
         if (event.hand != EquipmentSlot.HAND) return
         val entity = event.rightClicked
-        inspector.inspect(event.player, entity.location.block, entity)
+        inspector.inspect(PaperCaller(event.player), entity.location.block.place, entity.uniqueId)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
@@ -64,7 +66,7 @@ internal class InspectListener(
         val player = event.damager as? Player ?: return
         if (!player.inspecting()) return
         event.isCancelled = true
-        inspector.inspect(player, event.entity.location.block, event.entity)
+        inspector.inspect(PaperCaller(player), event.entity.location.block.place, event.entity.uniqueId)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)

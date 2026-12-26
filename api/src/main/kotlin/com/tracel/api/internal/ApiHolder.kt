@@ -6,7 +6,6 @@ import com.tracel.api.access.AccessError
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.result.Res
-import org.bukkit.plugin.Plugin
 
 /**
  * What `Tracel` plugs in behind the API.
@@ -31,9 +30,9 @@ public interface ApiBackend {
     public fun session(name: String): TracelSession
 
     /**
-     * A connection for [plugin], whose own code asked for it.
+     * A connection for [plugin], if [caller] is its own code.
      */
-    public fun connect(plugin: Plugin): Res<TracelConnection, AccessError>
+    public fun connect(plugin: Any, caller: Class<*>?): Res<TracelConnection, AccessError>
 }
 
 /**

@@ -1,7 +1,6 @@
 package com.tracel.api.history
 
 import com.tracel.api.Unstable
-import org.bukkit.World
 import java.util.*
 
 /**
@@ -25,9 +24,9 @@ public interface LoggingRules {
     public val ignoredItems: Set<String>
 
     /**
-     * Whether records of [kind] are written in this world.
+     * Whether records of [kind] are written in [world].
      */
-    public fun World.logs(kind: RecordKind): Boolean
+    public fun logs(world: UUID, kind: RecordKind): Boolean
 
     /**
      * Whether what [player] does is kept out of history.

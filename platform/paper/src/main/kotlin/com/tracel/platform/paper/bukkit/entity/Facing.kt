@@ -1,9 +1,9 @@
 package com.tracel.platform.paper.bukkit.entity
 
 import com.tracel.engine.common.io.orLog
+import com.tracel.platform.common.util.geometry.facingFromPose
+import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockFace
-import com.tracel.platform.paper.util.geometry.facingFromPose
-import com.tracel.platform.paper.util.runtime.Tried
 import org.bukkit.entity.Hanging
 
 /**

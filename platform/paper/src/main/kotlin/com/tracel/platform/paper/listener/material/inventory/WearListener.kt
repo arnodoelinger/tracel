@@ -1,9 +1,10 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.platform.paper.bukkit.item.toItemKey
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.items.isLedgered
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import org.bukkit.entity.Player
 import org.bukkit.event.player.PlayerItemDamageEvent
 import org.bukkit.event.player.PlayerItemMendEvent
@@ -21,9 +22,9 @@ class WearListener(capture: EventCapture) : TracelListener(capture) {
     fun onMend(event: PlayerItemMendEvent) = worn(event.player, event.item, -event.repairAmount)
 
     private fun worn(player: Player, item: ItemStack, by: Int) {
-        if (by == 0 || !player.isLedgeredHolder()) return
+        if (by == 0 || !player.isLedgered) return
         val before = (item.itemMeta as? Damageable)?.damage ?: return
         val after = (before + by).coerceIn(0, item.type.maxDurability.toInt())
-        if (after != before) material.worn(player, item, before, after)
+        if (after != before) material.worn(player.pockets(), item.toItemKey(), before, after)
     }
 }

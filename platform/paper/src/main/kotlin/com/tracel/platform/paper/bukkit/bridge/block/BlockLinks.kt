@@ -20,17 +20,9 @@ fun Block.toHolderId(): HolderId.Block {
 }
 
 /**
- * When this half is the owner, the partner that should absorb remaining
- * cargo after this block breaks. None if this is the lesser half.
+ * The other half of a large chest.
  */
-fun Block.accountMovesTo(): HolderId.Block? {
+fun Block.otherHalf(): HolderId.Block? {
     val other = DoubleChest.partner(this) ?: return null
-    if (other.x < x || other.z < z) return null
     return HolderId.Block(WorldId(other.world.uid), other.x, other.y, other.z)
 }
-
-/**
- * Holder identity for a placed block.
- */
-fun Block.toPlacedBlockId(): HolderId.PlacedBlock =
-    HolderId.PlacedBlock(WorldId(world.uid), x, y, z)

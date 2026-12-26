@@ -1,9 +1,6 @@
 package com.tracel.api.world
 
 import com.tracel.api.Unstable
-import org.bukkit.Server
-import org.bukkit.World
-import org.bukkit.block.Block
 import java.util.*
 
 /**
@@ -87,27 +84,3 @@ public sealed interface LookupArea {
         public fun of(place: BlockPlace): LookupArea = Cube(place, place)
     }
 }
-
-/**
- * Just this block.
- *
- * @since 1.0.x
- */
-@Unstable
-public val Block.area: LookupArea get() = LookupArea.of(place)
-
-/**
- * All of this world.
- *
- * @since 1.0.x
- */
-@Unstable
-public val World.area: LookupArea get() = LookupArea.World(uid)
-
-/**
- * Every world of this server.
- *
- * @since 1.0.x
- */
-@Unstable
-public val Server.area: LookupArea get() = LookupArea.Server

@@ -5,6 +5,7 @@ plugins {
 kotlin {
     compilerOptions {
         optIn.addAll("com.tracel.api.Unstable", "com.tracel.api.Internal")
+        optIn.add("kotlin.ExperimentalStdlibApi") // JvmExposeBoxed
     }
 }
 
@@ -21,7 +22,10 @@ dependencies {
     api(project(":api"))
     api(project(":engine"))
     api(libs.kotlinx.coroutines.core)
+    api(libs.caffeine)
     implementation(libs.tomlj)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(testFixtures(project(":engine")))
     for (library in game) {
         compileOnly(library)
         testImplementation(library)

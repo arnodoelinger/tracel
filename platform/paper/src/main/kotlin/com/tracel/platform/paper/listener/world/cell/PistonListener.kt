@@ -2,19 +2,17 @@ package com.tracel.platform.paper.listener.world.cell
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Unstable
-import com.tracel.engine.common.UnitOfWork
-import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
-import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.items.PistonCapture
+import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.fluid.freezesWaterBeside
 import com.tracel.platform.paper.cartridges.fluid.waterBeside
 import com.tracel.platform.paper.cartridges.mechanics.isMovingPiston
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Directional
@@ -29,8 +27,7 @@ private const val PISTON_SETTLE_TICKS = 3L
  */
 class PistonListener(
     capture: EventCapture,
-    private val unit: UnitOfWork,
-    private val repo: LotRepository,
+    private val pistons: PistonCapture,
     private val redstoneTriggers: RedstoneTrigger,
 ) : TracelListener(capture) {
     @Observes
@@ -49,30 +46,17 @@ class PistonListener(
             add(piston.getRelative(facing))
             addAll(frozen)
         }
-        val by = redstoneTriggers.recentPressNear(piston.world, piston.x, piston.y, piston.z)
+        val by = redstoneTriggers.recentPressNear(piston.toBlockPos())
         val cause = if (by is HolderId.Player) CauseKind.PLAYER_ACTION else CauseKind.NATURAL
         shape.reread(ActionKind.BLOCK_CHANGE, cause, by, touched.distinct(), delayTicks = PISTON_SETTLE_TICKS) {
             !it.after.isMovingPiston()
         }
-        if (blocks.isEmpty()) return
-
-        // Farthest first or the near account merges into the still-occupied far one.
-        // Relocate same tick as capture: a tick early, rollback looked one block behind.
-        val ordered = blocks.sortedByDescending { it.distanceAlong(piston, direction) }
-        val moves = ordered.map { it.toHolderId() to it.getRelative(direction).toHolderId() }
-        val placed = ordered.map { it.toPlacedBlockId() to it.getRelative(direction).toPlacedBlockId() }
-
-        // Owed until relocate finishes; a lookup in the window sees a half-pushed ledger
-        later(piston.location) {
-            owing {
-                unit.atomically {
-                    for ([from, to] in moves) repo.relocate(from, to)
-                    for ([from, to] in placed) repo.relocate(from, to)
-                }
-            }
-        }
+        pistons.moved(
+            at = piston.toBlockPos(),
+            blocks = blocks.map { it.toBlockPos() },
+            dx = direction.modX,
+            dy = direction.modY,
+            dz = direction.modZ,
+        )
     }
-
-    private fun Block.distanceAlong(origin: Block, direction: BlockFace): Int =
-        (x - origin.x) * direction.modX + (y - origin.y) * direction.modY + (z - origin.z) * direction.modZ
 }

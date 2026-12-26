@@ -3,11 +3,12 @@ package com.tracel.platform.paper.listener.session
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
 import com.tracel.engine.model.holder.HolderId
+import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.paper.bukkit.item.toHolderId
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.guard.FreezeGuard
 import org.bukkit.entity.Player
+import org.bukkit.event.Cancellable
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.entity.ItemMergeEvent
 import org.bukkit.event.inventory.InventoryClickEvent
@@ -56,4 +57,11 @@ class FreezeGuardListener(capture: EventCapture, private val frozen: FreezeGuard
     private fun frozenPlayer(player: Player?): Boolean = player != null && frozen(HolderId.Player(player.uniqueId))
 
     private fun frozen(holder: HolderId?): Boolean = holder != null && frozen isFrozen holder
+}
+
+/**
+ * Cancels [event] when it touches [holder] and [holder] is frozen.
+ */
+internal fun FreezeGuard.cancelIfFrozen(holder: HolderId?, event: Cancellable) {
+    if (holder != null && isFrozen(holder)) event.isCancelled = true
 }

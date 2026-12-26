@@ -1,0 +1,8 @@
+package com.tracel.platform.common.integration.coreprotect.codes
+
+internal val EXPLOSIVE = setOf(
+    "tnt", "creeper", "explosion", "end_crystal", "ender_crystal", "wither", "wither_skull", "fireball",
+    "ghast", "tnt_minecart", "bed", "respawn_anchor", "enderdragon", "ender_dragon", "wind_charge",
+)
+
+internal val MOB_ALIASES = mapOf("enderdragon" to "ender_dragon", "ender_crystal" to "end_crystal")

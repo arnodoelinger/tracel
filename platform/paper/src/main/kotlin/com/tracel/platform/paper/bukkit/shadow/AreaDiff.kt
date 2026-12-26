@@ -5,8 +5,9 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockShape
-import com.tracel.platform.paper.bukkit.shadow.chunk.SectionHandles
-import com.tracel.platform.paper.bukkit.shadow.chunk.SectionShadow
+import com.tracel.platform.common.shadow.chunk.SectionHandles
+import com.tracel.platform.common.shadow.chunk.SectionShadow
+import com.tracel.platform.paper.bukkit.server.ServerStates
 import org.bukkit.Bukkit
 import org.bukkit.World
 
@@ -26,7 +27,7 @@ internal object AreaDiff {
         val copies = ArrayList<ChunkShadow>()
         for (x in cx - radius..cx + radius) for (z in cz - radius..cz + radius) {
             if (!Bukkit.isOwnedByCurrentRegion(world, x, z)) continue
-            val live = handles.chunk(world, x, z) ?: continue
+            val live = handles.chunk(ServerStates.levelOf(world), x, z) ?: continue
             val sections = handles.sections(live)
             copies += ChunkShadow(
                 world.uid, x, z, handles.minSectionY(live),
@@ -36,7 +37,7 @@ internal object AreaDiff {
         val id = WorldId(world.uid)
         return {
             copies.flatMap { copy ->
-                val live = handles.chunk(world, copy.x, copy.z) ?: return@flatMap emptyList()
+                val live = handles.chunk(ServerStates.levelOf(world), copy.x, copy.z) ?: return@flatMap emptyList()
                 copy.look(handles, live) { _, _ -> false }
                 copy.settle().map { it.edit(id, copy.x, copy.z) }
             }

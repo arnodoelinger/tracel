@@ -6,13 +6,14 @@ import com.mojang.brigadier.RedirectModifier
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.tree.CommandNode
 import com.tracel.annotations.Unstable
-import com.tracel.platform.paper.bukkit.server.ServerField
-import com.tracel.platform.paper.bukkit.server.ServerMethod
+import com.tracel.platform.common.capture.blame.CommandRun
+import com.tracel.platform.common.server.classes.ServerField
+import com.tracel.platform.common.server.classes.ServerMethod
 import io.papermc.paper.command.brigadier.CommandSourceStack
 
 private class Blamed(val original: RedirectModifier<CommandSourceStack>) : RedirectModifier<CommandSourceStack> {
     override fun apply(context: CommandContext<CommandSourceStack>): Collection<CommandSourceStack> =
-        CommandRun.during(CommandRun.of(context.source.sender)) { original.apply(context) }
+        CommandRun.during(context.source.sender.commandRun()) { original.apply(context) }
 }
 
 private val executor = CommandNode::class.java.getDeclaredField("command").apply { isAccessible = true }

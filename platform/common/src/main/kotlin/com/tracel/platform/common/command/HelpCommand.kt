@@ -13,7 +13,7 @@ import net.kyori.adventure.text.Component
  */
 internal fun helpCommand(branches: List<Branch>, version: String, authors: List<String>): Branch = command("help") {
     run { call ->
-        val topics = SHOWN.filter { name -> branches.any { it.name == name && it.visible(call.caller) } }
+        val topics = SHOWN.filter { name -> branches.any { it.name == name && it.visible(call.caller::may) } }
         call.caller.say(
             newlines(
                 listOf(

@@ -1,6 +1,6 @@
 package com.tracel.platform.common.command
 
-import com.tracel.api.admin.Admin
+import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.AutoPurgeStatus
 import com.tracel.api.admin.PurgeCategory
 import com.tracel.api.admin.StoreStatus
@@ -29,16 +29,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * `/tracel status`. A [development] build says it is one.
+ * `/tracel status`, as [read] finds it. A [development] build says it is one.
  */
 public fun statusCommand(
     scope: CoroutineScope,
-    admin: Admin,
+    read: suspend () -> Res<StoreStatus, AdminError>,
     development: Boolean,
 ): Branch = command("status", Permission.STATUS) {
     run { call ->
         scope.launch {
-            when (val status = admin.status()) {
+            when (val status = read()) {
                 is Res.Ok -> call.caller.tell(status.value, development)
                 is Res.Err ->
                     call.caller.failed("status.failed", Component.text(status.error.describe()), tr("common.hint.unknown"))

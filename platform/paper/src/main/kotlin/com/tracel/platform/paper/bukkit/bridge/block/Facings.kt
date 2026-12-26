@@ -1,6 +1,6 @@
 package com.tracel.platform.paper.bukkit.bridge.block
 
-import com.tracel.platform.paper.util.geometry.Facing
+import com.tracel.platform.common.util.geometry.Facing
 import org.bukkit.block.BlockFace
 
 /**

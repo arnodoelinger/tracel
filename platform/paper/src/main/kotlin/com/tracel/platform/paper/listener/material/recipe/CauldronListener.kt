@@ -4,9 +4,9 @@ import com.tracel.annotations.Observes
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.ActionKind
+import com.tracel.platform.common.capture.blame.causeOr
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.flow.causeOr
 import org.bukkit.entity.Player
 import org.bukkit.event.block.CauldronLevelChangeEvent
 
@@ -26,6 +26,6 @@ class CauldronListener(capture: EventCapture) : TracelListener(capture) {
             blocks = listOf(event.block),
         )
         if (player == null) return
-        material.reads.scheduleReconcile(player)
+        material.reads.scheduleReconcile(player.pockets())
     }
 }

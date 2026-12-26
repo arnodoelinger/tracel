@@ -4,11 +4,10 @@ import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.BlockPlace
-import org.bukkit.block.data.BlockData
-import org.bukkit.entity.Player
+import java.util.*
 
 /**
- * Writing down what no `Bukkit` event reports.
+ * Writing down what the server reports to nobody.
  *
  * An addon never listens for raw events to log them; it tells `Tracel` here,
  * and `Tracel` keeps the order with everything else it captures.
@@ -26,10 +25,10 @@ public interface AddonRecorder {
      *
      * @return what [action] returned
      */
-    public fun <T> watching(holder: ItemHolder.Custom, player: Player? = null, action: () -> T): T
+    public fun <T> watching(holder: ItemHolder.Custom, player: UUID? = null, action: () -> T): T
 
     /**
-     * A batch of block changes no `Bukkit` event will report, written down as [by]'s doing.
+     * A batch of block changes nobody will report, written down as [by]'s doing.
      * It also flushes on its own when the addon is disabled.
      */
     public fun batch(by: Actor): BlockBatch
@@ -45,11 +44,11 @@ public interface AddonRecorder {
 @Unstable
 public interface BlockBatch : AutoCloseable {
     /**
-     * [place] went from [before] to [after].
+     * [place] went from [before] to [after], both as `minecraft:lever[powered=true]`.
      *
      * A place noted twice is one change: the first before, the last after.
      */
-    public fun block(place: BlockPlace, before: BlockData, after: BlockData)
+    public fun block(place: BlockPlace, before: String, after: String)
 
     /**
      * Writes down everything noted so far.

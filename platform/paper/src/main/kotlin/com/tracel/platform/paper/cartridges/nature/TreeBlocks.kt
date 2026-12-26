@@ -2,8 +2,6 @@ package com.tracel.platform.paper.cartridges.nature
 
 import org.bukkit.Material
 import org.bukkit.Tag
-import org.bukkit.block.data.BlockData
-import org.bukkit.block.data.type.Leaves
 
 private val GROWN_ON_TREES = setOf(
     Material.VINE,
@@ -13,25 +11,18 @@ private val GROWN_ON_TREES = setOf(
     Material.PALE_HANGING_MOSS,
     Material.CREAKING_HEART,
     Material.SHROOMLIGHT,
-    Material.MUSHROOM_STEM,
-    Material.RED_MUSHROOM_BLOCK,
-    Material.BROWN_MUSHROOM_BLOCK,
 )
-
-internal const val LEAF_MAX_DISTANCE: Int = 7
+private val HUGE_MUSHROOM = setOf(Material.MUSHROOM_STEM, Material.RED_MUSHROOM_BLOCK, Material.BROWN_MUSHROOM_BLOCK)
 
 /**
  * Whether this material is a log leaves count their distance from.
  */
 internal fun Material.isLog(): Boolean = Tag.LOGS.isTagged(this)
 
-/**
- * Whether [data] is part of a tree: a log or leaves.
- */
-internal fun isTreePart(data: BlockData): Boolean = data.material.isLog() || data is Leaves
+internal fun Material.isHugeMushroom(): Boolean = this in HUGE_MUSHROOM
 
 /**
  * Whether this material comes with a tree or a huge mushroom when a world is generated.
  */
 internal fun Material.growsWithTrees(): Boolean =
-    isLog() || Tag.LEAVES.isTagged(this) || Tag.WART_BLOCKS.isTagged(this) || this in GROWN_ON_TREES
+    Tag.COMPLETES_FIND_TREE_TUTORIAL.isTagged(this) || isHugeMushroom() || this in GROWN_ON_TREES

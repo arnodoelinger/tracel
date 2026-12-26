@@ -2,6 +2,7 @@ package com.tracel.platform.paper.bukkit.server
 
 import com.tracel.annotations.Unstable
 import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.server.classes.ServerClass
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import java.lang.reflect.Constructor

@@ -2,8 +2,8 @@ package com.tracel.platform.paper.listener.session
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
+import com.tracel.platform.common.scrub.Scrubs
 import com.tracel.platform.paper.capture.EventCapture
-import com.tracel.platform.paper.features.scrub.Scrubs
 import com.tracel.platform.paper.listener.TracelListener
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent
 import org.bukkit.entity.Player
@@ -24,29 +24,29 @@ internal class ScrubListener(capture: EventCapture, private val scrubs: Scrubs) 
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onWheel(event: PlayerItemHeldEvent) {
-        val scrub = scrubs.of(event.player) ?: return
+        val scrub = scrubs.of(event.player.uniqueId) ?: return
         event.isCancelled = true
         scrub.scroll(event.newSlot, event.player.isSneaking)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onSwap(event: PlayerSwapHandItemsEvent) {
-        val scrub = scrubs.of(event.player) ?: return
+        val scrub = scrubs.of(event.player.uniqueId) ?: return
         event.isCancelled = true
         scrub.toggle()
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onDrop(event: PlayerDropItemEvent) {
-        if (scrubs.of(event.player) == null) return
+        if (scrubs.of(event.player.uniqueId) == null) return
         event.isCancelled = true
-        scrubs.end(event.player)
+        scrubs.end(event.player.uniqueId)
     }
 
     @Observes(priority = Priority.LOWEST, ignoreCancelled = false)
     fun onInteract(event: PlayerInteractEvent) {
         if (event.action == Action.PHYSICAL) return
-        val scrub = scrubs.of(event.player) ?: return
+        val scrub = scrubs.of(event.player.uniqueId) ?: return
         event.isCancelled = true
         event.denyUse()
         scrub.touched()
@@ -75,7 +75,7 @@ internal class ScrubListener(capture: EventCapture, private val scrubs: Scrubs) 
 
     @Observes(priority = Priority.MONITOR, ignoreCancelled = false)
     fun onChunk(event: PlayerChunkLoadEvent) {
-        scrubs.of(event.player)?.sent(event.chunk.x, event.chunk.z)
+        scrubs.of(event.player.uniqueId)?.sent(event.chunk.x, event.chunk.z)
     }
 
     @Observes(priority = Priority.NORMAL, ignoreCancelled = false)
@@ -89,7 +89,7 @@ internal class ScrubListener(capture: EventCapture, private val scrubs: Scrubs) 
     }
 
     private inline fun held(player: Player, cancel: () -> Unit) {
-        val scrub = scrubs.of(player) ?: return
+        val scrub = scrubs.of(player.uniqueId) ?: return
         cancel()
         scrub.touched()
     }

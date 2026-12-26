@@ -1,6 +1,9 @@
 package com.tracel.platform.paper.bukkit.server
 
 import com.tracel.annotations.Unstable
+import com.tracel.platform.common.server.classes.ServerClass
+import com.tracel.platform.common.server.classes.ServerField
+import com.tracel.platform.common.server.classes.ServerMethod
 import org.bukkit.World
 import java.lang.reflect.Method
 import java.util.*
@@ -39,8 +42,6 @@ internal object BlockClock {
     private class Handles(val handle: Method, val time: Method)
 
     private class LavaHandles(val handle: Method, val lava: Any, val delay: Method)
-
-    const val WATER_DELAY = 5
 
     /**
      * Ticks lava in [world] takes to answer a change beside it: the nether's is faster,

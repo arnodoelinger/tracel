@@ -11,11 +11,11 @@ import com.tracel.engine.model.world.entity.EntityShape
 import com.tracel.engine.model.world.entity.EntityTypeKey
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
 import com.tracel.engine.support.Fixtures
-import com.tracel.platform.paper.cartridges.common.AIR
-import kotlinx.coroutines.test.runTest
+import com.tracel.platform.common.capture.AIR
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.*
+import kotlinx.coroutines.test.runTest
 
 class FluidFreezeTest {
     private val world = Fixtures.world

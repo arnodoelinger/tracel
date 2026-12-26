@@ -13,7 +13,6 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
 import net.kyori.adventure.text.minimessage.translation.Argument
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
 import java.util.*
 import kotlin.math.abs
@@ -66,7 +65,7 @@ public fun newlines(vararg parts: ComponentLike): Component = Component.join(Joi
 public fun Component.plainEnglish(): String = plain(Locale.ENGLISH)
 
 public fun Component.plain(locale: Locale): String =
-    PlainTextComponentSerializer.plainText().serialize(GlobalTranslator.render(this, locale))
+    Messages.words.serialize(GlobalTranslator.render(this, locale))
 
 public fun String.titleWords(vararg separators: Char): String =
     split(*separators).filter(String::isNotEmpty).joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) }

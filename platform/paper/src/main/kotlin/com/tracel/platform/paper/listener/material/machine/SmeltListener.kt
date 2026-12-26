@@ -2,28 +2,31 @@ package com.tracel.platform.paper.listener.material.machine
 
 import com.tracel.annotations.Observes
 import com.tracel.annotations.Priority
-import com.tracel.engine.capture.Deed
 import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
+import com.tracel.platform.common.capture.guard.FreezeGuard
+import com.tracel.platform.common.capture.items.MachineCapture
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.ledger.cargoTotals
+import com.tracel.platform.paper.bukkit.ledger.cargoSlots
 import com.tracel.platform.paper.capture.EventCapture
+import com.tracel.platform.paper.capture.items.CargoStock
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.guard.FreezeGuard
+import com.tracel.platform.paper.listener.session.cancelIfFrozen
 import org.bukkit.block.Block
 import org.bukkit.event.Cancellable
 import org.bukkit.event.block.BlockCookEvent
 import org.bukkit.event.inventory.BrewEvent
+import org.bukkit.event.inventory.BrewingStandFuelEvent
 import org.bukkit.event.inventory.FurnaceBurnEvent
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Smelt event listener.
  */
-class SmeltListener(capture: EventCapture, private val frozen: FreezeGuard) : TracelListener(capture) {
-    private val queued = ConcurrentHashMap.newKeySet<HolderId>()
-
+class SmeltListener(
+    capture: EventCapture,
+    private val machines: MachineCapture,
+    private val frozen: FreezeGuard,
+) : TracelListener(capture) {
     @Observes(priority = Priority.HIGHEST)
     fun holdCookWhileRestoring(event: BlockCookEvent) = holdWhileRestoring(event.block, event)
 
@@ -44,19 +47,11 @@ class SmeltListener(capture: EventCapture, private val frozen: FreezeGuard) : Tr
     fun onBurn(event: FurnaceBurnEvent) = afterTick(event.block, CauseKind.NATURAL)
 
     @Observes
+    fun onFuel(event: BrewingStandFuelEvent) = afterTick(event.block, CauseKind.NATURAL)
+
+    @Observes
     fun onBrew(event: BrewEvent) = afterTick(event.block, CauseKind.CRAFT)
 
-    private fun afterTick(block: Block, cause: CauseKind) {
-        val holder = block.toHolderId()
-        val at = block.toBlockPos()
-
-        if (!queued.add(holder)) return
-        later(block.location) {
-            queued.remove(holder)
-
-            if (material.reads.reconcilePending(holder)) return@later
-            val totals = block.cargoTotals()
-            if (totals != null) material.reads.reconcile(Deed(cause, at = at), holder, totals)
-        }
-    }
+    private fun afterTick(block: Block, cause: CauseKind) =
+        machines.cooked(block.toBlockPos(), cause) { block.takeIf { it.cargoSlots() != null }?.let(::CargoStock) }
 }

@@ -4,22 +4,19 @@ import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
-import com.tracel.engine.store.admin.ImportInterrupted
-import com.tracel.engine.store.admin.StoreFormatException
+import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.tree.tracelTree
-import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.startup.isRefusal
+import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
 import com.tracel.platform.paper.bukkit.server.killServer
 import com.tracel.platform.paper.bukkit.server.serverIsStopping
 import com.tracel.platform.paper.capture.CommandCapture
-import com.tracel.platform.common.command.developerCommand
-import com.tracel.platform.paper.features.developer.PluginDesk
 import com.tracel.platform.paper.command.registerCommands
-import com.tracel.platform.paper.services.CriticalDiskSpace
-import com.tracel.platform.paper.startup.DeveloperFlagMissing
+import com.tracel.platform.paper.features.developer.PluginDesk
+import com.tracel.platform.paper.startup.PaperPlatform
 import com.tracel.platform.paper.startup.TracelRuntime
 import com.tracel.platform.paper.startup.enableTracel
-import com.tracel.platform.paper.util.runtime.stopping
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
@@ -37,6 +34,8 @@ class TracelPlugin : JavaPlugin() {
     @Volatile
     private var stoppedOnPurpose: Boolean = false
 
+    private val platform by lazy { PaperPlatform(this) { stoppedOnPurpose } }
+
     // All there is of the command while a developer has it stopped
     private val stopped by lazy {
         tracelTree(
@@ -52,9 +51,7 @@ class TracelPlugin : JavaPlugin() {
         try {
             open()
         } catch (failure: Throwable) {
-            if (failure is CriticalDiskSpace || failure is StoreFormatException || failure is ImportInterrupted || failure is DeveloperFlagMissing) logger.severe(
-                failure.message
-            )
+            if (failure.isRefusal) logger.severe(failure.message)
             else logger.log(Level.SEVERE, "Tracel failed to enable (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
             killServer(this)
             throw failure
@@ -99,28 +96,8 @@ class TracelPlugin : JavaPlugin() {
         logger.info("Tracel was started again by a developer.")
     }
 
-    /**
-     * Capture failure.
-     */
-    internal fun captureFailures() = CoroutineExceptionHandler { _, failure ->
-        Telemetry.error(failure)
-        logger.failed("Background task failed", failure)
-    }
-
-    /**
-     * If capture dies, kill the server.
-     */
-    internal fun haltIfCaptureDies(job: Job, what: String) {
-        job.invokeOnCompletion { failure ->
-            if (!isEnabled || stoppedOnPurpose || serverIsStopping()) return@invokeOnCompletion
-            if (failure == null) return@invokeOnCompletion
-            logger.log(Level.SEVERE, "Tracel's $what died (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
-            killServer(this)
-        }
-    }
-
     private fun open() {
-        val run = enableTracel(this)
+        val run = enableTracel(this, platform)
         runtime = run
         run.front.start()
     }

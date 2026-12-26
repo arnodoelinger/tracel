@@ -1,10 +1,12 @@
 package com.tracel.platform.paper.cartridges.cargo
 
+import com.tracel.engine.common.io.orLog
+import com.tracel.platform.common.capture.material.LecternPages
+import com.tracel.platform.common.util.runtime.Tried
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.ledger.CargoSlots
 import com.tracel.platform.paper.bukkit.ledger.CargoSurface
 import com.tracel.platform.paper.bukkit.world.push
-import com.tracel.platform.paper.listener.support.lectern.LecternPages
 import org.bukkit.block.BlockState
 import org.bukkit.block.Lectern
 import org.bukkit.inventory.ItemStack
@@ -39,6 +41,10 @@ private class LecternHeld(private val lectern: Lectern) : CargoSlots {
         val data = lectern.blockData as? LecternData ?: return
         data.setHasBook(book)
         lectern.blockData = data
-        if (lectern.isPlaced) lectern.push()
+        if (!lectern.isPlaced) return
+        lectern.push()
+        // Putting a book in opens it at page one
+        val page = if (book) LecternPages.take(lectern.toBlockPos()) ?: return else return
+        runCatching { (lectern.block.getState(false) as? Lectern)?.page = page }.orLog(Tried.BLOCK)
     }
 }

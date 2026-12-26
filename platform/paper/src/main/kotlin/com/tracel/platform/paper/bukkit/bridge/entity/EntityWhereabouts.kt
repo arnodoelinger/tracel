@@ -4,9 +4,9 @@ import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.WorldId
-import com.tracel.platform.paper.util.whereabouts.EntityWhereabouts
-import com.tracel.platform.paper.util.whereabouts.GroundWhereabouts
-import com.tracel.platform.paper.util.whereabouts.Spot
+import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
+import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
+import com.tracel.platform.common.util.whereabouts.Spot
 import org.bukkit.entity.Entity
 
 /**

@@ -3,8 +3,7 @@ package com.tracel.platform.paper.bukkit.inventory
 import com.tracel.platform.paper.bukkit.item.GameMaterial
 import com.tracel.platform.paper.bukkit.item.materialsOf
 import org.bukkit.Material
-
-internal val BREWING_FUEL: Material = Material.BLAZE_POWDER
+import org.bukkit.Tag
 
 internal const val BREWING_FUEL_CHARGES: Int = 20
 
@@ -20,7 +19,7 @@ internal enum class BrewingSlot(val slots: List<Int>) {
 
     companion {
         fun of(material: Material): BrewingSlot = when {
-            material == BREWING_FUEL -> FUEL
+            Tag.ITEMS_BREWING_FUEL.isTagged(material) -> FUEL
             material in BrewingBottle.materials -> BOTTLES
             else -> INGREDIENT
         }

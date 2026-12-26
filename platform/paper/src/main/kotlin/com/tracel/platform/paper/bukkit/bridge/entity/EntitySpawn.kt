@@ -2,13 +2,13 @@ package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.engine.common.io.orLog
 import com.tracel.engine.model.world.entity.*
+import com.tracel.platform.common.capture.nbt.EntityEssence
+import com.tracel.platform.common.util.geometry.anchorPoint
+import com.tracel.platform.common.util.geometry.facingFromPose
+import com.tracel.platform.common.util.runtime.Tried
+import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.paper.bukkit.entity.face
-import com.tracel.platform.paper.bukkit.entity.nbt.EntityEssence
 import com.tracel.platform.paper.bukkit.ledger.entity.stripCargo
-import com.tracel.platform.paper.util.geometry.anchorPoint
-import com.tracel.platform.paper.util.geometry.facingFromPose
-import com.tracel.platform.paper.util.runtime.Tried
-import com.tracel.platform.paper.util.runtime.Warnings
 import org.bukkit.*
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.*

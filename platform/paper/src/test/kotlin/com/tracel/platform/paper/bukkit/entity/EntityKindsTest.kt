@@ -1,9 +1,7 @@
 package com.tracel.platform.paper.bukkit.entity
 
-import com.tracel.platform.paper.bukkit.bridge.entity.SpawnKind
+import com.tracel.platform.common.capture.SpawnKind
 import com.tracel.platform.paper.bukkit.bridge.entity.kind
-import com.tracel.platform.paper.bukkit.bridge.entity.shouldLogRemoval
-import com.tracel.platform.paper.bukkit.bridge.entity.shouldLogSpawn
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason
 import org.bukkit.event.entity.EntityRemoveEvent
 import org.junit.jupiter.api.Assertions.*
@@ -156,3 +154,8 @@ class EntityKindsTest {
         assertTrue(shouldLogRemoval(cause, scenery = false, blamed = true)) { "a cured villager" }
     }
 }
+
+private fun shouldLogSpawn(reason: SpawnReason?): Boolean = reason.kind() != SpawnKind.WORLD
+
+private fun shouldLogRemoval(cause: EntityRemoveEvent.Cause, scenery: Boolean, blamed: Boolean): Boolean =
+    cause.kind().records(scenery, blamed)

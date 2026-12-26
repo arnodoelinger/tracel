@@ -19,7 +19,7 @@ java {
 }
 
 dependencies {
-    compileOnly(libs.paper.api)
+    compileOnly(libs.adventure.api)
     compileOnly(libs.kotlinx.coroutines.core)
 }
 

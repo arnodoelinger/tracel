@@ -1,7 +1,8 @@
 package com.tracel.platform.paper.listener.world.chronicle
 
 import com.tracel.annotations.Observes
-import com.tracel.platform.paper.bukkit.shadow.GenesisAudit
+import com.tracel.engine.model.world.WorldId
+import com.tracel.platform.common.shadow.GenesisAudit
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import org.bukkit.event.world.ChunkLoadEvent
@@ -15,5 +16,5 @@ internal class GenesisListener(capture: EventCapture, private val genesis: Genes
     }
 
     @Observes
-    fun onLoad(event: ChunkLoadEvent) = genesis.loaded(event.chunk, event.isNewChunk)
+    fun onLoad(event: ChunkLoadEvent) = event.chunk.let { genesis.loaded(WorldId(it.world.uid), it.x, it.z, event.isNewChunk) }
 }

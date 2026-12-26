@@ -2,8 +2,10 @@ package com.tracel.platform.paper.bukkit.bridge.entity
 
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
-import com.tracel.platform.paper.listener.support.cell.TouchCell
-import com.tracel.platform.paper.listener.support.redstone.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.paper.bukkit.bridge.block.spot
+import com.tracel.platform.paper.listener.support.recentExplosionNear
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
@@ -21,6 +23,12 @@ private val ENVIRONMENTAL = setOf(
     EntityDamageEvent.DamageCause.SUFFOCATION,
     EntityDamageEvent.DamageCause.DROWNING,
     EntityDamageEvent.DamageCause.FREEZE,
+)
+
+private val BURNS = setOf(
+    EntityDamageEvent.DamageCause.LAVA,
+    EntityDamageEvent.DamageCause.FIRE,
+    EntityDamageEvent.DamageCause.FIRE_TICK,
 )
 
 internal data class DamageBlame(val who: HolderId?, val cause: CauseKind)
@@ -42,13 +50,17 @@ internal fun RedstoneTrigger.damageBlame(event: EntityDamageEvent): DamageBlame 
     }
     if (event is EntityDamageByBlockEvent) {
         val block = event.damager
-        val who = block?.let { TouchCell.touched(it) }?.let(HolderId::Player)
+        val who = block?.let { TouchCell.touched(it.spot()) }?.let(HolderId::Player)
         return DamageBlame(who, if (blast) CauseKind.EXPLOSION else causeFor(who))
     }
     // Environmental damage has no damager; a block touched around the victim right before
     // is the only actor we have.
     if (event.cause !in ENVIRONMENTAL) return DamageBlame(null, CauseKind.NATURAL)
-    val who = TouchCell.hurt(event.entity, event.cause)?.let(HolderId::Player)
+    val who = TouchCell.hurt(
+        entity = event.entity.uniqueId,
+        feet = event.entity.location.block.spot(),
+        kind = if (event.cause in BURNS) "burn" else event.cause.name,
+    )?.let(HolderId::Player)
     return DamageBlame(who, causeFor(who))
 }
 

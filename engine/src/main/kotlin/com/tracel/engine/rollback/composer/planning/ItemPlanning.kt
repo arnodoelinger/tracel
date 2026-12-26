@@ -109,9 +109,14 @@ private fun MutableMap<LotId, HolderId>.rootedByTxn(txn: Transaction, lots: List
         val flow = txn.flows.getOrNull(flowIndex) ?: continue
         // Transform walk already unmakes it and returns the ingredient
         if (flow.kind == FlowKind.TRANSFORM_OUT || flow.isGapCorrection()) continue
-        rootedByFlow(lotId, flow.source, passedThrough, keepCargoOn)
+        val seenLate = flow.isSeenLate() && flow.destination !in passedThrough
+        rootedByFlow(lotId, if (seenLate) flow.destination else flow.source, passedThrough, keepCargoOn)
     }
 }
+
+// It was there before anybody looked, and there it stays
+private fun Flow.isSeenLate(): Boolean =
+    (source as? HolderId.Source)?.kind == SourceKind.WORLDGEN && destination !is HolderId.ItemEntity
 
 private fun Flow.isGapCorrection(): Boolean =
     (source as? HolderId.Source)?.kind == SourceKind.UNTRACKED_GAP ||

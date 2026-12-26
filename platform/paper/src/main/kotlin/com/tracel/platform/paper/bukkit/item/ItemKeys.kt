@@ -1,9 +1,8 @@
 package com.tracel.platform.paper.bukkit.item
 
-import com.github.benmanes.caffeine.cache.Cache
-import com.github.benmanes.caffeine.cache.Caffeine
 import com.tracel.engine.model.item.ContentHash
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.platform.common.capture.material.PendingItemForms
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta
@@ -15,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 private val PLAIN_BYTES = ConcurrentHashMap<Material, ByteArray>()
 private val NOT_AN_ITEM = ByteArray(0)
-private val KEYS: Cache<ItemStack, ItemKey> = Caffeine.newBuilder().maximumSize(16_384).build()
+private val KEYS = PendingItemForms.keysOf<ItemStack>()
 private val HEX = HexFormat.of()
 
 /**
@@ -52,11 +51,6 @@ fun ItemStack.toItemKey(): ItemKey {
         }
     }
 }
-
-/**
- * Keys decided before a purge would skip remembering their forms again.
- */
-internal fun forgetItemKeys() = KEYS.invalidateAll()
 
 private fun plainBytesOf(material: Material): ByteArray? =
     PLAIN_BYTES.computeIfAbsent(material) {

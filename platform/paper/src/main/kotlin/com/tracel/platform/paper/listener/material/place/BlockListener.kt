@@ -2,28 +2,19 @@ package com.tracel.platform.paper.listener.material.place
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import com.tracel.annotations.Observes
-import com.tracel.engine.capture.Deed
-import com.tracel.engine.model.cause.CauseKind
-import com.tracel.engine.model.holder.HolderId
+import com.tracel.platform.common.capture.blame.FluidCell
+import com.tracel.platform.common.capture.blame.TouchCell
+import com.tracel.platform.common.capture.items.PlacedCapture
+import com.tracel.platform.paper.bukkit.bridge.block.spot
 import com.tracel.platform.paper.bukkit.bridge.block.toBlockPos
 import com.tracel.platform.paper.bukkit.bridge.block.toHolderId
-import com.tracel.platform.paper.bukkit.bridge.block.toPlacedBlockId
 import com.tracel.platform.paper.bukkit.item.toItemKey
-import com.tracel.platform.paper.bukkit.item.toItemTotals
 import com.tracel.platform.paper.bukkit.ledger.cargoSlots
-import com.tracel.platform.paper.bukkit.ledger.snapshot
+import com.tracel.platform.paper.bukkit.ledger.cargoTotals
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.cartridges.fluid.holdsFreeFluid
 import com.tracel.platform.paper.cartridges.nature.isMeltingIcicle
 import com.tracel.platform.paper.listener.TracelListener
-import com.tracel.platform.paper.listener.support.cell.FluidCell
-import com.tracel.platform.paper.listener.support.cell.ReleasedCell
-import com.tracel.platform.paper.listener.support.cell.TouchCell
-import com.tracel.platform.paper.listener.support.drop.BlockRelease
-import com.tracel.platform.paper.listener.support.flow.CREATIVE_SINK
-import com.tracel.platform.paper.listener.support.flow.CREATIVE_SOURCE
-import com.tracel.platform.paper.listener.support.flow.causeOr
-import com.tracel.platform.paper.listener.support.flow.isLedgeredHolder
 import io.papermc.paper.event.block.BlockBreakBlockEvent
 import org.bukkit.block.Block
 import org.bukkit.block.ShulkerBox
@@ -35,61 +26,28 @@ import java.util.*
 /**
  * Block changes listener.
  */
-class BlockListener(capture: EventCapture) : TracelListener(capture) {
+class BlockListener(capture: EventCapture, private val placed: PlacedCapture) : TracelListener(capture) {
     /**
      * Block place.
      */
     @Observes
     fun onPlace(event: BlockPlaceEvent) {
-        val itemKey = event.itemInHand.toItemKey()
-        val playerHolder = HolderId.Player(event.player.uniqueId)
-        val placedHolder = event.blockPlaced.toPlacedBlockId()
-
-        val ledgered = event.player.isLedgeredHolder()
-        if (ledgered) material.adjust(playerHolder, itemKey, -1L)
-
-        material.move(
-            deed = Deed(CauseKind.PLAYER_ACTION, playerHolder),
-            item = itemKey,
-            count = 1L,
-            from = if (ledgered) playerHolder else CREATIVE_SOURCE,
-            to = placedHolder,
+        // An axe on a log and a flint on a stone end up here too
+        if (event.itemInHand.type.asItemType()?.hasBlockType() != true) return
+        val block = event.blockPlaced
+        placed.placed(
+            player = event.player.pockets(),
+            item = event.itemInHand.toItemKey(),
+            at = block.toBlockPos(),
+            carried = if (block.state is ShulkerBox) block.cargoTotals().orEmpty() else emptyMap(),
         )
-
-        val placed = event.blockPlaced
-        if (placed.state is ShulkerBox) {
-            val carried = placed.cargoSlots()?.snapshot()?.toItemTotals().orEmpty()
-            if (carried.isNotEmpty()) {
-                material.opened(
-                    deed = Deed(CauseKind.PLAYER_ACTION, playerHolder, placed.toBlockPos()),
-                    holder = placed.toHolderId(),
-                    totals = carried,
-                )
-            }
-        }
     }
 
     /**
      * Block break.
      */
     @Observes
-    fun onBreak(event: BlockBreakEvent) {
-        val block = event.block
-        val placedHolder = block.toPlacedBlockId()
-        val causedBy = HolderId.Player(event.player.uniqueId)
-        val epochMillis = System.currentTimeMillis()
-
-        if (!event.player.isLedgeredHolder()) {
-            material.empty(Deed(CauseKind.BLOCK_BREAK, causedBy, millis = epochMillis), placedHolder, CREATIVE_SINK)
-            return
-        }
-
-        ReleasedCell.claim(block)
-        material.releasing(
-            deed = Deed(CauseKind.BLOCK_BREAK, causedBy, millis = epochMillis),
-            releases = listOf(BlockRelease(placedHolder, block)),
-        )
-    }
+    fun onBreak(event: BlockBreakEvent) = placed.broken(event.player.pockets(), event.block.toBlockPos())
 
     /**
      * Same material half as [onBreak] for piston / water.
@@ -99,8 +57,7 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
     @Observes(ignoreCancelled = false)
     fun onBreakBlock(event: BlockBreakBlockEvent) {
         val block = event.block
-        if (!ReleasedCell.claim(block)) return
-        releaseBlock(block, FluidCell.ownerOf(event.source) ?: FluidCell.ownerOf(block))
+        fell(block, FluidCell.ownerOf(event.source.spot()) ?: FluidCell.ownerOf(block.spot()))
     }
 
     /**
@@ -108,12 +65,7 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
      */
     @Observes
     fun onLeavesDecay(event: LeavesDecayEvent) {
-        val block = event.block
-        ReleasedCell.claim(block)
-        material.releasing(
-            deed = Deed(CauseKind.NATURAL, at = block.toBlockPos()),
-            releases = listOf(BlockRelease(block.toPlacedBlockId(), block)),
-        )
+        placed.fell(event.block.toBlockPos())
     }
 
     /**
@@ -124,18 +76,11 @@ class BlockListener(capture: EventCapture) : TracelListener(capture) {
     fun onDestroy(event: BlockDestroyEvent) {
         if (!event.willDrop()) return
         val block = event.block
-        if (!ReleasedCell.claim(block)) return
         val by = if (block.isMeltingIcicle()) null
-        else TouchCell.causeOf(block) ?: FluidCell.ownerOf(block).takeIf { block.holdsFreeFluid() }
-        releaseBlock(block, by)
+        else TouchCell.causeOf(block.spot()) ?: FluidCell.ownerOf(block.spot()).takeIf { block.holdsFreeFluid() }
+        fell(block, by)
     }
 
-    private fun releaseBlock(block: Block, by: UUID?) {
-        val releases = mutableListOf(BlockRelease(block.toPlacedBlockId(), block))
-        if (block.cargoSlots() != null) releases += BlockRelease(block.toHolderId(), block)
-        material.releasing(
-            deed = Deed(causeOr(by, CauseKind.NATURAL), by?.let(HolderId::Player), block.toBlockPos()),
-            releases = releases,
-        )
-    }
+    private fun fell(block: Block, by: UUID?) =
+        placed.fell(block.toBlockPos(), by, chest = block.takeIf { it.cargoSlots() != null }?.toHolderId())
 }

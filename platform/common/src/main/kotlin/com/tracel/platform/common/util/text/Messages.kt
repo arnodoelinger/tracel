@@ -7,6 +7,7 @@ import com.mojang.brigadier.Message
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.MiniMessageTranslationStore
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
 import java.io.File
 import java.io.InputStream
@@ -19,16 +20,23 @@ import java.util.logging.Logger
 public object Messages {
     private var store: MiniMessageTranslationStore? = null
 
-    public const val PREFIX: String = "tracel."
-
     public val LOCALES: List<Locale> = listOf(
-        Locale.of("en"),
+        Locale.ENGLISH,
         Locale.of("ru"),
-        Locale.of("zh-Hans"),
+        Locale.SIMPLIFIED_CHINESE,
     )
+
+    public const val PREFIX: String = "tracel."
 
     @Volatile
     public var tooltip: (Component) -> Message = { LiteralMessage(it.plainEnglish()) }
+
+    /**
+     * Turns text into plain words. A platform sets its own when `Adventure` does not know
+     * the names of the game there.
+     */
+    @Volatile
+    public var words: PlainTextComponentSerializer = PlainTextComponentSerializer.plainText()
 
     /**
      * Loads or reloads every language: the files in the jar, and over them

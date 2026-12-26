@@ -8,7 +8,7 @@ import com.tracel.api.history.ago
 import com.tracel.api.internal.async
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
-import org.bukkit.entity.Player
+import java.util.*
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.time.Duration
@@ -21,7 +21,7 @@ import java.time.Duration as JavaDuration
  *
  * Example:
  * ```
- * scrubbing.scrub(moderator, spawn.around(50), last = 1.hours) {
+ * scrubbing.scrub(moderator.uniqueId, spawn.around(50), last = 1.hours) {
  *     what { exceptNatural() }
  * }
  * ```
@@ -33,7 +33,7 @@ public interface Scrubbing {
     /**
      * Whether [player] is in the past right now.
      */
-    public fun isScrubbing(player: Player): Boolean
+    public fun isScrubbing(player: UUID): Boolean
 
     /**
      * Reads the block changes [query] finds and lets [player] scroll through them.
@@ -45,7 +45,7 @@ public interface Scrubbing {
      * @return how many steps there are to scroll
      */
     public suspend fun scrub(
-        player: Player,
+        player: UUID,
         query: HistoryQuery,
         progress: (changes: Long) -> Unit = {},
     ): Res<Int, ScrubError>
@@ -54,7 +54,7 @@ public interface Scrubbing {
      * [scrub] of what happened inside [where].
      */
     public suspend fun scrub(
-        player: Player,
+        player: UUID,
         where: LookupArea,
         last: Duration? = null,
         what: What = What(),
@@ -64,13 +64,13 @@ public interface Scrubbing {
     /**
      * Shows [player] the present again. `false` if they were in it already.
      */
-    public fun end(player: Player): Boolean
+    public fun end(player: UUID): Boolean
 
     /**
      * [scrub], for `Java`.
      */
     public fun scrubAsync(
-        player: Player,
+        player: UUID,
         where: LookupArea,
         last: JavaDuration,
         build: Consumer<Reading>,
