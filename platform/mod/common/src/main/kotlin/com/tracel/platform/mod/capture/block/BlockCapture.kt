@@ -99,7 +99,7 @@ internal class BlockCapture(
      */
     fun cratered(level: ServerLevel, from: Place, blast: Act.Blast, blocks: List<BlockPos>) {
         if (blast.harmless || writes.restoring || !writes.takesBlocks(level.worldId)) return
-        val broken = blocks.filter { !level.getBlockState(it).isAir }.map(level::cell).ifEmpty { return }
+        val broken = blocks.map(level::cell)
         // The torch on a broken wall and the sand above it go with the blast
         (blast.by as? HolderId.Player)?.let { TouchCell.rememberAll(it.uuid, broken, level.gameTime) }
         writes.burst(from, blast.millis)

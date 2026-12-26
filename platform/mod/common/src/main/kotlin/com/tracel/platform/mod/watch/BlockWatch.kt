@@ -137,8 +137,9 @@ internal object BlockWatch {
     fun cratered(explosion: Explosion, blocks: List<BlockPos>) {
         val blast = Acting.acts.firstNotNullOfOrNull { it as? Act.Blast } ?: return
         val level = explosion.level()
-        live?.blocks?.cratered(level, level.origin(explosion.center()), blast, blocks)
-        CargoWatch.cratered(level, blast.by, blast.millis, blocks)
+        val broken = blocks.filter { !level.getBlockState(it).isAir }.ifEmpty { return }
+        live?.blocks?.cratered(level, level.origin(explosion.center()), blast, broken)
+        CargoWatch.cratered(level, blast.by, blast.millis, broken)
     }
 
     /**
