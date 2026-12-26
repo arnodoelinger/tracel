@@ -1,3 +1,76 @@
+# 1.0.0 Preview 4
+
+## Highlights
+
+- Support Minecraft 26.4.1
+- Much faster rollbacks and undos, and smaller lag spikes while they run
+- Rollbacks and undos cut short by a crash are finished on the next start now
+- Added search and rollback of the whole server and all of history
+- Now you can roll back to the world as it was generated, before `Tracel` was installed
+- Added new search flags for text, names and entity types, and a way to leave things out
+- Logging can be set for each world, and chosen blocks, items and players can be ignored now
+- The history can be encrypted now
+- Added option to create a life copy of the history on another disk
+- Bug fixes and improvements
+
+## Server
+
+### Features
+
+- Support Minecraft 26.4.1
+- Added rollback past the day `Tracel` was installed: the area returns to the way the world was generated ([#40](https://github.com/arnodoelinger/tracel/pull/40))
+- Added `forever` as a time, to search all of history
+- Added search and rollback of the whole server and all of history
+- Added several names in the item and block flags, like `i:diamond,netherite_ingot` ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- Added the contains or `c:` flag to search signs, chat and commands ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- Added the name flag to find entities and items by their custom name ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- Added `!` to leave things out in the user, item, block, entity and action flags, like `u:!Steve` or `i:!dirt` ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- Added the entity or `e:` flag to search and roll back by entity type, like `e:zombie,skeleton` ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- Added confirmation for rollbacks and undos above 128,000 blocks, the limit is configurable ([#27](https://github.com/arnodoelinger/tracel/pull/27))
+- Added settings for how many rollbacks can be undone and how far `/tracel near` looks ([#27](https://github.com/arnodoelinger/tracel/pull/27))
+- Added logging settings for each world, logging can also be turned off there ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Added ignore lists for blocks, items and players ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Added encryption of the history on disk, off by default. Without the key the history cannot be read ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Added a second copy of the history in another folder, used to restore lost or damaged files ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Added translations for all lookup results and their exports ([#39](https://github.com/arnodoelinger/tracel/pull/39))
+- Rollbacks and undos cut short by a crash are now finished or taken back on the next start ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- API: added API search by text, name, several materials and entity types, exclusions, and rollback of a whole world or the whole server ([#29](https://github.com/arnodoelinger/tracel/pull/29))
+- API: added a faster way to go through large histories in the API ([#42](https://github.com/arnodoelinger/tracel/pull/42))
+- API: added `Java` support to the API for reading history, rollbacks, undos and scrubbing
+- API: added API for scrubbing, rollbacks cut short by a crash, logging settings, ignore lists, encryption and the second copy
+
+### Improvements
+
+- Removed `/tracel player`, use lookup with the user flag instead
+- Rollback by item now takes back only that item, crafts are still undone as a whole
+- Removed the world and `w:` flags, use a world or a region as the scope instead ([#28](https://github.com/arnodoelinger/tracel/pull/28))
+- Lookup now needs a time and a scope, like rollback ([#28](https://github.com/arnodoelinger/tracel/pull/28))
+- Paste expiry is now written like other time settings, such as `1d` or `1w` ([#27](https://github.com/arnodoelinger/tracel/pull/27))
+- Changed the default tick time of rollbacks to 10–40 ms ([#27](https://github.com/arnodoelinger/tracel/pull/27))
+- Rollbacks and undos are much faster and use far less memory, including the first one after a start ([#32](https://github.com/arnodoelinger/tracel/pull/32), [#33](https://github.com/arnodoelinger/tracel/pull/33), [#35](https://github.com/arnodoelinger/tracel/pull/35), [#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Lookups by block or action are faster, and packing old history takes less load ([#34](https://github.com/arnodoelinger/tracel/pull/34), [#36](https://github.com/arnodoelinger/tracel/pull/36))
+- `Tracel` no longer starts on a Minecraft version newer than it was tested on now, unless allowed in the config
+- History files are now checked for damage once a day ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Rollback with filters now also takes back what the world did to those blocks afterwards, like grass grown over placed dirt ([#30](https://github.com/arnodoelinger/tracel/pull/30))
+- Moved the setting for worlds with ignored unseen changes into the settings for each world, old configs are updated automatically ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Unified reading, rollbacks and scrubbing in the API. Plugins made for earlier previews have to be updated
+
+### Fixes
+
+- Fixed items lost or doubled when the server crashed soon after a rollback ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Fixed rollbacks and lookups that could mix up the order of changes ([#31](https://github.com/arnodoelinger/tracel/pull/31))
+- Fixed fire that kept burning after a rollback, leftovers of fires and explosions, and blocks burned down while a rollback was starting ([#33](https://github.com/arnodoelinger/tracel/pull/33))
+- Fixed logging of items and undos becoming slower the older the history got ([#35](https://github.com/arnodoelinger/tracel/pull/35), [#38](https://github.com/arnodoelinger/tracel/pull/38))
+- Fixed crafts that could not be rolled back properly again after an undo ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Fixed buttons, pressure plates, tripwires and sculk sensors coming back pressed after a rollback ([#30](https://github.com/arnodoelinger/tracel/pull/30))
+- Fixed dropped items coming back in the middle of the block instead of where they lay ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Fixed leashes, riders and armor stands not coming back as they were ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Fixed scrubbing another world drawing its blocks in the world you are in
+- Fixed items from armor stands, item frames and paintings not being credited to whoever broke or blew them up ([#36](https://github.com/arnodoelinger/tracel/pull/36))
+- Fixed mobs killed by an arrow from a dispenser not being credited to whoever set it off
+- Fixed explosions of TNT lit by a mob's arrow not being credited to that mob
+- Fixed eggs and other things mobs make themselves staying behind after a rollback ([#45](https://github.com/arnodoelinger/tracel/pull/45))
+
 # 1.0.0 Preview 3
 
 ## Highlights
