@@ -28,10 +28,10 @@ class HealthTest {
     }
 
     @Test
-    fun `below half a percent free the server may not run`() {
+    fun `below 256 MB free the server may not run`() {
         val total = 1000 * gib
-        assertEquals(false, DiskLevel.fatal(5 * gib, total))
-        assertEquals(true, DiskLevel.fatal(5 * gib - 1, total))
+        assertEquals(false, DiskLevel.fatal(gib / 4, total))
+        assertEquals(true, DiskLevel.fatal(gib / 4 - 1, total))
         assertEquals(true, DiskLevel.fatal(0, total))
         assertEquals(false, DiskLevel.fatal(0, 0))
     }

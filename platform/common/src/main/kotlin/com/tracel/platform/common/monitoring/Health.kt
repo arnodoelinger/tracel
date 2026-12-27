@@ -1,7 +1,9 @@
 package com.tracel.platform.common.monitoring
 
+import com.tracel.platform.common.util.units.BYTES_PER_MIB
+
 public const val LAG_PROBE_MILLIS: Long = 15_000L
-private const val FATAL_DISK_PERCENT = 0.5
+private const val FATAL_DISK_BYTES = 256 * BYTES_PER_MIB
 internal const val LAG_MILLIS: Long = 5_000L
 internal const val HIGH_MSPT: Double = 45.0
 
@@ -14,8 +16,7 @@ public enum class DiskLevel {
     CRITICAL;
 
     companion {
-        // TODO: enhance this logic
-        public fun fatal(free: Long, total: Long): Boolean = total > 0L && free * 100 < total * FATAL_DISK_PERCENT
+        public fun fatal(free: Long, total: Long): Boolean = total > 0L && free < FATAL_DISK_BYTES
 
         public fun of(free: Long, total: Long): DiskLevel = when {
             total <= 0L -> OK

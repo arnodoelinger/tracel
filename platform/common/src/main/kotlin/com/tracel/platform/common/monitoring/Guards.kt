@@ -4,6 +4,7 @@ import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.engine.store.admin.WritesStop
 import com.tracel.platform.common.server.Platform
+import com.tracel.platform.common.util.units.BYTES_PER_MIB
 import com.tracel.platform.common.util.units.toGib
 import java.nio.file.Path
 import java.util.*
@@ -55,9 +56,9 @@ public object DiskGuard {
     }
 
     private fun message(free: Long, total: Long, starting: Boolean): String {
-        val left = "%.2f%% (%.1f of %.1f GB)".format(Locale.ENGLISH, free * 100.0 / total, free.toGib(), total.toGib())
+        val left = "%d MB of %.1f GB".format(Locale.ENGLISH, free / BYTES_PER_MIB, total.toGib())
         val what = if (starting) "The server will not start" else "Stopping the server"
-        return "Disk almost full: only $left free where Tracel keeps its database. $what, because there is " +
+        return "Disk almost full: only $left is free where Tracel keeps its database. $what, because there is " +
                 "nowhere to write history. Delete files you don't need, then start the server again or run \"/tracel data purge\"."
     }
 }
