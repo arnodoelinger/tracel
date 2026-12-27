@@ -23,8 +23,9 @@ bin/
 # macOS
 *.DS_Store
 
-# Dev server
+# Dev servers
 platform/paper/run
+platform/mod/fabric/run
 
 # Java / Kotlin
 hs_err_*.log
