@@ -21,7 +21,7 @@ import com.tracel.platform.game.host
 import com.tracel.platform.game.item.cargo
 import com.tracel.platform.game.item.carriedSlots
 import com.tracel.platform.game.item.held
-import com.tracel.platform.game.item.takeCargo
+import com.tracel.platform.game.item.strip
 import com.tracel.platform.game.origin
 import com.tracel.platform.game.packed
 import com.tracel.platform.game.refit
@@ -96,7 +96,7 @@ internal open class GameLiveEntity(private val entity: Entity, protected val gua
 
     override fun carried(): List<Stack> = entity.cargo.map(::GameStack)
 
-    override fun strip() = guard.whileRestoring { val _ = entity.takeCargo() }
+    override fun strip() = guard.whileRestoring { entity.strip() }
 
     override fun remove() = guard.whileRestoring {
         val _ = linking(null) {

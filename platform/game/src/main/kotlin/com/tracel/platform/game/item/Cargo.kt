@@ -70,7 +70,10 @@ public fun Container.cargo(): Cargo {
             write = { slot, stack -> if (slot < left.size) left[slot] = stack else right[slot - left.size] = stack },
         )
     }
-    return Cargo(containerSize, { sealed { getItem(it) } }) { slot, stack -> sealed { setItem(slot, stack) } }
+    return Cargo(containerSize, { sealed { getItem(it) } }) { slot, stack ->
+        if (!stack.isEmpty) loot = null
+        sealed { setItem(slot, stack) }
+    }
 }
 
 private var Container.loot: ResourceKey<LootTable>?

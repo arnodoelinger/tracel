@@ -92,11 +92,12 @@ class ExplosionListener(
         // history keeps the crater small
         shape.burst(from, millis)
         shape.emptyAround(millis, blocks)
+        // Before the shapes are read: a chest that spilled its loot has none left to roll
+        unload(blocks, by, millis)
         // TNT in the crater primes, unless a plugin cancels the prime and it stays: read it a tick later
         val [tnt, broken] = blocks.partition { it.type == Material.TNT }
         shape.edits(blast, world, broken.map { BlockEdit(it.toBlockPos(), it.toShape(), AIR) })
         shape.reread(blast, tnt)
-        unload(blocks, by, millis)
         rereadAround(blocks, broken.toHashSet(), blast.copy(action = ActionKind.BLOCK_PLACE, millis = null))
     }
 

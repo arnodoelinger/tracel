@@ -58,6 +58,14 @@ public fun Entity.takeCargo(by: Player? = null): List<ItemStack> {
     return taken + chest
 }
 
+/**
+ * Leaves nothing on this entity, not even loot to be rolled.
+ */
+public fun Entity.strip() {
+    if (this is ContainerEntity) containerLootTable = null
+    val _ = takeCargo()
+}
+
 private fun Entity.surfaces(): List<Cargo> = listOfNotNull(
     carriedSlots(),
     when (this) {

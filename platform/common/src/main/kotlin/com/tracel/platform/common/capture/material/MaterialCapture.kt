@@ -160,14 +160,18 @@ public class MaterialCapture(
         removed: List<Fallen>,
         shared: Boolean = false,
         andThen: (suspend () -> Unit)? = null,
-    ): Unit = spills.release(
-        deed = deed,
-        holder = holder,
-        at = at,
-        removed = removed,
-        shared = shared,
-        andThen = andThen,
-    )
+    ) {
+        commits.committing(deed) {
+            spills.release(
+                deed = deed,
+                holder = holder,
+                at = at,
+                removed = removed,
+                shared = shared,
+                andThen = andThen,
+            )
+        }
+    }
 
     /**
      * [change] in a write of its own. [giver] had what it gave, whether the ledger

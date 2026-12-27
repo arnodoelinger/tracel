@@ -22,7 +22,7 @@ import com.tracel.platform.game.entity.spawnInto
 import com.tracel.platform.game.host
 import com.tracel.platform.game.item.itemOf
 import com.tracel.platform.game.item.stackOf
-import com.tracel.platform.game.item.takeCargo
+import com.tracel.platform.game.item.strip
 import com.tracel.platform.game.worldId
 import net.minecraft.commands.arguments.blocks.BlockStateParser
 import net.minecraft.core.BlockPos
@@ -84,7 +84,7 @@ public abstract class GameLiveWorld(final override val level: ServerLevel, priva
         var back: Entity? = null
         val _ = guard.whileRestoring {
             host.linking(entity) {
-                back = shape.spawnInto(level, entity, resurrect) { if (!keepCargo) it.takeCargo() }
+                back = shape.spawnInto(level, entity, resurrect) { if (!keepCargo) it.strip() }
                 true
             }
         }
