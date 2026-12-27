@@ -31,7 +31,14 @@ public class LookupCommand(private val lookups: Lookups) {
             "#refresh" in tokens -> {
                 val typed = words(last.command)
                 val again = lookups.read(caller, typed.first(), typed.drop(1))
-                lookups.search(caller, again.copy(page = page ?: 1, anchor = last.anchor))
+                lookups.search(
+                    caller,
+                    again.copy(
+                        page = page ?: 1,
+                        anchor = last.anchor,
+                        turnings = last.turnings,
+                    ),
+                )
             }
 
             else -> lookups.desk.turn(caller, page ?: 1)
