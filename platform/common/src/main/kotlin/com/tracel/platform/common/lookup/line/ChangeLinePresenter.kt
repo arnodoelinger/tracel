@@ -667,7 +667,12 @@ public object ChangeLinePresenter {
     private fun phrase(record: EntityRecord): Phrase {
         val blown = record.action == ActionKind.ENTITY_REMOVE && record.cause == CauseKind.EXPLOSION
         val shot = record.action == ActionKind.ENTITY_REMOVE && record.cause == CauseKind.PROJECTILE
-        val name = leashName(record) ?: if (blown) "blown" else if (shot) "shot_down" else verbName(record.action)
+        val name = leashName(record) ?: when {
+            blown -> "blown"
+            shot -> "shot_down"
+            record.action == ActionKind.ENTITY_REMOVE && game.lives(record.type) -> "killed"
+            else -> verbName(record.action)
+        }
         return Phrase(
             lower("lookup.verb.$name"),
             name,

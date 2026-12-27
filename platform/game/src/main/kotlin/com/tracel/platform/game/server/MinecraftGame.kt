@@ -23,6 +23,7 @@ import net.minecraft.nbt.NbtOps
 import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes
 import net.minecraft.world.entity.decoration.HangingEntity
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -75,6 +76,11 @@ public open class MinecraftGame(private val server: MinecraftServer) : Game {
 
     override fun hangs(type: EntityTypeKey): Boolean =
         BuiltInRegistries.ENTITY_TYPE.at(type.value)?.create(server.overworld(), EntitySpawnReason.LOAD) is HangingEntity
+
+    override fun lives(type: String): Boolean {
+        val kind = BuiltInRegistries.ENTITY_TYPE.at(type) ?: return false
+        return DefaultAttributes.hasSupplier(kind) && kind !== BuiltInRegistries.ENTITY_TYPE.at("armor_stand")
+    }
 
     override fun wears(item: ItemKey): Boolean = itemOf(item)?.components()?.has(DataComponents.MAX_DAMAGE) == true
 

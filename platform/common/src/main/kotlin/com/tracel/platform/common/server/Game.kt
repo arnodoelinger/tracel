@@ -71,6 +71,12 @@ public interface Game {
     public fun hangs(type: EntityTypeKey): Boolean
 
     /**
+     * Whether an entity of [type] is alive, so that it dies
+     * and is not just taken away.
+     */
+    public fun lives(type: String): Boolean
+
+    /**
      * Whether [item] gets worn by use.
      */
     public fun wears(item: ItemKey): Boolean
@@ -98,6 +104,8 @@ private object NoGame : Game {
     override fun blockTraits(data: String): Set<BlockTrait>? = null
 
     override fun hangs(type: EntityTypeKey): Boolean = false
+
+    override fun lives(type: String): Boolean = false
 
     override fun wears(item: ItemKey): Boolean = false
 }
