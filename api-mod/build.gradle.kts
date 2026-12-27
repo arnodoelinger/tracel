@@ -9,6 +9,10 @@ java {
     withSourcesJar()
 }
 
+loom {
+    runs.clear()
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${target.get("minecraft")}")
     compileOnly("net.fabricmc:fabric-loader:${target.get("fabric.loader")}")

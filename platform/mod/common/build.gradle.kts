@@ -7,6 +7,10 @@ plugins {
 
 group = "$group.mod"
 
+loom {
+    runs.clear()
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${target.get("minecraft")}")
     // Only for the mixins, both loaders have them

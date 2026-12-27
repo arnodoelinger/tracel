@@ -4,6 +4,10 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
+loom {
+    runs.clear()
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${target.get("minecraft")}")
     implementation(project(":api"))
