@@ -48,7 +48,7 @@ public class Inspector(
         val area = LookupArea.of(place)
         val parsed = ParsedLookupArgs(
             anchor = place,
-            command = "lookup s:block t:forever",
+            command = "lookup s:0b t:forever",
             all = true,
             turnings = true,
         )
