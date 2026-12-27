@@ -4,6 +4,8 @@ import com.tracel.platform.common.util.units.BYTES_PER_MIB
 
 public const val LAG_PROBE_MILLIS: Long = 15_000L
 private const val FATAL_DISK_BYTES = 256 * BYTES_PER_MIB
+private const val CRITICAL_DISK_BYTES = 2_048 * BYTES_PER_MIB
+private const val LOW_DISK_BYTES = 4_096 * BYTES_PER_MIB
 internal const val LAG_MILLIS: Long = 5_000L
 internal const val HIGH_MSPT: Double = 45.0
 
@@ -20,8 +22,8 @@ public enum class DiskLevel {
 
         public fun of(free: Long, total: Long): DiskLevel = when {
             total <= 0L -> OK
-            free * 100 < total * 2 -> CRITICAL
-            free * 100 < total * 5 -> LOW
+            free < CRITICAL_DISK_BYTES -> CRITICAL
+            free < LOW_DISK_BYTES -> LOW
             else -> OK
         }
     }

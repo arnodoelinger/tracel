@@ -17,12 +17,12 @@ class HealthTest {
     }
 
     @Test
-    fun `disk levels are shares of the disk`() {
+    fun `disk levels go by the free space, however big the disk`() {
         val total = 1000 * gib
-        assertEquals(DiskLevel.OK, DiskLevel.of(50 * gib, total))
-        assertEquals(DiskLevel.LOW, DiskLevel.of(50 * gib - 1, total))
-        assertEquals(DiskLevel.LOW, DiskLevel.of(20 * gib, total))
-        assertEquals(DiskLevel.CRITICAL, DiskLevel.of(20 * gib - 1, total))
+        assertEquals(DiskLevel.OK, DiskLevel.of(4 * gib, total))
+        assertEquals(DiskLevel.LOW, DiskLevel.of(4 * gib - 1, total))
+        assertEquals(DiskLevel.LOW, DiskLevel.of(2 * gib, total))
+        assertEquals(DiskLevel.CRITICAL, DiskLevel.of(2 * gib - 1, total))
         assertEquals(DiskLevel.CRITICAL, DiskLevel.of(0, total))
         assertEquals(DiskLevel.OK, DiskLevel.of(0, 0))
     }
