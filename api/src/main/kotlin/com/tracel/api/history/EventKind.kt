@@ -25,4 +25,5 @@ public enum class EventKind {
     TELEPORT,
     CUSTOM,
     HURT,
+    KICK,
 }

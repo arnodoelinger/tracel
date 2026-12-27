@@ -288,6 +288,10 @@
       "repeat": "(x<n> since <since>)",
       "place": "at <at>"
     },
+    "kick": {
+      "server": "the server",
+      "console": "the console"
+    },
     "hit": {
       "damage": "<damage> HP",
       "kill": "<damage> HP, kill",
@@ -379,7 +383,8 @@
       "did": "Did",
       "teleported": "Teleported",
       "died": "Was killed by",
-      "hurt": "Was hurt by"
+      "hurt": "Was hurt by",
+      "kicked": "Was kicked by"
     },
     "mode": {
       "survival": "<green>Survival</green>",
@@ -882,6 +887,7 @@
       "session": "Joins and quits",
       "join": "Players joining",
       "quit": "Players leaving",
+      "kick": "Players kicked",
       "hit": "Hits and damage dealt",
       "hurt": "Damage players took",
       "shoot": "Projectiles launched",

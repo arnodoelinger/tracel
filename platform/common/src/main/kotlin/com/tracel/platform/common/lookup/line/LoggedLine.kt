@@ -20,6 +20,7 @@ internal class LoggedLine(
     val quantity: Long = 1,
     val from: Component? = null,
     val to: Component? = null,
+    val reason: Component? = null,
     val at: BlockPlace? = null,
     val mode: PlayerMode? = null,
     val net: LineNet? = null,

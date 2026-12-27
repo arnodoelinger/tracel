@@ -6,8 +6,10 @@ import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.store.ActorFacts
 import com.tracel.platform.common.capture.ActorLog
 import com.tracel.platform.common.capture.ActorWrites
+import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.game.blame.cell
 import com.tracel.platform.game.blame.hit
@@ -19,6 +21,7 @@ import com.tracel.platform.game.tagOutput
 import com.tracel.platform.game.worldId
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.tags.DamageTypeTags
@@ -47,6 +50,8 @@ import com.tracel.engine.model.world.BlockPos as Cell
 private const val PUSH_QUIET_TICKS = 200L
 private const val PUSHES_KEPT = 4_096
 private const val PUSHED_SPEED_SQ = 0.04
+private const val TYPED_TICKS = 2L
+private const val KICKED_TICKS = 100L
 
 /**
  * Takes what players do besides building to the event log.
@@ -58,6 +63,8 @@ public class ActorCapture(
     private val writes: ActorWrites,
 ) {
     private val pushed = tickSet<Pair<UUID, UUID>>(PUSH_QUIET_TICKS, PUSHES_KEPT)
+    private val typed = tickMap<UUID, String>(TYPED_TICKS)
+    private val kicked = tickSet<UUID>(KICKED_TICKS)
     private val beacons = ConcurrentHashMap<UUID, Beacon>()
 
     private class Beacon(val at: BlockPos, val gave: Pair<String?, String?>)
@@ -65,8 +72,10 @@ public class ActorCapture(
     public fun write(kind: EventKind, player: ServerPlayer, text: String?, at: BlockPos = player.blockPosition()): Unit =
         log.write(kind, player.uuid, text, player.level().cell(at))
 
-    public fun command(player: ServerPlayer, command: String, help: String?): Unit =
+    public fun command(player: ServerPlayer, command: String, help: String?) {
+        typed.put(player.uuid, command)
         log.command(player.uuid, "/$command", help, player.cell)
+    }
 
     public fun clicked(player: ServerPlayer, at: BlockPos) {
         val level = player.level()
@@ -80,6 +89,27 @@ public class ActorCapture(
 
     public fun died(player: ServerPlayer, source: DamageSource) {
         log.death(player.uuid, (source.entity as? ServerPlayer)?.gameProfile?.name ?: source.what, player.cell)
+    }
+
+    /**
+     * [player] is thrown out for this [reason].
+     */
+    public fun kicked(player: ServerPlayer, reason: Component) {
+        val server = player.level().server
+        // Everybody goes when it stops
+        if (!server.isRunning || !kicked.add(player.uuid)) return
+        val run = CommandRun.current
+        val by = when (val who = if (run == null) kicker(player) else run.who) {
+            is HolderId.Player -> server.playerList.getPlayer(who.uuid)?.let { "@${it.gameProfile.name}" }
+            null -> null
+            else -> Blocks.COMMAND_BLOCK.id
+        }
+        log.kick(
+            player = player.uuid,
+            by = by ?: if (run == null) "server" else "console",
+            reason = reason.string.replace(COLOR, "").replace(SPACES, " ").trim(),
+            at = player.cell,
+        )
     }
 
     public fun shot(projectile: Projectile) {
@@ -198,6 +228,14 @@ public class ActorCapture(
         writes.submit { facts.closeVisit(player.uuid, millis) }
     }
 
+    // A command of another plugin does not say who runs it
+    private fun kicker(player: ServerPlayer): HolderId? {
+        val name = player.gameProfile.name
+        var by: UUID? = null
+        typed.forEachFresh { who, command -> if (command.split(' ').any { it.equals(name, ignoreCase = true) }) by = who }
+        return by?.let(HolderId::Player)
+    }
+
     private fun hurt(
         player: ServerPlayer,
         source: DamageSource,
@@ -222,6 +260,11 @@ public class ActorCapture(
         val kept = tagOutput(level.registryAccess()).also(beacon::saveCustomOnly).buildResult()
         fun effect(name: String) = kept.getString(name).map { it.removePrefix("minecraft:") }.orElse(null)
         return effect("primary_effect") to effect("secondary_effect")
+    }
+
+    companion {
+        private val COLOR = Regex("§.")
+        private val SPACES = Regex("\\s+")
     }
 }
 

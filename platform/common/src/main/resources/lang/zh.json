@@ -300,7 +300,8 @@
       "did": "做了",
       "teleported": "传送",
       "died": "被击杀，凶手是",
-      "hurt": "受到伤害，来源是"
+      "hurt": "受到伤害，来源是",
+      "kicked": "被踢出，操作者是"
     },
     "slot": {
       "head": "头部",
@@ -383,6 +384,10 @@
       "more": "……以及更早的记录",
       "repeat": "（x<n>，自 <since> 起）",
       "place": "位于 <at>"
+    },
+    "kick": {
+      "server": "服务器",
+      "console": "控制台"
     },
     "hit": {
       "damage": "<damage> HP",
@@ -882,6 +887,7 @@
       "session": "上下线",
       "join": "玩家加入",
       "quit": "玩家离开",
+      "kick": "玩家被踢出",
       "hit": "攻击与伤害",
       "hurt": "玩家受到的伤害",
       "shoot": "投掷物发射",

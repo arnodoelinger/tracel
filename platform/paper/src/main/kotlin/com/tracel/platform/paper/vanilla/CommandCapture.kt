@@ -98,8 +98,9 @@ internal class CommandCapture(
             emptyList()
         }
         VanillaCommand.PLACE -> listOfNotNull(placed(context, run))
-        // Blame is all they need, the entity events do the rest
-        VanillaCommand.SUMMON, VanillaCommand.DAMAGE -> emptyList()
+        // Blame is all they need, the events do the rest
+        VanillaCommand.SUMMON, VanillaCommand.DAMAGE,
+        VanillaCommand.KICK, VanillaCommand.BAN, VanillaCommand.BAN_IP, VanillaCommand.WHITELIST -> emptyList()
     }
 
     // item replace block ... and data merge entity ...: the third word says what is written

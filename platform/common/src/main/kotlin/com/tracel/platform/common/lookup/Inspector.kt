@@ -12,7 +12,8 @@ import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.util.concurrent.ClickGate
 import java.util.*
 
-private val INSPECTED = EventKind.entries.toSet() - setOf(EventKind.CHAT, EventKind.COMMAND, EventKind.JOIN, EventKind.QUIT)
+private val INSPECTED = EventKind.entries.toSet() -
+        setOf(EventKind.CHAT, EventKind.COMMAND, EventKind.JOIN, EventKind.QUIT, EventKind.KICK)
 
 private const val INSPECT_AHEAD = 1
 private const val INSPECTOR_AHEAD = 2

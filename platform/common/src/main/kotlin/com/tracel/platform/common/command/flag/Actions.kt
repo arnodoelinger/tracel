@@ -72,6 +72,7 @@ public object Actions {
         event("session", "session", EventKind.JOIN, EventKind.QUIT),
         event("+session join", "join", EventKind.JOIN),
         event("-session quit", "quit", EventKind.QUIT),
+        event("kick", "kick", EventKind.KICK),
         event("death", "death", EventKind.DEATH),
         event("shoot launch", null, EventKind.SHOOT),
         event("hit damage", null, EventKind.HIT),

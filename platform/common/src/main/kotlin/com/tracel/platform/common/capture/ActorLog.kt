@@ -122,6 +122,12 @@ public class ActorLog(
         for ([key, wound] in wounds) if ((all || wound.isOver(now)) && wounds.remove(key, wound)) append(wound)
     }
 
+    /**
+     * [by] threw [player] out. Players are `@name`.
+     */
+    public fun kick(player: UUID, by: String, reason: String, at: BlockPos?): Unit =
+        write(EventKind.KICK, player, if (reason.isEmpty()) by else "$by: $reason", at)
+
     public fun trade(player: UUID, result: String, amount: Int, price: List<Pair<String, Int>>, trader: String, at: BlockPos) {
         val paid = price.joinToString(", ") { [item, count] -> "$item x$count" }
         write(EventKind.TRADE, player, "$result x$amount for $paid with $trader", at)

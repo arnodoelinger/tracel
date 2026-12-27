@@ -97,7 +97,12 @@ public object ChangeLinePresenter {
     /**
      * What an event says. [brief] is for a row it does not fit in, [tip] for the hover of such a row.
      */
-    private class Said(val row: Component, val brief: ((room: Int) -> Component)? = null, val tip: Component? = null)
+    private class Said(
+        val row: Component,
+        val brief: ((room: Int) -> Component)? = null,
+        val tip: Component? = null,
+        val reason: Component? = null,
+    )
 
     private enum class Half { FIRST, SECOND }
 
@@ -157,6 +162,7 @@ public object ChangeLinePresenter {
             EventKind.TELEPORT -> "teleported"
             EventKind.CUSTOM -> "did"
             EventKind.HURT -> "hurt"
+            EventKind.KICK -> "kicked"
         }
         val raw = rawText(event)
         val said = said(event.kind, raw)
@@ -167,7 +173,7 @@ public object ChangeLinePresenter {
             key = stack.key,
             mark = when (event.kind) {
                 EventKind.JOIN -> ItemPresenter.PLUS
-                EventKind.QUIT, EventKind.DEATH -> ItemPresenter.MINUS
+                EventKind.QUIT, EventKind.DEATH, EventKind.KICK -> ItemPresenter.MINUS
                 else -> tr("common.mark.said")
             },
             who = who(by, CauseKind.PLAYER_ACTION, facts),
@@ -176,6 +182,7 @@ public object ChangeLinePresenter {
             whatText = { said.row.plainEnglish() },
             title = verb,
             what = { said.row },
+            reason = said.reason,
             tip = said.tip,
             brief = said.brief,
             at = event.place,
@@ -269,6 +276,7 @@ public object ChangeLinePresenter {
         }
         val hover = buildList {
             if (entry.from != null) add(tr("lookup.hover.turned", "from" to entry.from, "to" to entry.to))
+            entry.reason?.let { add(tr("common.label.reason", "reason" to it)) }
             if (stack.count > 1 && net != null) {
                 add(
                     tr(
@@ -375,6 +383,7 @@ public object ChangeLinePresenter {
             entry.who,
             verb,
             what,
+            entry.reason?.let { Component.textOfChildren(Component.text("("), it, Component.text(")")) },
             if (stack.count > 1) tr("lookup.file.repeat", "n" to stack.count, "since" to since) else null,
             entry.at?.let { (val x, val y, val z) -> tr("lookup.file.place", "at" to "$x,$y,$z") },
         )
@@ -469,6 +478,7 @@ public object ChangeLinePresenter {
         EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> Said(NamePresenter.entity(raw))
         EventKind.HIT -> HIT.matchEntire(raw)?.let(::hit) ?: typed(raw)
         EventKind.HURT -> HIT.matchEntire(raw)?.let(::hurt) ?: typed(raw)
+        EventKind.KICK -> kick(raw)
         EventKind.CLICK, EventKind.SLEEP -> Said(NamePresenter.of(raw))
         EventKind.TRADE -> TRADE.matchEntire(raw)?.let(::deal) ?: typed(raw)
         EventKind.DEATH -> Said(killer(raw))
@@ -618,6 +628,14 @@ public object ChangeLinePresenter {
         val hp = if (remaining == "0.0") tr("lookup.hit.deadly", "damage" to damage)
         else tr("lookup.hit.left", "damage" to damage, "left" to remaining)
         return blow(player(cause) ?: killer(cause), Component.textOfChildren(hp, Component.text(")")))
+    }
+
+    private fun kick(raw: String): Said {
+        val by = raw.substringBefore(": ")
+        return Said(
+            row = player(by) ?: if (by == "server" || by == "console") tr("lookup.kick.$by") else NamePresenter.of(by),
+            reason = raw.substringAfter(": ", "").takeIf(String::isNotEmpty)?.let(Component::text),
+        )
     }
 
     private fun player(name: String): Component? = if (name.startsWith("@")) Component.text(name.drop(1)) else null

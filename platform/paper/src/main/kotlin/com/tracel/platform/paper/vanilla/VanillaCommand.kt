@@ -18,4 +18,8 @@ internal enum class VanillaCommand(val literal: String) {
     KILL("kill"),
     DAMAGE("damage"),
     PLACE("place"),
+    KICK("kick"),
+    BAN("ban"),
+    BAN_IP("ban-ip"),
+    WHITELIST("whitelist"),
 }

@@ -9,6 +9,7 @@ import com.tracel.platform.mod.capture.items.ItemCapture
 import com.tracel.platform.mod.command.InspectWatch
 import com.tracel.platform.mod.command.ModCaller
 import net.minecraft.core.BlockPos
+import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.PlayerChatMessage
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -45,6 +46,11 @@ internal object PlayerWatch {
         now.actors.write(EventKind.QUIT, player, null)
         now.items.eviction.left(listOf(HolderId.Player(player.uuid), HolderId.PlayerStash(player.uuid)))
         RollbackWatch.left(player)
+    }
+
+    @JvmStatic
+    fun kicked(player: ServerPlayer, reason: Component) {
+        live?.actors?.kicked(player, reason)
     }
 
     /**

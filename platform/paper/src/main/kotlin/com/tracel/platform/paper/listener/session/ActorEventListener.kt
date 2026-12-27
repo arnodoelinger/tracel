@@ -12,9 +12,11 @@ import com.tracel.platform.paper.server.at
 import com.tracel.platform.paper.server.block.toBlockPos
 import com.tracel.platform.paper.server.entity.toBlockPos
 import com.tracel.platform.paper.server.handle
+import io.papermc.paper.command.brigadier.MessageComponentSerializer
 import io.papermc.paper.event.player.AsyncChatEvent
 import io.papermc.paper.event.player.PlayerTradeEvent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.LivingEntity
@@ -61,6 +63,10 @@ internal class ActorEventListener(
 
     @Observes
     fun onQuit(event: PlayerQuitEvent) = actors.write(EventKind.QUIT, event.player.handle, null)
+
+    @Observes
+    fun onKick(event: PlayerKickEvent) =
+        actors.kicked(event.player.handle, MessageComponentSerializer.message().serialize(event.reason()) as Component)
 
     @Observes
     fun onDeath(event: PlayerDeathEvent) = actors.died(event.player.handle, event.damageSource.handle)
