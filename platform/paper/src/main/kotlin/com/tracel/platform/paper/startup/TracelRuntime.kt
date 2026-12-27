@@ -322,6 +322,13 @@ internal class TracelRuntime(
         hullDrops = hullDrops,
     )
     private val drainer = captureDrainer(storage, recorder, worldCapture, worldLog, counters)
+    private val actorLog = ActorLog(
+        logging = logging::at,
+        counters = counters,
+        events = events,
+        ignored = ignored,
+        pending = pending,
+    )
     private val captures = CaptureQueues(
         scope = scope,
         pending = pending,
@@ -329,6 +336,7 @@ internal class TracelRuntime(
         releases = blockReleases,
         itemForms = itemForms,
         ground = groundWhereabouts,
+        actors = actorLog,
         drain = drainer::drainThrough,
         startDrain = drainer::start,
         watch = platform::stopIfDies,
@@ -684,9 +692,8 @@ internal class TracelRuntime(
             drops = drops,
             selfManagedWorld = selfManagedWorld,
         )
-        val log = ActorLog(counters, events, ignored, pending)
         val players = ActorCapture(
-            log = log,
+            log = actorLog,
             logging = logging::at,
             facts = actors,
             writes = ActorWrites(scope),
@@ -698,7 +705,7 @@ internal class TracelRuntime(
             logging = logging,
             repo = ledger,
             actors = players,
-            actorLog = log,
+            actorLog = actorLog,
             chronicle = ChronoLog(storage, chrono),
             redstoneTriggers = redstoneTriggers,
             whereabouts = whereabouts,

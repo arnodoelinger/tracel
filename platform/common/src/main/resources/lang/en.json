@@ -291,6 +291,7 @@
     "hit": {
       "damage": "<damage> HP",
       "kill": "<damage> HP, kill",
+      "deadly": "<damage> HP, deadly",
       "left": "<damage> HP, <left> left"
     },
     "deal": {
@@ -377,7 +378,8 @@
       "traded": "Traded",
       "did": "Did",
       "teleported": "Teleported",
-      "died": "Was killed by"
+      "died": "Was killed by",
+      "hurt": "Was hurt by"
     },
     "mode": {
       "survival": "<green>Survival</green>",
@@ -881,6 +883,7 @@
       "join": "Players joining",
       "quit": "Players leaving",
       "hit": "Hits and damage dealt",
+      "hurt": "Damage players took",
       "shoot": "Projectiles launched",
       "natural": "Everything the world did on its own",
       "set": "Beacons and compasses set",

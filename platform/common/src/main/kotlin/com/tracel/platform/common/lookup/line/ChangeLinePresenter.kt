@@ -156,6 +156,7 @@ public object ChangeLinePresenter {
             EventKind.TRADE -> "traded"
             EventKind.TELEPORT -> "teleported"
             EventKind.CUSTOM -> "did"
+            EventKind.HURT -> "hurt"
         }
         val raw = rawText(event)
         val said = said(event.kind, raw)
@@ -467,6 +468,7 @@ public object ChangeLinePresenter {
     private fun said(kind: EventKind, raw: String): Said = when (kind) {
         EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> Said(NamePresenter.entity(raw))
         EventKind.HIT -> HIT.matchEntire(raw)?.let(::hit) ?: typed(raw)
+        EventKind.HURT -> HIT.matchEntire(raw)?.let(::hurt) ?: typed(raw)
         EventKind.CLICK, EventKind.SLEEP -> Said(NamePresenter.of(raw))
         EventKind.TRADE -> TRADE.matchEntire(raw)?.let(::deal) ?: typed(raw)
         EventKind.DEATH -> Said(killer(raw))
@@ -605,20 +607,30 @@ public object ChangeLinePresenter {
             "0.0" -> tr("lookup.hit.kill", "damage" to damage)
             else -> tr("lookup.hit.left", "damage" to damage, "left" to remaining)
         }
-        val player = victim.startsWith("@")
-        val name: Component = if (player) Component.text(victim.drop(1)) else NamePresenter.entity(victim)
+        val name = player(victim) ?: NamePresenter.entity(victim)
         val tail = if (projectile.isEmpty()) Component.textOfChildren(hp, Component.text(")"))
         else Component.textOfChildren(NamePresenter.entity(projectile), Component.text(", "), hp, Component.text(")"))
-        return Said(
-            row = Component.textOfChildren(name, Component.text(" ("), tail),
-            brief = cut(name),
-            tip = Component.textOfChildren(
-                name.colorIfAbsent(NamedTextColor.WHITE),
-                Component.text(" (", NamedTextColor.GRAY),
-                tail.color(NamedTextColor.GRAY),
-            ),
-        )
+        return blow(name, tail)
     }
+
+    private fun hurt(found: MatchResult): Said {
+        val [cause, _, damage, remaining] = found.destructured
+        val hp = if (remaining == "0.0") tr("lookup.hit.deadly", "damage" to damage)
+        else tr("lookup.hit.left", "damage" to damage, "left" to remaining)
+        return blow(player(cause) ?: killer(cause), Component.textOfChildren(hp, Component.text(")")))
+    }
+
+    private fun player(name: String): Component? = if (name.startsWith("@")) Component.text(name.drop(1)) else null
+
+    private fun blow(name: Component, tail: Component) = Said(
+        row = Component.textOfChildren(name, Component.text(" ("), tail),
+        brief = cut(name),
+        tip = Component.textOfChildren(
+            name.colorIfAbsent(NamedTextColor.WHITE),
+            Component.text(" (", NamedTextColor.GRAY),
+            tail.color(NamedTextColor.GRAY),
+        ),
+    )
 
     private fun modeOf(by: Actor?, at: Instant, facts: ActorFacts): PlayerMode? =
         (by as? Actor.Player)?.let { facts.mode(it.uuid, at) }

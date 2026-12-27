@@ -22,4 +22,5 @@ public enum class EventKind {
     TRADE,
     TELEPORT,
     CUSTOM,
+    HURT,
 }

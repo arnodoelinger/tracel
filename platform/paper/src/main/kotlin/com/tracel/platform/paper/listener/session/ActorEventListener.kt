@@ -24,7 +24,7 @@ import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart
 import org.bukkit.Bukkit
 import org.bukkit.entity.*
 import org.bukkit.event.block.Action
-import org.bukkit.event.entity.EntityDamageByEntityEvent
+import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.*
@@ -69,12 +69,13 @@ internal class ActorEventListener(
     fun onLaunch(event: ProjectileLaunchEvent) = actors.shot(event.entity.handle as GameProjectile)
 
     @Observes
-    fun onDamage(event: EntityDamageByEntityEvent) {
-        val damager = event.damager.handle
+    fun onDamage(event: EntityDamageEvent) {
+        val source = event.damageSource.handle
+        val damager = source.directEntity
         val victim = event.entity.handle
         if (victim is LivingEntity) actors.hit(
             victim = victim,
-            direct = damager,
+            source = source,
             damage = event.finalDamage,
             left = victim.health - event.finalDamage,
         ) else if (victim is ItemFrame && damager is ServerPlayer) actors.took(damager, victim, victim.item)

@@ -272,6 +272,13 @@ internal class ModRuntime(
         worldSink = { edits -> worldCapture.record(edits) },
         rawWorldSink = { raw -> worldLog.appendRaw(raw, counters::nextSeqRange) },
     )
+    private val actorLog = ActorLog(
+        logging = ::loggingAt,
+        counters = counters,
+        events = events,
+        ignored = ignored,
+        pending = pending,
+    )
     private val captures = CaptureQueues(
         scope = writing,
         pending = pending,
@@ -279,6 +286,7 @@ internal class ModRuntime(
         releases = blockReleases,
         itemForms = itemForms,
         ground = groundWhereabouts,
+        actors = actorLog,
         drain = drainer::drainThrough,
         startDrain = drainer::start,
         watch = platform::stopIfDies,
@@ -570,7 +578,7 @@ internal class ModRuntime(
     val inspecting: InspectWatch.Inspecting
 
     private val actorCapture: ActorCapture = ActorCapture(
-        log = ActorLog(counters, events, ignored, pending),
+        log = actorLog,
         logging = ::loggingAt,
         facts = actors,
         writes = ActorWrites(scope),

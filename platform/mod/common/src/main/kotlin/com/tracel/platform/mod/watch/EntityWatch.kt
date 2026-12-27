@@ -71,7 +71,7 @@ internal object EntityWatch {
         if (!entity.isHere) return
         now.actors.hit(
             victim = entity,
-            direct = source.directEntity,
+            source = source,
             damage = (entity.health - health).toDouble(),
             left = health.toDouble(),
         )
@@ -87,7 +87,7 @@ internal object EntityWatch {
         if (!entity.isHere) return
         if (entity is ArmorStand) now.actors.hit(
             victim = entity,
-            direct = source.directEntity,
+            source = source,
             damage = damage.toDouble(),
             left = entity.health.toDouble(),
         )

@@ -299,7 +299,8 @@
       "traded": "交易",
       "did": "做了",
       "teleported": "传送",
-      "died": "被击杀，凶手是"
+      "died": "被击杀，凶手是",
+      "hurt": "受到伤害，来源是"
     },
     "slot": {
       "head": "头部",
@@ -386,6 +387,7 @@
     "hit": {
       "damage": "<damage> HP",
       "kill": "<damage> HP，击杀",
+      "deadly": "<damage> HP，致命",
       "left": "<damage> HP，剩余 <left>"
     },
     "deal": {
@@ -881,6 +883,7 @@
       "join": "玩家加入",
       "quit": "玩家离开",
       "hit": "攻击与伤害",
+      "hurt": "玩家受到的伤害",
       "shoot": "投掷物发射",
       "natural": "世界自然发生的一切",
       "set": "信标与指南针设置",

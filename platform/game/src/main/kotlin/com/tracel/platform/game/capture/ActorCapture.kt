@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
@@ -78,13 +79,7 @@ public class ActorCapture(
     }
 
     public fun died(player: ServerPlayer, source: DamageSource) {
-        val direct = source.directEntity
-        val killer = (direct as? FallingBlockEntity)?.let { "falling ${it.blockState.block.id}" }
-            ?: (source.entity as? ServerPlayer)?.gameProfile?.name
-            ?: source.entity?.type?.id
-            ?: direct?.type?.id
-            ?: source.typeHolder().unwrapKey().map { it.identifier().path }.orElse(source.msgId)
-        log.death(player.uuid, killer, player.cell)
+        log.death(player.uuid, (source.entity as? ServerPlayer)?.gameProfile?.name ?: source.what, player.cell)
     }
 
     public fun shot(projectile: Projectile) {
@@ -94,12 +89,17 @@ public class ActorCapture(
 
     public fun hit(
         victim: LivingEntity,
-        direct: Entity?,
+        source: DamageSource,
         damage: Double,
         left: Double,
     ) {
+        val direct = source.directEntity
         val shooter = (direct as? Projectile)?.owner as? ServerPlayer
-        val player = shooter ?: direct as? ServerPlayer ?: return
+        val player = shooter ?: direct as? ServerPlayer
+        if (player == null) {
+            if (victim is ServerPlayer) hurt(victim, source, damage, left)
+            return
+        }
         if (victim !is ServerPlayer && !logging(player.level().worldId).entityDamage) return
         log.hit(
             player = player.uuid,
@@ -198,6 +198,25 @@ public class ActorCapture(
         writes.submit { facts.closeVisit(player.uuid, millis) }
     }
 
+    private fun hurt(
+        player: ServerPlayer,
+        source: DamageSource,
+        damage: Double,
+        left: Double,
+    ) {
+        val taken = minOf(damage, player.health.toDouble())
+        if (taken <= 0) return
+        val cause = (source.entity as? ServerPlayer)?.let { "@${it.gameProfile.name}" } ?: source.what
+        log.hurt(
+            player = player.uuid,
+            cause = cause,
+            kind = if (source.`is`(DamageTypeTags.IS_FIRE)) "fire" else cause,
+            damage = taken,
+            left = left,
+            at = player.cell,
+        )
+    }
+
     private fun effects(level: ServerLevel, at: BlockPos): Pair<String?, String?>? {
         val beacon = level.getBlockEntity(at) as? BeaconBlockEntity ?: return null
         val kept = tagOutput(level.registryAccess()).also(beacon::saveCustomOnly).buildResult()
@@ -205,5 +224,11 @@ public class ActorCapture(
         return effect("primary_effect") to effect("secondary_effect")
     }
 }
+
+private val DamageSource.what: String
+    get() = (directEntity as? FallingBlockEntity)?.let { "falling ${it.blockState.block.id}" }
+        ?: entity?.type?.id
+        ?: directEntity?.type?.id
+        ?: typeHolder().unwrapKey().map { it.identifier().path }.orElse(msgId)
 
 private val ItemStack.known: String? get() = if (isEmpty) null else BuiltInRegistries.ITEM.getKey(item).path

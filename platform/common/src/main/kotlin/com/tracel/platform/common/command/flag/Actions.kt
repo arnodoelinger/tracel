@@ -75,6 +75,7 @@ public object Actions {
         event("death", "death", EventKind.DEATH),
         event("shoot launch", null, EventKind.SHOOT),
         event("hit damage", null, EventKind.HIT),
+        event("hurt", "hurt", EventKind.HURT),
         event("set tune", null, EventKind.SET),
         event("pull fish", null, EventKind.PULL),
         cause("natural", Half.BOTH, null, CauseKind.NATURAL_CAUSES),

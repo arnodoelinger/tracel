@@ -4,9 +4,12 @@ import com.tracel.engine.model.event.ActorEvent
 import com.tracel.engine.model.event.EventKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.world.BlockPos
+import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.store.Counters
 import com.tracel.engine.store.EventLog
+import com.tracel.platform.common.config.LoggingSettings
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 
 /**
@@ -17,27 +20,30 @@ import kotlin.math.ceil
  * `null` for nothing.
  */
 public class ActorLog(
+    private val logging: (WorldId) -> LoggingSettings,
     private val counters: Counters,
     private val events: EventLog,
     private val ignored: Ignored,
     private val pending: PendingCaptures,
 ) {
+    private val wounds = ConcurrentHashMap<Pair<UUID, String>, Wound>()
+
+    private class Wound(
+        val player: UUID,
+        val cause: String,
+        val damage: Double,
+        val left: Double,
+        val at: BlockPos,
+        val since: Long,
+        val until: Long,
+    ) {
+        fun isOver(now: Long): Boolean = now - until > WOUND_QUIET_MILLIS || now - since > WOUND_MILLIS
+    }
+
     public fun write(kind: EventKind, player: UUID, text: String?, at: BlockPos?, about: UUID? = null) {
-        if (ignored.player(player)) return
+        if (!logs(player, at)) return
         val millis = System.currentTimeMillis()
-        val _ = pending.launch {
-            events.append(
-                ActorEvent(
-                    seq = counters.nextSeq(),
-                    kind = kind,
-                    by = HolderId.Player(player),
-                    epochMillis = millis,
-                    at = at,
-                    text = text,
-                    entity = about,
-                )
-            )
-        }
+        val _ = pending.launch { append(kind, player, text, at, millis, about) }
     }
 
     /**
@@ -49,8 +55,15 @@ public class ActorLog(
         write(EventKind.COMMAND, player, text, at)
     }
 
-    public fun death(player: UUID, killer: String, at: BlockPos?): Unit =
-        write(EventKind.DEATH, player, killer.replace('_', ' '), at)
+    public fun death(player: UUID, killer: String, at: BlockPos?) {
+        val last = wounds.keys.filter { it.first == player }.mapNotNull(wounds::remove)
+        val logged = logs(player, at)
+        val millis = System.currentTimeMillis()
+        val _ = pending.launch {
+            for (wound in last) append(wound)
+            if (logged) append(EventKind.DEATH, player, killer.replace('_', ' '), at, millis)
+        }
+    }
 
     /**
      * [player] took [damage] health off [victim], which has [left] now.
@@ -67,8 +80,46 @@ public class ActorLog(
         about: UUID,
     ) {
         val how = projectile?.let { " with $it" }.orEmpty()
-        val rest = left?.let { ", ${hearts(ceil(maxOf(0.0, it) * 2) / 2)} left" }.orEmpty()
-        write(EventKind.HIT, player, "$victim$how (${hearts(damage)} HP$rest)", at, about)
+        write(EventKind.HIT, player, "$victim$how ${toll(damage, left)}", at, about)
+    }
+
+    /**
+     * [cause] took [damage] health off [player], who has [left] now.
+     *
+     * What hurts again and again, a fire or a zombie, is one record: [kind] tells
+     * whether it is still the same. It is written once it is over, or on [flush].
+     */
+    public fun hurt(
+        player: UUID,
+        cause: String,
+        kind: String,
+        damage: Double,
+        left: Double,
+        at: BlockPos,
+    ) {
+        if (!logs(player, at)) return
+        val now = System.currentTimeMillis()
+        val _ = wounds.compute(player to kind) { _, before ->
+            val same = before?.takeIf { !it.isOver(now) }
+            if (before != null && same == null) pending.launch { append(before) }
+            Wound(
+                player = player,
+                cause = same?.cause ?: cause,
+                damage = damage + (same?.damage ?: 0.0),
+                left = left,
+                at = at,
+                since = same?.since ?: now,
+                until = now,
+            )
+        }
+    }
+
+    /**
+     * Writes what has hurt players and is over, or [all] of it.
+     */
+    public suspend fun flush(all: Boolean) {
+        val now = System.currentTimeMillis()
+        for ([key, wound] in wounds) if ((all || wound.isOver(now)) && wounds.remove(key, wound)) append(wound)
     }
 
     public fun trade(player: UUID, result: String, amount: Int, price: List<Pair<String, Int>>, trader: String, at: BlockPos) {
@@ -104,11 +155,48 @@ public class ActorLog(
     public fun frameTook(player: UUID, inside: String, at: BlockPos, frame: UUID): Unit =
         write(EventKind.SET, player, "frame took $inside", at, frame)
 
+    private fun logs(player: UUID, at: BlockPos?): Boolean =
+        !ignored.player(player) && (at == null || logging(at.world).events)
+
+    private suspend fun append(wound: Wound) = append(
+        kind = EventKind.HURT,
+        player = wound.player,
+        text = "${wound.cause} ${toll(wound.damage, wound.left)}",
+        at = wound.at,
+        millis = wound.until,
+    )
+
+    private suspend fun append(
+        kind: EventKind,
+        player: UUID,
+        text: String?,
+        at: BlockPos?,
+        millis: Long,
+        about: UUID? = null,
+    ) = events.append(
+        ActorEvent(
+            seq = counters.nextSeq(),
+            kind = kind,
+            by = HolderId.Player(player),
+            epochMillis = millis,
+            at = at,
+            text = text,
+            entity = about,
+        )
+    )
+
+    private fun toll(damage: Double, left: Double?): String {
+        val rest = left?.let { ", ${hearts(ceil(maxOf(0.0, it) * 2) / 2)} left" }.orEmpty()
+        return "(${hearts(damage)} HP$rest)"
+    }
+
     private fun hearts(health: Double): String = "%.1f".format(Locale.ROOT, health)
 
     companion {
         private val SECRET = Regex("pass(word|wd|phrase)?|\\bpin\\b|secret|token", RegexOption.IGNORE_CASE)
 
         private const val NOTHING = "none"
+        private const val WOUND_QUIET_MILLIS = 5_000L
+        private const val WOUND_MILLIS = 30_000L
     }
 }

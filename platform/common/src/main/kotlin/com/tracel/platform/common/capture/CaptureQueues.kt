@@ -27,6 +27,7 @@ public class CaptureQueues(
     private val releases: BlockReleaseQueue,
     private val itemForms: ItemForms,
     private val ground: GroundWhereabouts,
+    private val actors: ActorLog,
     private val drain: suspend () -> Boolean,
     private val startDrain: (CoroutineScope) -> Job,
     private val watch: (loop: Job, name: String) -> Unit,
@@ -50,7 +51,7 @@ public class CaptureQueues(
         releases.flush()
         val _ = drain()
         val _ = entities.flush(LAST_WAIT_MILLIS)
-        writeNotes()
+        writeNotes(all = true)
     } finally {
         loops.forEach(Job::cancel)
     }
@@ -69,7 +70,7 @@ public class CaptureQueues(
         val drained = drain()
         val second = pending.await()
         val settled = seen.await() && entities.flush()
-        writeNotes()
+        writeNotes(all = true)
         first && second && settled && drained
     }
 
@@ -80,15 +81,16 @@ public class CaptureQueues(
                 PendingItemForms.awaitWork(NOTES_EVERY_MILLIS)
             }
         } finally {
-            withContext(NonCancellable) { writeNotes() }
+            withContext(NonCancellable) { writeNotes(all = true) }
         }
     }
 
-    private suspend fun writeNotes() {
+    private suspend fun writeNotes(all: Boolean = false) {
         writeItemForms()
         ground.flush()
         LecternPages.flush()
         LiveProjectile.flush()
+        actors.flush(all)
     }
 
     private suspend fun writeItemForms() {
