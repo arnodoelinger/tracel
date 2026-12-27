@@ -27,6 +27,6 @@ internal object LowerCase : Translator {
         if (!key.startsWith(PREFIX)) return null
         val real = Component.translatable(Messages.PREFIX + key.removePrefix(PREFIX), component.arguments())
         val text = Messages.words.serialize(GlobalTranslator.render(real, locale))
-        return Component.text(text.replaceFirstChar { it.lowercase(locale) })
+        return Component.text(text.replaceFirstChar { it.lowercase(locale) }, component.style())
     }
 }

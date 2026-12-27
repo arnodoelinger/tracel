@@ -176,7 +176,7 @@
     "help": "<gray>/tracel help</gray>: this screen"
   },
   "lookup": {
-    "headline": "<aqua>☰ Lookup results, page <page>/<total></aqua>",
+    "headline": "<aqua>☰ Lookup, <n> <n:result:results></aqua>",
     "title": "<gray><verb> <n> <n:time:times></gray>: <white>first <first>, last <last></white>",
     "net": "<gray><plus> <gained>, <minus> <lost></gray>: <white>first <first>, last <last></white>",
     "times": "<gray> ⋆<n></gray>",

@@ -10,6 +10,7 @@ import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
+import net.kyori.adventure.text.format.NamedTextColor
 import java.net.URI
 
 /**
@@ -20,11 +21,9 @@ internal fun Audience.page(view: LookupSearch.View, search: LookupSearch) {
 
     val now = System.currentTimeMillis()
     if (!search.flushed) send("lookup.not_flushed")
-    send("lookup.headline", "page" to view.page, "total" to view.total)
-    sendMessage(Component.empty())
+    send("lookup.headline", "n" to view.stacks)
     view.rows.forEach { sendMessage(ChangeLinePresenter.row(it, now)) }
-    if (search.parsed.command.isEmpty()) return
-    sendMessage(Component.empty())
+    if (view.total == 1 && search.parsed.command.isEmpty()) return
     sendMessage(footer(view))
 }
 
@@ -51,6 +50,7 @@ private fun footer(view: LookupSearch.View): Component {
     val page = view.page
     val arrows = if (view.total == 1) emptyList() else listOf(
         turn("back", if (page > 1) page - 1 else view.total),
+        Component.text("$page/${view.total}", NamedTextColor.WHITE),
         turn("next", if (view.more) page + 1 else 1),
     )
     val export = does("export", "#export", tr("lookup.hover.export"))

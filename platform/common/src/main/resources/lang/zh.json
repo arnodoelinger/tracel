@@ -176,7 +176,7 @@
     "help": "<gray>/tracel help</gray>：显示本页"
   },
   "lookup": {
-    "headline": "<aqua>☰ 查询结果，第 <page>/<total> 页</aqua>",
+    "headline": "<aqua>☰ 查询，<n> 条结果</aqua>",
     "title": "<gray><verb> <n> <n:次:次></gray>：<white>最早 <first>，最近 <last></white>",
     "net": "<gray><plus> <gained>，<minus> <lost></gray>：<white>最早 <first>，最近 <last></white>",
     "times": "<gray> ⋆<n></gray>",

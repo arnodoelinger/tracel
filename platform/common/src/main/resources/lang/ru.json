@@ -176,7 +176,7 @@
     "help": "<gray>/tracel help</gray>: эти подсказки"
   },
   "lookup": {
-    "headline": "<aqua>☰ Результаты поиска, страница <page>/<total></aqua>",
+    "headline": "<aqua>☰ Поиск, <n> <n:результат:результата:результатов></aqua>",
     "title": "<gray><verb> <n> <n:раз:раза:раз></gray>: <white>первый <first>, последний <last></white>",
     "net": "<gray><plus> <gained>, <minus> <lost></gray>: <white>первый <first>, последний <last></white>",
     "times": "<gray> ⋆<n></gray>",
