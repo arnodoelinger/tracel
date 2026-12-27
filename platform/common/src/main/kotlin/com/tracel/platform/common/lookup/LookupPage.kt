@@ -23,7 +23,7 @@ internal fun Audience.page(view: LookupSearch.View, search: LookupSearch) {
     if (!search.flushed) send("lookup.not_flushed")
     send("lookup.headline", "n" to view.stacks)
     view.rows.forEach { sendMessage(ChangeLinePresenter.row(it, now)) }
-    if (view.total == 1 && search.parsed.command.isEmpty()) return
+    if (view.total == 1 && search.parsed.turnings) return
     sendMessage(footer(view))
 }
 
