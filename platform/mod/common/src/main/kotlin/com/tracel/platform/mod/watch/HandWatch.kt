@@ -1,6 +1,8 @@
 package com.tracel.platform.mod.watch
 
+import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.common.capture.material.LecternPages
 import com.tracel.platform.common.capture.material.Stock
 import com.tracel.platform.game.cell
@@ -124,6 +126,7 @@ internal object HandWatch {
         for (stock in stocks) {
             val lectern = (stock as? BlockStock)?.tile as? LecternBlockEntity ?: continue
             LecternPages.left(stock.cell, lectern.page)
+            SignalCell.pressed(stock.cell, HolderId.Player(player.uuid))
         }
         return work.get().also { now.hands.changed(now.pockets(player), stocks) }
     }

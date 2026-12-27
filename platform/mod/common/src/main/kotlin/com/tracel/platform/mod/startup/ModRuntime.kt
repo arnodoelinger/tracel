@@ -317,7 +317,7 @@ internal class ModRuntime(
             pending = pending,
         ),
     )
-    private val blocks = BlockCapture(writes, Journal(writes, pending), triggers)
+    private val blocks = BlockCapture(writes, Journal(writes, pending))
     private val entities = EntityTurns(
         capture = EntityCapture(
             writes = EntityWrites(writes, whereabouts),
@@ -364,7 +364,7 @@ internal class ModRuntime(
             hullDrops = hullDrops,
         ),
         placed = PlacedCapture(material),
-        machines = MachineCapture(material, pending, triggers),
+        machines = MachineCapture(material, pending),
         pistons = PistonCapture(ledger, pending),
         spawns = selfManagedSpawns,
         eviction = SnapshotEviction(scope, differ, pending),

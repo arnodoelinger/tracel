@@ -15,6 +15,7 @@ import com.tracel.platform.game.blame.flowed
 import com.tracel.platform.game.blame.hardened
 import com.tracel.platform.game.blame.litByLava
 import com.tracel.platform.game.blame.loosened
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.game.block.blastsWhenUsed
 import com.tracel.platform.game.block.cracksUnderfoot
 import com.tracel.platform.game.block.grewInto
@@ -145,6 +146,8 @@ internal object BlockBlame {
                 else -> SILENT
             }
             turning is SpongeBlock -> null
+            !own && change.gone && change.before.block is TntBlock ->
+                Verdict(Reason.of(ActionKind.BLOCK_CHANGE, change.level.signalledBy(change.at, change.before)))
             own && turning is LeavesBlock && change.gone -> told(ActionKind.BLOCK_BREAK, CauseKind.NATURAL)
             own && (turning is CoralBlock || turning is BaseCoralPlantTypeBlock) -> Verdict(change.spot.dried())
             turning is BubbleColumnBlock || change.after.block is BubbleColumnBlock || change.before.block is BubbleColumnBlock ->

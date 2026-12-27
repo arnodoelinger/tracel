@@ -21,6 +21,7 @@
     "block.FurnaceMixin",
     "block.JukeboxBlockEntityMixin",
     "block.PistonBaseBlockMixin",
+    "block.SculkSensorBlockMixin",
     "block.SpongeBlockMixin",
     "block.TrialSpawnerMixin",
     "block.VaultStateMixin",

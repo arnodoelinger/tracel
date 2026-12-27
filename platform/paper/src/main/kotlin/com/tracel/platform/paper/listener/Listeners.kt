@@ -113,7 +113,7 @@ internal class Listeners(
     private val material = capture.material
     private val placed = PlacedCapture(material)
     private val hands = HandCapture(material, pending, differ)
-    private val machines = MachineCapture(material, pending, redstoneTriggers)
+    private val machines = MachineCapture(material, pending)
 
     /**
      * Registers every listener the config leaves on; each hears only of worlds that log its kind.
@@ -168,14 +168,13 @@ internal class Listeners(
      * Cells, and the items that go with placing and breaking them.
      */
     private fun blockListeners(): List<TracelListener> = listOf(
-        BlockChangeListener(capture, redstoneTriggers),
+        BlockChangeListener(capture),
         FireListener(capture, redstoneTriggers),
         NaturalChangeListener(capture),
         BlockInteractListener(capture, hands),
         PistonListener(
             capture = capture,
             pistons = PistonCapture(repo, pending),
-            redstoneTriggers = redstoneTriggers,
         ),
         ExplosionListener(
             capture = capture,

@@ -13,7 +13,6 @@ import com.tracel.engine.model.world.block.BlockShape
 import com.tracel.platform.common.capture.blame.CrackCell
 import com.tracel.platform.common.capture.blame.Fluid
 import com.tracel.platform.common.capture.blame.FluidCell
-import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.common.capture.isAirLike
 import com.tracel.platform.common.capture.material.drop.released
@@ -24,6 +23,7 @@ import com.tracel.platform.game.BlockStates
 import com.tracel.platform.game.blame.Reason
 import com.tracel.platform.game.blame.changedBy
 import com.tracel.platform.game.blame.loosened
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.game.block.fluid
 import com.tracel.platform.game.block.onlyCharged
 import com.tracel.platform.game.block.shapedByNeighbours
@@ -62,10 +62,7 @@ import java.util.*
 /**
  * World-shape edits listener.
  */
-internal class BlockChangeListener(
-    capture: EventCapture,
-    private val redstoneTriggers: RedstoneTrigger,
-) : TracelListener(capture) {
+internal class BlockChangeListener(capture: EventCapture) : TracelListener(capture) {
     private val trampled = tickMap<BlockPos, HolderId>(1)
     private val destroyed = tickSet<BlockPos>(2)
 
@@ -155,7 +152,7 @@ internal class BlockChangeListener(
         if (event.item.handle.item !is DispensibleContainerItem) return
         val block = event.block
         val facing = (block.blockData as? Directional)?.facing ?: return
-        val by = redstoneTriggers.recentPressNear(block.toBlockPos()) ?: block.toHolderId()
+        val by = block.world.handle.signalledBy(block.at) ?: block.toHolderId()
         shape.reread(Reason(ActionKind.BLOCK_CHANGE, CauseKind.DISPENSER, by), listOf(block.getRelative(facing)))
     }
 

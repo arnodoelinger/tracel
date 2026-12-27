@@ -81,6 +81,12 @@ public object TouchCell {
     public fun sameTick(spot: LiveSpot): UUID? = causeOf(spot, 0)
 
     /**
+     * Who touched this very block no more than so many [ticks] ago.
+     */
+    public fun recent(spot: LiveSpot, ticks: Int): UUID? =
+        byCell[spot.at]?.takeIf { spot.now - it.tick in 0..ticks }?.player
+
+    /**
      * Who touched [at] or a block beside it in the last few seconds, for what is only
      * noticed later.
      */

@@ -14,6 +14,7 @@ import com.tracel.engine.model.item.creativeGains
 import com.tracel.engine.model.item.lostRelativeTo
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.common.capture.PendingCaptures
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.capture.material.Pockets
 import com.tracel.platform.common.capture.material.Stock
@@ -40,6 +41,7 @@ public class HandCapture(
      * [player] did something that may have changed what they hold, and what is in these [stocks].
      */
     public fun changed(player: Pockets, stocks: Collection<Stock> = emptyList()) {
+        for (stock in stocks) (stock.holder as? HolderId.Block)?.let { SignalCell.filled(it.pos, player.holder) }
         if (player.isLedgered || stocks.isNotEmpty()) material.reads.scheduleReconcile(player, stocks)
     }
 

@@ -7,12 +7,15 @@ import com.tracel.platform.common.capture.blame.DispenseCell
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.MachineCapture
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
 import com.tracel.platform.paper.listener.support.recordDispense
+import com.tracel.platform.paper.server.at
 import com.tracel.platform.paper.server.block.toBlockPos
 import com.tracel.platform.paper.server.block.toHolderId
+import com.tracel.platform.paper.server.handle
 import com.tracel.platform.paper.server.items.goods
 import org.bukkit.Material
 import org.bukkit.block.data.Directional
@@ -46,7 +49,8 @@ class DispenseListener(
 
         val dispenser = block.toHolderId()
         val at = block.toBlockPos()
-        val by = redstoneTriggers.recentPressNear(at) ?: dispenser
+        val presser = block.world.handle.signalledBy(block.at)
+        val by = presser ?: dispenser
         redstoneTriggers.recordDispense(block.location, by)
         val facing = (block.blockData as? Directional)?.facing
         if (facing != null) DispenseCell.fired(block.getRelative(facing).toBlockPos(), by)
@@ -57,6 +61,7 @@ class DispenseListener(
             at = at,
             goods = item.goods(),
             dropper = block.type == Material.DROPPER,
+            by = presser,
             wearer = target?.let { if (it is Player) HolderId.Player(it.uniqueId) else HolderId.Entity(it.uniqueId) },
         )
     }

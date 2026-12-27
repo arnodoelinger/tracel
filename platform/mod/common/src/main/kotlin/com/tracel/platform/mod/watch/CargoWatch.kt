@@ -9,6 +9,9 @@ import com.tracel.platform.common.capture.material.drop.BlockRelease
 import com.tracel.platform.common.capture.material.drop.released
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.blame.pressed
+import com.tracel.platform.game.blame.presser
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.game.block.melts
 import com.tracel.platform.game.cell
 import com.tracel.platform.game.item.BlockStock
@@ -188,6 +191,7 @@ internal object CargoWatch {
             at = level.cell(at),
             goods = stack.copyWithCount(1).goods(),
             dropper = dropper,
+            by = level.signalledBy(at, state),
             wearer = wearer?.let { if (it is ServerPlayer) HolderId.Player(it.uuid) else HolderId.Entity(it.uuid) },
         )
     }
@@ -204,6 +208,7 @@ internal object CargoWatch {
             stock = BlockStock(level, at.immutable()),
             product = product.goods(),
             into = level.getBlockEntity(front)?.let { it as? Container }?.holder(),
+            by = level.signalledBy(at, state),
         )
     }
 
@@ -258,6 +263,7 @@ internal object CargoWatch {
      */
     @JvmStatic
     fun opening(who: LivingEntity, level: Level, at: BlockPos) {
+        looked(who, level, at)
         if (who !is CopperGolem) return
         val now = ItemWatch.at(level) ?: return
         val chest = BlockStock(level as ServerLevel, at.immutable())
@@ -274,6 +280,7 @@ internal object CargoWatch {
      */
     @JvmStatic
     fun closing(who: LivingEntity, level: Level, at: BlockPos) {
+        looked(who, level, at)
         if (who !is CopperGolem) return
         val now = ItemWatch.at(level) ?: return
         val chest = BlockStock(level as ServerLevel, at.immutable())
@@ -363,6 +370,10 @@ internal object CargoWatch {
             product = box.toItemKey(),
             box = BlockStock(level, at.immutable()),
         )
+    }
+
+    private fun looked(who: LivingEntity, level: Level, at: BlockPos) {
+        if (level is ServerLevel && level.getBlockState(at).isSignalSource) level.pressed(at, who.presser)
     }
 
     private val Container.cell get() = (this as? Entity)?.cell ?: at?.let { level?.cell(it) }

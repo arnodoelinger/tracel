@@ -7,8 +7,13 @@ import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.blame.DispenseCell
 import com.tracel.platform.common.capture.blame.DragonEggCell
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.blame.pressed
+import com.tracel.platform.game.blame.presser
+import com.tracel.platform.game.blame.signalAt
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.game.block.blastsWhenUsed
 import com.tracel.platform.game.cell
 import com.tracel.platform.game.origin
@@ -91,7 +96,7 @@ internal object BlockWatch {
             val by = HolderId.Player(player.uuid)
             val halves = if (state.block is BedBlock) listOf(at, at.relative(BedBlock.getConnectedDirection(state))) else listOf(at)
             for (half in halves) TouchCell.remember(player.uuid, BlockSpot(level, half))
-            now.triggers.recordPress(level.cell(at), by)
+            SignalCell.pressed(level.cell(at), by)
         }
         return Acting.during(Act.Using(player, item.copy(), at, state)) {
             now.blocks.writing(
@@ -147,9 +152,16 @@ internal object BlockWatch {
      */
     @JvmStatic
     fun <T> eventful(level: ServerLevel, event: BlockEventData, work: Supplier<T>): T {
-        val now = live
-        if (now == null || event.block() !is PistonBaseBlock) return work.get()
-        return Acting.during(Act.Piston(now.triggers.recentPressNear(level.cell(event.pos()))), work)
+        if (live == null || event.block() !is PistonBaseBlock) return work.get()
+        return Acting.during(Act.Piston(level.signalAt(event.pos())), work)
+    }
+
+    /**
+     * The sculk sensor [at] hears [entity].
+     */
+    @JvmStatic
+    fun heard(entity: Entity?, level: Level, at: BlockPos) {
+        if (live != null && level is ServerLevel) level.pressed(at, entity?.presser)
     }
 
     /**
@@ -160,7 +172,7 @@ internal object BlockWatch {
         if (RollbackWatch.frozen(level, at)) return
         val now = live ?: return work.run()
         val cell = level.cell(at)
-        val by = now.triggers.recentPressNear(cell) ?: HolderId.Block(cell)
+        val by = level.signalledBy(at, state) ?: HolderId.Block(cell)
         now.triggers.recordDispense(level.origin(Vec3.atCenterOf(at)), by)
         DispenseCell.fired(level.cell(at.relative(state.getValue(DispenserBlock.FACING))), by)
         Acting.run(Act.Dispensing(by), work)

@@ -8,6 +8,7 @@ import com.tracel.platform.common.capture.blame.FireCell
 import com.tracel.platform.common.capture.blame.FluidCell
 import com.tracel.platform.common.capture.blame.LiveSpot
 import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.game.origin
 import net.minecraft.core.BlockPos
@@ -115,7 +116,7 @@ public fun changedBy(entity: Entity, lit: Boolean = false): Reason {
 public fun RedstoneTrigger.blaster(level: ServerLevel, from: Vec3, source: Entity?, breaks: Boolean = true): HolderId? {
     val by = if (source != null) explosionActor(source) ?: (source as? LivingEntity)?.let { HolderId.Entity(it.uuid) }
     else GameSpot(level, BlockPos.containing(from)).let { spot ->
-        TouchCell.touched(spot)?.let(HolderId::Player) ?: recentPressNear(spot.at)
+        TouchCell.touched(spot)?.let(HolderId::Player) ?: SignalCell.at(spot.at)?.by
     }
     if (breaks && by != null) recordExplosion(level.origin(from), by)
     return by

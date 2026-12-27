@@ -5,13 +5,16 @@ import com.tracel.annotations.Priority
 import com.tracel.platform.common.capture.guard.FreezeGuard
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.capture.items.MachineCapture
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.paper.capture.EventCapture
 import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.listener.session.cancelIfFrozen
+import com.tracel.platform.paper.server.at
 import com.tracel.platform.paper.server.block.container
 import com.tracel.platform.paper.server.block.toBlockPos
 import com.tracel.platform.paper.server.block.toHolderId
 import com.tracel.platform.paper.server.entity.toBlockPos
+import com.tracel.platform.paper.server.handle
 import com.tracel.platform.paper.server.items.*
 import com.tracel.platform.paper.server.items.goods
 import org.bukkit.block.Block
@@ -69,6 +72,7 @@ class CraftListener(
             stock = block.stock(),
             product = result.goods(),
             into = crafterFront(block)?.let(block::getRelative)?.takeIf { it.container() != null }?.toHolderId(),
+            by = block.world.handle.signalledBy(block.at),
         )
     }
 }

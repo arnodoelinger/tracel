@@ -8,6 +8,7 @@ import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.game.blame.cell
+import com.tracel.platform.game.blame.signalledBy
 import com.tracel.platform.game.capture.EntityCapture
 import com.tracel.platform.game.entity.isScenery
 import com.tracel.platform.game.entity.kind
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity
 import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.item.PrimedTnt
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow
 import java.util.*
@@ -65,6 +67,7 @@ internal class EntityTurns(
         val by = behind()?.who
             ?: (entity as? AbstractArrow)?.owner?.let { (it as? ServerPlayer)?.uuid?.let(HolderId::Player) }
             ?: TouchCell.sameTick(BlockSpot(entity.level() as ServerLevel, entity.blockPosition()))?.let(HolderId::Player)
+            ?: (entity as? PrimedTnt)?.let { (entity.level() as ServerLevel).signalledBy(entity.blockPosition()) }
         if (by == null && !foreign && (!scenery || entity is LeashFenceKnotEntity)) return
         capture.came(entity, by)
     }

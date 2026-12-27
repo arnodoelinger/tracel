@@ -2,6 +2,7 @@ package com.tracel.platform.mod.watch
 
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.capture.blame.CommandRun
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.mod.server.ModTicks
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
@@ -59,7 +60,9 @@ internal sealed class Act {
         val millis: Long = System.currentTimeMillis()
     }
 
-    class Piston(val by: HolderId?) : Act()
+    class Piston(val signal: SignalCell.Mark?) : Act() {
+        val by: HolderId? get() = signal?.by
+    }
 
     class Dispensing(val by: HolderId) : Act()
 

@@ -11,7 +11,6 @@ import com.tracel.engine.model.item.lostRelativeTo
 import com.tracel.engine.model.lot.Product
 import com.tracel.engine.model.world.BlockPos
 import com.tracel.platform.common.capture.PendingCaptures
-import com.tracel.platform.common.capture.blame.RedstoneTrigger
 import com.tracel.platform.common.capture.material.Goods
 import com.tracel.platform.common.capture.material.MaterialCapture
 import com.tracel.platform.common.capture.material.Stock
@@ -27,7 +26,6 @@ import java.util.concurrent.ConcurrentHashMap
 public class MachineCapture(
     private val material: MaterialCapture,
     private val pending: PendingCaptures,
-    private val triggers: RedstoneTrigger,
 ) {
     private val cooking = ConcurrentHashMap.newKeySet<HolderId>()
     private val seeding = ConcurrentHashMap.newKeySet<HolderId>()
@@ -37,15 +35,16 @@ public class MachineCapture(
 
     /**
      * The dispenser or [dropper] [at] this place lets go of [goods], or puts them on [wearer].
+     * It is [by] that it goes off.
      */
     public fun dispensed(
         at: BlockPos,
         goods: Goods,
         dropper: Boolean,
+        by: HolderId?,
         wearer: HolderId? = null,
     ) {
         val dispenser = HolderId.Block(at)
-        val by = triggers.recentPressNear(at)
         val cause = when {
             by is HolderId.Player -> CauseKind.PLAYER_ACTION
             dropper -> CauseKind.DROPPER
@@ -68,12 +67,19 @@ public class MachineCapture(
     }
 
     /**
-     * The crafter [stock] [at] this place is about to make [product], for the container [into] or for the ground.
+     * The crafter [stock] [at] this place is about to make [product], for the container [into]
+     * or for the ground.
      */
-    public fun crafted(at: BlockPos, stock: Stock, product: Goods, into: HolderId?) {
+    public fun crafted(
+        at: BlockPos,
+        stock: Stock,
+        product: Goods,
+        into: HolderId?,
+        by: HolderId?,
+    ) {
         val holder = stock.holder
         val before = stock.totals()
-        val deed = Deed(CauseKind.CRAFT, at = at)
+        val deed = Deed(CauseKind.CRAFT, by, at)
         if (into == null) material.releasing(deed, listOf(BlockRelease(holder, at, mapOf(product.key to product.count))))
         pending.later(at) {
             val consumed = before.lostRelativeTo(stock.totals())

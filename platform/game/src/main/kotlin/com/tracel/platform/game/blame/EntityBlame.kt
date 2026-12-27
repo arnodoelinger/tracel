@@ -72,7 +72,7 @@ public fun RedstoneTrigger.explosionActor(entity: Entity, depth: Int = 0): Holde
     val before = when (entity) {
         is ServerPlayer -> return HolderId.Player(entity.uuid)
         is PrimedTnt -> entity.owner
-            ?: return recentPressNear(entity.cell) ?: entity.madeBy ?: recentExplosionNear(entity.origin)
+            ?: return entity.madeBy ?: recentExplosionNear(entity.origin)
 
         is Projectile -> entity.owner ?: return entity.madeBy
         is Creeper -> return creeperIgnitedBy(entity.uuid)

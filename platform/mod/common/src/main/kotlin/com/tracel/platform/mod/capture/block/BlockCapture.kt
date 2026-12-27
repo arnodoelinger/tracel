@@ -6,14 +6,17 @@ import com.tracel.platform.common.capture.ChunkCopy
 import com.tracel.platform.common.capture.WorldCapture
 import com.tracel.platform.common.capture.blame.CrackCell
 import com.tracel.platform.common.capture.blame.FluidCell
-import com.tracel.platform.common.capture.blame.RedstoneTrigger
+import com.tracel.platform.common.capture.blame.SignalCell
 import com.tracel.platform.common.capture.blame.TouchCell
 import com.tracel.platform.common.util.geometry.Place
 import com.tracel.platform.game.blame.Reason
+import com.tracel.platform.game.blame.presser
+import com.tracel.platform.game.blame.signalChanged
 import com.tracel.platform.game.block.BlockShapes
 import com.tracel.platform.game.block.cracksUnderfoot
 import com.tracel.platform.game.block.fluid
 import com.tracel.platform.game.block.isPushed
+import com.tracel.platform.game.block.isWired
 import com.tracel.platform.game.cell
 import com.tracel.platform.game.worldId
 import com.tracel.platform.mod.watch.Act
@@ -33,7 +36,6 @@ import net.minecraft.world.level.block.state.BlockState
 internal class BlockCapture(
     private val writes: WorldCapture,
     private val journal: Journal,
-    private val triggers: RedstoneTrigger,
 ) {
     /**
      * The block [at] was [before], with [tile], and is [after].
@@ -53,6 +55,7 @@ internal class BlockCapture(
             after = after,
         )
         remember(change)
+        follow(change)
         val awaited = journal.awaits(level, change.at)
         if (before.isPushed && !awaited || !writes.takesBlocks(level.worldId)) return
         val reason = if (awaited) null else BlockBlame.reasonOf(change)?.takeIf {
@@ -125,6 +128,7 @@ internal class BlockCapture(
             is Act.Breaking -> touched(act.player, change)
             is Act.Using -> touched(act.player, change)
             is Act.Living -> {
+                if (Acting.acts.first() !== Act.Answering) act.entity.presser?.let { pressed(change, it) }
                 val entity = act.entity
                 val shooter = (entity as? Projectile)?.owner
                 val by = when (val who = shooter ?: entity) {
@@ -133,7 +137,6 @@ internal class BlockCapture(
                     else -> return
                 }
                 if (change.before.cracksUnderfoot) CrackCell.cracked(change.spot, by)
-                pressed(change, by)
             }
             else -> Unit
         }
@@ -154,8 +157,16 @@ internal class BlockCapture(
         }
     }
 
-    // A lever pulled, a plate stepped on, a redstone torch placed
+    private fun follow(change: BlockChange) {
+        val signal = Acting.acts.firstNotNullOfOrNull { it as? Act.Piston }?.signal
+        when {
+            signal != null -> SignalCell.passed(change.spot.at, signal)
+            change.sameBlock && change.after.isWired -> change.level.signalChanged(change.at, change.after)
+        }
+    }
+
+    // A lever pulled, a plate stepped on, a redstone torch placed, a wire cut
     private fun pressed(change: BlockChange, by: HolderId) {
-        if (change.after.isSignalSource) triggers.recordPress(change.spot.at, by)
+        if (change.after.isWired || change.before.isWired) SignalCell.pressed(change.spot.at, by)
     }
 }

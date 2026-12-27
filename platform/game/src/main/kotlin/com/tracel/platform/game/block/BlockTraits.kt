@@ -69,6 +69,11 @@ public val BlockState.cracksUnderfoot: Boolean get() = block.isBrittle
 public val BlockState.isPushed: Boolean get() = block is MovingPistonBlock
 
 /**
+ * Whether this block gives a signal, or shows that it gets one.
+ */
+public val BlockState.isWired: Boolean get() = isSignalSource || hasProperty(BlockStateProperties.POWERED)
+
+/**
  * Whether [after] is this very block a stage further: wheat, a hatching egg,
  * a vine on one more side.
  */
