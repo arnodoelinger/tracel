@@ -23,7 +23,7 @@ import java.util.logging.Logger
  * Everything addons registered, for the parts of `Tracel` that ask: lookups,
  * the inspector, rollbacks. Registering is the addon context's job; this only keeps it.
  */
-public class Extensions(private val logger: Logger = Logger.getLogger("TracelAddons")) {
+public class Extensions(private val logger: Logger = Logger.getLogger("com.tracel.Extensions")) {
     public val names: AddonNames = AddonNames(logger)
     public val rollbacks: RollbackNews = RollbackNews(logger)
     public val addonFlags: Collection<AddonFlag>

@@ -1,5 +1,6 @@
 package com.tracel.platform.mod.startup
 
+import com.tracel.engine.common.io.logOf
 import com.tracel.api.admin.Admin
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
@@ -413,9 +414,9 @@ internal class ModRuntime(
     )
     private val live = ModLiveServer(server, selfManagedWorld)
     private val genesis = if (!settings.logging.anywhere { (val blocks, val predates) -> blocks && predates }) null
-    else GenesisAudit.of(platform.logger, ModPlatform.path.resolve("genesis")) { handles, genesis, audited ->
+    else GenesisAudit.of(logOf<GenesisAudit>(), ModPlatform.path.resolve("genesis")) { handles, genesis, audited ->
         GenesisAudit(
-            logger = platform.logger,
+            logger = logOf<GenesisAudit>(),
             server = live,
             scope = scope,
             unit = unit,
@@ -508,7 +509,7 @@ internal class ModRuntime(
         gate = purgeGate,
         purging = purging,
         scope = scope,
-        logger = platform.logger,
+        logger = logOf<AutoPurge>(),
         settings = settings.autoPurge,
         flushCapture = captures::flush,
     )
@@ -516,7 +517,7 @@ internal class ModRuntime(
 
     // API
     private val care = RollbackCare(
-        logger = platform.logger,
+        logger = logOf<RollbackCare>(),
         scope = scope,
         schedulers = schedulers,
         leases = leases,
@@ -555,7 +556,7 @@ internal class ModRuntime(
     )
     private val backend = TracelBackend(
         scope = scope,
-        logger = platform.logger,
+        logger = logOf<TracelBackend>(),
         host = LOADER.mods,
         access = settings.api,
         capabilities = capabilities,
@@ -564,8 +565,8 @@ internal class ModRuntime(
     )
 
     // The API goes first, then what works in the background
-    private val back = Lifecycle(platform.logger, Background(scope), care, autoPurge)
-    private val front = Lifecycle(platform.logger, scrubs, backend)
+    private val back = Lifecycle(logOf<Lifecycle>(), Background(scope), care, autoPurge)
+    private val front = Lifecycle(logOf<Lifecycle>(), scrubs, backend)
 
     val gameServer: ModServer = ModServer(server)
     val limits: RollbackLimits = RollbackLimits(settings.entityRestoreLimit, settings.blockConfirmLimit)
@@ -604,7 +605,7 @@ internal class ModRuntime(
 
     private val welcome: Welcome = Welcome(
         version = platform.version,
-        updates = if (settings.updates.check) UpdateChecker(platform.version, platform.logger, scope).also { it.start() } else null,
+        updates = if (settings.updates.check) UpdateChecker(platform.version, logOf<UpdateChecker>(), scope).also { it.start() } else null,
         setup = SetupWizard(
             folder = platform.folder,
             logging = settings.logging,

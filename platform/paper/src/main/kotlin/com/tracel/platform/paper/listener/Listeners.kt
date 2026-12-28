@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.listener
 
+import com.tracel.engine.common.io.logOf
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.ledger.repository.LotRepository
@@ -197,7 +198,7 @@ internal class Listeners(
             triggers = redstoneTriggers,
             later = { entity, work -> pending.later(entity.bukkit, work = work) },
         )
-        val births = Births(entities, pending, plugin.logger)
+        val births = Births(entities, pending, logOf<Births>())
         EntityBreaks(
             capture = capture,
             entities = entities,

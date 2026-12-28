@@ -16,7 +16,7 @@ import java.util.logging.Logger;
  * The list of workstations, beds and nests a section keeps for its villagers and bees.
  */
 public final class PoiHandles {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(PoiHandles.class.getName());
 
     public static final boolean READY;
 

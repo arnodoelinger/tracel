@@ -8,6 +8,7 @@ import com.tracel.platform.common.command.tree.tracelTree
 import com.tracel.platform.common.startup.isRefusal
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
+import com.tracel.platform.game.server.ServerLog
 import com.tracel.platform.paper.command.PluginDesk
 import com.tracel.platform.paper.command.registerCommands
 import com.tracel.platform.paper.server.killServer
@@ -47,6 +48,7 @@ class TracelPlugin : JavaPlugin() {
     internal val commandCapture: CommandCapture? get() = runtime?.commandCapture
 
     override fun onEnable() {
+        ServerLog.open()
         try {
             open()
         } catch (failure: Throwable) {

@@ -11,7 +11,7 @@ import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("Regions")
+private val logger = Logger.getLogger("com.tracel.Regions")
 
 /**
  * A `WorldGuard` region as a box in [world].

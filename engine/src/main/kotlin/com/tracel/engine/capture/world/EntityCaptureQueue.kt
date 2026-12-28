@@ -1,5 +1,7 @@
 package com.tracel.engine.capture.world
 
+import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.common.io.report
 import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.common.io.attempt
 import com.tracel.engine.common.io.reason
@@ -38,7 +40,11 @@ public class EntityCaptureQueue(
         accepted.decrementAndGet()
         val total = overflowCount.incrementAndGet()
         if (total == 1L || total % OVERFLOW_REPORT_EVERY == 0L) {
-            logger.warning("Entity capture queue is full: $total entity changes lost so far. They cannot be rolled back.")
+            logger.report(
+                Trouble.EVENTS_LOST,
+                "$total entity changes were never recorded and can never be rolled back.",
+                "Reason" to "the queue is full, storage is too slow",
+            )
         }
         return false
     }
@@ -94,14 +100,17 @@ public class EntityCaptureQueue(
 
     private fun lost(change: EntityChange, failure: Throwable) {
         failedCount.incrementAndGet()
-        logger.warning(
-            "Could not record ${change.action} of entity ${change.entity} at ${change.at} (${failure.reason()}). " +
-                    "$dropped entity changes lost so far."
+        logger.report(
+            Trouble.EVENTS_LOST,
+            "$dropped entity changes were never recorded and can never be rolled back.",
+            "Last" to "${change.action.name.lowercase()} at ${change.at.x}, ${change.at.y}, ${change.at.z}",
+            "Reason" to failure.reason(),
+            failure = failure,
         )
     }
 
     companion {
-        private val logger: Logger = Logger.getLogger("EntityCaptureQueue")
+        private val logger: Logger = Logger.getLogger("com.tracel.EntityCaptureQueue")
 
         private const val CAPACITY = 1 shl 14
         private const val MAX_BATCH = 512

@@ -7,7 +7,7 @@ import java.util.logging.Logger;
  * Shared kill switch of one paste.
  */
 public final class Fuse {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(Fuse.class.getName());
 
     public boolean dead;
 

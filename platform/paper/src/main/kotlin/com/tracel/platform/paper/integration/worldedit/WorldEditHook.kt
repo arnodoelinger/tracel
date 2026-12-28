@@ -52,7 +52,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import com.sk89q.worldedit.world.World as WeWorld
 
-private val logger = Logger.getLogger("WorldEditHook")
+private val logger = Logger.getLogger("com.tracel.WorldEditHook")
 
 private const val IDLE_NANOS = 200_000_000L
 

@@ -25,7 +25,7 @@ import java.util.logging.Logger;
  * it changed.
  */
 public final class RelightQueue {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(RelightQueue.class.getName());
 
     private static final boolean BULK = LightHandles.RELIGHT != null;
     private static final int SLICE = 256;

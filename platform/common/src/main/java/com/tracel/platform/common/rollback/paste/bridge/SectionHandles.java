@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  * written one at a time.
  */
 public final class SectionHandles {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(SectionHandles.class.getName());
 
     private static final Set<String> KNOWN = Set.of(
             "nonEmptyBlockCount", "fluidCount", "tickingBlockCount", "tickingFluidCount", "states", "biomes",

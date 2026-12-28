@@ -41,7 +41,7 @@ import java.util.*
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("TracelAddons")
+private val logger = Logger.getLogger("com.tracel.TracelWrites")
 
 private const val MAX_BATCH = 4_000
 

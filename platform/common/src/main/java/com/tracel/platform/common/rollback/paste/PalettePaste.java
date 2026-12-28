@@ -33,7 +33,7 @@ import java.util.logging.Logger;
  * back to the way of the game.
  */
 public final class PalettePaste {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(PalettePaste.class.getName());
     private static final ThreadLocal<PalettePaste> CURRENT = new ThreadLocal<>();
     private static final int DRAFT_LEAST = 128; // Fewer are written faster than a section is copied
 

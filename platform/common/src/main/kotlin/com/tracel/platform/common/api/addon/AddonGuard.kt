@@ -1,5 +1,7 @@
 package com.tracel.platform.common.api.addon
 
+import com.tracel.engine.common.io.report
+import com.tracel.engine.common.io.Trouble
 import com.tracel.engine.common.io.failed
 import com.tracel.platform.common.util.runtime.Warnings
 import com.tracel.platform.common.util.units.millisSince
@@ -112,7 +114,7 @@ internal class AddonGuard(
             return if (hang) warn(text) else warnOnce(Warning.STALL, text)
         }
         if (!tripped.compareAndSet(false, true)) return
-        logger.severe("Addon \"$addon\" was disabled ($why).")
+        logger.report(Trouble.ADDON_FAILURE, "\"$addon\" was shut down: $why.")
         trip(why)
     }
 

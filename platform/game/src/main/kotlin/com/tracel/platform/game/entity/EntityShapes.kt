@@ -31,7 +31,7 @@ import java.util.logging.Logger
 // What it carries is counted by the ledger, and who rides it is written on them
 private val CARGO = listOf("Items", "Inventory", "Item", "ItemDropChance", "Passengers")
 private const val EQUIPMENT = "equipment"
-private val LOG = Logger.getLogger("com.tracel")
+private val LOG = Logger.getLogger("com.tracel.EntityShapes")
 private val huge = ConcurrentHashMap.newKeySet<String>()
 
 /**

@@ -20,7 +20,7 @@ import java.util.*
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("FaweLogging")
+private val logger = Logger.getLogger("com.tracel.FaweLogging")
 
 private const val BATCH = 4_000
 

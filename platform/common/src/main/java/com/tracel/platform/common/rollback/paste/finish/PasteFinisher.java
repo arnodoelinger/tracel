@@ -15,7 +15,7 @@ import java.util.logging.Logger;
  * the light engine, which runs the work on its own threads, and goes last.
  */
 public final class PasteFinisher {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(PasteFinisher.class.getName());
 
     private static final int NOTIFY = 0;
     private static final int HEIGHTMAPS = 1;

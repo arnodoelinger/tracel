@@ -14,7 +14,7 @@ import java.util.logging.Logger;
  * the way of the game.
  */
 public final class PasteBridge {
-    private static final Logger LOG = Logger.getLogger("Tracel");
+    private static final Logger LOG = Logger.getLogger(PasteBridge.class.getName());
 
     private static volatile int state; // 0 unknown, 1 ready, -1 unavailable
 

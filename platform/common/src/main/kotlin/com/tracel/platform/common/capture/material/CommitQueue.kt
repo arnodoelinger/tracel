@@ -1,5 +1,8 @@
 package com.tracel.platform.common.capture.material
 
+import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.common.io.messageOrName
+import com.tracel.engine.common.io.report
 import com.tracel.engine.common.UnitOfWork
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.rescue
@@ -11,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("MaterialCapture")
+private val logger = Logger.getLogger("com.tracel.CommitQueue")
 
 private const val MAX_COMMIT_BATCH = 256
 
@@ -59,7 +62,12 @@ internal class CommitQueue(
     }
 
     private suspend fun commitAll(batch: List<Commit>) = rescue({ e ->
-        logger.failed("Batch of ${batch.size} captures failed to commit", e)
+        logger.report(
+            Trouble.EVENTS_LOST,
+            "${batch.size} item changes were never recorded.",
+            "Reason" to e.messageOrName(),
+            failure = e,
+        )
     }) {
         unit.atomically {
             for (commit in batch) {

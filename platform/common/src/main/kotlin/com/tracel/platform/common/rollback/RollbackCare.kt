@@ -1,5 +1,6 @@
 package com.tracel.platform.common.rollback
 
+import com.tracel.engine.model.holder.plain
 import com.tracel.engine.common.io.attempt
 import com.tracel.engine.model.rollback.Recovered
 import com.tracel.engine.rollback.RollbackFeature
@@ -84,7 +85,7 @@ public class RollbackCare(
         logger.warning(what)
         if (job.unsure.isNotEmpty()) logger.warning(
             "Check these by hand, the crash may have left them with too much or too little: " +
-                    job.unsure.joinToString(limit = MOST_NAMED),
+                    job.unsure.joinToString(limit = MOST_NAMED) { it.plain() },
         )
     }
 }

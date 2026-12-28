@@ -25,7 +25,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.coroutines.resume
 
-private val logger = Logger.getLogger("SelfManagedDrop")
+private val logger = Logger.getLogger("com.tracel.Spilling")
 
 // Folia: wait out the blast tick or spawned UUIDs die and rollback compensates
 private const val SETTLE_TICKS = 2L

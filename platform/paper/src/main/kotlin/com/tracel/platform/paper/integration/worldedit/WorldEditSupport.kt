@@ -12,7 +12,7 @@ import org.bukkit.plugin.Plugin
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("WorldEditSupport")
+private val logger = Logger.getLogger("com.tracel.WorldEditSupport")
 
 private val PLUGINS = listOf(WorldEditSupport.FAWE, "WorldEdit")
 

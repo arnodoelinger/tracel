@@ -23,7 +23,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-private val logger = Logger.getLogger("BlockReleaseQueue")
+private val logger = Logger.getLogger("com.tracel.BlockReleaseQueue")
 
 /**
  * Batches block empties so claim windows, ledger reads, and vanilla drops become one story.

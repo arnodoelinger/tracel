@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 import java.util.logging.Logger
 
-private val LOG = Logger.getLogger("BlockShapes")
+private val LOG = Logger.getLogger("com.tracel.BlockShapes")
 
 // What lies inside is counted by the ledger, not drawn, bees leave a hive that breaks, and a song goes on by itself
 private val CARGO = listOf("Items", "RecordItem", "ticks_since_song_started", "Book", "Page", "item", "bees")

@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.minutes
 private const val MAX_WARM_CHUNKS = 1_024
 private val HOLD = 5.minutes
 
-private val logger = Logger.getLogger("TracelPreviewWarmup")
+private val logger = Logger.getLogger("com.tracel.PreviewWarmup")
 
 /**
  * Gets ready for the rollback a `#preview` is about to be followed by.

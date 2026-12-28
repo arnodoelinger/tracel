@@ -1,5 +1,6 @@
 package com.tracel.platform.paper.startup
 
+import com.tracel.engine.common.io.logOf
 import com.tracel.engine.capture.material.Recorder
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.capture.material.WearCapture
@@ -237,7 +238,7 @@ internal class TracelRuntime(
     private val wearCapture = WearCapture(ledger, recorder, wear)
     private val worldCapture = WorldRecorder(worldLog, counters::nextSeqRange)
     private val entityCapture = EntityCaptureQueue(worldCapture, unit, waits = { store.writesStopped != null })
-    private val unseen = if (!logging.anywhere { it.blocks && it.unseen }) null else UnseenChanges.of(plugin.logger) { handles ->
+    private val unseen = if (!logging.anywhere { it.blocks && it.unseen }) null else UnseenChanges.of(logOf<UnseenChanges>()) { handles ->
         UnseenChanges(
             scope = scope,
             unit = unit,
@@ -251,9 +252,9 @@ internal class TracelRuntime(
         )
     }
     private val live = PaperLiveServer(plugin, selfManagedWorld)
-    private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(plugin.logger, plugin.dataFolder.toPath().resolve("genesis")) { handles, genesis, audited ->
+    private val genesis = if (!logging.anywhere { it.blocks && it.predates }) null else GenesisAudit.of(logOf<GenesisAudit>(), plugin.dataFolder.toPath().resolve("genesis")) { handles, genesis, audited ->
         GenesisAudit(
-            logger = plugin.logger,
+            logger = logOf<GenesisAudit>(),
             server = live,
             scope = scope,
             unit = unit,
@@ -449,7 +450,7 @@ internal class TracelRuntime(
         gate = purgeGate,
         purging = purging,
         scope = scope,
-        logger = plugin.logger,
+        logger = logOf<AutoPurge>(),
         settings = settings.autoPurge,
         flushCapture = captures::flush,
     )
@@ -464,7 +465,7 @@ internal class TracelRuntime(
 
     // API
     private val care = RollbackCare(
-        logger = plugin.logger,
+        logger = logOf<RollbackCare>(),
         scope = scope,
         schedulers = schedulers,
         leases = leases,
@@ -504,7 +505,7 @@ internal class TracelRuntime(
     private val reads = readsFor { true }
     private val backend = TracelBackend(
         scope = scope,
-        logger = platform.logger,
+        logger = logOf<TracelBackend>(),
         host = PaperHost(plugin),
         access = settings.api,
         capabilities = capabilities,
@@ -578,7 +579,7 @@ internal class TracelRuntime(
 
     // The queues come before the listeners that fill them
     private val back = Lifecycle(
-        plugin.logger,
+        logOf<Lifecycle>(),
         Background(scope),
         captures,
         care,
@@ -619,7 +620,7 @@ internal class TracelRuntime(
         drops = drops,
     )
 
-    val front = Lifecycle(plugin.logger, scrubs, metrics, backend)
+    val front = Lifecycle(logOf<Lifecycle>(), scrubs, metrics, backend)
 
     /**
      * From here on history is written.
@@ -762,7 +763,7 @@ internal class TracelRuntime(
 
     private fun welcome() = Welcome(
         version = version,
-        updates = if (settings.updates.check) UpdateChecker(version, plugin.logger, scope).also { it.start() } else null,
+        updates = if (settings.updates.check) UpdateChecker(version, logOf<UpdateChecker>(), scope).also { it.start() } else null,
         setup = SetupWizard(
             folder = platform.folder,
             logging = logging,

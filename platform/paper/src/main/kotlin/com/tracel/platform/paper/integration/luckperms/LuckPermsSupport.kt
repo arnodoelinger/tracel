@@ -7,7 +7,7 @@ import org.bukkit.Bukkit
 import org.bukkit.plugin.Plugin
 import java.util.logging.Logger
 
-private val logger = Logger.getLogger("LuckPermsSupport")
+private val logger = Logger.getLogger("com.tracel.LuckPermsSupport")
 
 private const val LUCKPERMS = "LuckPerms"
 
