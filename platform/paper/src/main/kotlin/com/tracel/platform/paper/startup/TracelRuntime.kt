@@ -104,7 +104,6 @@ import com.tracel.platform.common.startup.backgroundFailures
 import com.tracel.platform.common.startup.stopIfDies
 import com.tracel.platform.common.tick.TickGovernor
 import com.tracel.platform.common.util.text.tr
-import com.tracel.platform.common.util.version.isDevelopmentBuild
 import com.tracel.platform.common.util.whereabouts.EntityWhereabouts
 import com.tracel.platform.common.util.whereabouts.GroundWhereabouts
 import com.tracel.platform.game.capture.ActorCapture
@@ -574,7 +573,7 @@ internal class TracelRuntime(
         server = PaperServer,
     )
     private val data = DataCommand(scope, admin, PaperServer)
-    private val status = statusCommand(scope, admin::status, isDevelopmentBuild(version))
+    private val status = statusCommand(scope, admin::status, version)
     private val bench = DeveloperBench(scope, store, captures)
 
     // The queues come before the listeners that fill them

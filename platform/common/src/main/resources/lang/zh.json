@@ -720,7 +720,8 @@
     "records": "<gray>记录</gray>：约 <blocks> 方块、<items> 物品、<events> 事件",
     "period": "<gray>时间范围</gray>：<from> → 现在 <gray>（<span>）</gray>",
     "period_empty": "<gray>时间范围</gray>：还没有历史",
-    "format": "<gray>格式</gray>：<version>",
+    "version": "<gray>版本</gray>：<version>",
+    "format": "<gray>数据库格式</gray>：<version>",
     "size": "<gray>大小</gray>：<size>",
     "disk": "<gray>磁盘</gray>：剩余 <free> <gray>（<percent>%）</gray>",
     "purge_off": "<gray>自动清理</gray>：关闭",
@@ -730,8 +731,6 @@
     "queue": "<gray>队列</gray>：<n> 条等待",
     "load": "<gray>负载</gray>：<rate> 条/秒",
     "load_unknown": "<gray>负载</gray>：测量中……",
-    "rollbacks_none": "<gray>回滚</gray>：无",
-    "rollbacks": "<gray>回滚</gray>：<n> 个进行中（<sizes>）",
     "state": "<gray>状态</gray>：<state>",
     "forever": "永久",
     "failed": "<red>✘ 无法读取状态！</red>",
@@ -740,13 +739,6 @@
       "items": "物品",
       "containers": "容器",
       "events": "事件"
-    },
-    "size_word": {
-      "tiny": "极小",
-      "small": "较小",
-      "medium": "中等",
-      "large": "较大",
-      "huge": "巨大"
     }
   },
   "purge": {

@@ -75,6 +75,17 @@ public fun Version.isDevelopment(): Boolean = preRelease?.startsWith("dev", igno
  */
 public fun isDevelopmentBuild(version: String): Boolean = Version.parse(version)?.isDevelopment() == true
 
+/**
+ * [version] in the pretty format: `1.0.0 Release`, `1.0.0 Preview 4`, `1.0.0 Developer`.
+ */
+public fun prettyVersion(version: String): String {
+    val parsed = Version.parse(version) ?: return version
+    val number = "${parsed.major}.${parsed.minor}.${parsed.patch}"
+    val stage = parsed.preRelease ?: return "$number Release"
+    if (parsed.isDevelopment()) return "$number Developer"
+    return "$number ${stage.replace('.', ' ').replaceFirstChar(Char::uppercase)}"
+}
+
 private fun compareIdentifiers(a: String, b: String): Int {
     val aNumber = a.all { it in '0'..'9' }
     val bNumber = b.all { it in '0'..'9' }

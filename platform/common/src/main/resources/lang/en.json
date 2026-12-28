@@ -698,7 +698,8 @@
     "records": "<gray>Records</gray>: ~<blocks> blocks, <items> items, <events> events",
     "period": "<gray>Period</gray>: <from> → now <gray>(<span>)</gray>",
     "period_empty": "<gray>Period</gray>: no history yet",
-    "format": "<gray>Format</gray>: <version>",
+    "version": "<gray>Version</gray>: <version>",
+    "format": "<gray>DB format</gray>: <version>",
     "size": "<gray>Size</gray>: <size>",
     "disk": "<gray>Disk</gray>: <free> free <gray>(<percent>%)</gray>",
     "purge_off": "<gray>Auto-purge</gray>: off",
@@ -708,8 +709,6 @@
     "queue": "<gray>Queue</gray>: <n> waiting",
     "load": "<gray>Load</gray>: <rate> records/s",
     "load_unknown": "<gray>Load</gray>: measuring...",
-    "rollbacks_none": "<gray>Rollbacks</gray>: none",
-    "rollbacks": "<gray>Rollbacks</gray>: <n> active (<sizes>)",
     "state": "<gray>State</gray>: <state>",
     "forever": "forever",
     "failed": "<red>✘ Could not read the status!</red>",
@@ -718,13 +717,6 @@
       "items": "Items",
       "containers": "Containers",
       "events": "Events"
-    },
-    "size_word": {
-      "tiny": "tiny",
-      "small": "small",
-      "medium": "medium",
-      "large": "large",
-      "huge": "gigantic"
     },
     "health": {
       "dev": "<gold>development build</gold>",

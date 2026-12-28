@@ -29,7 +29,6 @@ import com.tracel.platform.common.util.runtime.late
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
 import com.tracel.platform.common.util.text.tr
-import com.tracel.platform.common.util.version.isDevelopmentBuild
 import com.tracel.platform.mod.command.CommandWatch
 import com.tracel.platform.mod.command.Tooltip
 import com.tracel.platform.mod.command.clickable
@@ -161,7 +160,7 @@ class TracelMod(private val loader: Loader) {
                     server = server,
                 ).branch,
                 PresetCommand(presets, server, nothing).branch,
-                statusCommand(scope, admin::status, isDevelopmentBuild(version)),
+                statusCommand(scope, admin::status, version),
                 DataCommand(
                     scope = scope,
                     admin = admin,

@@ -698,6 +698,7 @@
     "records": "<gray>Записи</gray>: ~<blocks> блоков, <items> предметов, <events> событий",
     "period": "<gray>Период</gray>: <from> → сейчас <gray>(<span>)</gray>",
     "period_empty": "<gray>Период</gray>: истории пока нет",
+    "version": "<gray>Версия</gray>: <version>",
     "format": "<gray>Формат базы</gray>: <version>",
     "size": "<gray>Размер</gray>: <size>",
     "disk": "<gray>Диск</gray>: свободно <free> <gray>(<percent>%)</gray>",
@@ -708,8 +709,6 @@
     "queue": "<gray>Очередь</gray>: <n> в ожидании",
     "load": "<gray>Нагрузка</gray>: <rate> записей/с",
     "load_unknown": "<gray>Нагрузка</gray>: измеряется...",
-    "rollbacks_none": "<gray>Откаты</gray>: нет",
-    "rollbacks": "<gray>Откаты</gray>: <n> <n:активный:активных:активных> (<sizes>)",
     "state": "<gray>Состояние</gray>: <state>",
     "forever": "навсегда",
     "failed": "<red>✘ Не удалось прочитать состояние!</red>",
@@ -718,13 +717,6 @@
       "items": "Предметы",
       "containers": "Контейнеры",
       "events": "События"
-    },
-    "size_word": {
-      "tiny": "мелкий",
-      "small": "небольшой",
-      "medium": "средний",
-      "large": "большой",
-      "huge": "гигантский"
     },
     "health": {
       "dev": "<gold>сборка для разработчиков</gold>",

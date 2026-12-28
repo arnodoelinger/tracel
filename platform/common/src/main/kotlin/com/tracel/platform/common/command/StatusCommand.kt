@@ -11,17 +11,17 @@ import com.tracel.platform.common.command.tree.Permission
 import com.tracel.platform.common.command.tree.command
 import com.tracel.platform.common.monitoring.DiskLevel
 import com.tracel.platform.common.monitoring.Health
-import com.tracel.platform.common.monitoring.RollbackSize
 import com.tracel.platform.common.util.text.STAMP
 import com.tracel.platform.common.util.text.card
 import com.tracel.platform.common.util.text.describe
 import com.tracel.platform.common.util.text.failed
-import com.tracel.platform.common.util.text.joined
 import com.tracel.platform.common.util.text.newlines
 import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.units.formatBytes
 import com.tracel.platform.common.util.units.formatCount
 import com.tracel.platform.common.util.units.shortSpan
+import com.tracel.platform.common.util.version.isDevelopmentBuild
+import com.tracel.platform.common.util.version.prettyVersion
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.HoverEvent
 import java.util.*
@@ -29,17 +29,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * `/tracel status`, as [read] finds it. A [development] build says it is one.
+ * `/tracel status`, as [read] finds it, of a Tracel of this [version].
  */
 public fun statusCommand(
     scope: CoroutineScope,
     read: suspend () -> Res<StoreStatus, AdminError>,
-    development: Boolean,
+    version: String,
 ): Branch = command("status", Permission.STATUS) {
     run { call ->
         scope.launch {
             when (val status = read()) {
-                is Res.Ok -> call.caller.tell(status.value, development)
+                is Res.Ok -> call.caller.tell(status.value, version)
                 is Res.Err ->
                     call.caller.failed("status.failed", Component.text(status.error.describe()), tr("common.hint.unknown"))
             }
@@ -47,14 +47,14 @@ public fun statusCommand(
     }
 }
 
-private fun Caller.tell(status: StoreStatus, development: Boolean) {
+private fun Caller.tell(status: StoreStatus, version: String) {
     val period = status.oldest?.let {
         val span = shortSpan(status.at.toEpochMilli() - it.toEpochMilli())
         tr("status.period", "from" to STAMP.format(it), "span" to span)
     }
-    val rollbacks = status.rollbacks.map { tr("status.size_word.${RollbackSize.of(it).key}") }
     card(
         "status.title",
+        tr("status.version", "version" to prettyVersion(version)),
         tr("status.format", "version" to status.format),
         Component.empty(),
         tr(
@@ -70,10 +70,8 @@ private fun Caller.tell(status: StoreStatus, development: Boolean) {
         Component.empty(),
         tr("status.queue", "n" to status.queued),
         status.writesPerSecond?.let { tr("status.load", "rate" to count(Math.round(it))) } ?: tr("status.load_unknown"),
-        if (rollbacks.isEmpty()) tr("status.rollbacks_none")
-        else tr("status.rollbacks", "n" to rollbacks.size, "sizes" to rollbacks.joined()),
         Component.empty(),
-        tr("status.state", "state" to state(status, development)),
+        tr("status.state", "state" to state(status, isDevelopmentBuild(version))),
     )
 }
 
