@@ -1,6 +1,10 @@
 package com.tracel.platform.common.lookup
 
+import com.tracel.platform.common.command.flag.Actions
+import com.tracel.platform.common.command.tree.Caller
+import com.tracel.platform.common.command.tree.Permission
 import com.tracel.platform.common.lookup.line.ChangeLinePresenter
+import com.tracel.platform.common.lookup.line.LoggedLine
 import com.tracel.platform.common.util.text.button
 import com.tracel.platform.common.util.text.card
 import com.tracel.platform.common.util.text.joined
@@ -13,16 +17,21 @@ import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import java.net.URI
 
+private val PEEKS = listOf(Actions.INVENTORY, Actions.ENDER_CHEST)
+
+private const val BEFORE_DEATH_MILLIS = 50L
+
 /**
  * Shows one page of [search].
  */
-internal fun Audience.page(view: LookupSearch.View, search: LookupSearch) {
+internal fun Caller.page(view: LookupSearch.View, search: LookupSearch) {
     if (view.rows.isEmpty()) return send("lookup.no_matches")
 
     val now = System.currentTimeMillis()
     if (!search.flushed) send("lookup.not_flushed")
     send("lookup.headline", "n" to view.stacks)
-    view.rows.forEach { sendMessage(ChangeLinePresenter.row(it, now)) }
+    val peeks = if (may(Permission.INVENTORY)) PEEKS.filter { it in search.parsed.actions } else emptyList()
+    for (row in view.rows) sendMessage(listOf(ChangeLinePresenter.row(row, now), *peeks(row.first, peeks)).joined(" "))
     if (view.total == 1 && search.parsed.turnings) return
     sendMessage(footer(view))
 }
@@ -39,6 +48,12 @@ internal fun Audience.exported(link: URI, lines: Int) = card(
         button("lookup.export.button.copy", ClickEvent.copyToClipboard(link.toString())),
     ).joined(" "),
 )
+
+private fun peeks(line: LoggedLine, peeks: List<String>): Array<Component> {
+    val whose = line.whose ?: return emptyArray()
+    val millis = if (line.title == "died") line.millis - BEFORE_DEATH_MILLIS else line.millis
+    return peeks.map { button("see.button.$it", ClickEvent.runCommand("/tracel peek $it $whose $millis")) }.toTypedArray()
+}
 
 private fun footer(view: LookupSearch.View): Component {
     fun does(key: String, flags: String, hover: Component) = tr("lookup.button.$key")

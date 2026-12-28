@@ -23,6 +23,8 @@ internal class PaperViewer(private val plugin: Plugin, private val bukkit: Playe
 
     override fun sees(cx: Int, cz: Int): Boolean = bukkit.isChunkSent(Chunk.getChunkKey(cx, cz))
 
+    override fun reaches(other: ServerPlayer): Boolean = super.reaches(other) && Bukkit.isOwnedByCurrentRegion(other.bukkit)
+
     override fun showReal(world: WorldId, cells: Collection<Long>) {
         val real = Bukkit.getWorld(world.uuid) ?: return
         for ([chunk, there] in cells.groupBy { chunkKey(unpackCellX(it), unpackCellZ(it)) }) {

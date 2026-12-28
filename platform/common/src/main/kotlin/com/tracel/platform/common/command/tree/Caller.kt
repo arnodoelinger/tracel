@@ -15,6 +15,7 @@ public enum class Permission(public val node: String, public val free: Boolean =
     LOOKUP("tracel.lookup"),
     INSPECT("tracel.inspect", true),
     NEAR("tracel.near"),
+    INVENTORY("tracel.inventory"),
     PRESET("tracel.preset", true),
     PRESET_GLOBAL("tracel.preset.global"),
     ROLLBACK("tracel.rollback"),

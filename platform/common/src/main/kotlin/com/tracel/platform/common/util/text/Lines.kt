@@ -12,10 +12,10 @@ import java.util.*
 private const val INSTANT_MILLIS = 300L
 
 /**
- * A moment, to the minute.
+ * A moment, to the minute: short enough for the title of a chest.
  */
 internal val STAMP: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault())
+    DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault())
 
 /**
  * How many rows there are.

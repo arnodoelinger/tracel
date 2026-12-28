@@ -60,6 +60,7 @@ import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.flag.builtInFlags
 import com.tracel.platform.common.command.inspectCommand
 import com.tracel.platform.common.command.lookup.Lookups
+import com.tracel.platform.common.command.SeeCommand
 import com.tracel.platform.common.command.nearCommand
 import com.tracel.platform.common.command.preset.PresetStore
 import com.tracel.platform.common.command.rollback.RollbackLimits
@@ -72,6 +73,7 @@ import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
 import com.tracel.platform.common.lookup.Inspector
 import com.tracel.platform.common.lookup.InspectorState
+import com.tracel.platform.common.lookup.PlayerInventories
 import com.tracel.platform.common.lookup.Searches
 import com.tracel.platform.common.maintenance.AutoPurge
 import com.tracel.platform.common.maintenance.PurgeGate
@@ -131,6 +133,7 @@ import com.tracel.platform.paper.live.PaperLiveServer
 import com.tracel.platform.paper.server.PaperViewer
 import com.tracel.platform.paper.server.handle
 import com.tracel.platform.paper.server.items.pockets
+import com.tracel.platform.paper.server.items.stock
 import com.tracel.platform.paper.services.*
 import com.tracel.platform.paper.services.TracelSchedulers
 import com.tracel.platform.paper.unseen.ShadowLook
@@ -554,6 +557,22 @@ internal class TracelRuntime(
         presets = presets,
         server = PaperServer,
     )
+    private val seeing = SeeCommand(
+        scope = scope,
+        desk = PlayerInventories(
+            ledger = ledger,
+            log = log,
+            itemForms = itemForms,
+            captures = captures,
+            server = live,
+            viewers = viewers,
+            reads = material.reads,
+            logging = logging::at,
+            pocketsOf = { Bukkit.getPlayer(it)?.pockets(pending) },
+            stashOf = { Bukkit.getPlayer(it)?.enderChest?.stock() },
+        ),
+        server = PaperServer,
+    )
     private val data = DataCommand(scope, admin, PaperServer)
     private val status = statusCommand(scope, admin::status, isDevelopmentBuild(version))
     private val bench = DeveloperBench(scope, store, captures)
@@ -576,6 +595,8 @@ internal class TracelRuntime(
         branches = listOf(
             LookupCommand(lookups).branch,
             nearCommand(lookups),
+            seeing.branch,
+            seeing.peek,
             inspectCommand(inspector::toggle),
             tpCommand(::teleport),
             rollbackCommand.branch,

@@ -10,8 +10,10 @@ import com.tracel.platform.common.command.RollbackCommand
 import com.tracel.platform.common.command.ScrubCommand
 import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.inspectCommand
+import com.tracel.platform.common.command.inventory.InventoryDesk
 import com.tracel.platform.common.command.lookup.LookupDesk
 import com.tracel.platform.common.command.lookup.Lookups
+import com.tracel.platform.common.command.SeeCommand
 import com.tracel.platform.common.command.nearCommand
 import com.tracel.platform.common.command.preset.PresetStore
 import com.tracel.platform.common.command.rollback.RollbackDesk
@@ -131,10 +133,17 @@ class TracelMod(private val loader: Loader) {
         val folder = Files.createDirectories(ModPlatform.path)
         val presets = PresetStore(folder.resolve("presets.toml")) { LOG.info("Updated presets.toml to version $it.") }
         val lookups = Lookups(late<LookupDesk> { runtime?.searches }, presets, server)
+        val seeing = SeeCommand(
+            scope = scope,
+            desk = late<InventoryDesk> { runtime?.inventoryDesk },
+            server = server,
+        )
         return tree(
             listOf(
                 LookupCommand(lookups).branch,
                 nearCommand(lookups),
+                seeing.branch,
+                seeing.peek,
                 inspectCommand { caller -> runtime?.inspecting?.inspector?.toggle(caller) == true },
                 tpCommand { caller, place -> runtime?.gameServer?.teleport(caller, place) == true },
                 RollbackCommand(

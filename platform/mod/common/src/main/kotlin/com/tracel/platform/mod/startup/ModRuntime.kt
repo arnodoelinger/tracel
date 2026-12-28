@@ -65,6 +65,7 @@ import com.tracel.platform.common.capture.material.drop.Spilling
 import com.tracel.platform.common.capture.material.flow.ignoranceIsPermanent
 import com.tracel.platform.common.command.developer.DeveloperBench
 import com.tracel.platform.common.command.flag.builtInFlags
+import com.tracel.platform.common.command.inventory.InventoryDesk
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.rollback.RollbackLimits
 import com.tracel.platform.common.command.scrub.ScrubDesk
@@ -72,6 +73,7 @@ import com.tracel.platform.common.lifecycle.Background
 import com.tracel.platform.common.lifecycle.Lifecycle
 import com.tracel.platform.common.lookup.Inspector
 import com.tracel.platform.common.lookup.InspectorState
+import com.tracel.platform.common.lookup.PlayerInventories
 import com.tracel.platform.common.lookup.Searches
 import com.tracel.platform.common.maintenance.AutoPurge
 import com.tracel.platform.common.maintenance.PurgeGate
@@ -107,6 +109,7 @@ import com.tracel.platform.game.blame.cell
 import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.game.capture.EntityCapture
 import com.tracel.platform.game.host
+import com.tracel.platform.game.item.stock
 import com.tracel.platform.mod.capture.block.BlockCapture
 import com.tracel.platform.mod.capture.block.Journal
 import com.tracel.platform.mod.capture.entity.EntityTurns
@@ -567,6 +570,18 @@ internal class ModRuntime(
     val gameServer: ModServer = ModServer(server)
     val limits: RollbackLimits = RollbackLimits(settings.entityRestoreLimit, settings.blockConfirmLimit)
     val rollbackDesk: RollbackDesk = PlayerRollbacks({ player -> rollbacksFor(player) { true } }, Ghosts(viewers))
+    val inventoryDesk: InventoryDesk = PlayerInventories(
+        ledger = ledger,
+        log = log,
+        itemForms = itemForms,
+        captures = captures,
+        server = live,
+        viewers = viewers,
+        reads = material.reads,
+        logging = ::loggingAt,
+        pocketsOf = { id -> server.playerList.getPlayer(id)?.let(items::pockets) },
+        stashOf = { id -> server.playerList.getPlayer(id)?.enderChestInventory?.stock(id) },
+    )
     val scrubDesk: ScrubDesk = PlayerScrubs(scrubs, PlayerScrubbing(viewers, scrubs, readsFor { true }))
 
     val searches: Searches = Searches(

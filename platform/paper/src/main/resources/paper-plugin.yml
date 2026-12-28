@@ -18,6 +18,9 @@ permissions:
   tracel.near:
     description: Use near.
     default: op
+  tracel.inventory:
+    description: See the inventory and the ender chest of any player, now or in the past.
+    default: op
   tracel.preset:
     description: Create and use your own presets.
     default: true

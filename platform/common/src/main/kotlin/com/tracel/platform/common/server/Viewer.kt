@@ -1,6 +1,7 @@
 package com.tracel.platform.common.server
 
 import com.tracel.engine.model.world.WorldId
+import com.tracel.platform.common.rollback.items.Stack
 import com.tracel.platform.common.scrub.Outline
 import net.kyori.adventure.text.Component
 import java.util.*
@@ -30,6 +31,30 @@ public interface Viewer {
      * Draws [lines] in the chunks the player has, or nothing where that can't be done.
      */
     public fun draw(lines: List<Outline.Line>): Drawing?
+
+    /**
+     * Opens a chest of so many [rows] with [things] in it, to take from and to put back.
+     * Every click in it runs inside [clicking]; without it there is only something to look at.
+     */
+    public fun open(
+        title: String,
+        things: List<Stack>,
+        rows: Int,
+        clicking: ((click: () -> Unit) -> Unit)?,
+    )
+
+    /**
+     * Opens what [owner] has on them, or their ender chest if [stash]: whatever is moved
+     * there is really moved. Every click in it runs inside [clicking].
+     *
+     * @return `false` if [owner] is out of reach of this thread.
+     */
+    public fun open(
+        title: String,
+        owner: Viewer,
+        stash: Boolean,
+        clicking: (click: () -> Unit) -> Unit,
+    ): Boolean
 
     /**
      * Shows [text] in the player's bar.
