@@ -149,7 +149,7 @@ public object ApiConversions {
 
     public fun events(query: HistoryQuery): Set<ModelEvent> = when {
         RecordKind.EVENT !in query.what.kinds -> emptySet()
-        query.what.events.isEmpty() -> ModelEvent.entries.toSet()
+        query.what.events.isEmpty() -> ModelEvent.entries.toSet() - ModelEvent.POSITION
         else -> query.what.events.mapTo(HashSet(), ::event)
     }
 

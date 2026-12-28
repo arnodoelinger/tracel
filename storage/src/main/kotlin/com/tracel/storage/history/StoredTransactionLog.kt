@@ -283,7 +283,7 @@ class StoredTransactionLog(storage: TracelStorage, chrono: Chrono = Chrono.of(st
     private fun sieveOf(filter: LookupFilter) = Sieve(
         since = filter.since ?: Long.MIN_VALUE,
         until = filter.until ?: Long.MAX_VALUE,
-        kinds = { kind -> ItemRows.causeOf(kind).let { !it.isBookkeeping && filter.admitsCause(it) } },
+        kinds = { kind -> ItemRows.causeOf(kind).let { (filter.bookkeeping || !it.isBookkeeping) && filter.admitsCause(it) } },
     )
 
     /**

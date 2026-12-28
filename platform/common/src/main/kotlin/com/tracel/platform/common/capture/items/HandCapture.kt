@@ -38,11 +38,16 @@ public class HandCapture(
     private val filling = ConcurrentHashMap.newKeySet<Pair<UUID, HolderId>>()
 
     /**
-     * [player] did something that may have changed what they hold, and what is in these [stocks].
+     * [player] did something that may have changed what they hold, and what is in these [stocks],
+     * with [cause] if it has a name of its own.
      */
-    public fun changed(player: Pockets, stocks: Collection<Stock> = emptyList()) {
+    public fun changed(
+        player: Pockets,
+        stocks: Collection<Stock> = emptyList(),
+        cause: CauseKind = CauseKind.PLAYER_ACTION,
+    ) {
         for (stock in stocks) (stock.holder as? HolderId.Block)?.let { SignalCell.filled(it.pos, player.holder) }
-        if (player.isLedgered || stocks.isNotEmpty()) material.reads.scheduleReconcile(player, stocks)
+        if (player.isLedgered || stocks.isNotEmpty()) material.reads.scheduleReconcile(player, stocks, cause)
     }
 
     /**

@@ -29,12 +29,17 @@ abstract class EntityMixin {
 
     @Inject(method = "setCustomName", at = @At("HEAD"))
     private void tracel$name(@Nullable Component name, CallbackInfo info) {
-        EntityWatch.changing(self());
+        EntityWatch.naming(self(), name);
     }
 
     @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z", at = @At("HEAD"))
     private void tracel$mount(CallbackInfoReturnable<Boolean> info) {
         EntityWatch.changing(self());
+    }
+
+    @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z", at = @At("RETURN"))
+    private void tracel$mounted(Entity vehicle, boolean force, boolean emit, CallbackInfoReturnable<Boolean> info) {
+        if (info.getReturnValueZ()) EntityWatch.mounted(self(), vehicle);
     }
 
     @Inject(method = "removeVehicle", at = @At("HEAD"))

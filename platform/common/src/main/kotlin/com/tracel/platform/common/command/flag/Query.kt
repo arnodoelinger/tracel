@@ -137,7 +137,7 @@ private fun GameServer.ask(caller: Caller, parsed: ParsedLookupArgs, maxBlocks: 
 
     val events = when {
         changes -> emptySet()
-        (parsed.all || parsed.text != null) && parsed.actions.isEmpty() -> EventKind.entries.toSet() - actions.excludedEvents
+        (parsed.all || parsed.text != null) && parsed.actions.isEmpty() -> EventKind.entries.toSet() - EventKind.POSITION - actions.excludedEvents
         else -> actions.events
     }
     val query = parsed.query(

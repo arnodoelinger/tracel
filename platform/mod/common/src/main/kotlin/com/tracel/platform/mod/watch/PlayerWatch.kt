@@ -34,7 +34,7 @@ internal object PlayerWatch {
     fun joined(player: ServerPlayer) {
         val now = live ?: return
         now.welcome.joined(ModCaller(player.createCommandSourceStack()))
-        now.actors.write(EventKind.JOIN, player, null)
+        now.actors.joined(player)
         now.actors.mode(player)
         RollbackWatch.joined(player)
     }
@@ -43,7 +43,7 @@ internal object PlayerWatch {
     fun left(player: ServerPlayer) {
         val now = live ?: return
         InspectWatch.left(player)
-        now.actors.write(EventKind.QUIT, player, null)
+        now.actors.left(player)
         now.items.eviction.left(listOf(HolderId.Player(player.uuid), HolderId.PlayerStash(player.uuid)))
         RollbackWatch.left(player)
     }
@@ -60,6 +60,7 @@ internal object PlayerWatch {
     fun respawned(before: ServerPlayer, player: ServerPlayer) {
         val now = live ?: return
         now.items.material.reads.respawned(player.uuid)
+        if (before.isDeadOrDying) now.actors.write(EventKind.RESPAWN, player, null)
         RollbackWatch.respawned(before, player)
     }
 

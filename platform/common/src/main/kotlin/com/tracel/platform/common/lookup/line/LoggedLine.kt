@@ -3,6 +3,7 @@ package com.tracel.platform.common.lookup.line
 import com.tracel.api.actor.PlayerMode
 import com.tracel.api.world.BlockPlace
 import net.kyori.adventure.text.Component
+import java.util.*
 
 /**
  * A line of the log, block, or item, before the lines that repeat are folded into one.
@@ -32,6 +33,7 @@ internal class LoggedLine(
     val brief: ((room: Int) -> Component)? = null,
     val unseen: Boolean = false,
     val predates: Boolean = false,
+    val whose: UUID? = null,
 ) : Stackable
 
 /**

@@ -7,6 +7,7 @@ import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.game.blame.hit
 import com.tracel.platform.game.capture.ActorCapture
 import com.tracel.platform.mod.capture.entity.EntityTurns
+import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
@@ -131,6 +132,24 @@ internal object EntityWatch {
     }
 
     /**
+     * [entity] is about to be called [name]: a player does that with a name tag.
+     */
+    @JvmStatic
+    fun naming(entity: Entity, name: Component?) {
+        changing(entity)
+        val act = Acting.acts.firstOrNull() as? Act.Touching ?: return
+        if (name != null && act.entity === entity && !act.hits) live?.actors?.named(act.player, entity, name.string)
+    }
+
+    /**
+     * [entity] sits on [vehicle] now.
+     */
+    @JvmStatic
+    fun mounted(entity: Entity, vehicle: Entity) {
+        if (entity is ServerPlayer) live?.actors?.mounted(entity, vehicle)
+    }
+
+    /**
      * [entity] gets off, unless it sits nowhere.
      */
     @JvmStatic
@@ -143,7 +162,10 @@ internal object EntityWatch {
      */
     @JvmStatic
     fun taming(player: Entity, entity: Entity) {
-        if (entity.isHere) live?.entities?.changing(entity, HolderId.Player(player.uuid))
+        val now = live
+        if (now == null || !entity.isHere) return
+        now.entities.changing(entity, HolderId.Player(player.uuid))
+        if (player is ServerPlayer) now.actors.tamed(player, entity)
     }
 
     /**

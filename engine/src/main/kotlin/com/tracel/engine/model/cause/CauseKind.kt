@@ -29,6 +29,10 @@ public enum class CauseKind {
     DROPPER,
     UNSEEN,
     PREDATES,
+    EAT,
+    ENCHANT,
+    ANVIL,
+    TOTEM,
 
     ;
 

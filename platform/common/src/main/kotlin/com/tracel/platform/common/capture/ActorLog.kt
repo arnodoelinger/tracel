@@ -1,5 +1,6 @@
 package com.tracel.platform.common.capture
 
+import com.tracel.engine.log.lookup.LookupFilter
 import com.tracel.engine.model.event.ActorEvent
 import com.tracel.engine.model.event.EventKind
 import com.tracel.engine.model.holder.HolderId
@@ -44,6 +45,16 @@ public class ActorLog(
         if (!logs(player, at)) return
         val millis = System.currentTimeMillis()
         val _ = pending.launch { append(kind, player, text, at, millis, about) }
+    }
+
+    public fun joined(player: UUID, name: String, at: BlockPos) {
+        if (!logs(player, at)) return
+        val millis = System.currentTimeMillis()
+        val _ = pending.launch {
+            val before = lastName(player)
+            if (before != null && before != name) append(EventKind.RENAME, player, before, at, millis)
+            append(EventKind.JOIN, player, name, at, millis)
+        }
     }
 
     /**
@@ -163,6 +174,9 @@ public class ActorLog(
 
     private fun logs(player: UUID, at: BlockPos?): Boolean =
         !ignored.player(player) && (at == null || logging(at.world).events)
+
+    private suspend fun lastName(player: UUID): String? =
+        events.walk(LookupFilter(holders = setOf(HolderId.Player(player))), setOf(EventKind.JOIN)).next(1).firstOrNull()?.text
 
     private suspend fun append(wound: Wound) = append(
         kind = EventKind.HURT,

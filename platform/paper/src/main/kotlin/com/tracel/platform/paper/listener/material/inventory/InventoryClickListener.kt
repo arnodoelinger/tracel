@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.cause.CauseKind
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.game.item.stock
 import com.tracel.platform.paper.capture.EventCapture
@@ -13,6 +14,7 @@ import com.tracel.platform.paper.server.items.toItemKey
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.*
 import org.bukkit.event.inventory.InventoryEvent
+import org.bukkit.inventory.AnvilInventory
 import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.Inventory
 
@@ -42,7 +44,8 @@ class InventoryClickListener(capture: EventCapture, private val hands: HandCaptu
                 view.topInventory.toHolderId()?.let { hands.throwing(player.pockets(), it, stack.toItemKey()) }
             }
         }
-        reconcile(event)
+        val forged = view.topInventory is AnvilInventory && event.slotType == InventoryType.SlotType.RESULT
+        reconcile(event, if (forged) CauseKind.ANVIL else CauseKind.PLAYER_ACTION)
     }
 
     @Observes
@@ -60,10 +63,10 @@ class InventoryClickListener(capture: EventCapture, private val hands: HandCaptu
     @Observes
     fun onClose(event: InventoryCloseEvent) = reconcile(event)
 
-    private fun reconcile(event: InventoryEvent) {
+    private fun reconcile(event: InventoryEvent, cause: CauseKind = CauseKind.PLAYER_ACTION) {
         val player = event.view.player as? Player ?: return
         val top = event.view.topInventory
-        hands.changed(player.pockets(), listOfNotNull(top.stock(), top.playlistJukebox()?.stock()))
+        hands.changed(player.pockets(), listOfNotNull(top.stock(), top.playlistJukebox()?.stock()), cause)
     }
 }
 

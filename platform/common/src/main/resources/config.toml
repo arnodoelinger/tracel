@@ -9,6 +9,7 @@ items = true
 events = true
 entities = true
 entity-damage = true
+positions = true
 worldedit = true
 unseen = true
 before-tracel = true

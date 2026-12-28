@@ -9,6 +9,7 @@ import com.tracel.platform.common.capture.ActorWrites
 import com.tracel.platform.common.capture.blame.CommandRun
 import com.tracel.platform.common.capture.blame.HitActor
 import com.tracel.platform.common.config.LoggingSettings
+import com.tracel.platform.common.tick.GameClock
 import com.tracel.platform.common.tick.tickMap
 import com.tracel.platform.common.tick.tickSet
 import com.tracel.platform.game.blame.cell
@@ -52,6 +53,9 @@ private const val PUSHES_KEPT = 4_096
 private const val PUSHED_SPEED_SQ = 0.04
 private const val TYPED_TICKS = 2L
 private const val KICKED_TICKS = 100L
+private const val TRAIL_BLOCKS_SQ = 16.0 * 16.0
+private const val TRAIL_TICKS = 100L
+private const val TRAIL_EVERY_TICKS = 20L
 
 /**
  * Takes what players do besides building to the event log.
@@ -65,12 +69,36 @@ public class ActorCapture(
     private val pushed = tickSet<Pair<UUID, UUID>>(PUSH_QUIET_TICKS, PUSHES_KEPT)
     private val typed = tickMap<UUID, String>(TYPED_TICKS)
     private val kicked = tickSet<UUID>(KICKED_TICKS)
+    private val trail = ConcurrentHashMap<UUID, Point>()
     private val beacons = ConcurrentHashMap<UUID, Beacon>()
+
+    private class Point(val at: Cell, val tick: Long)
 
     private class Beacon(val at: BlockPos, val gave: Pair<String?, String?>)
 
     public fun write(kind: EventKind, player: ServerPlayer, text: String?, at: BlockPos = player.blockPosition()): Unit =
         log.write(kind, player.uuid, text, player.level().cell(at))
+
+    public fun joined(player: ServerPlayer) {
+        log.joined(player.uuid, player.gameProfile.name, player.cell)
+    }
+
+    public fun left(player: ServerPlayer) {
+        val _ = trail.remove(player.uuid)
+        write(EventKind.QUIT, player, null)
+    }
+
+    public fun follow(players: Collection<ServerPlayer>) {
+        val now = GameClock.now()
+        if (now % TRAIL_EVERY_TICKS != 0L) return
+        for (player in players) {
+            val at = player.cell
+            val last = trail.getOrPut(player.uuid) { Point(at, now) }
+            if (now - last.tick < TRAIL_TICKS || at.world == last.at.world && at.isNear(last.at)) continue
+            trail[player.uuid] = Point(at, now)
+            if (logging(at.world).positions) log.write(EventKind.POSITION, player.uuid, null, at)
+        }
+    }
 
     public fun command(player: ServerPlayer, command: String, help: String?) {
         typed.put(player.uuid, command)
@@ -188,7 +216,20 @@ public class ActorCapture(
     )
 
     public fun teleported(player: ServerPlayer, how: String, from: Cell, to: Cell) {
-        if (from != to) log.write(EventKind.TELEPORT, player.uuid, how, to)
+        if (from == to) return
+        trail[player.uuid] = Point(to, GameClock.now())
+        log.write(EventKind.TELEPORT, player.uuid, how, to)
+    }
+
+    public fun raided(player: ServerPlayer, at: BlockPos): Unit = write(EventKind.RAID, player, null, at)
+
+    public fun tamed(player: ServerPlayer, entity: Entity): Unit = about(EventKind.TAME, player, entity)
+
+    public fun named(player: ServerPlayer, entity: Entity, name: String): Unit =
+        about(EventKind.NAME, player, entity, "${entity.type.id} $name")
+
+    public fun mounted(player: ServerPlayer, entity: Entity) {
+        if (player.tickCount > 0 && !player.isChangingDimension) about(EventKind.MOUNT, player, entity)
     }
 
     public fun beaconOpened(player: ServerPlayer, at: BlockPos) {
@@ -228,6 +269,19 @@ public class ActorCapture(
         writes.submit { facts.closeVisit(player.uuid, millis) }
     }
 
+    private fun about(
+        kind: EventKind,
+        player: ServerPlayer,
+        entity: Entity,
+        text: String = entity.type.id,
+    ): Unit = log.write(
+        kind = kind,
+        player = player.uuid,
+        text = text,
+        at = entity.cell,
+        about = entity.uuid,
+    )
+
     // A command of another plugin does not say who runs it
     private fun kicker(player: ServerPlayer): HolderId? {
         val name = player.gameProfile.name
@@ -266,6 +320,13 @@ public class ActorCapture(
         private val COLOR = Regex("§.")
         private val SPACES = Regex("\\s+")
     }
+}
+
+private fun Cell.isNear(other: Cell): Boolean {
+    val dx = (x - other.x).toDouble()
+    val dy = (y - other.y).toDouble()
+    val dz = (z - other.z).toDouble()
+    return dx * dx + dy * dy + dz * dz < TRAIL_BLOCKS_SQ
 }
 
 private val DamageSource.what: String

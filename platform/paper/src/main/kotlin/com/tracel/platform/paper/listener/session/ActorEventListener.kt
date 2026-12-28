@@ -14,6 +14,7 @@ import com.tracel.platform.paper.server.entity.toBlockPos
 import com.tracel.platform.paper.server.handle
 import io.papermc.paper.command.brigadier.MessageComponentSerializer
 import io.papermc.paper.event.player.AsyncChatEvent
+import io.papermc.paper.event.player.PlayerNameEntityEvent
 import io.papermc.paper.event.player.PlayerTradeEvent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.minecraft.network.chat.Component
@@ -27,10 +28,13 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.*
 import org.bukkit.event.block.Action
 import org.bukkit.event.entity.EntityDamageEvent
+import org.bukkit.event.entity.EntityMountEvent
+import org.bukkit.event.entity.EntityTameEvent
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.*
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause
+import org.bukkit.event.raid.RaidTriggerEvent
 import org.bukkit.event.vehicle.VehicleEntityCollisionEvent
 import org.bukkit.inventory.EquipmentSlot
 import java.util.*
@@ -59,10 +63,10 @@ internal class ActorEventListener(
     }
 
     @Observes
-    fun onJoin(event: PlayerJoinEvent) = actors.write(EventKind.JOIN, event.player.handle, null)
+    fun onJoin(event: PlayerJoinEvent) = actors.joined(event.player.handle)
 
     @Observes
-    fun onQuit(event: PlayerQuitEvent) = actors.write(EventKind.QUIT, event.player.handle, null)
+    fun onQuit(event: PlayerQuitEvent) = actors.left(event.player.handle)
 
     @Observes
     fun onKick(event: PlayerKickEvent) =
@@ -70,6 +74,12 @@ internal class ActorEventListener(
 
     @Observes
     fun onDeath(event: PlayerDeathEvent) = actors.died(event.player.handle, event.damageSource.handle)
+
+    @Observes
+    fun onRespawn(event: PlayerRespawnEvent) {
+        if (event.respawnReason != PlayerRespawnEvent.RespawnReason.DEATH) return
+        log.write(EventKind.RESPAWN, event.player.uniqueId, null, event.respawnLocation.toBlockPos())
+    }
 
     @Observes
     fun onLaunch(event: ProjectileLaunchEvent) = actors.shot(event.entity.handle as GameProjectile)
@@ -99,6 +109,28 @@ internal class ActorEventListener(
         entity = event.rightClicked.handle,
         hand = if (event.hand == EquipmentSlot.HAND) InteractionHand.MAIN_HAND else InteractionHand.OFF_HAND,
     )
+
+    @Observes
+    fun onRaid(event: RaidTriggerEvent) {
+        if (!event.raid.isStarted) actors.raided(event.player.handle, event.raid.location.block.at)
+    }
+
+    @Observes
+    fun onTame(event: EntityTameEvent) {
+        (event.owner as? Player)?.let { actors.tamed(it.handle, event.entity.handle) }
+    }
+
+    @Observes
+    fun onName(event: PlayerNameEntityEvent) = actors.named(
+        player = event.player.handle,
+        entity = event.entity.handle,
+        name = event.name?.let(PlainTextComponentSerializer.plainText()::serialize).orEmpty(),
+    )
+
+    @Observes
+    fun onMount(event: EntityMountEvent) {
+        (event.entity as? Player)?.let { actors.mounted(it.handle, event.mount.handle) }
+    }
 
     @Observes
     fun onFish(event: PlayerFishEvent) {

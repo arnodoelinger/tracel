@@ -698,6 +698,7 @@ internal class TracelRuntime(
             facts = actors,
             writes = ActorWrites(scope),
         )
+        platform.ticks.every { players.follow(Bukkit.getServer().handle.playerList.players) }
         Listeners(
             plugin = plugin,
             scope = scope,

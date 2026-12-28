@@ -81,6 +81,7 @@ public data class LoggingSettings(
     val items: Boolean = true,
     val entities: Boolean = true,
     val events: Boolean = true,
+    val positions: Boolean = true,
     val entityDamage: Boolean = true,
     val worldEdit: Boolean = true,
     val unseen: Boolean = true,

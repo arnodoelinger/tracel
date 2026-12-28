@@ -61,6 +61,11 @@ internal object ActorWatch {
     }
 
     @JvmStatic
+    fun raided(player: ServerPlayer, at: BlockPos) {
+        live?.raided(player, at)
+    }
+
+    @JvmStatic
     fun beacon(player: ServerPlayer, work: Runnable) {
         val now = live
         work.run()

@@ -92,7 +92,7 @@ class InMemoryTransactionLog : TransactionLog {
     }
 
     private fun Transaction.matches(filter: LookupFilter): Boolean {
-        if (cause.isBookkeeping) return false
+        if (cause.isBookkeeping && !filter.bookkeeping) return false
         if (!filter.admitsTime(epochMillis)) return false
         if (!filter.admitsCause(cause)) return false
         if (!holdersMatch(filter.holders, filter.excludedHolders)) return false

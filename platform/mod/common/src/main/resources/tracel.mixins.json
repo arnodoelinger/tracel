@@ -79,6 +79,7 @@
     "world.MinecraftServerMixin",
     "world.PortalForcerMixin",
     "world.PortalShapeMixin",
+    "world.RaidsMixin",
     "world.ServerExplosionMixin",
     "world.ServerLevelMixin"
   ],

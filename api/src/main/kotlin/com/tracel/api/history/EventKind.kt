@@ -26,4 +26,11 @@ public enum class EventKind {
     CUSTOM,
     HURT,
     KICK,
+    RENAME,
+    RAID,
+    TAME,
+    NAME,
+    MOUNT,
+    POSITION,
+    RESPAWN,
 }

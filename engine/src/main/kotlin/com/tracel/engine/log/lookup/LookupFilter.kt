@@ -38,6 +38,7 @@ public data class LookupFilter(
     public val excludedItemKeys: Set<ItemKey> = emptySet(),
     public val excludedEntityTypes: Set<String> = emptySet(),
     public val match: ChangeMatch? = null,
+    public val bookkeeping: Boolean = false,
     public val limit: Int = 100,
     public val offset: Int = 0,
 ) {

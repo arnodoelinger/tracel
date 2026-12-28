@@ -1,5 +1,6 @@
 package com.tracel.platform.mod.watch
 
+import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.platform.common.capture.blame.SignalCell
@@ -25,7 +26,9 @@ import net.minecraft.world.MenuProvider
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
+import net.minecraft.world.inventory.AnvilMenu
 import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.inventory.EnchantmentMenu
 import net.minecraft.world.inventory.ResultSlot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.entity.BlockEntity
@@ -44,11 +47,13 @@ internal object HandWatch {
      * [player] did something that may have changed what they hold.
      */
     @JvmStatic
-    fun changed(player: Entity) {
-        if (player !is ServerPlayer) return
-        val now = ItemWatch.at(player.level()) ?: return
-        now.hands.changed(now.pockets(player))
-    }
+    fun changed(player: Entity): Unit = changed(player, CauseKind.PLAYER_ACTION)
+
+    @JvmStatic
+    fun ate(player: Entity): Unit = changed(player, CauseKind.EAT)
+
+    @JvmStatic
+    fun saved(player: Entity): Unit = changed(player, CauseKind.TOTEM)
 
     /**
      * [work] opens the menu of [provider].
@@ -111,8 +116,9 @@ internal object HandWatch {
         if (throws && slot != null && slot.hasItem() && slot.container !== player.inventory) {
             menu.stockFor(player)?.let { now.hands.throwing(pockets, it.holder, slot.item.toItemKey()) }
         }
+        val forged = menu is AnvilMenu && slot != null && slot.index == AnvilMenu.RESULT_SLOT && slot.hasItem()
         work.run()
-        now.hands.changed(pockets, stocks)
+        now.hands.changed(pockets, stocks, if (forged) CauseKind.ANVIL else CauseKind.PLAYER_ACTION)
     }
 
     /**
@@ -128,7 +134,8 @@ internal object HandWatch {
             LecternPages.left(stock.cell, lectern.page)
             SignalCell.pressed(stock.cell, HolderId.Player(player.uuid))
         }
-        return work.get().also { now.hands.changed(now.pockets(player), stocks) }
+        val cause = if (menu is EnchantmentMenu) CauseKind.ENCHANT else CauseKind.PLAYER_ACTION
+        return work.get().also { now.hands.changed(now.pockets(player), stocks, cause) }
     }
 
     /**
@@ -168,6 +175,12 @@ internal object HandWatch {
     fun anew(player: ServerPlayer) {
         val now = ItemWatch.live ?: return
         now.material.reads.scheduleRebaseline(now.pockets(player))
+    }
+
+    private fun changed(player: Entity, cause: CauseKind) {
+        if (player !is ServerPlayer) return
+        val now = ItemWatch.at(player.level()) ?: return
+        now.hands.changed(now.pockets(player), cause = cause)
     }
 
     private fun AbstractContainerMenu.tableOf(player: ServerPlayer): BlockPos =

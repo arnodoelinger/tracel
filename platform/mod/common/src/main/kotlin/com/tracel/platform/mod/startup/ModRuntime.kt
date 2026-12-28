@@ -648,6 +648,7 @@ internal class ModRuntime(
         Extensions.live.reservedFlags = builtInFlags()
         back.start()
         front.start()
+        platform.ticks.every { actorCapture.follow(server.playerList.players) }
         val _ = DiskGuard.start(platform, scope)
         val _ = StorageGuard.start(
             platform = platform,

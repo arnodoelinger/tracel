@@ -61,7 +61,9 @@ public class InventoryReads internal constructor(
         cause: CauseKind = CauseKind.PLAYER_ACTION,
     ) {
         pendingInventories.getOrPut(player.uuid) { ConcurrentLinkedQueue() }.addAll(stocks)
-        pendingReconcileCause[player.uuid] = cause
+        val _ = pendingReconcileCause.merge(player.uuid, cause) { before, now ->
+            if (now == CauseKind.PLAYER_ACTION) before else now
+        }
         armInventoryRead(player)
     }
 
@@ -132,8 +134,8 @@ public class InventoryReads internal constructor(
     public fun rebaseline(player: Pockets): Unit = differ.rebaseline(player.holder, player.totals())
 
     /**
-     * Compares [player] and [stocks] with what they were and books the difference. A [command]
-     * takes the blame if there was one, nobody does if [anonymous].
+     * Compares [player], [stocks] and the pockets of an[other] player with what they were and books
+     * the difference. A [command] takes the blame if there was one, nobody does if [anonymous].
      */
     @RunsOn(ThreadContext.REGION)
     public fun reconcile(
@@ -142,9 +144,10 @@ public class InventoryReads internal constructor(
         cause: CauseKind = CauseKind.PLAYER_ACTION,
         anonymous: Boolean = false,
         command: CommandRun? = null,
+        other: Pockets? = null,
     ) {
         val owed = readsOwed[player.uuid]
-        val totals = totalsOf(player, stocks)
+        val totals = totalsOf(player, other, stocks)
         val at = player.at
         val deed = when {
             command != null -> Deed(command.cause, command.who, at)
@@ -246,8 +249,9 @@ public class InventoryReads internal constructor(
         }
     }
 
-    private fun totalsOf(player: Pockets, stocks: Collection<Stock>): Map<HolderId, Map<ItemKey, Long>> = buildMap {
+    private fun totalsOf(player: Pockets, other: Pockets?, stocks: Collection<Stock>): Map<HolderId, Map<ItemKey, Long>> = buildMap {
         put(player.holder, player.totals())
+        if (other != null) put(other.holder, other.totals())
         for (stock in stocks) {
             val holder = stock.holder
             if (holder is HolderId.Player) continue

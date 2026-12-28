@@ -106,7 +106,7 @@ public object TomlMigrator {
         var next = change.beforeKey?.let { key -> (header + 1 until end).firstOrNull { keyOf(lines[it]) == key } } ?: -1
         if (next >= 0) {
             while (next > header + 1 && lines[next - 1].trim().startsWith("#")) next--
-            lines.addAll(next, block + "")
+            lines.addAll(next, if (change.comment.isEmpty()) block else block + "")
             return
         }
         lines.addAll(contentEnd(lines, header), if (change.comment.isEmpty()) block else listOf("") + block)
@@ -387,6 +387,13 @@ public object FileVersions {
                         "# e.g., mirror = \"/mnt/backup/tracel\"",
                     ),
                 ),
+            ),
+        ),
+        FileStep(
+            to = 4,
+            changes = listOf(
+                Change.AddKey("logging", "worldedit", "true", beforeKey = "unseen"),
+                Change.AddKey("logging", "positions", "true", beforeKey = "worldedit"),
             ),
         ),
     )

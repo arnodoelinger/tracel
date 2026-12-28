@@ -1,5 +1,6 @@
 package com.tracel.platform.common.lookup.line
 
+import com.tracel.api.history.CauseKind
 import com.tracel.api.history.FlowKind
 import com.tracel.api.history.ItemFlow
 import com.tracel.api.item.ItemHolder
@@ -45,7 +46,13 @@ internal object ItemPresenter {
     /**
      * Creates an [Act] instance based on the provided flow information and conditions.
      */
-    fun of(flow: ItemFlow, everything: Boolean = false, byMachine: Boolean = false, playlist: Boolean = false): Act? {
+    fun of(
+        cause: CauseKind,
+        flow: ItemFlow,
+        everything: Boolean = false,
+        byMachine: Boolean = false,
+        playlist: Boolean = false,
+    ): Act? {
         val from = flow.from
         val to = flow.to
         if (from == ItemHolder.Rollback || to == ItemHolder.Rollback) return null
@@ -56,10 +63,10 @@ internal object ItemPresenter {
             FlowKind.TRANSFORM_IN -> null
             FlowKind.TRANSFORM_OUT -> Act("crafted", PLUS)
             FlowKind.MINT if isPlayer(to) && creative -> Act("conjured", PLUS)
-            FlowKind.MINT if isPlayer(to) -> Act("received", PLUS)
+            FlowKind.MINT if isPlayer(to) -> Act(gained(cause), PLUS)
             FlowKind.MINT if isContainer(to) && creative -> Act("put", PLUS, to)
             FlowKind.MINT -> null
-            FlowKind.BURN if isPlayer(from) -> Act("lost", MINUS)
+            FlowKind.BURN if isPlayer(from) -> Act(spent(cause), MINUS)
             FlowKind.BURN if everything -> Act("destroyed", MINUS)
             FlowKind.BURN -> null
 
@@ -74,6 +81,19 @@ internal object ItemPresenter {
                 else -> Act("moved", BOTH, to.takeIf(::isContainer))
             }
         }
+    }
+
+    private fun gained(cause: CauseKind): String = when (cause) {
+        CauseKind.ENCHANT -> "enchanted"
+        CauseKind.ANVIL -> "reforged"
+        else -> "received"
+    }
+
+    private fun spent(cause: CauseKind): String = when (cause) {
+        CauseKind.EAT -> "consumed"
+        CauseKind.ENCHANT, CauseKind.ANVIL -> "spent"
+        CauseKind.TOTEM -> "saved_by"
+        else -> "lost"
     }
 
     private fun stacked(top: ItemHolder, bottom: ItemHolder): Boolean {

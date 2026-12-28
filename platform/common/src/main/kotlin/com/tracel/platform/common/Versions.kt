@@ -55,7 +55,7 @@ public object Versions {
          *
          * Bump it together with a step in `FileVersions.CONFIG_STEPS` and `config.toml` file.
          */
-        public const val CONFIG: Int = 3
+        public const val CONFIG: Int = 4
 
         /**
          * Preset version.

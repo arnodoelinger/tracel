@@ -163,6 +163,13 @@ public object ChangeLinePresenter {
             EventKind.CUSTOM -> "did"
             EventKind.HURT -> "hurt"
             EventKind.KICK -> "kicked"
+            EventKind.RENAME -> "renamed"
+            EventKind.RAID -> "raided"
+            EventKind.TAME -> "tamed"
+            EventKind.NAME -> "named"
+            EventKind.MOUNT -> "mounted"
+            EventKind.POSITION -> "passed"
+            EventKind.RESPAWN -> "respawned"
         }
         val raw = rawText(event)
         val said = said(event.kind, raw)
@@ -172,7 +179,7 @@ public object ChangeLinePresenter {
             millis = stack.millis,
             key = stack.key,
             mark = when (event.kind) {
-                EventKind.JOIN -> ItemPresenter.PLUS
+                EventKind.JOIN, EventKind.RESPAWN -> ItemPresenter.PLUS
                 EventKind.QUIT, EventKind.DEATH, EventKind.KICK -> ItemPresenter.MINUS
                 else -> tr("common.mark.said")
             },
@@ -187,6 +194,7 @@ public object ChangeLinePresenter {
             brief = said.brief,
             at = event.place,
             mode = modeOf(by, event.at, facts),
+            whose = (by as? Actor.Player)?.uuid,
         )
     }
 
@@ -475,10 +483,12 @@ public object ChangeLinePresenter {
         LineKey(event.at.toEpochMilli(), listOf(by(event), event.kind, raw), null, counted = true, pairs = false)
 
     private fun said(kind: EventKind, raw: String): Said = when (kind) {
-        EventKind.SHOOT, EventKind.PULL, EventKind.PUSH -> Said(NamePresenter.entity(raw))
+        EventKind.SHOOT, EventKind.PULL, EventKind.PUSH, EventKind.TAME, EventKind.MOUNT -> Said(NamePresenter.entity(raw))
         EventKind.HIT -> HIT.matchEntire(raw)?.let(::hit) ?: typed(raw)
         EventKind.HURT -> HIT.matchEntire(raw)?.let(::hurt) ?: typed(raw)
         EventKind.KICK -> kick(raw)
+        EventKind.NAME -> named(raw)
+        EventKind.JOIN, EventKind.RAID, EventKind.RESPAWN -> Said(Component.empty())
         EventKind.CLICK, EventKind.SLEEP -> Said(NamePresenter.of(raw))
         EventKind.TRADE -> TRADE.matchEntire(raw)?.let(::deal) ?: typed(raw)
         EventKind.DEATH -> Said(killer(raw))
@@ -506,8 +516,12 @@ public object ChangeLinePresenter {
 
     private fun rawText(event: EventRecord): String {
         val name = event.name
-        return if (event.kind == EventKind.CUSTOM && name != null) ApiConversions.customText(name, event.text)
-        else event.text.orEmpty()
+        val place = event.place
+        return when {
+            event.kind == EventKind.CUSTOM && name != null -> ApiConversions.customText(name, event.text)
+            event.kind == EventKind.POSITION && place != null -> at(place.x, place.y, place.z)
+            else -> event.text.orEmpty()
+        }
     }
 
     private fun parts(flows: List<ItemFlow>, items: Set<String>, everything: Boolean, facts: ActorFacts): List<FlowPart> {
@@ -525,7 +539,7 @@ public object ChangeLinePresenter {
             val act = (if (cause == CauseKind.WEAR) ItemPresenter.Act(
                 "damaged",
                 ItemPresenter.BOTH
-            ) else ItemPresenter.of(flow, everything, byMachine(cause), playlist = cause == CauseKind.MACHINE))
+            ) else ItemPresenter.of(cause, flow, everything, byMachine(cause), playlist = cause == CauseKind.MACHINE))
                 ?: return@mapNotNull null
             val doer = by(flow) ?: listOf(flow.from, flow.to).firstOrNull(::isPlayer)?.let {
                 Actor.Player((it as ItemHolder.Player).uuid)
@@ -636,6 +650,11 @@ public object ChangeLinePresenter {
             row = player(by) ?: if (by == "server" || by == "console") tr("lookup.kick.$by") else NamePresenter.of(by),
             reason = raw.substringAfter(": ", "").takeIf(String::isNotEmpty)?.let(Component::text),
         )
+    }
+
+    private fun named(raw: String): Said {
+        val start = Component.textOfChildren(NamePresenter.entity(raw.substringBefore(' ')), Component.text(": "))
+        return Said(start.append(Component.text(raw.substringAfter(' '))), cut(start))
     }
 
     private fun player(name: String): Component? = if (name.startsWith("@")) Component.text(name.drop(1)) else null

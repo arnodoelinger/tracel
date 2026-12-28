@@ -1,6 +1,7 @@
 package com.tracel.platform.paper.listener.material.inventory
 
 import com.tracel.annotations.Observes
+import com.tracel.engine.model.cause.CauseKind
 import com.tracel.platform.common.capture.items.HandCapture
 import com.tracel.platform.common.config.LoggingSettings
 import com.tracel.platform.game.blame.Reason
@@ -11,6 +12,8 @@ import com.tracel.platform.paper.listener.TracelListener
 import com.tracel.platform.paper.server.items.stock
 import com.tracel.platform.paper.server.items.toItemKey
 import org.bukkit.entity.Player
+import org.bukkit.event.enchantment.EnchantItemEvent
+import org.bukkit.event.entity.EntityResurrectEvent
 import org.bukkit.event.entity.PlayerLeashEntityEvent
 import org.bukkit.event.player.*
 import org.bukkit.event.player.PlayerFishEvent
@@ -30,7 +33,15 @@ class HandMutationListener(
     }
 
     @Observes
-    fun onConsume(event: PlayerItemConsumeEvent) = afterTick(event.player)
+    fun onConsume(event: PlayerItemConsumeEvent) = afterTick(event.player, CauseKind.EAT)
+
+    @Observes
+    fun onEnchant(event: EnchantItemEvent) = afterTick(event.enchanter, CauseKind.ENCHANT)
+
+    @Observes
+    fun onResurrect(event: EntityResurrectEvent) {
+        (event.entity as? Player)?.let { afterTick(it, CauseKind.TOTEM) }
+    }
 
     @Observes(ignoreCancelled = false)
     fun onItemBreak(event: PlayerItemBreakEvent) = hands.wornOut(event.player.pockets(), event.brokenItem.toItemKey())
@@ -84,5 +95,6 @@ class HandMutationListener(
     @Observes
     fun onPickupArrow(event: PlayerPickupArrowEvent) = afterTick(event.player)
 
-    private fun afterTick(player: Player) = hands.changed(player.pockets())
+    private fun afterTick(player: Player, cause: CauseKind = CauseKind.PLAYER_ACTION) =
+        hands.changed(player.pockets(), cause = cause)
 }

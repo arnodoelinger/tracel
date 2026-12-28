@@ -17,7 +17,7 @@ import java.util.*
 
 private val FOREVER = setOf("forever", "never", "off")
 private val UNLIMITED = setOf("unlimited", "none", "off")
-private val LOG_KINDS = listOf("blocks", "items", "events", "entities", "entity-damage", "worldedit", "unseen", "before-tracel")
+private val LOG_KINDS = listOf("blocks", "items", "events", "entities", "entity-damage", "positions", "worldedit", "unseen", "before-tracel")
 
 private const val ENABLED = "enabled"
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -184,6 +184,7 @@ private val NOTHING_LOGGED = LoggingSettings(
     items = false,
     entities = false,
     events = false,
+    positions = false,
     entityDamage = false,
     worldEdit = false,
     unseen = false,
@@ -202,6 +203,7 @@ private fun readKinds(
         items = kind("items", base.items),
         entities = kind("entities", base.entities),
         events = kind("events", base.events),
+        positions = kind("positions", base.positions),
         entityDamage = kind("entity-damage", base.entityDamage),
         worldEdit = kind("worldedit", base.worldEdit),
         unseen = kind("unseen", base.unseen),

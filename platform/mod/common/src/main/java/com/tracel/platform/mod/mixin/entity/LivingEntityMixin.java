@@ -18,9 +18,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >=26.3 {
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-//?}
 
 /**
  * Mobs that get hurt.
@@ -46,7 +44,17 @@ abstract class LivingEntityMixin {
         GroundWatch.took(item, count);
     }
 
-    @Inject(method = {"completeUsingItem", "releaseUsingItem"}, at = @At("RETURN"))
+    @Inject(method = "completeUsingItem", at = @At("RETURN"))
+    private void tracel$eat(CallbackInfo info) {
+        HandWatch.ate((LivingEntity) (Object) this);
+    }
+
+    @Inject(method = "checkTotemDeathProtection", at = @At("RETURN"))
+    private void tracel$save(DamageSource source, CallbackInfoReturnable<Boolean> info) {
+        if (info.getReturnValueZ()) HandWatch.saved((LivingEntity) (Object) this);
+    }
+
+    @Inject(method = "releaseUsingItem", at = @At("RETURN"))
     private void tracel$use(CallbackInfo info) {
         HandWatch.changed((LivingEntity) (Object) this);
     }
