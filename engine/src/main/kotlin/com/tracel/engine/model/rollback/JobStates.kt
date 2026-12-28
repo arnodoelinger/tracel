@@ -38,6 +38,7 @@ public sealed interface Reservation {
         public val job: RollbackJobId,
         public val lease: Lease,
         public val plan: RollbackPlan,
+        public val witness: Long,
     ) : Reservation
 
     /**
@@ -73,6 +74,11 @@ public sealed interface RollbackOutcome {
      * The ledger moved between planning and leasing; [replan] is the plan that holds now. Nothing was done.
      */
     public data class Stale(public val replan: RollbackPlan) : RollbackOutcome
+
+    /**
+     * An item moved after the lots were leased, before the plan was written. Nothing was done.
+     */
+    public data object Outrun : RollbackOutcome
 }
 
 /**

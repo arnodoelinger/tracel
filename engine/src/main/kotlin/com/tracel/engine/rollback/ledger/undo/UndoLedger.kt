@@ -1,8 +1,10 @@
 package com.tracel.engine.rollback.ledger.undo
 
+import com.tracel.engine.common.io.rescue
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.model.rollback.LeaseAcquisition
 import com.tracel.engine.model.rollback.RollbackJobId
+import com.tracel.engine.model.rollback.RollbackJobRecord
 import com.tracel.engine.model.rollback.UndoOutcome
 import com.tracel.engine.rollback.job.RollbackJobs
 import com.tracel.engine.rollback.ledger.Leases
@@ -29,13 +31,24 @@ public class UndoLedger(
             // The caller must not give the items out a second time
             if (journal.isCompleted(job, FIRST_STEP)) return@holdingFor UndoOutcome.AlreadyUndone
 
-            val steps = UndoSteps(ledger).plan(record)
-            writer.execute(job, steps)
-            UndoOutcome.Undone(steps)
+            repeat(RETRIES) { attempt(record)?.let { return@holdingFor it } }
+            write(record)
         }
+    }
+
+    private suspend fun attempt(record: RollbackJobRecord): UndoOutcome? {
+        val witness = ledger.version()
+        return rescue({ failure -> if (ledger.version() == witness) throw failure else null }) { write(record) }
+    }
+
+    private suspend fun write(record: RollbackJobRecord): UndoOutcome {
+        val steps = UndoSteps(ledger).plan(record)
+        writer.execute(record.id, steps)
+        return UndoOutcome.Undone(steps)
     }
 
     companion {
         private const val FIRST_STEP = 0
+        private const val RETRIES = 2
     }
 }

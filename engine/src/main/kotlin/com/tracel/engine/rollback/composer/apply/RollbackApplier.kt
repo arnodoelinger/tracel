@@ -57,7 +57,7 @@ internal class RollbackApplier(
     private val rules: Rules,
 ) : Applier<RollbackOrder, RollbackResult> {
     private class First(
-        val ledger: Result<Unit>,
+        val ledger: Result<RollbackOutcome?>,
         val created: StructureReport,
         val removed: StructureReport,
         val census: EntityCensus,
@@ -72,15 +72,15 @@ internal class RollbackApplier(
                 giveUpReservation(order)
                 throw failure
             }
-            first.ledger.exceptionOrNull()?.let { failure ->
+            if (first.ledger.isFailure || first.ledger.getOrNull() == RollbackOutcome.Outrun) {
                 written += takeBack(order, first)
-                return@of Result.failure(failure)
+                return@of first.ledger.map { null }
             }
             val result = itemsAndTheRest(order, first)
             written += result.structure.applied
             written.asItStood = order.planned.asItStood
             Result.success(result)
-        }.getOrThrow()
+        }.getOrThrow() ?: return RollbackResult.Stale
         live.leftUndone(done.structure.skipped, done.material.failures)
         return done
     }
@@ -101,16 +101,14 @@ internal class RollbackApplier(
     }
 
     // The ledger moves only once the job is on disk
-    private suspend fun moveLedger(order: RollbackOrder) {
+    private suspend fun moveLedger(order: RollbackOrder): RollbackOutcome? {
         try {
             progress.begin(order.job, order.planned.taken)
         } catch (failure: Throwable) {
             withContext(NonCancellable) { giveUpReservation(order) }
             throw failure
         }
-        if (order.reservation != null) {
-            val _ = ledger.apply(order.reservation, order.planned.target)
-        }
+        return order.reservation?.let { ledger.apply(it, order.planned.target) }
     }
 
     private suspend fun giveUpReservation(order: RollbackOrder) {

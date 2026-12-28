@@ -106,7 +106,7 @@ class LedgerHarness {
     )
 
     suspend fun apply(job: RollbackJobId, plan: RollbackPlan, target: RollbackTarget) {
-        val _ = rollbackLedger().apply(Reservation.Granted(job, acquireLease(job, plan), plan), target)
+        val _ = rollbackLedger().apply(Reservation.Granted(job, acquireLease(job, plan), plan, ledger.version()), target)
     }
 
     suspend fun rollback(roots: List<LotId>, target: RollbackTarget): AppliedRollback {

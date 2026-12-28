@@ -23,11 +23,17 @@ internal class OrderGate(
         structure.preflight(order.steps) as? Refused ?: material.preflight(order.deltas) as? Refused
 
     /**
-     * Runs [work] while everyone in [order] holds still.
+     * Runs [work] while everyone in [order] holds still, and what they did until now is in the ledger.
      */
     suspend fun <T> holding(order: Order, work: suspend () -> T): T {
         // What is owed to a hull that does not come lands on the ground where it should have stood
         for (step in order.hulls.loose()) if (step is StructureStep.SpawnEntity) live.rememberHull(step.entity, step.at)
-        return live.whileFrozen(order.frozen, work)
+        val frozen = order.frozen
+        return live.whileFrozen(frozen) {
+            if (frozen.isNotEmpty()) {
+                val _ = live.flushCapture()
+            }
+            work()
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.ledger.apply
 
+import com.tracel.engine.common.io.rescue
 import com.tracel.engine.ledger.repository.LotRepository
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.lot.LotId
@@ -41,7 +42,12 @@ public class RollbackLedger(
             is LeaseAcquisition.Denied -> return Reservation.Blocked(acquisition.conflicts)
             is LeaseAcquisition.Granted -> acquisition.lease
         }
-        val granted = Reservation.Granted(job, lease, plan)
+        val granted = Reservation.Granted(
+            job = job,
+            lease = lease,
+            plan = plan,
+            witness = witness,
+        )
 
         // Only its own lots matter: on a live server something else always changed
         if (!ledger.changedSince(plan.touchedLots, witness)) return granted
@@ -53,20 +59,25 @@ public class RollbackLedger(
             cancel(granted)
             throw failure
         }
-        if (replan == plan) return granted
+        if (replan == plan) return granted.copy(witness = replannedAt)
 
         cancel(granted)
         return Reservation.Stale(replan, replannedAt)
     }
 
     /**
-     * Runs what [reserve] granted. Nothing here can refuse; the refusing was
-     * done up there.
+     * Runs what [reserve] granted. A lease holds other rollbacks off, not the players:
+     * an item that moved since then makes it [RollbackOutcome.Outrun].
      */
     public suspend fun apply(reservation: Reservation.Granted, target: RollbackTarget): RollbackOutcome =
         leases.holdingFor(reservation.job) {
-            writer.execute(reservation.job, reservation.plan, target)
-            RollbackOutcome.Applied(reservation.plan)
+            rescue({ failure ->
+                if (!ledger.changedSince(reservation.plan.touchedLots, reservation.witness)) throw failure
+                RollbackOutcome.Outrun
+            }) {
+                writer.execute(reservation.job, reservation.plan, target)
+                RollbackOutcome.Applied(reservation.plan)
+            }
         }
 
     /**
