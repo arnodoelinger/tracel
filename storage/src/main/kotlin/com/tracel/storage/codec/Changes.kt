@@ -285,6 +285,18 @@ object Section {
         StructHead.x(sectionX shl 4); StructHead.y(sectionY shl 4); StructHead.z(sectionZ shl 4)
     }
 
+    fun current(v: MemorySegment, tail: Long = WORLD_TAIL): MemorySegment {
+        val gap = Tail.positionsAt.at + tail
+        if (v.i32(gap + 1) != (tail + Tail.size + 1).toInt()) return v
+        val out = MemorySegment.ofArray(ByteArray((v.byteSize() - 1).toInt()))
+        MemorySegment.copy(v, 0L, out, 0L, gap)
+        MemorySegment.copy(v, gap + 1, out, gap, v.byteSize() - gap - 1)
+        for (offset in listOf(Tail.positionsAt, Tail.paletteAt, Tail.indicesAt, Tail.extrasAt)) {
+            offset[out, tail] = offset[out, tail] - 1
+        }
+        return out
+    }
+
     fun baseSeq(v: MemorySegment): Long = Change.baseSeq[v]
 
     fun count(v: MemorySegment, tail: Long = WORLD_TAIL): Int = Tail.count[v, tail]

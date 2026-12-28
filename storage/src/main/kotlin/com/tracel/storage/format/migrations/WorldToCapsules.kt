@@ -50,7 +50,8 @@ internal object WorldToCapsules {
         val folding = Folding(engine, interning, chunkRows, afterChunk)
 
         folding.fold(Tag.WCHG) { cursor ->
-            record(cursor.keyU64(1), cursor.value(), shelf)
+            val v = cursor.value()
+            record(cursor.keyU64(1), if (Wchg.kind[v] == Wchg.SECTION) Section.current(v) else v, shelf)
             out.delete(cursor.key())
         }
         events(folding)
@@ -251,12 +252,12 @@ internal object WorldToCapsules {
     }
 
     private fun tileOfHolder(interning: Interning, source: StorageUnit, out: StorageUnit, id: Int): Tile? {
-        val pos = when (val holder = runCatching { interning.resolveHolder(source, id) }.getOrNull()) {
+        (val world, val x, val z) = when (val holder = runCatching { interning.resolveHolder(source, id) }.getOrNull()) {
             is HolderId.Block -> BlockPos(holder.world, holder.x, holder.y, holder.z)
             is HolderId.PlacedBlock -> BlockPos(holder.world, holder.x, holder.y, holder.z)
             else -> return null
         }
-        return Tile.at(interning.internWorld(out, pos.world), pos.x, pos.z)
+        return Tile.at(interning.internWorld(out, world), x, z)
     }
 
     private fun players(folding: Folding) {

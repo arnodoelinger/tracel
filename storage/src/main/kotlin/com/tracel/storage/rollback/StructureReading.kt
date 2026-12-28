@@ -41,7 +41,7 @@ internal class StructureReading(
 
     fun read(v: MemorySegment) {
         if (steps == createCount) endCreate()
-        if (StructHead.kind[v] == Section.STRUCT) return readSection(v)
+        if (StructHead.kind[v] == Section.STRUCT) return readSection(Section.current(v, Section.STRUCT_TAIL))
         val step = Rollback.decodeStructureStep(v, world, blockData, entityType)
         steps++
         if (step !is StructureStep.SetBlock) {
