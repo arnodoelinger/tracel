@@ -30,6 +30,9 @@ internal class LookupSearch(
     private val lock = Mutex()
     private val ready = ArrayList<LineStack>()
     private var pass: LookupPass? = null
+    @Volatile
+    private var held: Held? = null
+    private var holding: Job? = null
     private var ahead: Job? = null
     private var watch: Job? = null
     private var reopen = false
@@ -53,6 +56,16 @@ internal class LookupSearch(
      */
     class View(val page: Int, val rows: List<LineStack>, val total: Int, val stacks: Long, val more: Boolean)
 
+    private class Held(val start: Int, val rows: List<LineStack>, val ended: Boolean, val shown: Int) {
+        val end: Int get() = start + rows.size
+
+        fun covers(from: Int) = from >= start && (ended || from + PAGE < end)
+
+        fun page(from: Int) = rows.drop(from - start).let { it.take(PAGE) to (it.size > PAGE) }
+
+        fun at(from: Int) = Held(start, rows, ended, from)
+    }
+
     /**
      * What an export holds: its lines, and whether there were more than
      * it was willing to take.
@@ -66,6 +79,8 @@ internal class LookupSearch(
      */
     suspend fun page(asked: Int): Res<View, HistoryReadError> {
         touch()
+        val start = (asked - 1L) * PAGE
+        held?.let { if (start in it.shown - HELD..it.shown + HELD && !it.covers(start.toInt())) holding?.join() }
         val view = lock.withLock {
             known()?.let { return Res.Err(it) }
             if (asked == LAST_PAGE || asked >= pagesOf(stacks)) {
@@ -98,6 +113,7 @@ internal class LookupSearch(
     fun close() {
         counted.cancel()
         ahead?.cancel()
+        holding?.cancel()
         watch?.cancel()
         scope.launch { lock.withLock { release() } }
     }
@@ -135,13 +151,16 @@ internal class LookupSearch(
     private fun release() {
         ahead?.cancel()
         ahead = null
+        holding?.cancel()
         ready.clear()
         ready.trimToSize()
         pass = null
+        held = null
     }
 
     private suspend fun rescued(page: Int): Res<View, HistoryReadError> {
         distrust = true
+        held = null
         var at = page
         while (true) {
             val rows = ArrayList<LineStack>(PAGE + 1)
@@ -168,8 +187,14 @@ internal class LookupSearch(
         return Res.Ok(rows to (ready.size > start + PAGE))
     }
 
-    // Lines are made only from where the page's oldest stack opens: up to there it is keys
     private suspend fun far(start: Int): Res<Pair<List<LineStack>, Boolean>, HistoryReadError> {
+        val got = held?.takeIf { it.covers(start) }?.at(start)
+            ?: read(start, PAGE + 1).getOrElse { return Res.Err(it) }
+        held = got
+        return Res.Ok(got.page(start))
+    }
+
+    private suspend fun read(start: Int, count: Int): Res<Held, HistoryReadError> {
         var from = if (distrust) null else check.points.lastOrNull { it.emitted <= start }
         if (!distrust) {
             val aim = LookupAim(reads, reads.actorFacts(), queries, parsed, from, start.toLong())
@@ -178,10 +203,33 @@ internal class LookupSearch(
                 is Res.Ok -> got.value?.let { from = it }
             }
         }
-        val found = ArrayList<LineStack>(PAGE + 1)
-        val walk = LookupPass(reads, queries, parsed, (start - (from?.base ?: 0L)).toInt(), PAGE + 1, from) { found += it }
+        val found = ArrayList<LineStack>(count)
+        val walk = LookupPass(reads, queries, parsed, (start - (from?.base ?: 0L)).toInt(), count, from) { found += it }
         while (!walk.finished) walk.step()?.let { return Res.Err(it) }
-        return Res.Ok(found.take(PAGE) to (found.size > PAGE))
+        return Res.Ok(Held(start, found, !walk.truncated, start))
+    }
+
+    private suspend fun holdMore() {
+        val near = lock.withLock { held.takeUnless { distrust } } ?: return
+        if (near.start > 0 && near.shown - near.start <= HELD) {
+            val first = maxOf(0, near.start - HELD)
+            val before = read(first, near.start - first).getOrElse { return }
+            join(before.takeIf { it.end == near.start } ?: return, near)
+        }
+        if (!near.ended && near.end - near.shown <= HELD) {
+            join(near, read(near.end, HELD).getOrElse { return })
+        }
+    }
+
+    private suspend fun join(newer: Held, older: Held) = lock.withLock {
+        val now = held ?: return@withLock
+        if (now.start != older.start && now.end != newer.end) return@withLock
+        val rows = if (now.start == older.start) newer.rows + now.rows else now.rows + older.rows
+        val start = if (now.start == older.start) newer.start else now.start
+        val ended = if (now.start == older.start) now.ended else older.ended
+        val from = (now.shown - start - MAX_HELD / 2).coerceIn(0, maxOf(0, rows.size - MAX_HELD))
+        val kept = rows.drop(from).take(MAX_HELD)
+        held = Held(start + from, kept, ended && from + kept.size == rows.size, now.shown)
     }
 
     private suspend fun fill(rows: Int): HistoryReadError? {
@@ -204,6 +252,7 @@ internal class LookupSearch(
         if (!pending.isCompleted) return
         late = null
         reopen = true
+        held = null
         counted.cancel()
         stacks = -1
         check = LookupCheck(reads, reads.actorFacts(), queries, parsed, CHECK_PAGES.toLong() * PAGE)
@@ -211,6 +260,7 @@ internal class LookupSearch(
     }
 
     private fun readAhead() {
+        if (holding?.isActive != true) holding = scope.launch { holdMore() }
         if (ahead?.isActive == true) return
         ahead = scope.launch {
             while (isActive) {
@@ -232,6 +282,8 @@ internal class LookupSearch(
         private const val MAX_STACKS = 5_000
         private const val CHECK_PAGES = 1
         private const val NEAR_STACKS = 10
+        private const val HELD = 50
+        private const val MAX_HELD = 500
         private const val AHEAD_RECORDS = 20_000L
         private val LATE_WAIT = 1.seconds
         private val EXPORT_WAIT = 30.seconds
