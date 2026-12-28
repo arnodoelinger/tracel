@@ -1,10 +1,13 @@
 package com.tracel.storage.lsm
 
 import com.tracel.annotations.Locked
+import com.tracel.engine.common.io.Trouble
 import com.tracel.engine.common.io.closeQuietly
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.orLog
 import com.tracel.engine.common.io.reason
+import com.tracel.engine.common.io.report
+import com.tracel.engine.store.admin.HistoryDamaged
 import com.tracel.storage.StorageChore
 import com.tracel.storage.lsm.io.Disk
 import com.tracel.storage.lsm.io.LocalDisk
@@ -16,14 +19,14 @@ import com.tracel.storage.lsm.wal.WalSyncPolicy
 import com.tracel.storage.lsm.wal.replayWals
 import com.tracel.storage.spi.*
 import it.unimi.dsi.fastutil.longs.LongArrayList
-import java.io.SyncFailedException
+import java.io.IOException
 import java.lang.foreign.MemorySegment
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import java.util.logging.Level
@@ -103,13 +106,8 @@ class LsmEngine(
     @Volatile
     private var failure: WritesStopped? = null
 
-    private var healable = true
-
     @Volatile
     private var flushFailure: Throwable? = null
-
-    private val healQueued = AtomicBoolean(false)
-    private var healDelay = config.retryMillis
 
     @Volatile
     private var closed = false
@@ -136,10 +134,10 @@ class LsmEngine(
         val onDisk = manifest.segments.map(::openOrMend)
         val recovered = replayWals(directory, disk, manifest, config, segmentWriter)
         recovered.damaged?.let { [path, damage] ->
-            logger.severe(
-                "Write-ahead log ${path.fileName} is damaged ${damage.at} bytes into ${damage.size} and intact " +
-                        "frames follow, so more went wrong than a write cut short. Started from everything before " +
-                        "the damage; the ${damage.size - damage.at} bytes after it are dropped."
+            logger.report(
+                Trouble.HISTORY_LOST,
+                "write-ahead log ${path.fileName} is damaged at byte ${damage.at} of ${damage.size}. " +
+                        "Everything before that is safe, the last ${damage.size - damage.at} bytes are gone for good. Check the disk."
             )
         }
 
@@ -189,7 +187,7 @@ class LsmEngine(
 
         lock.withLock {
             check(!closed) { "Storage engine is closed." }
-            failure?.let { throw WritesStopped(it.since, it.cause ?: it, it.fatal) }
+            failure?.let { throw WritesStopped(it.since, it.cause ?: it) }
             if (!fits(version.active, batch)) stopOnFailure { rotate(batch) }
             check(fits(version.active, batch)) {
                 "A ${needs(batch)}-byte batch does not fit a freshly rotated " +
@@ -216,7 +214,7 @@ class LsmEngine(
 
             // The batch is in the memtable and readers see it, so from here on a failure stops the writes after it,
             // not this one. Throwing would make the caller redo a batch that is already applied. The drainer, for
-            // one, would book the same events twice. It goes to disk with the rest when the engine heals.
+            // one, would book the same events twice. It goes to disk with the rest on shutdown.
             if (durable) stopAfterCommit { logs.syncPerPolicy() }
 
             // A batch too big for an ordinary memtable got one sized for it. Send that one on its
@@ -252,7 +250,7 @@ class LsmEngine(
 
     @Locked
     internal fun syncLogsLocked() {
-        failure?.let { throw WritesStopped(it.since, it.cause ?: it, it.fatal) }
+        failure?.let { throw WritesStopped(it.since, it.cause ?: it) }
         stopOnFailure { logs.sync() }
     }
 
@@ -352,7 +350,7 @@ class LsmEngine(
                     },
                 )
             } catch (e: Throwable) {
-                stop(e, healable = false)
+                stop(e)
                 throw e
             }
         }
@@ -406,8 +404,12 @@ class LsmEngine(
                 sealOnShutdown()
             } catch (e: Throwable) {
                 val what =
-                    if (logs.broken) "It is lost, the write-ahead log is broken too." else "It is replayed from the write-ahead log on the next start."
-                logger.log(Level.SEVERE, "Could not save what was in memory on shutdown (${e.reason()}). $what", e)
+                    if (logs.broken) "It is gone for good, the write-ahead log is broken too." else "It is replayed from the write-ahead log on the next start."
+                logger.report(
+                    if (logs.broken) Trouble.HISTORY_LOST else Trouble.STORAGE_FAILURE,
+                    "what was in memory could not be saved on shutdown (${e.reason()}). $what",
+                    failure = e,
+                )
             }
             open.forEach { it.closeQuietly() }
             retirement.closeAll()
@@ -456,7 +458,7 @@ class LsmEngine(
         var waited = 0L
         while (version.frozen.size >= config.maxFrozenMemtables) {
             check(!closed) { "Storage engine is closed." }
-            flushFailure?.let { throw stop(it, healable = true) }
+            (failure?.cause ?: flushFailure)?.let { throw stop(it) }
             flushed.await(FLUSH_POLL_MILLIS.toLong(), TimeUnit.MILLISECONDS)
             waited += FLUSH_POLL_MILLIS
             if (waited == FLUSH_WAIT_MILLIS) {
@@ -509,13 +511,14 @@ class LsmEngine(
             flushCount.incrementAndGet()
             runCatching { compactor.execute { compactWhileNeeded() } }.orLog(StorageChore.COMPACTION)
         } catch (e: Throwable) {
+            if (stopIfFull(e)) return
             // The write-ahead log still holds every one of these writes, so a failed flush costs
             // memory and a longer recovery, not data, as long as it is tried again rather than dropped.
             if (flushFailure == null) {
-                logger.log(
-                    Level.SEVERE,
-                    "Flush failed (${e.reason()}). Data is safe in the write-ahead log. Retrying.",
-                    e
+                logger.report(
+                    Trouble.STORAGE_FAILURE,
+                    "a flush failed (${e.reason()}). History is safe in the write-ahead log. Retrying.",
+                    failure = e,
                 )
             } else {
                 logger.failed("Flush failed again", e, level = Level.FINE)
@@ -562,7 +565,8 @@ class LsmEngine(
             }
             return true
         } catch (e: Throwable) {
-            logger.log(Level.SEVERE, "Clearing old days failed (${e.reason()}). Retrying later.", e)
+            if (stopIfFull(e)) return false
+            logger.report(Trouble.STORAGE_FAILURE, "clearing old days failed (${e.reason()}). Retrying later.", failure = e)
             return false
         }
     }
@@ -581,7 +585,8 @@ class LsmEngine(
             }
             if (!closed) logger.info("$what is done.")
         } catch (e: Throwable) {
-            logger.log(Level.SEVERE, "$what stopped (${e.reason()}). It goes on after the next start.", e)
+            if (stopIfFull(e)) return
+            logger.report(Trouble.STORAGE_FAILURE, "$what stopped (${e.reason()}). It goes on after the next start.", failure = e)
         }
     }
 
@@ -638,9 +643,14 @@ class LsmEngine(
             compactionCount.incrementAndGet()
             return true
         } catch (e: Throwable) {
+            if (stopIfFull(e)) return false
             // Nothing was published, so the previous manifest is still in force and the inputs are
             // all still live. The orphaned output gets swept on the next publish or restart.
-            logger.log(Level.SEVERE, "Compaction failed (${e.reason()}). Nothing changed on disk. Retrying later.", e)
+            logger.report(
+                Trouble.STORAGE_FAILURE,
+                "a compaction failed (${e.reason()}). Nothing changed on disk. Retrying later.",
+                failure = e,
+            )
             if (!closed) plan.inputs.forEach(::mendIfBad)
             return false
         }
@@ -650,6 +660,8 @@ class LsmEngine(
 
     // region Bad files
 
+    private val lastWritten = ConcurrentHashMap<Long, Long>()
+
     /**
      * Verify all files.
      */
@@ -658,12 +670,37 @@ class LsmEngine(
         quiesce()
     }
 
+    override fun damage(): HistoryDamaged? {
+        val seen = version.segments
+        lastWritten.keys.retainAll(seen.mapTo(HashSet()) { it.meta.id })
+        val suspect = seen.any { damageOf(it) != null }
+        return lock.withLock {
+            if (closed) return null
+            if (suspect) version.segments.firstNotNullOfOrNull(::damageOf)?.let { return it }
+            (logs.ids.map { Manifest.walPath(directory, it) } + listOf(directory.resolve(Manifest.NAME)))
+                .firstOrNull { !disk.exists(it) }?.let { HistoryDamaged(it, MISSING) }
+        }
+    }
+
+    private fun damageOf(segment: SegmentFileReader): HistoryDamaged? {
+        val size = disk.size(segment.path)
+        if (size < 0) return HistoryDamaged(segment.path, MISSING)
+        val written = disk.modified(segment.path)
+        val before = lastWritten.putIfAbsent(segment.meta.id, written) ?: written
+        return if (size == segment.meta.fileBytes && written == before) null else HistoryDamaged(segment.path, "something changed the file")
+    }
+
     private fun openOrMend(meta: SegmentMetadata): SegmentFileReader {
         val path = Manifest.segmentPath(directory, meta.id)
         return try {
             SegmentFileFormat.open(path, meta, blocks, disk, config.vault)
         } catch (e: Exception) {
-            if (!runCatching { disk.mend(path) }.getOrDefault(false)) throw e
+            if (!runCatching { disk.mend(path) }.getOrDefault(false)) throw when (e) {
+                is UnknownFormat -> e
+                is NoSuchFileException -> HistoryDamaged(path, MISSING, e)
+                is IOException, is IllegalArgumentException -> HistoryDamaged(path, "the file cannot be read (${e.reason()})", e)
+                else -> e
+            }
             SegmentFileFormat.open(path, meta, blocks, disk, config.vault).also {
                 logger.warning("${path.fileName} was missing or damaged (${e.reason()}). It is back from the copy.")
             }
@@ -686,8 +723,8 @@ class LsmEngine(
             val spare = old.path.resolveSibling("$name.mend")
             try {
                 if (!disk.mend(old.path, spare)) {
-                    logger.severe("$name is damaged at byte $at: the disk is failing, or something wrote over it. " +
-                            "What is in that part of the history cannot be read, and there is no copy to take it from.")
+                    logger.report(Trouble.HISTORY_LOST, "$name is damaged at byte $at, and there is no copy to take it from. " +
+                            "That part of the history cannot be read. The disk is failing, or something wrote over it.")
                     return
                 }
                 SegmentFileFormat.open(spare, old.meta, BlockCache(), disk, config.vault).use { good ->
@@ -699,7 +736,7 @@ class LsmEngine(
                 disk.delete(spare)
             }
         } catch (e: Throwable) {
-            logger.log(Level.SEVERE, "$name is damaged and could not be brought back (${e.reason()}).", e)
+            logger.report(Trouble.HISTORY_LOST, "$name is damaged and could not be brought back (${e.reason()}).", failure = e)
         }
     }
 
@@ -718,14 +755,14 @@ class LsmEngine(
 
     // endregion
 
-    // region Stopping and healing
+    // region Stopping for good
 
     private inline fun <T> stopOnFailure(work: () -> T): T = try {
         work()
     } catch (e: WritesStopped) {
         throw e
     } catch (e: Throwable) {
-        throw stop(e, healable = true)
+        throw stop(e)
     }
 
     private inline fun stopAfterCommit(work: () -> Unit) {
@@ -733,92 +770,18 @@ class LsmEngine(
             work()
         } catch (_: WritesStopped) {
         } catch (e: Throwable) {
-            stop(e, healable = true)
+            stop(e)
         }
     }
 
     @Locked
-    internal fun stopLocked(cause: Throwable, healable: Boolean): WritesStopped {
-        failure?.let { return it }
-        if (closed) return WritesStopped(System.currentTimeMillis(), cause)
-        val stopped = WritesStopped(System.currentTimeMillis(), cause, fatal = !healable || cause.isHopeless())
-        failure = stopped
-        this.healable = healable
-        val after = if (healable) "New history is kept in memory. Retrying." else "Nothing is written until a restart."
-        logger.log(Level.SEVERE, "Storage stopped writing (${cause.reason()}). $after", cause)
-        if (healable) scheduleHeal()
-        return stopped
-    }
+    internal fun stopLocked(cause: Throwable): WritesStopped =
+        failure ?: WritesStopped(System.currentTimeMillis(), cause).also { if (!closed) failure = it }
 
-    private fun Throwable.isHopeless(): Boolean = generateSequence(this) { it.cause }.any {
-        it is SyncFailedException || it.message?.contains("Read-only file system") == true
-    }
-
-    private fun scheduleHeal() {
-        if (!healQueued.compareAndSet(false, true)) return
-        try {
-            syncer.schedule({
-                try {
-                    flusher.execute { heal() }
-                } catch (_: RejectedExecutionException) {
-                    healQueued.set(false)
-                }
-            }, healDelay, TimeUnit.MILLISECONDS)
-        } catch (_: RejectedExecutionException) {
-            healQueued.set(false)
-        }
-    }
-
-    private fun heal() {
-        healQueued.set(false)
-        val since = failure ?: return
-        if (closed || !healable) return
-        val ids = LongArrayList()
-        try {
-            flushFault?.invoke()
-            val tables = version.let { current -> current.frozen + current.active }
-            val written = tables.filter { it.entries > 0 }.sortedBy { it.minSequence }
-                .flatMap { segmentWriter.seal(it, { reserveSegmentId().also(ids::add) }, retirement.horizon()) }
-
-            lock.withLock {
-                if (closed) {
-                    written.forEach { it.closeQuietly() }
-                    return
-                }
-                val current = version
-                check(current.active === tables.last() && current.frozen == tables.dropLast(1)) {
-                    "The memtables changed while writes were stopped."
-                }
-                val fresh = MemTable(config.memtableBytes)
-                fresh.walId = nextFileId++
-                logs.replaceAll(fresh.walId)
-                open += written
-                val last = current.lastSequence
-                install(
-                    VersionSnapshot(
-                        fresh,
-                        emptyList(),
-                        current.segments + written,
-                        last,
-                        last,
-                        generation.incrementAndGet()
-                    ),
-                    tables = tables,
-                )
-                failure = null
-                flushFailure = null
-                healDelay = config.retryMillis
-                flushed.signalAll()
-            }
-            val seconds = (System.currentTimeMillis() - since.since) / 1000
-            logger.info("Storage is writing again after $seconds s.")
-        } catch (e: Throwable) {
-            logger.log(Level.FINE, "Storage still cannot write (${e.reason()}). Retrying in $healDelay ms.", e)
-            healDelay = (healDelay * 2).coerceAtMost(HEAL_MAX_MILLIS)
-            scheduleHeal()
-        } finally {
-            writing.removeAll(ids)
-        }
+    private fun stopIfFull(cause: Throwable): Boolean {
+        val full = generateSequence(cause) { it.cause }.any { one -> FULL.any { one.message?.contains(it) == true } }
+        if (full) stop(cause)
+        return full
     }
 
     private fun install(
@@ -937,9 +900,10 @@ class LsmEngine(
         private val EMPTY_KEY = ByteArray(0)
 
         private const val FLUSH_WAIT_MILLIS = 2000L
-        private const val HEAL_MAX_MILLIS = 30_000L
         private const val FLUSH_POLL_MILLIS = 25
         private const val VERIFY_AFTER_MINUTES = 15L
+        private val FULL = listOf("No space left", "not enough space", "quota exceeded")
+        private const val MISSING = "the file is missing"
         private const val VERIFY_EVERY_MINUTES = 24L * 60
         private const val SHUTDOWN_WAIT_SECONDS = 30L
     }

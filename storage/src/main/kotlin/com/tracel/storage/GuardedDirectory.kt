@@ -1,5 +1,6 @@
 package com.tracel.storage
 
+import com.tracel.engine.store.admin.HistoryLocked
 import com.tracel.engine.store.admin.StoreLocks
 import com.tracel.storage.lsm.LsmEngine
 import com.tracel.storage.lsm.LsmOptions
@@ -49,7 +50,7 @@ internal class GuardedDirectory(directory: Path, private val locks: StoreLocks) 
                 throw e
             }
         } catch (e: DoesNotOpen) {
-            throw IllegalStateException("The key in $keyFile does not open the database. Put back the original one. A new key won't fix this shit.", e)
+            throw HistoryLocked("The key in $keyFile does not open the database. Put back the original one. A new key won't fix this shit.", e)
         }
     }
 
@@ -58,9 +59,9 @@ internal class GuardedDirectory(directory: Path, private val locks: StoreLocks) 
         if (!Files.exists(keyFile)) {
             val spare = mirror?.resolve(KEY_NAME)
             if (sealed) {
-                check(spare != null && Files.exists(spare)) {
-                    "The database is encrypted, and its key is missing from $keyFile. Put it back. Without it, your history is fucked."
-                }
+                if (spare == null || !Files.exists(spare)) throw HistoryLocked(
+                    "The database is encrypted, and its key is missing from $keyFile. Put it back. Without it, your history is fucked.",
+                )
                 KeyFile.copy(spare, keyFile)
                 logger.warning("The key of the database was gone. It is back from the copy in $mirror.")
             } else {

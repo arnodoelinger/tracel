@@ -28,6 +28,12 @@ object LocalDisk : Disk {
         -1
     }
 
+    override fun modified(path: Path): Long = try {
+        Files.getLastModifiedTime(path).toMillis()
+    } catch (_: NoSuchFileException) {
+        0L
+    }
+
     override fun list(directory: Path): List<Path> {
         if (!Files.isDirectory(directory)) return emptyList()
         return Files.newDirectoryStream(directory).use { it.toList() }

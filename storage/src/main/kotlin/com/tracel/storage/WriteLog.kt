@@ -11,7 +11,7 @@ internal object WriteLog {
     @Volatile
     var enabled: Boolean = System.getProperty("tracel.writeLog") == "true" // -Dtracel.writeLog=true
 
-    private val log = Logger.getLogger("Tracel/WriteLog")
+    private val log = Logger.getLogger("com.tracel.WriteLog")
 
     fun dump(batch: MutationBatch) {
         if (!enabled || batch.isEmpty()) return

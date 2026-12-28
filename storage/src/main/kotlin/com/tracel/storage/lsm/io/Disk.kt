@@ -31,6 +31,11 @@ interface Disk {
     fun size(path: Path): Long
 
     /**
+     * When [path] was last written, or `0` when that is not known.
+     */
+    fun modified(path: Path): Long = 0L
+
+    /**
      * What is in [directory], or nothing when it does not exist.
      */
     fun list(directory: Path): List<Path>

@@ -1,5 +1,11 @@
 package com.tracel.platform.common.startup
 
+import com.tracel.platform.common.monitoring.report
+import com.tracel.engine.store.admin.HistoryDamaged
+import java.util.logging.Logger
+import com.tracel.engine.store.admin.HistoryLocked
+import com.tracel.engine.common.io.report
+import com.tracel.engine.common.io.Trouble
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.store.admin.ImportInterrupted
@@ -41,7 +47,17 @@ public class Opening(
  */
 public val Throwable.isRefusal: Boolean
     get() = this is CriticalDiskSpace || this is StoreFormatException || this is ImportInterrupted ||
-        this is DeveloperModeOff || this is UnsupportedMinecraft
+        this is DeveloperModeOff || this is UnsupportedMinecraft || this is HistoryLocked ||
+        this is HistoryDamaged
+
+/**
+ * Says why `Tracel` did not start, with the stack trace if that is a bug.
+ */
+public fun Logger.failedToStart(failure: Throwable) {
+    if (failure is HistoryDamaged) report(failure)
+    else if (failure.isRefusal) report(Trouble.TRACEL_DIED, failure.messageOrName())
+    else report(Trouble.TRACEL_DIED, "it could not start (${failure.messageOrName()}). The server cannot run without a ledger.", failure = failure)
+}
 
 /**
  * Checks the server and reads the config. Throws if the server must not run with `Tracel`.
@@ -75,7 +91,11 @@ public fun Platform.backgroundFailures(): CoroutineExceptionHandler = CoroutineE
 public fun Platform.stopIfDies(job: Job, what: String) {
     val _ = job.invokeOnCompletion { failure ->
         if (failure == null || isStopping) return@invokeOnCompletion
-        logger.log(Level.SEVERE, "Tracel's $what died (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
+        logger.report(
+            Trouble.TRACEL_DIED,
+            "its $what failed (${failure.messageOrName()}), and the server cannot run without a ledger.",
+            failure = failure,
+        )
         stop()
     }
 }

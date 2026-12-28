@@ -14,6 +14,14 @@ public interface StoreAdmin {
     public val workbench: StoreWorkbench? get() = null
 
     /**
+     * The first file of the database someone else has changed or taken away
+     * while it is in use, or `null`.
+     *
+     * Reads disk metadata, so not on a server thread.
+     */
+    public fun damage(): HistoryDamaged? = null
+
+    /**
      * How big the history is and how old, for the status line and for telemetry.
      *
      * Reads disk metadata: not on a server thread.
@@ -91,9 +99,9 @@ public interface CaptureHealth {
 }
 
 /**
- * The store stopped taking writes.
+ * The store stopped taking writes, and will not take them again until a restart.
  */
-public data class WritesStop(public val since: Long, public val fatal: Boolean, public val reason: String)
+public data class WritesStop(public val since: Long, public val cause: Throwable)
 
 /**
  * What a developer needs to make the store pack now.

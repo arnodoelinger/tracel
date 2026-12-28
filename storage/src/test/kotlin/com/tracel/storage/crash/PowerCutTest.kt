@@ -179,8 +179,8 @@ class PowerCutTest {
                         }
                     }
                 } catch (_: WritesStopped) {
-                    if (disk.dead) return
-                    Thread.sleep(random.nextLong(0, 4))
+                    if (!disk.dead && random.nextBoolean()) engine.close()
+                    return
                 }
             }
         }

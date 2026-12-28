@@ -34,14 +34,6 @@ class WritesStoppedTest {
         )
     }
 
-    private fun awaitHealed(engine: LsmEngine) {
-        val deadline = System.currentTimeMillis() + 20_000
-        while (engine.stopped != null) {
-            assertTrue(System.currentTimeMillis() < deadline, "the engine never took writes again")
-            Thread.sleep(20)
-        }
-    }
-
     @Test
     fun `a log whose fsync failed never says it synced again`(@TempDir dir: Path) {
         var fail = true
@@ -56,24 +48,16 @@ class WritesStoppedTest {
     }
 
     @Test
-    fun `a failed fsync stops the writes after it, and healing brings them back`(@TempDir dir: Path) {
+    fun `a failed fsync stops the writes after it, and a restart has them all`(@TempDir dir: Path) {
         engine(dir).use { engine ->
             for (i in 0 until 100) engine.put(i)
-            var fail = true
-            engine.syncFault = { if (fail) throw SyncFailedException("sync failed") }
+            engine.syncFault = { throw SyncFailedException("sync failed") }
 
             engine.put(100)
-            assertEquals(true, engine.stopped?.fatal)
             assertThrows<WritesStopped> { engine.put(101) }
             engine.assertHas(0..100)
-
-            fail = false
-            awaitHealed(engine)
-            engine.put(101)
-            engine.assertHas(0..101)
-            engine.halt()
         }
-        engine(dir).use { it.assertHas(0..101) }
+        engine(dir).use { it.assertHas(0..100) }
     }
 
     @Test
@@ -95,15 +79,13 @@ class WritesStoppedTest {
     fun `failing flushes stop the writes instead of piling memtables up`(@TempDir dir: Path) {
         val memtable = 16L * 1024
         engine(dir, memtable, frozen = 2).use { engine ->
-            var fail = true
-            engine.flushFault = { if (fail) throw IOException("ENOSPC") }
+            engine.flushFault = { throw IOException("ENOSPC") }
 
             var written = 0
             val stopped = assertThrows<WritesStopped> {
                 while (written < 100_000) engine.put(written++)
             }
             assertEquals("ENOSPC", stopped.cause?.message)
-            assertFalse(stopped.fatal, "a full disk is worth waiting for")
             assertTrue(
                 engine.stats().memtableBytes <= memtable * (1 + 2) * 2,
                 "memtables grew to ${engine.stats().memtableBytes} bytes while flushes failed",
@@ -111,10 +93,6 @@ class WritesStoppedTest {
             val last = written - 2
             engine.assertHas(0..last)
 
-            fail = false
-            awaitHealed(engine)
-            engine.put(written)
-            engine.assertHas(0..last)
             engine.halt()
             engine(dir, memtable, frozen = 2).use { reopened -> reopened.assertHas(0..last) }
         }

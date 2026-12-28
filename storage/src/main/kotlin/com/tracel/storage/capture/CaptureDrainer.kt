@@ -1,5 +1,6 @@
 package com.tracel.storage.capture
 
+import com.tracel.engine.common.io.Trouble
 import com.tracel.annotations.Locked
 import com.tracel.engine.capture.Deed
 import com.tracel.engine.common.io.Then
@@ -62,20 +63,14 @@ class CaptureDrainer(
      * across a suspension point that could be canceled mid-flight.
      */
     fun start(scope: CoroutineScope): Job = scope.launch(storage.dispatcher) {
-        var waiting = false
         while (isActive) {
             val drained = try {
-                drainOnce().also {
-                    if (waiting) logger.info("Capture caught up.")
-                    waiting = false
-                }
+                drainOnce()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: WritesStopped) {
-                if (!waiting) logger.warning("Capture is on hold until storage writes again. Events are queued.")
-                waiting = true
-                delay(STOPPED_RETRY_MILLIS.milliseconds)
-                continue
+                // The host is stopping the server
+                return@launch
             } catch (e: Throwable) {
                 // If the drain loop dies because of one corrupted batch, the whole
                 // capture pipeline goes up in flames. Log it, skip it, and move on.
@@ -162,7 +157,7 @@ class CaptureDrainer(
                         storage.read { rollbackTo(mark) }
                         rejected.incrementAndGet()
                         val level = if (e is IllegalStateException) Level.FINE else Level.WARNING
-                        logger.log(level, "Parked capture did not apply (${e.reason()}). Skipped.", e)
+                        logger.log(level, "${Trouble.EVENTS_LOST.label}: a capture could not be recorded (${e.reason()}).", e)
                     }
                     continue
                 }
@@ -179,7 +174,7 @@ class CaptureDrainer(
                     storage.read { rollbackTo(mark) }
                     rejected.incrementAndGet()
                     val level = if (e is IllegalStateException) Level.FINE else Level.WARNING
-                    logger.log(level, "Captured event did not apply to the ledger (${e.reason()}). Skipped.", e)
+                    logger.log(level, "${Trouble.EVENTS_LOST.label}: an event could not be recorded (${e.reason()}).", e)
                 }
             }
         }
@@ -304,6 +299,5 @@ class CaptureDrainer(
         private const val DEFAULT_MAX_BATCH = 1024
         private const val DEFAULT_IDLE_MILLIS = 2L
         private const val DEFAULT_FLUSH_MILLIS = 2_000L
-        private const val STOPPED_RETRY_MILLIS = 1_000L
     }
 }

@@ -1,5 +1,6 @@
 package com.tracel.storage.spi
 
+import com.tracel.engine.store.admin.HistoryDamaged
 import java.lang.foreign.MemorySegment
 
 /**
@@ -18,6 +19,7 @@ import java.lang.foreign.MemorySegment
  */
 interface KeyValueEngine : AutoCloseable {
     val name: String
+    val stopped: WritesStopped? get() = null
 
     // Reads and writes
 
@@ -37,7 +39,10 @@ interface KeyValueEngine : AutoCloseable {
      */
     fun sync()
 
-    val stopped: WritesStopped? get() = null
+    /**
+     * The first file someone else has changed or taken away, or `null`.
+     */
+    fun damage(): HistoryDamaged? = null
 
     // Maintenance
 

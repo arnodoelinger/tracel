@@ -2,7 +2,6 @@ package com.tracel.platform.mod
 
 import com.mojang.brigadier.CommandDispatcher
 import com.tracel.api.admin.Admin
-import com.tracel.engine.common.io.messageOrName
 import com.tracel.platform.common.command.DataCommand
 import com.tracel.platform.common.command.LookupCommand
 import com.tracel.platform.common.command.PresetCommand
@@ -24,7 +23,7 @@ import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.GameServer
 import com.tracel.platform.common.command.tree.tracelTree
 import com.tracel.platform.common.rollback.NothingWeCanDo
-import com.tracel.platform.common.startup.isRefusal
+import com.tracel.platform.common.startup.failedToStart
 import com.tracel.platform.common.util.runtime.late
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
@@ -54,7 +53,6 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.chunk.LevelChunk
 import java.nio.file.Files
-import java.util.logging.Level
 
 private const val CLOSE_MILLIS = 5_000L
 
@@ -186,8 +184,7 @@ class TracelMod(private val loader: Loader) {
         try {
             runtime = enableTracel(server, platform)
         } catch (failure: Throwable) {
-            if (failure.isRefusal) LOG.severe(failure.message)
-            else LOG.log(Level.SEVERE, "Tracel failed to enable (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
+            LOG.failedToStart(failure)
             throw failure
         }
     }

@@ -1,5 +1,6 @@
 package com.tracel.storage.admin
 
+import com.tracel.engine.store.admin.HistoryDamaged
 import com.tracel.engine.store.admin.*
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.chrono.Chrono
@@ -31,8 +32,10 @@ class StoredStoreAdmin(
     override val writesStopped: WritesStop?
         get() = storage.engine.stopped?.let { stop ->
             val cause = stop.cause ?: stop
-            WritesStop(stop.since, stop.fatal, cause.message ?: cause.javaClass.simpleName)
+            WritesStop(stop.since, cause)
         }
+
+    override fun damage(): HistoryDamaged? = storage.engine.damage()
 
     override fun report(): StoreReport {
         val engine = storage.engine

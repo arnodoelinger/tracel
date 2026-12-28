@@ -82,21 +82,6 @@ internal class WalSegmentSet(
     }
 
     /**
-     * Opens [id] and drops every older log without syncing it:
-     * what they held has been sealed into segments, so neither a broken log
-     * nor a full disk gets a say anymore.
-     *
-     * The new log is opened first, and if that fails nothing has changed.
-     */
-    fun replaceAll(id: Long) {
-        val fresh = open(id)
-        closedSyncs += current.syncs
-        current.abandon()
-        live = LongArrayList().apply { add(id) }
-        current = fresh
-    }
-
-    /**
      * This log's memtable is on disk now, so a restart no longer needs it.
      */
     fun forget(id: Long) {

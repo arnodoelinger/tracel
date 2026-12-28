@@ -104,8 +104,8 @@ object SegmentFileFormat {
         }
 
         val version = segment.i32(footerAt + FOOTER_BYTES - 8)
-        require(version in OLDEST_VERSION..VERSION) {
-            "$path is segment v$version, this build reads v$OLDEST_VERSION to v$VERSION."
+        if (version !in OLDEST_VERSION..VERSION) {
+            throw UnknownFormat("$path is segment v$version, this build reads v$OLDEST_VERSION to v$VERSION.")
         }
 
         val checked = version >= TABLE_CHECKSUMS_SINCE
@@ -120,7 +120,7 @@ object SegmentFileFormat {
         val bloomOffset = segment.i64(footerAt + 12)
         val bloomBytes = segment.i32(footerAt + 20)
         val flags = if (version >= FLAGS_SINCE) segment.i32(footerAt - 4) else 0
-        require(flags and FLAG_SEALED.inv() == 0) { "$path has flags this build does not know: ${flags.toHexString()}." }
+        if (flags and FLAG_SEALED.inv() != 0) throw UnknownFormat("$path has flags this build does not know: ${flags.toHexString()}.")
         val seal = if (flags and FLAG_SEALED == 0) null else checkNotNull(vault) {
             "$path is encrypted, and there is no key to read it with."
         }.of(Vault.Kind.SEGMENT, meta.id)
@@ -188,3 +188,8 @@ object SegmentFileFormat {
         return crc.value.toInt()
     }
 }
+
+/**
+ * A segment another build of `Tracel` wrote. Nothing is wrong with the file.
+ */
+class UnknownFormat(message: String) : IllegalArgumentException(message)

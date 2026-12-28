@@ -1,14 +1,16 @@
 package com.tracel.platform.paper
 
+import com.tracel.engine.common.io.report
+import com.tracel.engine.common.io.Trouble
+import com.tracel.platform.game.server.ServerLog
 import com.tracel.annotations.RunsOn
 import com.tracel.annotations.ThreadContext
-import com.tracel.engine.common.io.messageOrName
 import com.tracel.platform.common.command.developerCommand
 import com.tracel.platform.common.command.tree.tracelTree
+import com.tracel.platform.common.startup.failedToStart
 import com.tracel.platform.common.startup.isRefusal
 import com.tracel.platform.common.util.runtime.stopping
 import com.tracel.platform.common.util.text.Messages
-import com.tracel.platform.game.server.ServerLog
 import com.tracel.platform.paper.command.PluginDesk
 import com.tracel.platform.paper.command.registerCommands
 import com.tracel.platform.paper.server.killServer
@@ -22,7 +24,6 @@ import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
-import java.util.logging.Level
 
 /**
  * Entry point of `Tracel`.
@@ -52,12 +53,9 @@ class TracelPlugin : JavaPlugin() {
         try {
             open()
         } catch (failure: Throwable) {
-            if (failure.isRefusal) {
-                logger.severe(failure.message)
-                return killServer(this)
-            }
-            logger.log(Level.SEVERE, "Tracel failed to enable (${failure.messageOrName()}). The server cannot run without a ledger.", failure)
+            logger.failedToStart(failure)
             killServer(this)
+            if (failure.isRefusal) return
             throw failure
         }
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
@@ -66,11 +64,12 @@ class TracelPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        val ran = runtime != null
         close()
         Messages.unload()
         logger.info("Tracel disabled.")
-        if (!stoppedOnPurpose && !serverIsStopping()) {
-            logger.severe("Tracel was disabled while the server is still running. The server cannot run without a ledger.")
+        if (ran && !stoppedOnPurpose && !serverIsStopping()) {
+            logger.report(Trouble.TRACEL_DIED, "it was disabled while the server was running, and the server cannot run without a ledger.")
             killServer(this)
         }
     }
