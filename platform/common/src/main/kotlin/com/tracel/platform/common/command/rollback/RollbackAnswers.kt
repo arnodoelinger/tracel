@@ -10,14 +10,16 @@ import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.util.text.confirmHint
 import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.needed
-import com.tracel.platform.common.util.text.said
 import com.tracel.platform.common.util.text.send
 import com.tracel.platform.common.util.text.tr
+import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
+
+private val logger = Logger.getLogger("Rollback")
 
 private const val LOOK_MILLIS = 50L
 
@@ -44,12 +46,10 @@ internal class RollbackAnswers(
         fun unreachable(holder: ItemHolder, reason: String) =
             unreachable(tr("rollback.reason.unreachable", "holder" to desk.describe(holder), "reason" to reason))
 
-        fun broken(message: String) {
-            val reason = Component.text(said(message))
-            if (planning) because("plan failed", tr("rollback.reason.plan_failed", "reason" to reason), tr("rollback.hint.again"))
-            else because("failed", reason, tr("rollback.hint.again"))
-        }
+        fun broken() =
+            because(if (planning) "plan failed" else "failed", tr("rollback.reason.inside"), tr("rollback.hint.again"))
 
+        if (error != RollbackError.Busy) logger.warning("The $what of ${caller.name} was refused: $error")
         when (error) {
             RollbackError.Busy -> caller.send("common.busy")
             RollbackError.NotUndoable -> because("already undone", tr("undo.reason.already"), nothing())
@@ -62,12 +62,10 @@ internal class RollbackAnswers(
                 unreachable(tr("rollback.reason.world_not_loaded", "world" to error.world))
 
             is RollbackError.Stale ->
-                because("stale", tr("rollback.reason.stale", "attempts" to error.attempts), tr("rollback.hint.stale"))
+                because("stale", tr("rollback.reason.stale"), tr("rollback.hint.stale"))
 
             is RollbackError.Blocked -> because("blocked", tr("rollback.reason.blocked"), tr("rollback.hint.blocked"))
-            is RollbackError.Failed -> broken(error.message)
-            is RollbackError.Unsupported -> broken(error.reason)
-            else -> broken(error.toString())
+            else -> broken()
         }
     }
 

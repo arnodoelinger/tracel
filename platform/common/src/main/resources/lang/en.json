@@ -497,33 +497,32 @@
       "undone": "<white>Undo was cancelled</white>",
       "nothing": "You have no rollback running",
       "failed": "<red>✘ Could not cancel!</red>",
-      "late": "it is already being applied, and stopping halfway would leave the world half rolled back",
-      "hint": "waiting for it to finish, then running \"/tracel rollback undo\""
+      "late": "it is already being applied",
+      "hint": "undoing it once it is done"
     },
     "preview": {
       "title": "<aqua>☰ Rollback preview</aqua>",
       "ghost": "<count> blocks blinking for <seconds>s — only you see them",
-      "would": "<gray>Would</gray>: <summary>"
+      "would": "<gray>Would</gray>:"
     },
     "done": {
       "title": "<green>✔ Rolled back!</green>",
-      "result": "<gray>Result</gray>: <parts>",
+      "result": "<gray>Result</gray>:",
       "nothing": "<gray>Result</gray>: nothing changed — the world already matches"
+    },
+    "again": {
+      "forgotten": "this rollback is no longer remembered"
     },
     "button": {
       "undo": "<gold>[⏩ Undo]</gold>",
       "undo_hover": "<white>Take this rollback back</white>"
     },
     "summary": {
-      "restored": "<green><count> restored</green>",
-      "removed": "<red><count> removed</red>",
-      "returned": "<aqua><count> item(s) returned</aqua>",
-      "uncrafted": "<aqua><count> uncrafted</aqua>",
-      "foreign": "<light_purple><count> addon record(s) taken back</light_purple>"
-    },
-    "join": {
-      "and": " and ",
-      "serial_and": ", and "
+      "restored": "<green>+</green> <count> restored",
+      "removed": "<red>-</red> <count> removed",
+      "returned": "<aqua>←</aqua> <count> <n:item:items> returned",
+      "uncrafted": "<yellow>←</yellow> <count> <n:craft:crafts> taken apart",
+      "foreign": "<light_purple>←</light_purple> <count> addon <n:record:records> taken back"
     },
     "took": {
       "instant": "instantly"
@@ -540,41 +539,46 @@
       "neither": "neither half"
     },
     "nothing": "Nothing matches (looked at <halves>)",
-    "too_many": "this would change more than <limit> blocks, and this server allows that only with a confirmation",
-    "blocks": "this would change <count> blocks; that is past the <limit> this server allows without asking",
+    "too_many": "this would change more than <limit> blocks",
+    "blocks": "this would change <count> blocks, the limit is <limit>",
     "entities": "this would bring <count> entities back (<mostly>); that is past the <limit> this server allows in one go",
     "failed": "<red>✘ Rollback failed!</red>",
     "reason": {
-      "opposites": "#blocks and #items are opposites — give one or neither",
-      "plan_failed": "could not work out what to do — <reason>",
+      "opposites": "#blocks and #items cannot go together",
+      "inside": "a serious error occurred in the Tracel core",
       "unreachable": "cannot touch <holder> — <reason>",
       "world_not_loaded": "the world <world> is not loaded",
-      "stale": "the world kept changing under it (<attempts> attempts)",
+      "stale": "items here kept moving, nothing was changed",
       "blocked": "another rollback is still running on this area"
     },
     "hint": {
-      "again": "again in a moment, or check the server log for details",
+      "again": "running it again, or checking the server log",
       "unreachable": "making it reachable again, then run it once more",
       "blocked": "again once the other rollback has finished",
-      "stale": "stopping the redstone or whatever keeps moving these items, then run it again"
+      "stale": "running it again in a few seconds"
     },
     "imported": "<count> imported <count:record:records> left alone — imported history is read-only",
     "worldgen": {
-      "confirm": "this returns the area to how the world was generated. Everything ever built there goes, even what was there before Tracel",
+      "confirm": "this removes everything ever built there",
       "only_rollback": "t:worldgen works only with /tracel rollback",
-      "whole": "t:worldgen returns the whole area, it cannot go with flags that pick only some of the changes or another time",
-      "unknown": "Tracel cannot work out how the world was generated on this server",
-      "hint": "using t:forever to undo everything Tracel has recorded"
+      "whole": "t:worldgen takes no other time and no filters",
+      "unknown": "Tracel cannot generate this world again",
+      "hint": "using t:forever instead"
     },
     "not_flushed": "History was still being written after <seconds>s of waiting — what had not landed yet is not in this rollback; run it again in a moment for the rest",
     "planning": "Reading history and planning the rollback — a big area takes a while...",
     "planned": "Planned <count> block(s) in <seconds>s, applying..."
   },
   "undo": {
+    "button": {
+      "again": "<gold>[⏩ Rollback again]</gold>",
+      "again_hover": "<white>Do the same rollback once more</white>"
+    },
     "bar": "Undoing... <percent>%",
     "done": {
       "title": "<green>✔ Undone!</green>",
-      "result": "<gray>Result</gray>: <green><changes> change(s) taken back</green>"
+      "result": "<gray>Result</gray>:",
+      "taken": "<aqua>←</aqua> <count> <n:change:changes> taken back"
     },
     "failed": "<red>✘ Undo failed!</red>",
     "reason": {
@@ -859,6 +863,7 @@
     "scrub_stop": "Leave the scrub",
     "cancel": "Cancel a rollback that is still being planned",
     "undo": "Undo the last rollback",
+    "again": "Repeat a rollback that was undone",
     "undo_confirm": "Undo it anyway, past the block and entity limits",
     "near": "See what happened around you recently",
     "see": "See the inventory or the ender chest of a player",

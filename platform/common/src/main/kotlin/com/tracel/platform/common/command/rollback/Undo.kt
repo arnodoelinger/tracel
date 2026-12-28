@@ -7,11 +7,14 @@ import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.Takes
 import com.tracel.platform.common.command.tree.command
 import com.tracel.platform.common.monitoring.Telemetry
+import com.tracel.platform.common.util.text.button
 import com.tracel.platform.common.util.text.card
 import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.timeLine
 import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.units.millisSince
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.event.ClickEvent
 
 /**
  * `/tracel rollback undo`: a rollback taken back, the last one or the one named.
@@ -20,6 +23,7 @@ internal class Undo(
     private val runs: RollbackRuns,
     private val desk: RollbackDesk,
     private val answers: RollbackAnswers,
+    private val again: Again,
 ) {
     val branch: Branch = command("undo") {
         run { undo(it.caller, job = null, confirmed = false) }
@@ -46,13 +50,18 @@ internal class Undo(
                 is Res.Err -> answers.refuse(caller, done.error, "undo")
                 is Res.Ok -> {
                     Telemetry.undo(Telemetry.finish(done.value.skipped, done.value.itemsRestored))
+                    val taken = listOf(Share("undo.done.taken", done.value.changed))
                     caller.card(
                         "undo.done.title",
-                        tr("undo.done.result", "changes" to done.value.changed),
+                        *taken.lines("undo.done.result", caller.locale),
                         timeLine(millisSince(started)),
+                        *(if (again.knows(chosen)) arrayOf(Component.empty(), againButton(chosen)) else emptyArray()),
                     )
                 }
             }
         }
     }
 }
+
+private fun againButton(job: RollbackJobId): Component =
+    button("undo.button.again", ClickEvent.runCommand("/tracel rollback again ${job.raw}"))

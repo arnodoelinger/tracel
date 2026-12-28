@@ -4,7 +4,6 @@ import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.ConflictPolicy
-import com.tracel.api.rollback.ItemBalance
 import com.tracel.api.rollback.RollbackApplied
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackPlan
@@ -20,12 +19,15 @@ import com.tracel.platform.common.command.flag.query
 import com.tracel.platform.common.command.flag.suggestFlags
 import com.tracel.platform.common.command.preset.PresetStore
 import com.tracel.platform.common.command.preset.parse
+import com.tracel.platform.common.command.rollback.Again
 import com.tracel.platform.common.command.rollback.LONG_PLANNING_MILLIS
 import com.tracel.platform.common.command.rollback.RollbackAnswers
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.rollback.RollbackLimits
 import com.tracel.platform.common.command.rollback.RollbackRuns
 import com.tracel.platform.common.command.rollback.Undo
+import com.tracel.platform.common.command.rollback.lines
+import com.tracel.platform.common.command.rollback.sharesOf
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.GameServer
@@ -40,7 +42,6 @@ import com.tracel.platform.common.util.text.card
 import com.tracel.platform.common.util.text.confirmHint
 import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.info
-import com.tracel.platform.common.util.text.listed
 import com.tracel.platform.common.util.text.needed
 import com.tracel.platform.common.util.text.send
 import com.tracel.platform.common.util.text.timeLine
@@ -72,6 +73,7 @@ public class RollbackCommand(
 ) {
     private val answers = RollbackAnswers(desk, limits, nothing)
     private val runs = RollbackRuns(scope)
+    private val again = Again(nothing, ::start)
 
     public val branch: Branch = command("rollback", Permission.ROLLBACK) {
         run { it.caller.usage("rollback") }
@@ -79,7 +81,8 @@ public class RollbackCommand(
             run { rollback(it.caller, presets.parse(it.words("flags"), it.caller, server.flags)) }
         }
         this += runs.cancel
-        this += Undo(runs, desk, answers).branch
+        this += Undo(runs, desk, answers, again).branch
+        this += again.branch
     }
 
     private fun rollback(caller: Caller, parsed: ParsedLookupArgs) {
@@ -99,6 +102,10 @@ public class RollbackCommand(
         }
         Telemetry.flags(Telemetry.ROLLBACK_FLAGS, parsed)
         if (!parsed.preview) Telemetry.rollbackReach(parsed)
+        start(caller, parsed, asked)
+    }
+
+    private fun start(caller: Caller, parsed: ParsedLookupArgs, asked: Asked.Ready) {
         val now = Instant.now()
         runs.start(caller, undo = false) {
             if (parsed.confirmed || parsed.preview) rollback(caller, parsed, asked, now)
@@ -134,6 +141,8 @@ public class RollbackCommand(
             is Res.Ok -> {
                 val took = approved?.let(::millisSince) ?: 0
                 Telemetry.rollbackDone(done.value, took)
+                val same = if (parsed.worldgen) query else query.copy(until = query.until ?: now)
+                again.remember(done.value.job, parsed, Asked.Ready(same, asked.actions, asked.center))
                 report(caller, done.value, took)
             }
 
@@ -168,17 +177,17 @@ public class RollbackCommand(
         else caller.card(
             "rollback.preview.title",
             info(tr("rollback.preview.ghost", "count" to shown, "seconds" to SHOWN_SECONDS)).takeIf { shown > 0 },
-            tr("rollback.preview.would", "summary" to summary(plan.restores, plan.removals, plan.balance, plan.foreign).listed()),
+            *sharesOf(plan.restores, plan.removals, plan.balance, plan.foreign).lines("rollback.preview.would", caller.locale),
         )
         scope.launch { plan.warm() }
     }
 
     private fun report(caller: Caller, done: RollbackApplied, tookMillis: Long) {
-        val parts = summary(done.restored, done.removed, done.balance, done.foreign)
-        if (parts.isEmpty()) return caller.card("rollback.done.title", tr("rollback.done.nothing"))
+        val shares = sharesOf(done.restored, done.removed, done.balance, done.foreign)
+        if (shares.isEmpty()) return caller.card("rollback.done.title", tr("rollback.done.nothing"))
         caller.card(
             "rollback.done.title",
-            tr("rollback.done.result", "parts" to parts.listed()),
+            *shares.lines("rollback.done.result", caller.locale),
             timeLine(tookMillis),
             Component.empty(),
             button("rollback.button.undo", ClickEvent.runCommand("/tracel rollback undo ${done.job.raw} #confirm")),
@@ -201,11 +210,3 @@ private fun halvesOf(parsed: ParsedLookupArgs, actions: ActionFilter): Component
     }
     return tr("rollback.halves.$key")
 }
-
-private fun summary(restored: Int, removed: Int, items: ItemBalance, foreign: Int): List<Component> = listOf(
-    "restored" to restored,
-    "removed" to removed,
-    "returned" to items.taken + items.minted,
-    "uncrafted" to items.unmade,
-    "foreign" to foreign,
-).filter { it.second > 0 }.map { [key, count] -> tr("rollback.summary.$key", "count" to count) }

@@ -497,33 +497,32 @@
       "undone": "<white>撤销已取消</white>",
       "nothing": "你没有正在进行的回滚",
       "failed": "<red>✘ 无法取消！</red>",
-      "late": "回滚已经开始应用，中途停下会让世界只回滚一半",
-      "hint": "等它完成，再执行 \"/tracel rollback undo\""
+      "late": "回滚已经开始应用",
+      "hint": "等它完成后再撤销"
     },
     "preview": {
       "title": "<aqua>☰ 回滚预览</aqua>",
       "ghost": "<count> 个方块闪烁 <seconds> 秒，只有你能看到",
-      "would": "<gray>将会</gray>：<summary>"
+      "would": "<gray>将会</gray>："
     },
     "done": {
       "title": "<green>✔ 回滚完成！</green>",
-      "result": "<gray>结果</gray>：<parts>",
+      "result": "<gray>结果</gray>：",
       "nothing": "<gray>结果</gray>：没有任何变化，世界已经是目标状态"
+    },
+    "again": {
+      "forgotten": "已不再记得这次回滚"
     },
     "button": {
       "undo": "<gold>[⏩ 撤销]</gold>",
       "undo_hover": "<white>撤销这次回滚</white>"
     },
     "summary": {
-      "restored": "<green>恢复 <count></green>",
-      "removed": "<red>移除 <count></red>",
-      "returned": "<aqua>归还 <count> 件物品</aqua>",
-      "uncrafted": "<aqua>取消合成 <count></aqua>",
-      "foreign": "<light_purple>撤回 <count> 条扩展记录</light_purple>"
-    },
-    "join": {
-      "and": " 和 ",
-      "serial_and": "，以及 "
+      "restored": "<green>+</green> 恢复 <count>",
+      "removed": "<red>-</red> 移除 <count>",
+      "returned": "<aqua>←</aqua> 归还 <count> 件物品",
+      "uncrafted": "<yellow>←</yellow> 撤销 <count> 次合成",
+      "foreign": "<light_purple>←</light_purple> 撤回 <count> 条扩展记录"
     },
     "took": {
       "instant": "瞬间"
@@ -540,41 +539,46 @@
       "neither": "两者都不是"
     },
     "nothing": "没有匹配内容（检查范围：<halves>）",
-    "too_many": "这会更改超过 <limit> 个方块，此服务器要求先确认",
-    "blocks": "这次会更改 <count> 个方块，超过本服免确认上限 <limit>",
+    "too_many": "这会更改超过 <limit> 个方块",
+    "blocks": "这会更改 <count> 个方块，上限为 <limit>",
     "entities": "这次会恢复 <count> 个实体（<mostly>），超过本服上限 <limit>",
     "failed": "<red>✘ 回滚失败！</red>",
     "reason": {
-      "opposites": "#blocks 和 #items 互相排斥，只能选一个或都不选",
-      "plan_failed": "无法确定要做什么：<reason>",
+      "opposites": "#blocks 和 #items 不能同时使用",
+      "inside": "Tracel 核心发生严重错误",
       "unreachable": "无法访问 <holder>：<reason>",
       "world_not_loaded": "世界 <world> 未加载",
-      "stale": "世界一直在变化（尝试 <attempts> 次）",
+      "stale": "这里的物品一直在移动，未做任何更改",
       "blocked": "该区域已有另一个回滚在运行"
     },
     "hint": {
-      "again": "稍后重试，或查看服务器日志",
+      "again": "再试一次，或查看服务器日志",
       "unreachable": "先让它可访问，再执行一次",
       "blocked": "等另一个回滚结束后再试",
-      "stale": "先停掉红石或其他持续移动物品的装置，再执行"
+      "stale": "几秒后再试一次"
     },
     "imported": "<count> 条导入记录保持不变：导入的历史是只读的",
     "worldgen": {
-      "confirm": "这会把区域恢复到世界最初生成的样子。那里建造过的一切都会消失，包括安装 Tracel 之前的建筑",
+      "confirm": "那里建造过的一切都会消失",
       "only_rollback": "t:worldgen 只能用于 /tracel rollback",
-      "whole": "t:worldgen 会恢复整个区域，不能与其他时间或只选取部分更改的参数一起使用",
-      "unknown": "Tracel 无法在此服务器上得知世界最初生成的样子",
-      "hint": "使用 t:forever 回滚 Tracel 记录的一切"
+      "whole": "t:worldgen 不能与筛选或其他时间一起使用",
+      "unknown": "Tracel 无法重新生成这个世界",
+      "hint": "改用 t:forever"
     },
     "not_flushed": "等待 <seconds> 秒后历史仍在写入——尚未落盘的部分不在本次回滚中；稍后再执行一次以处理剩余部分",
     "planning": "正在读取历史并规划回滚，范围大会慢一些……",
     "planned": "已规划 <count> 个方块，用时 <seconds> 秒，正在应用……"
   },
   "undo": {
+    "button": {
+      "again": "<gold>[⏩ 再次回滚]</gold>",
+      "again_hover": "<white>再执行一次相同的回滚</white>"
+    },
     "bar": "撤销中…… <percent>%",
     "done": {
       "title": "<green>✔ 已撤销！</green>",
-      "result": "<gray>结果</gray>：<green>撤回 <changes> 处改动</green>"
+      "result": "<gray>结果</gray>：",
+      "taken": "<aqua>←</aqua> 撤回 <count> 处改动"
     },
     "failed": "<red>✘ 撤销失败！</red>",
     "reason": {
@@ -859,6 +863,7 @@
     "scrub_stop": "退出回看",
     "cancel": "取消仍在规划中的回滚",
     "undo": "撤销上一次回滚",
+    "again": "重复已撤销的回滚",
     "undo_confirm": "超过方块和实体上限也照样撤销",
     "near": "查看你周围最近发生的事",
     "see": "查看玩家的背包或末影箱",

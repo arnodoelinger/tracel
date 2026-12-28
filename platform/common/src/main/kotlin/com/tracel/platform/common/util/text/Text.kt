@@ -122,15 +122,6 @@ public fun pluralForm(n: Long, forms: Int): Int {
     }
 }
 
-public fun List<Component>.listed(): Component = Component.join(
-    JoinConfiguration.builder()
-        .separator(Component.text(", "))
-        .lastSeparator(tr("rollback.join.and"))
-        .lastSeparatorIfSerial(tr("rollback.join.serial_and"))
-        .build(),
-    this,
-)
-
 private fun argument(name: String, value: Any?): ComponentLike = when (value) {
     is ComponentLike -> Argument.component(name, value)
     is Number -> Argument.tagResolver(plural(name, value))

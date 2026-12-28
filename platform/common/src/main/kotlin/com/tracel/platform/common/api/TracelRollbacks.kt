@@ -15,6 +15,7 @@ import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.common.UnitOfWork
+import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.lookup.LookupFilter
@@ -35,9 +36,12 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.util.logging.Logger
 import com.tracel.engine.model.cause.CauseKind as ModelCause
 import com.tracel.engine.model.rollback.RollbackJobId as ModelJob
 import com.tracel.engine.model.rollback.RollbackPlan as MaterialPlan
+
+private val logger = Logger.getLogger("Rollback")
 
 private const val ATTEMPTS = 3
 private const val NOW_SLACK_MILLIS = 1_000L
@@ -256,6 +260,7 @@ public class TracelRollbacks(
     private suspend fun <T> safely(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> =
         rescue({ failure ->
             Telemetry.error(failure)
+            logger.failed("Rollback failed", failure)
             Res.Err(RollbackError.Failed(failure.messageOrName()))
         }) { work() }
 
