@@ -98,8 +98,8 @@ public data class BeyondHistory(
 )
 
 /**
- * Items a rollback moves: [taken] lots go back, [unmade] crafts come apart,
- * [minted] lots are made anew.
+ * Items a rollback moves: [taken] items go back, [unmade] crafts come apart,
+ * [minted] items are made anew.
  *
  * @since 1.0.x
  */

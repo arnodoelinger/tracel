@@ -37,6 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import com.tracel.engine.model.cause.CauseKind as ModelCause
 import com.tracel.engine.model.rollback.RollbackJobId as ModelJob
+import com.tracel.engine.model.rollback.RollbackPlan as MaterialPlan
 
 private const val ATTEMPTS = 3
 private const val NOW_SLACK_MILLIS = 1_000L
@@ -130,7 +131,7 @@ public class TracelRollbacks(
                 .map { (val at, val target, val expected) -> PlannedBlock(ApiConversions.place(at), target.data.value, expected.data.value) }
                 .toList()
         override val balance: ItemBalance
-            get() = ItemBalance(material.takeCount, material.unmakeCount, material.mintCount)
+            get() = balanceOf(material)
         override val complete: Boolean get() = planned.flushed
         override val imported: Int get() = planned.imported
         override val foreign: Int get() = planned.foreign.size
@@ -150,7 +151,7 @@ public class TracelRollbacks(
             isEmpty -> RollbackError.NothingToDo
             !how.manyEntities && entities > limits.entities ->
                 RollbackError.OverBudget("entities", limits.entities.toLong(), entities.toLong())
-            !how.mint && balance.minted > 0 -> RollbackError.WouldMint(balance.minted)
+            !how.mint && material.mintCount > 0 -> RollbackError.WouldMint(material.mintCount)
             else -> null
         }
 
@@ -182,9 +183,7 @@ public class TracelRollbacks(
             }
         }
         override val restored: Int = changed - removed
-        override val balance: ItemBalance = done.plan.composite.material.let {
-            ItemBalance(it.takeCount, it.unmakeCount, it.mintCount)
-        }
+        override val balance: ItemBalance = balanceOf(done.plan.composite.material)
         override val foreign: Int = done.plan.foreign.size
         override val records: Int = done.plan.taken.size
         override val skipped: Int = done.structure.skipped.size
@@ -301,3 +300,9 @@ public class TracelRollbacks(
 internal fun entityTypes(steps: List<StructureStep>): Map<NamespacedName, Int> =
     steps.loose().filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
         .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()
+
+private fun balanceOf(plan: MaterialPlan): ItemBalance = ItemBalance(
+    taken = plan.itemsTaken.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+    unmade = plan.unmakeCount,
+    minted = plan.itemsMinted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+)

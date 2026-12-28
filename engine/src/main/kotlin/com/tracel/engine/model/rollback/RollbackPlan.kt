@@ -26,6 +26,18 @@ public data class RollbackPlan(
             }
         }
 
+    public val itemsMinted: Long
+        get() = steps.sumOf { if (it is RollbackStep.Mint || it is RollbackStep.Debt) it.quantity.raw else 0L }
+
+    public val itemsTaken: Long
+        get() = steps.sumOf { step ->
+            when (step) {
+                is RollbackStep.Take -> step.quantity.raw
+                is RollbackStep.TakeRun -> step.quantities.sum()
+                else -> 0L
+            }
+        }
+
     public val holders: Set<HolderId>
         get() = buildSet {
             for (step in steps) when (step) {
