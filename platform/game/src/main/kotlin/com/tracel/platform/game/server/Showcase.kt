@@ -18,10 +18,10 @@ private val SIZES = listOf(
     MenuType.GENERIC_9x6,
 )
 
+internal const val ROW: Int = 9
+
 private const val PACK_ROWS = 3
 private const val PACK = PACK_ROWS * ROW
-
-internal const val ROW: Int = 9
 
 /**
  * A chest of [things] to take from.
