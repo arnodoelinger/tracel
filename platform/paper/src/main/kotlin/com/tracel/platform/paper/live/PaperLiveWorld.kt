@@ -44,6 +44,7 @@ internal class PaperLiveWorld(
     private val plugin: Plugin,
     guard: SelfManagedWorldGuard,
 ) : GameLiveWorld(world.handle, guard) {
+    override val name: String get() = world.name
     override val folder: Path get() = world.worldPath
     override val loadedChunks: List<Long> get() = world.loadedChunks.map { packPair(it.x, it.z) }
 

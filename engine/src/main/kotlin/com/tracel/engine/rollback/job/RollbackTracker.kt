@@ -15,7 +15,7 @@ import kotlinx.coroutines.currentCoroutineContext
  * It can be called off only while it is planned: from the first write on it
  * goes to its end.
  */
-public class RollbackTracker : AbstractCoroutineContextElement(Key) {
+public class RollbackTracker(public val by: String? = null) : AbstractCoroutineContextElement(Key) {
     private enum class Stage { PLANNING, APPLYING, CALLED_OFF }
 
     private class Stretch(val from: Float, val to: Float, val steps: Long) {

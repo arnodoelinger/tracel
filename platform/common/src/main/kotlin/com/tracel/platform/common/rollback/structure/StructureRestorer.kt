@@ -68,6 +68,8 @@ public class StructureRestorer(
 
     override fun isLoaded(world: WorldId): Boolean = server.world(world) != null
 
+    override fun nameOf(world: WorldId): String? = server.world(world)?.name
+
     override fun warm(shape: BlockShape) {
         val _ = shape.traits
     }

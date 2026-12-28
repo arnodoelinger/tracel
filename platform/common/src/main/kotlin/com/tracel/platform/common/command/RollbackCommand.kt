@@ -78,7 +78,10 @@ public class RollbackCommand(
     public val branch: Branch = command("rollback", Permission.ROLLBACK) {
         run { it.caller.usage("rollback") }
         argument("flags", Takes.THE_REST, { caller, typed -> suggestFlags(FlagProfile.ROLLBACK, typed, server.lists(caller, presets)) }) {
-            run { rollback(it.caller, presets.parse(it.words("flags"), it.caller, server.flags)) }
+            run {
+                val words = it.words("flags")
+                rollback(it.caller, presets.parse(words, it.caller, server.flags).copy(command = words.joinToString(" ")))
+            }
         }
         this += runs.cancel
         this += Undo(runs, desk, answers, again).branch
@@ -107,7 +110,7 @@ public class RollbackCommand(
 
     private fun start(caller: Caller, parsed: ParsedLookupArgs, asked: Asked.Ready) {
         val now = Instant.now()
-        runs.start(caller, undo = false) {
+        runs.start(caller, undo = false, parsed.command) {
             if (parsed.confirmed || parsed.preview) rollback(caller, parsed, asked, now)
             else answers.askingEarly(caller) { rollback(caller, parsed, asked, now) }
         }

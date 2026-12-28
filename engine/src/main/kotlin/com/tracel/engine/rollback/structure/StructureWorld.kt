@@ -26,6 +26,11 @@ public interface StructureWorld<P : Any> {
     public fun isLoaded(world: WorldId): Boolean
 
     /**
+     * What people call [world], or `null` if it is not loaded.
+     */
+    public fun nameOf(world: WorldId): String?
+
+    /**
      * Builds what a block of [shape] will need, off the thread that writes.
      */
     public fun warm(shape: BlockShape)

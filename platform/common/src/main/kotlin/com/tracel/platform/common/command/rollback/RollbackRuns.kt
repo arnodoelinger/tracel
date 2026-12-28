@@ -29,8 +29,8 @@ internal class RollbackRuns(private val scope: CoroutineScope) {
     /**
      * Runs [work], with a bar that shows [caller] how far it is.
      */
-    fun start(caller: Caller, undo: Boolean, work: suspend () -> Unit) {
-        val tracker = RollbackTracker()
+    fun start(caller: Caller, undo: Boolean, asked: String = "", work: suspend () -> Unit) {
+        val tracker = RollbackTracker(listOf(caller.name, asked).filter(String::isNotEmpty).joinToString(", "))
         val job = scope.launch(tracker, CoroutineStart.LAZY) {
             val bar = scope.launch { caller.watch(tracker, undo) }
             try {

@@ -1,5 +1,10 @@
 package com.tracel.engine.rollback.material
 
+import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.model.holder.plain
+import com.tracel.engine.common.io.report
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.common.io.MOST_NAMED
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescueAll
 import com.tracel.engine.model.holder.HolderId
@@ -21,7 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import java.util.*
 import java.util.logging.Logger
 
-private const val SAMPLED_FAILURES = 3
+private val COUNTED = Regex("([A-Z][A-Z0-9_]*) x(\\d+)")
 
 /**
  * The material half: who gives and who takes, in what order, and what a failure
@@ -161,10 +166,23 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
             val what = cut.entries.joinToString(", ") { [key, amount] -> "${key.material} x$amount" }
             failures.merge(holder, "$what was not handed out: the matching take could not be made") { a, b -> "$a; $b" }
         }
-        warnShort(job, short, unfunded.unspent)
-        if (failures.isNotEmpty()) logger.warning(
-            "Rollback ${job.raw}: ${failures.size} holders were not fully restored. First: ${failures.sampled()}.",
-        )
+        if (short.isNotEmpty() || failures.isNotEmpty()) {
+            val run = "${if (undo) "undo of rollback" else "rollback"} #${job.raw}"
+            val all = takes.values.sumOf { moved -> -moved.values.sum() }
+            logger.report(
+                if (short.isEmpty()) Trouble.ITEMS_MISPLACED else Trouble.ITEMS_LOST,
+                if (short.isEmpty()) "$run left ${failures.size} places unfinished."
+                else "$run failed to recover ${short.values.sum()} of $all items.",
+                "Missing" to short.listed().ifEmpty { null },
+                "Where" to placesOf(failures),
+                "Outcome" to when {
+                    short.isEmpty() -> null
+                    unfunded.unspent.isEmpty() -> "nothing was duplicated, as much was held back elsewhere"
+                    else -> "the world now has a spare: ${unfunded.unspent.listed().joinToString(", ")}"
+                },
+                "Run by" to RollbackTracker.here()?.by,
+            )
+        }
         return RestorationReport(failures, (taken + given).queued(), sink.size, unfunded.unspent)
     }
 
@@ -188,9 +206,12 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         if (drops.isEmpty()) return RestorationReport(emptyMap())
 
         val unfunded = withholdUnfunded(drops, shortfall)
-        if (unfunded.withheld.isNotEmpty()) logger.warning(
-            "Undo ${job.raw}: ${unfunded.withheld.size} vanished drops were put back short. What funded them could not " +
-                    "be taken, and respawning them anyway would have duplicated it.",
+        if (unfunded.withheld.isNotEmpty()) logger.report(
+            Trouble.ITEMS_LOST,
+            "undo of rollback #${job.raw} put ${unfunded.withheld.size} drops back short.",
+            "Reason" to "what they are made of could not be taken back",
+            "Outcome" to "nothing was duplicated",
+            "Run by" to RollbackTracker.here()?.by,
         )
         if (unfunded.funded.isEmpty()) return RestorationReport(emptyMap(), shortfall = unfunded.unspent)
 
@@ -203,9 +224,11 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
             sink = sink,
         ).counted().failures()
         world.record(sink.all())
-        if (failures.isNotEmpty()) logger.warning(
-            "Undo ${job.raw}: ${failures.size} vanished drops could not be put back on the ground. " +
-                    "First: ${failures.sampled()}.",
+        if (failures.isNotEmpty()) logger.report(
+            Trouble.ITEMS_LOST,
+            "undo of rollback #${job.raw} could not put ${failures.size} drops back on the ground.",
+            "Where" to placesOf(failures),
+            "Run by" to RollbackTracker.here()?.by,
         )
         return RestorationReport(failures, spilled = sink.size, shortfall = unfunded.unspent)
     }
@@ -254,12 +277,10 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         return rescueAll({ failure -> ApplyResult.Failed(failure.messageOrName()) }) { apply(holder, moved) }
     }
 
-    private fun warnShort(job: RollbackJobId, short: Map<ItemKey, Long>, unspent: Map<ItemKey, Long>) {
-        if (short.isEmpty()) return
-        val spare = if (unspent.isEmpty()) "" else {
-            " ${unspent.listed()} found nothing to hold back, so the world now has a spare."
-        }
-        logger.warning("Rollback ${job.raw}: ${short.listed()} could not be taken, so as much was not handed out.$spare")
+    private suspend fun placesOf(failures: Map<HolderId, String>): List<String>? {
+        if (failures.isEmpty()) return null
+        val names = attempt { world.named(failures.keys.take(MOST_NAMED)) }.getOrDefault(emptyMap())
+        return failures.map { [holder, why] -> "${names[holder] ?: holder.plain()}: ${why.readable()}" }
     }
 }
 
@@ -278,8 +299,8 @@ private fun List<Pair<HolderId, ApplyResult>>.queued(): Map<HolderId, String> {
     return out
 }
 
-private fun Map<ItemKey, Long>.listed(): String =
-    entries.joinToString(", ") { [key, amount] -> "$amount ${key.material}" }
+private fun String.readable(): String =
+    COUNTED.replace(this) { "${it.groupValues[2]} ${it.groupValues[1].lowercase()}" }
 
-private fun Map<HolderId, String>.sampled(): String =
-    entries.take(SAMPLED_FAILURES).joinToString(", ") { "${it.key} (${it.value})" }
+private fun Map<ItemKey, Long>.listed(): List<String> =
+    entries.sortedByDescending { it.value }.map { [key, amount] -> "$amount ${key.material.lowercase()}" }

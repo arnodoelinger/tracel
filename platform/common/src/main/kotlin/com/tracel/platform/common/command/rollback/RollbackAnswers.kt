@@ -1,5 +1,7 @@
 package com.tracel.platform.common.command.rollback
 
+import com.tracel.engine.common.io.report
+import com.tracel.engine.common.io.Trouble
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.world.NamespacedName
@@ -19,7 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 
-private val logger = Logger.getLogger("Rollback")
+private val logger = Logger.getLogger("com.tracel.RollbackAnswers")
 
 private const val LOOK_MILLIS = 50L
 
@@ -49,7 +51,7 @@ internal class RollbackAnswers(
         fun broken() =
             because(if (planning) "plan failed" else "failed", tr("rollback.reason.inside"), tr("rollback.hint.again"))
 
-        if (error != RollbackError.Busy) logger.warning("The $what of ${caller.name} was refused: $error")
+        if (error != RollbackError.Busy) logger.report(Trouble.REFUSED, "the $what of ${caller.name} did not run ($error).")
         when (error) {
             RollbackError.Busy -> caller.send("common.busy")
             RollbackError.NotUndoable -> because("already undone", tr("undo.reason.already"), nothing())

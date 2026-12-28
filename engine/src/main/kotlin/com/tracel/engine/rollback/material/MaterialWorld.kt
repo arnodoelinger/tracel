@@ -33,6 +33,11 @@ public interface MaterialWorld {
     public suspend fun locate(deltas: Deltas, respawning: Set<UUID>): EntityCensus
 
     /**
+     * What [holders] are and where, for people to read. Those that cannot be told are left out.
+     */
+    public suspend fun named(holders: Collection<HolderId>): Map<HolderId, String>
+
+    /**
      * What each of [holders] has right now, for the containers and piles among them that are there.
      */
     public suspend fun contents(holders: Set<HolderId>): Deltas

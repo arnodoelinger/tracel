@@ -44,7 +44,7 @@ import java.nio.file.Path
 import java.util.*
 import java.util.logging.Logger
 
-private val LOG = Logger.getLogger("LiveWorld")
+private val LOG = Logger.getLogger("com.tracel.GameLiveWorld")
 private const val SPREAD = 0.25
 
 /**

@@ -1,5 +1,7 @@
 package com.tracel.platform.common.api
 
+import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
 import com.tracel.api.history.What
@@ -15,7 +17,7 @@ import com.tracel.api.rollback.RollbackPlan
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.common.UnitOfWork
-import com.tracel.engine.common.io.failed
+import com.tracel.engine.common.io.report
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.engine.log.lookup.LookupFilter
@@ -41,7 +43,7 @@ import com.tracel.engine.model.cause.CauseKind as ModelCause
 import com.tracel.engine.model.rollback.RollbackJobId as ModelJob
 import com.tracel.engine.model.rollback.RollbackPlan as MaterialPlan
 
-private val logger = Logger.getLogger("Rollback")
+private val logger = Logger.getLogger("com.tracel.TracelRollbacks")
 
 private const val ATTEMPTS = 3
 private const val NOW_SLACK_MILLIS = 1_000L
@@ -260,7 +262,15 @@ public class TracelRollbacks(
     private suspend fun <T> safely(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> =
         rescue({ failure ->
             Telemetry.error(failure)
-            logger.failed("Rollback failed", failure)
+            val tracker = RollbackTracker.here()
+            logger.report(
+                Trouble.CORE_FAILURE,
+                "a rollback or an undo was aborted.",
+                "Reason" to failure.messageOrName(),
+                "Outcome" to "not known, check the place by hand",
+                "Run by" to tracker?.by,
+                failure = failure,
+            )
             Res.Err(RollbackError.Failed(failure.messageOrName()))
         }) { work() }
 

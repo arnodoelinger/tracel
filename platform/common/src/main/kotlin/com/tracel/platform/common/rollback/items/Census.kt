@@ -1,5 +1,6 @@
 package com.tracel.platform.common.rollback.items
 
+import com.tracel.platform.common.server.game
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.holder.blockPos
 import com.tracel.engine.model.holder.entityUuid
@@ -81,6 +82,20 @@ internal class Census(private val restorer: MaterialRestorer) {
     }
 
     /**
+     * What [holders] are and where.
+     */
+    suspend fun named(holders: Collection<HolderId>): Map<HolderId, String> {
+        val blocks = holders.filterIsInstance<HolderId.AtBlock>().map { it to it.pos }
+        val named = restorer.byRegion(blocks, { it.second }) { world, [holder, at] ->
+            holder to "${readable(world.blockAt(at).data.substringBefore('['))} at ${world.told(at)}"
+        }
+        val rest = withContext(restorer.schedulers.global) {
+            holders.mapNotNull { holder -> nameOf(holder)?.let { holder to it } }
+        }
+        return (named + rest).toMap()
+    }
+
+    /**
      * What the containers, the piles and the entities among [holders] have in them, where they are still there.
      */
     suspend fun contents(holders: Set<HolderId>): Deltas {
@@ -96,6 +111,23 @@ internal class Census(private val restorer: MaterialRestorer) {
         return restorer.byRegion(places, { it.second }) { world, [holder, at] -> holder to inside(world, holder, at) }
             .mapNotNull { [holder, held] -> held?.let { holder to it } }.toMap()
     }
+
+    private fun nameOf(holder: HolderId): String? = when (holder) {
+        is HolderId.Player -> game.playerName(holder.uuid)?.let { "Player $it" }
+        is HolderId.PlayerStash -> game.playerName(holder.uuid)?.let { "Ender chest of $it" }
+        is HolderId.Entity, is HolderId.PlacedEntity -> {
+            val entity = holder.entityUuid()?.let(server::entity)
+            val at = entity?.at ?: holder.entityUuid()?.let(restorer.whereabouts::at)?.pos
+            val what = entity?.let { readable(it.type.value) } ?: "Entity"
+            at?.let { place -> server.world(place.world)?.let { "$what at ${it.told(place)}" } }
+        }
+        else -> null
+    }
+
+    private fun LiveWorld.told(at: BlockPos): String = "${at.x}, ${at.y}, ${at.z} ($name)"
+
+    private fun readable(id: String): String =
+        id.substringAfter(':').replace('_', ' ').replaceFirstChar(Char::uppercase)
 
     private fun inside(world: LiveWorld, holder: HolderId, at: BlockPos): Map<ItemKey, Long>? {
         if (holder is HolderId.Block) return world.blockAt(at).wholeSlots?.all()?.values?.totals()

@@ -33,7 +33,7 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator
 import net.minecraft.world.phys.AABB
 import java.util.logging.Logger
 
-private val LOG = Logger.getLogger("LiveBlock")
+private val LOG = Logger.getLogger("com.tracel.GameLiveBlock")
 
 private const val QUIET = Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE or Block.UPDATE_SUPPRESS_DROPS or
         Block.UPDATE_SKIP_ON_PLACE or Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS

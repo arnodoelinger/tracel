@@ -51,6 +51,7 @@ public interface LiveServer {
  */
 public interface LiveWorld : PasteWorld {
     public val id: WorldId
+    public val name: String
     public val minY: Int
     public val maxY: Int // The first height above it
     public val keepsFire: Boolean // No fire here spreads or burns out

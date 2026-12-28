@@ -120,6 +120,7 @@ public class MaterialRestorer(
     public suspend fun deliver(player: UUID): Unit = deliveries.deliver(player)
     override suspend fun vanished(holders: Set<HolderId>): Set<HolderId> = census.vanished(holders)
     override suspend fun locate(deltas: Deltas, respawning: Set<UUID>): EntityCensus = census.locate(deltas, respawning)
+    override suspend fun named(holders: Collection<HolderId>): Map<HolderId, String> = census.named(holders)
     override suspend fun contents(holders: Set<HolderId>): Deltas = census.contents(holders)
 
     override suspend fun forms(deltas: Deltas): Map<ItemKey, ByteArray> {

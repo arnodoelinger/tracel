@@ -1,5 +1,8 @@
 package com.tracel.engine.rollback.structure
 
+import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.rollback.job.RollbackTracker
+import com.tracel.engine.common.io.report
 import com.tracel.engine.common.CellSet
 import com.tracel.engine.common.io.Chore
 import com.tracel.engine.common.io.messageOrName
@@ -178,11 +181,16 @@ public class StructureRestoration<P : Any>(private val world: StructureWorld<P>)
         }
     }
 
-    private fun lost(steps: List<StructureStep>, failure: Throwable): StructureReport {
-        logger.log(
-            Level.WARNING,
-            "Structure group failed (${failure.messageOrName()}). Its steps are reported as skipped.",
-            failure,
+    private suspend fun lost(steps: List<StructureStep>, failure: Throwable): StructureReport {
+        val first = steps.firstOrNull()?.at
+        logger.report(
+            Trouble.BLOCKS_LOST,
+            "a rollback could not restore ${steps.size} blocks and entities.",
+            "First" to first?.let { "${it.x}, ${it.y}, ${it.z} (${world.nameOf(it.world) ?: it.world.uuid})" },
+            "Reason" to failure.messageOrName(),
+            "Outcome" to "they were left as they are",
+            "Run by" to RollbackTracker.here()?.by,
+            failure = failure,
         )
         val why = "restore failed here: ${failure.messageOrName()}"
         return StructureReport(emptyList(), steps.map { SkippedStep(it.at, why) })

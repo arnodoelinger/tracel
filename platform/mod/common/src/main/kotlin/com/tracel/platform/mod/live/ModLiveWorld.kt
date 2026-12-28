@@ -1,5 +1,6 @@
 package com.tracel.platform.mod.live
 
+import com.tracel.platform.mod.server.worldName
 import com.tracel.engine.common.io.awaitOrNull
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.packPair
@@ -63,6 +64,7 @@ internal class ModLiveServer(private val server: MinecraftServer, private val gu
  * A world of the game for a restore.
  */
 internal class ModLiveWorld(level: ServerLevel, guard: SelfManagedWorldGuard) : GameLiveWorld(level, guard) {
+    override val name: String get() = level.worldName
     override val loadedChunks: List<Long>
         get() = (level.chunkSource.chunkMap as ChunkMapAccess).`tracel$visible`().values
             .filter { it.latestChunk is LevelChunk }.map { packPair(it.pos.x, it.pos.z) }
