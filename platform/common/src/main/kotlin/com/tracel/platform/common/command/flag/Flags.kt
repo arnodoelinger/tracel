@@ -26,6 +26,9 @@ private val QUOTED = listOf("contains:\"", "c:\"", "name:\"", "n:\"")
  */
 internal val FLAGS: List<Flag> = listOf(
     switch("preview", FlagGroup.PREVIEW, ROLLBACKS) { copy(preview = true) },
+    switch("each", FlagGroup.EACH, LOOKUPS) { copy(each = true) },
+    switch("all", FlagGroup.NATURAL, LOOKUPS) { copy(natural = true, all = true) },
+    switch("natural", FlagGroup.NATURAL, LOOKUPS) { copy(natural = true) },
     switch(
         name = "blocks",
         group = FlagGroup.BLOCKS,
@@ -37,20 +40,9 @@ internal val FLAGS: List<Flag> = listOf(
         against = FlagGroup.BLOCKS,
     ) { copy(materialOnly = true) },
     switch("explosion", FlagGroup.EXPLOSION) { copy(actions = actions + "explosion") },
+    switch("wide", FlagGroup.WIDE) { copy(horizontalOnly = true) },
     switch("strict", FlagGroup.STRICT, ROLLBACKS) { copy(strict = true) },
     switch("confirm", FlagGroup.CONFIRM, ROLLBACKS) { copy(confirmed = true) },
-    switch("each", FlagGroup.EACH, LOOKUPS) { copy(each = true) },
-    switch("natural", FlagGroup.NATURAL, LOOKUPS) { copy(natural = true) },
-    switch("all", FlagGroup.NATURAL, LOOKUPS) { copy(natural = true, all = true) },
-    switch("wide", FlagGroup.WIDE) { copy(horizontalOnly = true) },
-    Flag(
-        names = listOf("u:", "user:"),
-        tip = "user",
-        group = FlagGroup.USERS,
-        profiles = EVERY,
-        offer = { name, typed, lists -> offerList(name, typed, lists.onlinePlayers) { tr("suggest.player", "name" to it) } },
-        read = { list { wanted, not -> copy(users = users + wanted, notUsers = notUsers + not) } },
-    ),
     Flag(
         names = listOf("t:", "time:", "after:", "before:"),
         tip = "time",
@@ -67,8 +59,29 @@ internal val FLAGS: List<Flag> = listOf(
         offer = ::offerScope,
         read = { args.withScope(value) },
     ),
-    material("i:", "item:", "item") { it.itemNames },
+    Flag(
+        names = listOf("u:", "user:"),
+        tip = "user",
+        group = FlagGroup.USERS,
+        profiles = EVERY,
+        offer = { name, typed, lists -> offerList(name, typed, lists.onlinePlayers) { tr("suggest.player", "name" to it) } },
+        read = { list { wanted, not -> copy(users = users + wanted, notUsers = notUsers + not) } },
+    ),
+    Flag(
+        names = listOf("a:", "action:"),
+        tip = "action",
+        group = FlagGroup.ACTION,
+        profiles = EVERY,
+        offer = { name, typed, lists -> offerActions(name, typed, lists.actionNames) },
+        read = {
+            list { wanted, not ->
+                val moments = Actions.INVENTORY in wanted || Actions.ENDER_CHEST in wanted
+                copy(actions = actions + wanted, notActions = notActions + not, each = each || moments)
+            }
+        },
+    ),
     material("b:", "block:", "block") { it.blockNames },
+    material("i:", "item:", "item") { it.itemNames },
     Flag(
         names = listOf("e:", "entity:"),
         tip = "entity",
@@ -77,16 +90,8 @@ internal val FLAGS: List<Flag> = listOf(
         offer = { name, typed, lists -> offerList(name, typed, lists.entityNames) { tr("suggest.entity", "name" to it) } },
         read = { list { wanted, not -> copy(entities = entities + wanted, notEntities = notEntities + not) } },
     ),
-    Flag(
-        names = listOf("a:", "action:"),
-        tip = "action",
-        group = FlagGroup.ACTION,
-        profiles = EVERY,
-        offer = { name, typed, lists -> offerList(name, typed, lists.actionNames, Actions::tip) },
-        read = { list { wanted, not -> copy(actions = actions + wanted, notActions = notActions + not) } },
-    ),
-    text("c:", "contains:", "text", FlagGroup.TEXT) { copy(text = it) },
     text("n:", "name:", "name", FlagGroup.NAME) { copy(name = it) },
+    text("c:", "contains:", "text", FlagGroup.TEXT) { copy(text = it) },
     // Nobody types it, the arrows under a page do
     Flag(
         names = listOf("p:", "page:"),

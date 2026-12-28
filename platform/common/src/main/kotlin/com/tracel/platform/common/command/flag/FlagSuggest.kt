@@ -47,7 +47,7 @@ public data class SuggestLists(
  * What [caller] may be offered on this server.
  */
 public fun GameServer.lists(caller: Caller, presets: PresetStore? = null): SuggestLists = SuggestLists(
-    onlinePlayers = players,
+    onlinePlayers = players.sortedWith(String.CASE_INSENSITIVE_ORDER),
     worldNames = worlds,
     itemNames = items,
     blockNames = blocks,
@@ -73,13 +73,17 @@ public fun suggestFlags(profile: FlagProfile, line: String, lists: SuggestLists)
     val free = FLAGS.filter { it.accepts(profile) && it.group !in used && it.against !in used }
     val [flag, name] = flagOf(typed) ?: (null to "")
     if (flag != null && flag in free && !flag.isSwitch) {
-        return flag.offer?.invoke(name, current.substring(name.length), lists).orEmpty()
+        val fitting = if (profile != FlagProfile.ROLLBACK) lists
+        else lists.copy(actionNames = lists.actionNames.filter(Actions::leavesTraces))
+        return flag.offer?.invoke(name, current.substring(name.length), fitting).orEmpty()
     }
 
-    val own = free.flatMap { choice ->
+    fun own(choices: List<Flag>) = choices.flatMap { choice ->
         val names = if (typed.isEmpty()) choice.names.take(1) else choice.names.filter { it.startsWith(typed) }
         names.map { Suggestion(it, tr("suggest.flag.${choice.tip}")) }
     }
+
+    val [switches, valued] = free.partition { it.isSwitch }
     val added = addons.map { Suggestion("${it.flag.name}:", it.tooltip()) }.starting(typed)
     // A preset made of presets would have to be read in the right order
     val presets = if (profile == FlagProfile.PRESET) emptyList() else {
@@ -87,9 +91,10 @@ public fun suggestFlags(profile: FlagProfile, line: String, lists: SuggestLists)
         if (typed.isEmpty()) all.take(PRESETS_SHOWN) else all.starting(typed)
     }
     return buildList {
-        addAll(own)
-        addAll(added)
+        addAll(own(switches))
         addAll(presets)
+        addAll(own(valued))
+        addAll(added)
     }
 }
 
@@ -100,13 +105,28 @@ internal fun offerList(
     flag: String,
     typed: String,
     names: List<String>,
+    pick: (List<String>, String) -> List<String> = ::rank,
     tooltip: (String) -> Component,
 ): List<Suggestion> {
     val done = typed.substringBeforeLast(',', "")
     val last = typed.substringAfterLast(',')
     val taken = done.split(',').map { it.removePrefix(NOT) }
     val before = flag + (if (',' in typed) "$done," else "") + (if (last.startsWith(NOT)) NOT else "")
-    return rank(names.filter { it !in taken }, last.removePrefix(NOT)).map { Suggestion("$before$it", tooltip(it)) }
+    return pick(names.filter { it !in taken }, last.removePrefix(NOT)).map { Suggestion("$before$it", tooltip(it)) }
+}
+
+internal fun offerActions(flag: String, typed: String, names: List<String>): List<Suggestion> {
+    val blank = typed.substringAfterLast(',').removePrefix(NOT).isEmpty()
+    return offerList(
+        flag = flag,
+        typed = typed,
+        names = if (blank) names.filter { it in Actions.MAIN_NAMES } else names,
+        pick = { all, last ->
+            val [starting, others] = all.partition { it.trimStart('+', '-').startsWith(last, true) || it.startsWith(last) }
+            starting + others.filter { it.contains(last, true) }
+        },
+        tooltip = Actions::tip,
+    )
 }
 
 internal fun offerTime(flag: String, typed: String): List<Suggestion> {

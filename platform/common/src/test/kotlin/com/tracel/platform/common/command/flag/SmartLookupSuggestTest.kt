@@ -94,7 +94,7 @@ class SmartLookupSuggestTest {
     @Test
     fun `comma-separated actions keep the ones that match`() {
         val texts = lookup("a:block,c").map { it.text }
-        assertEquals(listOf("a:block,craft", "a:block,container"), texts)
+        assertEquals(listOf("a:block,container", "a:block,craft"), texts)
         assertEquals(
             "Items crafted",
             lookup("a:block,c").first { it.text.endsWith("craft") }.tooltip?.plain()

@@ -29,7 +29,7 @@ public data class ActionFilter(
      */
     internal fun problems(names: Set<String>): List<Component> = buildList {
         for (name in unknown) {
-            add(tr("common.reason.unknown_action", "name" to name, "known" to Actions.NAMES.joinToString(",")))
+            add(tr("common.reason.unknown_action", "name" to name, "known" to Actions.MAIN_NAMES.joinToString(",")))
         }
         if (mixed) add(tr("common.invalid", "token" to names.joinToString(",")))
     }
@@ -39,6 +39,8 @@ public data class ActionFilter(
  * The words `a:` takes.
  */
 public object Actions {
+    private val COMINGS = arrayOf(EventKind.JOIN, EventKind.QUIT, EventKind.KICK, EventKind.DEATH, EventKind.RESPAWN)
+
     private val ITEM_CAUSES = setOf(
         CauseKind.PLAYER_ACTION,
         CauseKind.HOPPER,
@@ -47,57 +49,83 @@ public object Actions {
         CauseKind.MACHINE,
         CauseKind.BLOCK_BREAK,
         CauseKind.WEAR,
+        CauseKind.EAT,
+        CauseKind.ENCHANT,
+        CauseKind.ANVIL,
+        CauseKind.TOTEM,
     )
 
     private val ALIASES = listOf(
-        world("block", "block", ActionKind.BLOCK_PLACE, ActionKind.BLOCK_BREAK, ActionKind.BLOCK_CHANGE, ActionKind.BLOCK_GROW),
-        world("+block place", "place", ActionKind.BLOCK_PLACE),
-        world("-block break", "break", ActionKind.BLOCK_BREAK),
-        world("sign", "sign", ActionKind.SIGN_EDIT),
-        world("entity", "entity", ActionKind.ENTITY_SPAWN, ActionKind.ENTITY_REMOVE, ActionKind.ENTITY_CHANGE),
-        world("+entity", "spawn", ActionKind.ENTITY_SPAWN),
-        world("-entity kill", "kill", ActionKind.ENTITY_REMOVE),
-        cause("container item inventory", Half.MATERIAL, "container", ITEM_CAUSES),
-        cause("craft", Half.MATERIAL, "craft", setOf(CauseKind.CRAFT)),
+        world("block", ActionKind.BLOCK_PLACE, ActionKind.BLOCK_BREAK, ActionKind.BLOCK_CHANGE, ActionKind.BLOCK_GROW),
+        world("+block place", ActionKind.BLOCK_PLACE),
+        world("-block break", ActionKind.BLOCK_BREAK),
+        cause("item container", Half.MATERIAL, ITEM_CAUSES),
+        world("entity", ActionKind.ENTITY_SPAWN, ActionKind.ENTITY_REMOVE, ActionKind.ENTITY_CHANGE),
+        world("+entity spawn", ActionKind.ENTITY_SPAWN),
+        world("-entity kill", ActionKind.ENTITY_REMOVE),
+        cause("explosion", Half.BOTH, setOf(CauseKind.EXPLOSION)),
         Alias(
             names = listOf("click"),
             half = Half.STRUCTURE,
-            tip = "click",
             actions = setOf(ActionKind.BLOCK_CLICK),
             events = setOf(EventKind.CLICK),
         ),
-        world("grow", null, ActionKind.BLOCK_GROW),
-        event("chat", "chat", EventKind.CHAT),
-        event("command", "command", EventKind.COMMAND),
-        event("session", "session", EventKind.JOIN, EventKind.QUIT),
-        event("+session join", "join", EventKind.JOIN),
-        event("-session quit", "quit", EventKind.QUIT),
-        event("kick", "kick", EventKind.KICK),
-        event("death", "death", EventKind.DEATH),
-        event("shoot launch", null, EventKind.SHOOT),
-        event("hit damage", null, EventKind.HIT),
-        event("hurt", "hurt", EventKind.HURT),
-        event("set tune", null, EventKind.SET),
-        event("pull fish", null, EventKind.PULL),
-        cause("natural", Half.BOTH, null, CauseKind.NATURAL_CAUSES),
-        event("push", null, EventKind.PUSH),
-        event("sleep", null, EventKind.SLEEP),
-        event("trade", null, EventKind.TRADE),
-        event("teleport", null, EventKind.TELEPORT),
-        cause("projectile", Half.BOTH, null, setOf(CauseKind.PROJECTILE)),
-        cause("unseen", Half.STRUCTURE, null, setOf(CauseKind.UNSEEN)),
-        cause("predates", Half.STRUCTURE, null, setOf(CauseKind.PREDATES)),
-        cause("explosion", Half.BOTH, "explosion", setOf(CauseKind.EXPLOSION)),
+        world("sign", ActionKind.SIGN_EDIT),
+
+        event("session", EventKind.JOIN, EventKind.QUIT),
+        event("+session join", EventKind.JOIN),
+        event("-session quit", EventKind.QUIT),
+        event("chat", EventKind.CHAT),
+        event("command", EventKind.COMMAND),
+
+        event("death", EventKind.DEATH),
+        event(INVENTORY, *COMINGS),
+        event(ENDER_CHEST, *COMINGS),
+        event("hit damage", EventKind.HIT),
+        event("hurt", EventKind.HURT),
+        event("shoot launch", EventKind.SHOOT),
+        event("teleport", EventKind.TELEPORT),
+        event(
+            "position trail",
+            EventKind.POSITION, EventKind.JOIN, EventKind.QUIT, EventKind.TELEPORT, EventKind.DEATH, EventKind.RESPAWN,
+        ),
+        event("respawn", EventKind.RESPAWN),
+        event("kick", EventKind.KICK),
+        event("rename", EventKind.RENAME),
+
+        cause("craft", Half.MATERIAL, setOf(CauseKind.CRAFT)),
+        cause("enchant", Half.MATERIAL, setOf(CauseKind.ENCHANT)),
+        cause("anvil", Half.MATERIAL, setOf(CauseKind.ANVIL)),
+        cause("eat drink", Half.MATERIAL, setOf(CauseKind.EAT)),
+        cause("totem", Half.MATERIAL, setOf(CauseKind.TOTEM)),
+        event("trade", EventKind.TRADE),
+
+        event("tame", EventKind.TAME),
+        event("mount ride", EventKind.MOUNT),
+        event("name nametag", EventKind.NAME),
+        event("sleep", EventKind.SLEEP),
+        event("raid", EventKind.RAID),
+        event("pull fish", EventKind.PULL),
+        event("push", EventKind.PUSH),
+        event("set tune", EventKind.SET),
+
+        cause("natural", Half.BOTH, CauseKind.NATURAL_CAUSES),
+        world("grow", ActionKind.BLOCK_GROW),
+        cause("projectile", Half.BOTH, setOf(CauseKind.PROJECTILE)),
+        cause("unseen", Half.STRUCTURE, setOf(CauseKind.UNSEEN)),
+        cause("predates", Half.STRUCTURE, setOf(CauseKind.PREDATES)),
     )
 
     private val BY_NAME = ALIASES.flatMap { alias -> alias.names.map { it to alias } }.toMap()
 
+    internal val MAIN_NAMES: List<String> = ALIASES.map { it.names.first() }
     public val NAMES: List<String> = BY_NAME.keys.toList()
 
+    internal const val INVENTORY: String = "inventory"
+    internal const val ENDER_CHEST: String = "ender_chest"
     private class Alias(
         val names: List<String>,
         val half: Half,
-        val tip: String? = null,
         val actions: Set<ActionKind> = emptySet(),
         val causes: Set<CauseKind> = emptySet(),
         val events: Set<EventKind> = emptySet(),
@@ -137,33 +165,32 @@ public object Actions {
     }
 
     internal fun tip(name: String): Component =
-        BY_NAME[name]?.tip?.let { tr("suggest.action.$it") } ?: Component.text(name)
+        BY_NAME[name]?.let { tr("suggest.action.${it.names.first { name -> name.first().isLetter() }}") } ?: Component.text(name)
 
-    private fun world(names: String, tip: String?, vararg actions: ActionKind) = Alias(
+    internal fun leavesTraces(name: String): Boolean = BY_NAME[name]?.events.isNullOrEmpty()
+
+    private fun world(names: String, vararg actions: ActionKind) = Alias(
         names = names.split(' '),
         half = Half.STRUCTURE,
-        tip = tip,
         actions = actions.toSet(),
     )
 
-    private fun event(names: String, tip: String?, vararg events: EventKind) = Alias(
+    private fun event(names: String, vararg events: EventKind) = Alias(
         names = names.split(' '),
         half = Half.EVENT,
-        tip = tip,
         events = events.toSet(),
     )
 
-    private fun cause(name: String, half: Half, tip: String?, causes: Set<CauseKind>) = Alias(
-        names = name.split(' '),
+    private fun cause(names: String, half: Half, causes: Set<CauseKind>) = Alias(
+        names = names.split(' '),
         half = half,
-        tip = tip,
         causes = causes,
     )
 
     private fun find(name: String): Alias? {
         BY_NAME[name.lowercase()]?.let { return it }
-        ActionKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return world(name, null, it) }
+        ActionKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return world(name, it) }
         return CauseKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?.let { cause(name, Half.BOTH, null, setOf(it)) }
+            ?.let { cause(name, Half.BOTH, setOf(it)) }
     }
 }

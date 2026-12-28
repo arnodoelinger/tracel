@@ -3,6 +3,7 @@ package com.tracel.codegen
 import com.google.devtools.ksp.processing.*
 import com.google.devtools.ksp.symbol.*
 import com.squareup.kotlinpoet.*
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
 import com.squareup.kotlinpoet.ksp.writeTo
 
@@ -36,7 +37,7 @@ public class ObservesProcessor(
     private class Handler(
         val function: KSFunctionDeclaration,
         val owner: KSClassDeclaration,
-        val event: ClassName,
+        val event: TypeName,
         val priority: String,
         val ignoreCancelled: Boolean,
     )
@@ -55,11 +56,11 @@ public class ObservesProcessor(
     private fun handlerFor(function: KSFunctionDeclaration): Handler? {
         val name = function.simpleName.asString()
         val owner = function.parentDeclaration as? KSClassDeclaration
-        val event = function.parameters.singleOrNull()?.type?.resolve()?.declaration?.qualifiedName
+        val event = function.parameters.singleOrNull()?.type?.resolve()?.declaration as? KSClassDeclaration
         val problem = when {
             owner?.qualifiedName == null -> "can only annotate a member function of a class"
             Modifier.PRIVATE in function.modifiers -> "must not be private"
-            event == null -> "must take exactly one parameter, the event"
+            event?.qualifiedName == null -> "must take exactly one parameter, the event"
             else -> null
         }
         if (problem != null) {
@@ -76,10 +77,15 @@ public class ObservesProcessor(
         return Handler(
             function = function,
             owner = owner!!,
-            event = ClassName.bestGuess(event!!.asString()),
+            event = event!!.anyOfIt(),
             priority = priority,
             ignoreCancelled = argument("ignoreCancelled") as? Boolean ?: true,
         )
+    }
+
+    private fun KSClassDeclaration.anyOfIt(): TypeName {
+        val name = ClassName.bestGuess(qualifiedName!!.asString())
+        return if (typeParameters.isEmpty()) name else name.parameterizedBy(typeParameters.map { STAR })
     }
 
     private fun observeCall(h: Handler): CodeBlock = CodeBlock.of(
