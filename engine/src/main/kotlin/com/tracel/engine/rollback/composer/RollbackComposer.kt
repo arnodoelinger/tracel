@@ -1,5 +1,6 @@
 package com.tracel.engine.rollback.composer
 
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.origin.Origin
 import com.tracel.engine.ledger.LotLedger
 import com.tracel.engine.log.TransactionLog
@@ -157,8 +158,10 @@ public class RollbackComposer(
     override suspend fun <T> holdingStill(region: LookupRegion?, work: suspend () -> T): T =
         structure.holdingArea(region, work)
 
-    override suspend fun apply(planned: Planned, strict: Boolean): RollbackResult =
-        slot.applying(planned.taken.size.toLong()) { approver.approve(RollbackRequest(planned, strict), applier) }
+    override suspend fun apply(planned: Planned, strict: Boolean): RollbackResult {
+        RollbackTracker.here()?.begin()
+        return slot.applying(planned.taken.size.toLong()) { approver.approve(RollbackRequest(planned, strict), applier) }
+    }
 
     override suspend fun undo(job: RollbackJobId): UndoResult = slot.running { takeBack(job) }
 

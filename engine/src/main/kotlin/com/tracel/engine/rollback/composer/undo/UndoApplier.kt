@@ -8,11 +8,13 @@ import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.composer.writing.WorldWriting
 import com.tracel.engine.rollback.composer.writing.Written
 import com.tracel.engine.rollback.job.RollbackProgress
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.ledger.undo.UndoLedger
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.deltas.Deltas
 import com.tracel.engine.rollback.material.deltas.hullsEmptiedBy
 import com.tracel.engine.rollback.material.deltas.hullsFilledBy
+import com.tracel.engine.rollback.material.deltas.moves
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.spawned
@@ -40,6 +42,10 @@ internal class UndoApplier(
 ) : Applier<UndoOrder, UndoResult> {
     override suspend fun apply(order: UndoOrder): UndoResult {
         val job = order.job
+        RollbackTracker.here()?.run {
+            begin()
+            expect(order.steps.size + order.deltas.moves())
+        }
         progress.undoing(job.id)
         val result = writing.of(order.steps) { written -> write(job, order.plan, written) }
         if (result !is UndoResult.Done && result != UndoResult.AlreadyUndone) progress.stays(job.id)

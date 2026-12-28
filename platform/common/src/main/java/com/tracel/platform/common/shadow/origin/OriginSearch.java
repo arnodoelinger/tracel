@@ -2,6 +2,7 @@ package com.tracel.platform.common.shadow.origin;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.tracel.engine.rollback.job.RollbackTracker;
 import com.tracel.engine.model.world.LookupRegion;
 import com.tracel.engine.rollback.origin.OriginTile;
 import com.tracel.platform.common.shadow.Together;
@@ -54,9 +55,10 @@ public final class OriginSearch {
     }
 
     /**
-     * The changes in {@code region} of {@code worlds}, or in all of them without one. Takes its time.
+     * The changes in {@code region} of {@code worlds}, or in all of them without one. Takes its time;
+     * {@code tracker} knows how much of it.
      */
-    public List<OriginTile> changesIn(Collection<LiveWorld> worlds, LookupRegion region) {
+    public List<OriginTile> changesIn(Collection<LiveWorld> worlds, LookupRegion region, RollbackTracker tracker) {
         List<Piece> pieces = new ArrayList<>();
         for (LiveWorld world : worlds) {
             for (List<Long> chunks : cut(WorldChunks.of(world, reachOf(region)))) pieces.add(new Piece(world, chunks));
@@ -65,11 +67,12 @@ public final class OriginSearch {
         // One request at a time is enough to remember
         if (isKept) recent.asMap().keySet().retainAll(pieces.stream().map(Piece::place).toList());
 
+        tracker.expect(pieces.stream().mapToLong(it -> Genesis.stepsOf(it.place.area) + it.chunks.size()).sum());
         Semaphore lanes = new Semaphore(AT_ONCE);
         List<Compared> compared = Together.WAITERS.all(pieces, piece -> {
             lanes.acquireUninterruptibly();
             try {
-                return compare(piece, region, isKept);
+                return compare(piece, region, isKept, tracker);
             } finally {
                 lanes.release();
             }
@@ -95,20 +98,24 @@ public final class OriginSearch {
         return pieces.values();
     }
 
-    private List<Compared> compare(Piece piece, LookupRegion region, boolean isKept) {
+    private List<Compared> compare(Piece piece, LookupRegion region, boolean isKept, RollbackTracker tracker) {
         Map<Long, Object> known = recent.getIfPresent(piece.place());
-        Map<Long, Object> made = known == null ? make(piece.place(), piece.world) : known;
+        Map<Long, Object> made = known == null ? make(piece.place(), piece.world, tracker) : known;
+        if (known != null) tracker.advance(Genesis.stepsOf(piece.place.area));
         if (isKept) recent.put(piece.place(), made);
-        return Together.WAITERS.all(piece.chunks, chunk -> compare(piece.world, region, chunk, made.get(chunk)))
-                .stream().filter(Objects::nonNull).toList();
+        return Together.WAITERS.all(piece.chunks, chunk -> {
+            Compared compared = compare(piece.world, region, chunk, made.get(chunk));
+            tracker.advance(1);
+            return compared;
+        }).stream().filter(Objects::nonNull).toList();
     }
 
-    private Map<Long, Object> make(Place place, LiveWorld world) {
+    private Map<Long, Object> make(Place place, LiveWorld world, RollbackTracker tracker) {
         List<Long> near = place.area.wider(AROUND).chunks();
         List<List<SectionShadow>> copies = Together.WAITERS.all(near, chunk -> live.copyOf(world, chunk));
         Map<Long, List<SectionShadow>> now = new HashMap<>();
         for (int i = 0; i < near.size(); i++) if (copies.get(i) != null) now.put(near.get(i), copies.get(i));
-        return genesis.make(world, place.area, now);
+        return genesis.make(world, place.area, now, () -> tracker.advance(1));
     }
 
     // Null for a chunk that was never made

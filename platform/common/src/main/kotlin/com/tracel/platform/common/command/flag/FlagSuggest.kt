@@ -41,6 +41,7 @@ public data class SuggestLists(
     val presets: List<Preset> = emptyList(),
     val addons: Collection<AddonFlag> = emptyList(),
     val caller: Caller? = null,
+    val worldgen: Boolean = false,
 )
 
 /**
@@ -74,7 +75,7 @@ public fun suggestFlags(profile: FlagProfile, line: String, lists: SuggestLists)
     val [flag, name] = flagOf(typed) ?: (null to "")
     if (flag != null && flag in free && !flag.isSwitch) {
         val fitting = if (profile != FlagProfile.ROLLBACK) lists
-        else lists.copy(actionNames = lists.actionNames.filter(Actions::leavesTraces))
+        else lists.copy(actionNames = lists.actionNames.filter(Actions::leavesTraces), worldgen = true)
         return flag.offer?.invoke(name, current.substring(name.length), fitting).orEmpty()
     }
 
@@ -129,9 +130,9 @@ internal fun offerActions(flag: String, typed: String, names: List<String>): Lis
     )
 }
 
-internal fun offerTime(flag: String, typed: String): List<Suggestion> {
+internal fun offerTime(flag: String, typed: String, worldgen: Boolean): List<Suggestion> {
     val window = flag == "t:" || flag == "time:"
-    val days = if (!window) emptyList() else listOf("today", "yesterday", "forever").map { Suggestion("$flag$it", tr("suggest.$it")) }
+    val days = if (!window) emptyList() else listOfNotNull("today", "yesterday", "forever", WORLDGEN.takeIf { worldgen }).map { Suggestion("$flag$it", tr("suggest.$it")) }
     val needle = typed.lowercase()
     val units = if (window) PAST else AGO
 

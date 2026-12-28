@@ -3,16 +3,23 @@ package com.tracel.platform.common.command.rollback
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.world.NamespacedName
+import com.tracel.engine.rollback.job.RollbackTracker
+import com.tracel.platform.common.api.entityTypes
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.monitoring.Telemetry
 import com.tracel.platform.common.util.text.confirmHint
 import com.tracel.platform.common.util.text.failed
-import com.tracel.platform.common.util.text.info
 import com.tracel.platform.common.util.text.needed
 import com.tracel.platform.common.util.text.said
 import com.tracel.platform.common.util.text.send
 import com.tracel.platform.common.util.text.tr
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
+
+private const val LOOK_MILLIS = 50L
 
 /**
  * What a rollback and its undo both have to say.
@@ -65,9 +72,33 @@ internal class RollbackAnswers(
     }
 
     /**
-     * Whether it is too much to go on without a yes. Asks [caller] for it.
+     * Runs [work], a rollback nobody has agreed to yet, and asks [caller] as soon as it turns out to be too much.
      */
-    fun asksToConfirm(caller: Caller, blocks: Int, entities: () -> Map<NamespacedName, Int>): Boolean {
+    suspend fun askingEarly(caller: Caller, work: suspend () -> Unit): Unit = coroutineScope {
+        val tracker = RollbackTracker.here() ?: return@coroutineScope work()
+        val planning = launch { work() }
+        while (planning.isActive && tracker.isPlanning) {
+            val many = tracker.blocks > limits().blocks
+            val alive = tracker.alive
+            if ((many || alive.size > limits().entities && entityTypes(alive).values.sum() > limits().entities) && tracker.callOff()) {
+                planning.cancel()
+                if (many) caller.needed(tr("rollback.too_many", "limit" to limits().blocks), confirmHint())
+                else asksToConfirm(caller, 0) { entityTypes(alive) }
+            }
+            delay(LOOK_MILLIS.milliseconds)
+        }
+    }
+
+    /**
+     * Whether it is too much to go on without a yes. Asks [caller] for it,
+     * unless [tracker] says that was done while it was planned.
+     */
+    fun asksToConfirm(
+        caller: Caller,
+        blocks: Int,
+        tracker: RollbackTracker? = null,
+        entities: () -> Map<NamespacedName, Int>,
+    ): Boolean {
         val info = if (blocks > limits().blocks) {
             tr("rollback.blocks", "count" to blocks, "limit" to limits().blocks)
         } else {
@@ -76,7 +107,7 @@ internal class RollbackAnswers(
             if (count <= limits().entities) return false
             tr("rollback.entities", "count" to count, "mostly" to mostly(found), "limit" to limits().entities)
         }
-        caller.needed(info, confirmHint())
+        if (tracker?.callOff() != false) caller.needed(info, confirmHint())
         return true
     }
 }

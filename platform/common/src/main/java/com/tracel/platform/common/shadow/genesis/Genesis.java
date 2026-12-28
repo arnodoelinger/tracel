@@ -21,6 +21,8 @@ public final class Genesis {
     private final ChunkParts parts;
     private final GenesisHandles server;
 
+    private static final int FEATURES_REACH = 1;
+
     /**
      * Throws on a server that makes its chunks where plugin does not look.
      */
@@ -34,15 +36,24 @@ public final class Genesis {
      * The chunks of {@code area} as generation leaves them, by key.
      */
     public Map<Long, Object> make(LiveWorld world, ChunkArea area) {
-        return make(world, area, Map.of());
+        return make(world, area, Map.of(), () -> { });
     }
 
     /**
      * {@link #make(LiveWorld, ChunkArea)}, with features placed in the order that fits
      * {@code live} best: the world as it is now, sections by chunk.
+     * <p>{@code step} is told of every one of {@link #stepsOf} it has done.
      */
-    public Map<Long, Object> make(LiveWorld world, ChunkArea area, Map<Long, List<SectionShadow>> live) {
-        return Together.WORKERS.one(() -> new Run(world, area).finish(live));
+    public Map<Long, Object> make(LiveWorld world, ChunkArea area, Map<Long, List<SectionShadow>> live, Runnable step) {
+        return Together.WORKERS.one(() -> new Run(world, area, step).finish(live));
+    }
+
+    /**
+     * How many steps it takes to make {@code area}: each chunk is shaped, tried out,
+     * and then decorated.
+     */
+    public static int stepsOf(ChunkArea area) {
+        return 3 * area.wider(FEATURES_REACH).chunks().size();
     }
 
     /**
@@ -55,6 +66,7 @@ public final class Genesis {
 
     private final class Run {
         private final ChunkArea area;
+        private final Runnable step;
         private final GenesisHandles.Maker maker;
         private final int features = server.getSteps() - 1;
         private final int[] margins = margins();
@@ -62,15 +74,19 @@ public final class Genesis {
         private final Map<Long, Object> chunks = new HashMap<>();
         private final Map<Long, Object> holders = new HashMap<>();
 
-        Run(LiveWorld world, ChunkArea area) {
+        Run(LiveWorld world, ChunkArea area, Runnable step) {
             this.area = area;
+            this.step = step;
             maker = server.makerFor(world);
         }
 
         Map<Long, Object> finish(Map<Long, List<SectionShadow>> live) {
             layOut();
-            for (int step = 0; step < features; step++) shape(step);
             List<Long> todo = area.wider(margins[features]).chunks();
+            for (int step = 0; step < features; step++) {
+                shape(step);
+                for (int i = todo.size() * step / features; i < todo.size() * (step + 1) / features; i++) this.step.run();
+            }
             if (live.isEmpty()) for (long chunk : todo) make(features, chunk, Map.of());
             else decorateLike(live, todo);
             Map<Long, Object> made = new HashMap<>();
@@ -81,7 +97,7 @@ public final class Genesis {
         // How far around the area each step must reach: features of the neighbors write into it too
         private int[] margins() {
             int[] margins = new int[features + 1];
-            margins[features] = 1;
+            margins[features] = FEATURES_REACH;
             for (int step = features; step >= 0; step--) for (int earlier = 0; earlier < step; earlier++) {
                 margins[earlier] = Math.max(margins[earlier], margins[step] + server.radius(step, earlier));
             }
@@ -121,7 +137,7 @@ public final class Genesis {
                 }
             };
             Rehearsal rehearsal = new Rehearsal(parts, chunks, stage);
-            new FeatureOrder(rehearsal, new Evidence(handles, rehearsal, live), stage).run(todo);
+            new FeatureOrder(rehearsal, new Evidence(handles, rehearsal, live), stage, step).run(todo);
         }
 
         private void make(int step, long chunk, Map<Long, Object> instead) {

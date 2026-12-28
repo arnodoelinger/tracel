@@ -1,5 +1,7 @@
 package com.tracel.platform.common.command
 
+import com.tracel.api.history.HistoryQuery
+import com.tracel.api.history.RecordKind
 import com.tracel.api.result.Res
 import com.tracel.api.rollback.ConflictPolicy
 import com.tracel.api.rollback.ItemBalance
@@ -7,18 +9,22 @@ import com.tracel.api.rollback.RollbackApplied
 import com.tracel.api.rollback.RollbackError
 import com.tracel.api.rollback.RollbackPlan
 import com.tracel.engine.rollback.composer.planning.FULL_FLUSH_SECONDS
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.platform.common.command.flag.ActionFilter
 import com.tracel.platform.common.command.flag.Asked
 import com.tracel.platform.common.command.flag.FlagProfile
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.command.flag.changes
 import com.tracel.platform.common.command.flag.lists
+import com.tracel.platform.common.command.flag.query
 import com.tracel.platform.common.command.flag.suggestFlags
 import com.tracel.platform.common.command.preset.PresetStore
 import com.tracel.platform.common.command.preset.parse
+import com.tracel.platform.common.command.rollback.LONG_PLANNING_MILLIS
 import com.tracel.platform.common.command.rollback.RollbackAnswers
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.rollback.RollbackLimits
+import com.tracel.platform.common.command.rollback.RollbackRuns
 import com.tracel.platform.common.command.rollback.Undo
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
@@ -27,12 +33,12 @@ import com.tracel.platform.common.command.tree.Permission
 import com.tracel.platform.common.command.tree.Takes
 import com.tracel.platform.common.command.tree.command
 import com.tracel.platform.common.monitoring.Telemetry
-import com.tracel.platform.common.util.text.STAMP
 import com.tracel.platform.common.util.text.asReason
 import com.tracel.platform.common.util.text.badFlags
 import com.tracel.platform.common.util.text.button
 import com.tracel.platform.common.util.text.card
 import com.tracel.platform.common.util.text.confirmHint
+import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.info
 import com.tracel.platform.common.util.text.listed
 import com.tracel.platform.common.util.text.needed
@@ -42,16 +48,12 @@ import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.text.usage
 import com.tracel.platform.common.util.units.millisSince
 import com.tracel.platform.common.util.units.seconds
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
-import java.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
 
-private const val PLANNING_NOTICE_MILLIS = 3_000L
 private const val NOW_SLACK_MILLIS = 1_000L
 private const val SHOWN_SECONDS = 10
 
@@ -69,64 +71,64 @@ public class RollbackCommand(
     nothing: () -> Component,
 ) {
     private val answers = RollbackAnswers(desk, limits, nothing)
+    private val runs = RollbackRuns(scope)
 
     public val branch: Branch = command("rollback", Permission.ROLLBACK) {
         run { it.caller.usage("rollback") }
         argument("flags", Takes.THE_REST, { caller, typed -> suggestFlags(FlagProfile.ROLLBACK, typed, server.lists(caller, presets)) }) {
             run { rollback(it.caller, presets.parse(it.words("flags"), it.caller, server.flags)) }
         }
-        this += Undo(scope, desk, answers).branch
+        this += runs.cancel
+        this += Undo(runs, desk, answers).branch
     }
 
     private fun rollback(caller: Caller, parsed: ParsedLookupArgs) {
-        val asked = server.changes(caller, parsed)
+        val asked = server.changes(caller, parsed, worldgen = true)
         val reasons = when {
             parsed.errors.isNotEmpty() -> parsed.errors
             parsed.structureOnly && parsed.materialOnly -> listOf(tr("rollback.reason.opposites"))
             asked is Asked.Refused -> asked.reasons
+            asked is Asked.Ready && parsed.worldgen && !asked.query.isWhole() -> listOf(tr("rollback.worldgen.whole"))
             else -> emptyList()
         }
         if (asked !is Asked.Ready || reasons.isNotEmpty()) {
             return caller.badFlags("rollback.failed", reasons.asReason(), "rollback")
         }
+        if (parsed.worldgen && !parsed.confirmed && !parsed.preview) {
+            return caller.needed(tr("rollback.worldgen.confirm"), confirmHint())
+        }
         Telemetry.flags(Telemetry.ROLLBACK_FLAGS, parsed)
         if (!parsed.preview) Telemetry.rollbackReach(parsed)
         val now = Instant.now()
-        scope.launch { rollback(caller, parsed, asked, now) }
+        runs.start(caller, undo = false) {
+            if (parsed.confirmed || parsed.preview) rollback(caller, parsed, asked, now)
+            else answers.askingEarly(caller) { rollback(caller, parsed, asked, now) }
+        }
     }
 
     private suspend fun rollback(caller: Caller, parsed: ParsedLookupArgs, asked: Asked.Ready, now: Instant) {
+        val tracker = RollbackTracker.here()
         val query = asked.query
         val halves = halvesOf(parsed, asked.actions)
         val upToNow = query.until?.isAfter(now.minusMillis(NOW_SLACK_MILLIS)) == true
         var started: Long
         var approved: Long? = null
-        var notice: Job? = null
-        val done = try {
-            desk.rollback(caller, query) {
-                started = System.nanoTime()
-                notice = scope.launch {
-                    delay(PLANNING_NOTICE_MILLIS.milliseconds)
-                    caller.send("rollback.planning")
-                }
-                until = if (upToNow) Instant.now() else query.until
-                how {
-                    conflicts = if (parsed.strict) ConflictPolicy.SKIP else ConflictPolicy.OVERWRITE
-                    mint = true
-                    manyEntities = parsed.confirmed
-                    beyondHistory = true
-                }
-                preview { plan ->
-                    notice.cancel()
-                    // Planned anew, it was agreed to already
-                    if (approved != null) return@preview true
-                    planned(caller, parsed, plan, millisSince(started))
-                    approved = System.nanoTime()
-                    !parsed.preview && (plan.isEmpty || !asksToConfirm(caller, parsed.confirmed, plan))
-                }
+        val done = desk.rollback(caller, query) {
+            started = System.nanoTime()
+            until = if (upToNow) Instant.now() else query.until
+            how {
+                conflicts = if (parsed.strict) ConflictPolicy.SKIP else ConflictPolicy.OVERWRITE
+                mint = true
+                manyEntities = parsed.confirmed
+                beyondHistory = parsed.worldgen
             }
-        } finally {
-            notice?.cancel()
+            preview { plan ->
+                if (approved != null) return@preview true
+                if (parsed.worldgen && plan.beyondHistory == null) return@preview false
+                planned(caller, parsed, plan, millisSince(started))
+                approved = System.nanoTime()
+                !parsed.preview && (plan.isEmpty || (parsed.confirmed || !answers.asksToConfirm(caller, plan.blocks, tracker) { plan.entityTypes }))
+            }
         }
         when (done) {
             is Res.Ok -> {
@@ -136,7 +138,12 @@ public class RollbackCommand(
             }
 
             is Res.Err -> when (val error = done.error) {
-                is RollbackError.Declined -> if (parsed.preview) show(caller, error.plan, halves)
+                is RollbackError.Declined -> when {
+                    parsed.worldgen && error.plan.beyondHistory == null ->
+                        caller.failed("rollback.failed", tr("rollback.worldgen.unknown"), tr("rollback.worldgen.hint"))
+
+                    parsed.preview -> show(caller, error.plan, halves)
+                }
                 RollbackError.NothingToDo -> {
                     Telemetry.rollback("nothing to do")
                     caller.send("rollback.nothing", "halves" to halves)
@@ -148,7 +155,7 @@ public class RollbackCommand(
     }
 
     private fun planned(caller: Caller, parsed: ParsedLookupArgs, plan: RollbackPlan, tookMillis: Long) {
-        if (tookMillis >= PLANNING_NOTICE_MILLIS && !parsed.preview) {
+        if (caller.uuid == null && tookMillis >= LONG_PLANNING_MILLIS && !parsed.preview) {
             caller.send("rollback.planned", "count" to plan.blocks, "seconds" to seconds(tookMillis))
         }
         if (plan.imported > 0) caller.send("rollback.imported", "count" to plan.imported)
@@ -177,15 +184,11 @@ public class RollbackCommand(
             button("rollback.button.undo", ClickEvent.runCommand("/tracel rollback undo ${done.job.raw} #confirm")),
         )
     }
-
-    private fun asksToConfirm(caller: Caller, confirmed: Boolean, plan: RollbackPlan): Boolean {
-        if (confirmed) return false
-        val beyond = plan.beyondHistory
-        if (beyond == null || beyond.blocks == 0) return answers.asksToConfirm(caller, plan.blocks) { plan.entityTypes }
-        caller.needed(tr("rollback.beyond.confirm", "date" to STAMP.format(beyond.began)), confirmHint())
-        return true
-    }
 }
+
+private fun HistoryQuery.isWhole(): Boolean =
+    since == Instant.EPOCH && until == null && RecordKind.BLOCK in what.kinds &&
+            what.copy(kinds = emptySet()) == ParsedLookupArgs().query(natural = true).what.copy(kinds = emptySet())
 
 private fun halvesOf(parsed: ParsedLookupArgs, actions: ActionFilter): Component {
     val blocks = !parsed.materialOnly && actions.structural

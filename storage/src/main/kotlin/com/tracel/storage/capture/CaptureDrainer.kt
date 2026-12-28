@@ -13,17 +13,18 @@ import com.tracel.engine.model.world.BlockPos
 import com.tracel.engine.model.world.block.BlockEdit
 import com.tracel.engine.model.world.block.BlockEdits
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.storage.Interning
 import com.tracel.storage.StorageUnit
 import com.tracel.storage.TracelStorage
 import com.tracel.storage.spi.WritesStopped
 import it.unimi.dsi.fastutil.ints.IntArrayList
-import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.atomic.AtomicLong
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Drains the capture ring and turns it back into ledger work.
@@ -106,11 +107,20 @@ class CaptureDrainer(
         val upTo = ring.claimCursor()
         val deadline = System.currentTimeMillis() + timeoutMs
         val queued = ring.overflowQueuedTotal()
+
+        fun left() = (upTo - ring.consumerCursor()).coerceAtLeast(0L) + (queued - ring.overflowAppliedTotal()).coerceAtLeast(0L)
+
+        val tracker = RollbackTracker.here()
+        var last = left()
+        tracker?.expect(last)
         while ((ring.consumerCursor() < upTo || ring.overflowAppliedTotal() < queued) &&
             System.currentTimeMillis() < deadline
         ) {
             // Nothing published yet means a producer is between claim and publish: give it a moment
             if (drainOnce() == 0) delay(1.milliseconds)
+            val now = left()
+            tracker?.advance((last - now).toInt())
+            last = now
         }
         return ring.consumerCursor() >= upTo && ring.overflowAppliedTotal() >= queued
     }

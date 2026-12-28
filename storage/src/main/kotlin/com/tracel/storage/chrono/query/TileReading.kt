@@ -31,6 +31,7 @@ internal fun <T : Any> ChronoReader.tiles(
     }
 
     val tiles = found.values.sortedWith(compareBy({ it.tile.world }, { it.tile.x }, { it.tile.z }))
+    readers.expect(tiles.size)
     val out = arrayOfNulls<Any>(tiles.size)
     eachTask(tiles.size) { t ->
         out[t] = TileReading(

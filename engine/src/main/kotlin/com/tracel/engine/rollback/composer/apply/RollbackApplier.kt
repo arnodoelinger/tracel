@@ -7,9 +7,11 @@ import com.tracel.engine.rollback.approval.Applier
 import com.tracel.engine.rollback.approval.Order
 import com.tracel.engine.rollback.composer.writing.WorldWriting
 import com.tracel.engine.rollback.job.RollbackProgress
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.ledger.apply.RollbackLedger
 import com.tracel.engine.rollback.material.Materials
 import com.tracel.engine.rollback.material.deltas.Deltas
+import com.tracel.engine.rollback.material.deltas.moves
 import com.tracel.engine.rollback.material.wear.rewear
 import com.tracel.engine.rollback.structure.Structures
 import com.tracel.engine.rollback.structure.structure
@@ -62,6 +64,7 @@ internal class RollbackApplier(
     )
 
     override suspend fun apply(order: RollbackOrder): RollbackResult {
+        RollbackTracker.here()?.expect(order.steps.size + order.deltas.moves())
         val done = writing.of(order.steps) { written ->
             val first = try {
                 ledgerAndBlocks(order)

@@ -6,6 +6,7 @@ import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.serialization.JsonOps
 import com.tracel.platform.common.util.text.plainEnglish
 import net.kyori.adventure.audience.Audience
+import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
@@ -77,6 +78,10 @@ internal class PlayerScreen(private val player: ServerPlayer) : Audience {
     override fun sendMessage(message: Component) = player.sendSystemMessage(shown(message))
 
     override fun sendActionBar(message: Component) = player.sendOverlayMessage(shown(message))
+
+    override fun showBossBar(bar: BossBar) = player.show(bar)
+
+    override fun hideBossBar(bar: BossBar) = player.hide(bar)
 
     override fun playSound(sound: Sound) {
         val event = SoundEvent.createVariableRangeEvent(Identifier.parse(sound.name().asString()))

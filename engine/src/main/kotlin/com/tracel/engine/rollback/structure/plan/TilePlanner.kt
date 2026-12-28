@@ -8,6 +8,7 @@ import com.tracel.engine.model.log.SeqSet
 import com.tracel.engine.model.rollback.PackedBlocks
 import com.tracel.engine.model.world.*
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.world.Rules
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -26,6 +27,7 @@ public class TilePlanner(
     private val importedBelow: Long = 0L,
     private val region: LookupRegion? = null,
     private val partnerOf: (BlockPos, BlockShape) -> BlockPos? = { _, _ -> null },
+    private val tracker: RollbackTracker? = null,
 ) : TileReaders<PlannedTile> {
     private val scratches = ConcurrentLinkedQueue<TileScratch>()
     private var foreign = 0
@@ -33,6 +35,10 @@ public class TilePlanner(
     public val taken: SeqSet = SeqSet()
     public val cutOff: Set<BlockPos>; field = LinkedHashSet<BlockPos>()
     public val imported: Int get() = foreign
+
+    override fun expect(tiles: Int) {
+        tracker?.expect(tiles.toLong())
+    }
 
     override fun open(world: WorldId, tileX: Int, tileZ: Int, shapes: List<BlockShape>): TileReader<PlannedTile> =
         OneTile(world, tileX, tileZ, shapes, only = null)
@@ -105,6 +111,10 @@ public class TilePlanner(
                 destroy = packed(destroying = true),
                 emptied = emptied,
             )
+            if (only == null) {
+                tracker?.advance(1)
+                tracker?.found(planned.create.size + planned.destroy.size)
+            }
             scratch.clear()
             scratches += scratch
             return planned

@@ -293,8 +293,11 @@ public class TracelRollbacks(
         }
         return RollbackError.Blocked(holds.sortedBy { it.job })
     }
-
-    private fun entityTypes(steps: List<StructureStep>): Map<NamespacedName, Int> =
-        steps.loose().filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
-            .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()
 }
+
+/**
+ * How many of each kind [steps] bring back.
+ */
+internal fun entityTypes(steps: List<StructureStep>): Map<NamespacedName, Int> =
+    steps.loose().filterIsInstance<StructureStep.SpawnEntity>().filter { it.expected == null }
+        .groupingBy { ApiConversions.kind(it.shape.type.value) }.eachCount()

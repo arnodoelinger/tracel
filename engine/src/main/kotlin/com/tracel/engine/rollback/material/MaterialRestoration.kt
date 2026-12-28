@@ -9,6 +9,7 @@ import com.tracel.engine.model.holder.namedByEntity
 import com.tracel.engine.model.item.ItemKey
 import com.tracel.engine.model.lot.LotId
 import com.tracel.engine.model.rollback.*
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.material.deltas.*
 import com.tracel.engine.rollback.material.delivery.Round
 import com.tracel.engine.rollback.material.wear.toolsOf
@@ -200,7 +201,7 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
             respawnAt = respawnAt,
             forms = world.forms(unfunded.funded),
             sink = sink,
-        ).failures()
+        ).counted().failures()
         world.record(sink.all())
         if (failures.isNotEmpty()) logger.warning(
             "Undo ${job.raw}: ${failures.size} vanished drops could not be put back on the ground. " +
@@ -234,10 +235,14 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         val hulls = work.heldBy<HolderId.Entity>()
         val rest = work.entries.filter { (it.key !is HolderId.ItemEntity) && it.key !is HolderId.Entity }
 
-        val ground = async { if (drops.isEmpty()) emptyList() else ground(drops) }
-        val cargo = async { if (hulls.isEmpty()) emptyList() else cargo(hulls) }
+        val ground = async { if (drops.isEmpty()) emptyList() else ground(drops).counted() }
+        val cargo = async { if (hulls.isEmpty()) emptyList() else cargo(hulls).counted() }
         val others = rest.groupBy { placeOf(it.key) }.values.map { group ->
-            async { inPlace(group) { holder, moved -> holder to moveOne(holder, moved, gone) } }
+            async {
+                inPlace(group) { holder, moved ->
+                    (holder to moveOne(holder, moved, gone)).also { RollbackTracker.here()?.advance(1) }
+                }
+            }
         }
         val holders = others.awaitAll().flatten() + cargo.await()
         settled?.complete(failedEarly + holders.failures().keys)
@@ -257,6 +262,9 @@ public class MaterialRestoration(private val world: MaterialWorld) : Materials, 
         logger.warning("Rollback ${job.raw}: ${short.listed()} could not be taken, so as much was not handed out.$spare")
     }
 }
+
+private suspend fun List<Pair<HolderId, ApplyResult>>.counted(): List<Pair<HolderId, ApplyResult>> =
+    also { RollbackTracker.here()?.advance(size) }
 
 private fun List<Pair<HolderId, ApplyResult>>.failures(): MutableMap<HolderId, String> {
     val out = LinkedHashMap<HolderId, String>()

@@ -473,7 +473,7 @@
       "leave": "<gray>Q</gray>: leave"
     },
     "hint": {
-      "none": "starting one with <gold>\"/tracel scrub\"</gold>",
+      "none": "starting one with \"/tracel scrub\"",
       "nothing": "a wider area or a longer time range",
       "again": "a smaller area or a shorter time range, or check the server log for details"
     },
@@ -488,6 +488,18 @@
     }
   },
   "rollback": {
+    "bar": {
+      "planning": "Planning... <seconds>s",
+      "applying": "Applying... <percent>%"
+    },
+    "cancel": {
+      "done": "<white>Rollback was cancelled</white>",
+      "undone": "<white>Undo was cancelled</white>",
+      "nothing": "You have no rollback running",
+      "failed": "<red>✘ Could not cancel!</red>",
+      "late": "it is already being applied, and stopping halfway would leave the world half rolled back",
+      "hint": "waiting for it to finish, then running \"/tracel rollback undo\""
+    },
     "preview": {
       "title": "<aqua>☰ Rollback preview</aqua>",
       "ghost": "<count> blocks blinking for <seconds>s — only you see them",
@@ -528,6 +540,7 @@
       "neither": "neither half"
     },
     "nothing": "Nothing matches (looked at <halves>)",
+    "too_many": "this would change more than <limit> blocks, and this server allows that only with a confirmation",
     "blocks": "this would change <count> blocks; that is past the <limit> this server allows without asking",
     "entities": "this would bring <count> entities back (<mostly>); that is past the <limit> this server allows in one go",
     "failed": "<red>✘ Rollback failed!</red>",
@@ -546,14 +559,19 @@
       "stale": "stopping the redstone or whatever keeps moving these items, then run it again"
     },
     "imported": "<count> imported <count:record:records> left alone — imported history is read-only",
-    "beyond": {
-      "confirm": "history begins on <date>, but this rollback goes further back. To really return the area to how the world was generated, continue"
+    "worldgen": {
+      "confirm": "this returns the area to how the world was generated. Everything ever built there goes, even what was there before Tracel",
+      "only_rollback": "t:worldgen works only with /tracel rollback",
+      "whole": "t:worldgen returns the whole area, it cannot go with flags that pick only some of the changes or another time",
+      "unknown": "Tracel cannot work out how the world was generated on this server",
+      "hint": "using t:forever to undo everything Tracel has recorded"
     },
     "not_flushed": "History was still being written after <seconds>s of waiting — what had not landed yet is not in this rollback; run it again in a moment for the rest",
     "planning": "Reading history and planning the rollback — a big area takes a while...",
     "planned": "Planned <count> block(s) in <seconds>s, applying..."
   },
   "undo": {
+    "bar": "Undoing... <percent>%",
     "done": {
       "title": "<green>✔ Undone!</green>",
       "result": "<gray>Result</gray>: <green><changes> change(s) taken back</green>"
@@ -566,7 +584,7 @@
       "nothing": "you have no rollback to take back"
     },
     "hint": {
-      "again": "running <gold>\"/tracel rollback undo\"</gold> again",
+      "again": "running \"/tracel rollback undo\" again",
       "out_of_order": "having them undo theirs first",
       "nothing": "running a rollback first"
     }
@@ -612,6 +630,7 @@
       "bad_name": "not a valid name for a preset",
       "add_empty": "no flags to save",
       "add_nested": "a preset cannot hold another preset",
+      "add_confirm": "#confirm is not safe to keep in a preset",
       "console": "the console has no presets of its own",
       "too_many": "you already have <limit> presets",
       "global_perm": "changing the server's presets needs a permission, which you don't have",
@@ -619,6 +638,7 @@
       "already": "@<name> is already reserved for <who>"
     },
     "hint": {
+      "confirm": "saving it without #confirm, and typing #confirm yourself when asked",
       "list": "checking preset list",
       "name": "picking another name",
       "add": "adding some flags to it first",
@@ -837,6 +857,7 @@
     "rollback": "Roll back world and container changes",
     "scrub": "Scroll through time using the mouse wheel",
     "scrub_stop": "Leave the scrub",
+    "cancel": "Cancel a rollback that is still being planned",
     "undo": "Undo the last rollback",
     "undo_confirm": "Undo it anyway, past the block and entity limits",
     "near": "See what happened around you recently",
@@ -884,6 +905,7 @@
     "today": "Since midnight today",
     "yesterday": "Since midnight yesterday",
     "forever": "Everything ever recorded",
+    "worldgen": "The world as it was generated",
     "past": "Past <span>",
     "ago": "<span> ago",
     "span": {

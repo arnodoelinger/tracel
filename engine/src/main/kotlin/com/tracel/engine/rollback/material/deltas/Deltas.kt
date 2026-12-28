@@ -29,3 +29,9 @@ internal inline fun <reified H : HolderId> Deltas.heldBy(): Map<H, Map<ItemKey, 
 internal fun MutableMap<HolderId, MutableMap<ItemKey, Long>>.addDelta(holder: HolderId, itemKey: ItemKey, amount: Long) {
     getOrPut(holder) { mutableMapOf() }.merge(itemKey, amount, Long::plus)
 }
+
+/**
+ * How many times somebody has to be served: taking and giving are two.
+ */
+internal fun Deltas.moves(): Long =
+    values.sumOf { moved -> (if (moved.values.any { it < 0L }) 1L else 0L) + if (moved.values.any { it > 0L }) 1L else 0L }

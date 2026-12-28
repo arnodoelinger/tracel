@@ -31,6 +31,11 @@ public interface TileReader<out T : Any> {
  */
 public fun interface TileReaders<out T : Any> {
     /**
+     * Told once, before the first tile, how many there will be.
+     */
+    public fun expect(tiles: Int) {}
+
+    /**
      * The reader of one tile. [shapes] fills up as the changes come in.
      */
     public fun open(world: WorldId, tileX: Int, tileZ: Int, shapes: List<BlockShape>): TileReader<T>

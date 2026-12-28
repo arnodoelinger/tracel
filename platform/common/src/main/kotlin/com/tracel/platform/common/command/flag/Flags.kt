@@ -48,7 +48,7 @@ internal val FLAGS: List<Flag> = listOf(
         tip = "time",
         group = FlagGroup.TIME,
         profiles = EVERY,
-        offer = { name, typed, _ -> offerTime(name, typed) },
+        offer = { name, typed, lists -> offerTime(name, typed, lists.worldgen) },
         read = { window() },
     ),
     Flag(
@@ -128,6 +128,7 @@ public data class ParsedLookupArgs(
     val actions: Set<String> = emptySet(),
     val since: Long? = null,
     val until: Long? = null,
+    val worldgen: Boolean = false,
     val scope: LookupScope? = null,
     val world: String? = null,
     val everywhere: Boolean = false,
@@ -154,7 +155,7 @@ public data class ParsedLookupArgs(
         parts.fold(query) { narrowed, part -> narrowed.with(part::narrow) }
 
     /**
-     * [this] with what it does not say taken from [preset].
+     * [this] with what it does not say taken from [preset]. A yes is not: it has to be typed.
      */
     internal fun filledFrom(preset: ParsedLookupArgs): ParsedLookupArgs {
         val timed = since != null || until != null
@@ -171,6 +172,7 @@ public data class ParsedLookupArgs(
             actions = actions.ifEmpty { preset.actions },
             since = if (timed) since else preset.since,
             until = if (timed) until else preset.until,
+            worldgen = if (timed) worldgen else preset.worldgen,
             scope = scope ?: preset.scope.takeUnless { everywhere },
             world = world ?: preset.world.takeUnless { everywhere },
             everywhere = everywhere || preset.everywhere && scope == null && world == null,
@@ -182,7 +184,6 @@ public data class ParsedLookupArgs(
             structureOnly = structureOnly || preset.structureOnly,
             materialOnly = materialOnly || preset.materialOnly,
             strict = strict || preset.strict,
-            confirmed = confirmed || preset.confirmed,
             errors = errors + preset.errors,
             parts = parts + preset.parts,
         )
@@ -367,7 +368,7 @@ internal class Flag(
      * Whether [profile] takes this flag.
      */
     fun accepts(profile: FlagProfile): Boolean =
-        if (profile == FlagProfile.PRESET) profiles.isNotEmpty() else profile in profiles
+        if (profile == FlagProfile.PRESET) profiles.isNotEmpty() && group != FlagGroup.CONFIRM else profile in profiles
 }
 
 internal class Said(val args: ParsedLookupArgs, val name: String, val value: String, val now: Long) {
@@ -391,6 +392,7 @@ internal class Said(val args: ParsedLookupArgs, val name: String, val value: Str
         return args.copy(
             since = listOfNotNull(args.since, since).maxOrNull(),
             until = listOfNotNull(args.until, until).minOrNull(),
+            worldgen = args.worldgen || value == WORLDGEN,
         )
     }
 }

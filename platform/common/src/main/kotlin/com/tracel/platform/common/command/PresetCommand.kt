@@ -100,19 +100,20 @@ public class PresetCommand(
     private fun save(caller: Caller, typed: String, tokens: List<String>) {
         val name = typed.lowercase()
         val owner = caller.uuid
-        val errors = parseLookupArgs(
+        val parsed = parseLookupArgs(
             tokens = tokens.filterNot { it.startsWith("@") },
             nowMillis = System.currentTimeMillis(),
             addons = server.flags,
             caller = caller,
-        ).errors
+        )
         val mine = store.visibleTo(owner).filter { it.owner == owner }
         val full = owner != null && mine.size >= MAX_PERSONAL && mine.none { it.name == name }
         when {
             !PresetStore.validName(name) -> refuse(caller, tr("preset.reason.bad_name", "name" to typed), "name")
             tokens.isEmpty() -> refuse(caller, tr("preset.reason.add_empty"), "add")
             tokens.any { it.startsWith("@") } -> refuse(caller, tr("preset.reason.add_nested"), "nested")
-            errors.isNotEmpty() -> caller.badFlags("preset.failed", errors.asReason(), "lookup")
+            parsed.errors.isNotEmpty() -> caller.badFlags("preset.failed", parsed.errors.asReason(), "lookup")
+            parsed.confirmed -> refuse(caller, tr("preset.reason.add_confirm"), "confirm")
             full -> refuse(caller, tr("preset.reason.too_many", "limit" to MAX_PERSONAL), "delete")
             else -> {
                 val saved = Preset(name, owner, tokens.joinToString(" "))

@@ -38,7 +38,13 @@ public enum Together {
     }
 
     public <T> T one(Callable<T> work) {
-        return await(executor.submit(work));
+        Future<T> started = executor.submit(work);
+        try {
+            return await(started);
+        } catch (Throwable failure) {
+            started.cancel(true);
+            throw failure;
+        }
     }
 
     /**

@@ -23,6 +23,7 @@ import com.tracel.engine.model.world.chunkKey
 import com.tracel.engine.model.world.chunkKeyX
 import com.tracel.engine.model.world.chunkKeyZ
 import com.tracel.engine.model.world.entity.EntityShape
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.structure.NOTHING_TO_HANG_ON
 import com.tracel.engine.rollback.structure.group.BlockPlacer
 import com.tracel.engine.rollback.structure.group.WrittenSteps
@@ -61,6 +62,7 @@ internal class StructureRun(
     private val group: WriteGroup,
     private val pass: StructurePass,
     private val deferred: SharedSink<StructureStep>,
+    private val tracker: RollbackTracker?,
 ) {
     private val skipped = mutableListOf<SkippedStep>()
     private val applied = WrittenSteps()
@@ -69,6 +71,7 @@ internal class StructureRun(
     private val gone = HashSet<UUID>()
     private var overwritten = 0
     private var untold = 0
+    private var untracked = 0
     private var lastKey = Long.MIN_VALUE
     private var lastOwned = false
     private var paste: PalettePaste? = null
@@ -118,6 +121,8 @@ internal class StructureRun(
 
     private fun flush() {
         untold = 0
+        tracker?.advance(untracked)
+        untracked = 0
         restorer.written.wrote(applied.fresh())
     }
 
@@ -181,6 +186,7 @@ internal class StructureRun(
     private suspend fun despawnFirst() {
         for (step in layout.removals) {
             entityCheckpoint()
+            untracked++
             if (!owns(restorer.placeOf(step))) {
                 deferred += step
                 continue
@@ -218,7 +224,7 @@ internal class StructureRun(
         owns = ::owns,
         unsupported = { (val at, val target) -> !target.isFire && target.unsupportedAt(world, at) },
         write = ::write,
-        paste = ::pasted,
+        paste = { tile, index -> pasted(tile, index).also { untracked += it - index } },
         weigh = ::weight,
         pace = ::pace,
         deferred = deferred,
@@ -270,6 +276,7 @@ internal class StructureRun(
     }
 
     private fun write(planned: StructureStep.SetBlock) {
+        untracked++
         if (!owns(planned.at)) {
             deferred += planned
             return
@@ -352,6 +359,7 @@ internal class StructureRun(
         val looseEnds = mutableListOf<Pair<LiveEntity, EntityShape>>()
         for (step in spawns) {
             entityCheckpoint()
+            untracked++
             if (!owns(step.at)) {
                 deferred += step
                 continue

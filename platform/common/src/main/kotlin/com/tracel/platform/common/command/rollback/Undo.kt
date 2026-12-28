@@ -12,14 +12,12 @@ import com.tracel.platform.common.util.text.failed
 import com.tracel.platform.common.util.text.timeLine
 import com.tracel.platform.common.util.text.tr
 import com.tracel.platform.common.util.units.millisSince
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * `/tracel rollback undo`: a rollback taken back, the last one or the one named.
  */
 internal class Undo(
-    private val scope: CoroutineScope,
+    private val runs: RollbackRuns,
     private val desk: RollbackDesk,
     private val answers: RollbackAnswers,
 ) {
@@ -33,15 +31,15 @@ internal class Undo(
     }
 
     private fun undo(caller: Caller, job: Long?, confirmed: Boolean) {
-        scope.launch {
+        runs.start(caller, undo = true) {
             val chosen = job?.let(::RollbackJobId) ?: desk.latest(caller)
-                ?: return@launch caller.failed("undo.failed", tr("undo.reason.nothing"), tr("undo.hint.nothing"))
+                ?: return@start caller.failed("undo.failed", tr("undo.reason.nothing"), tr("undo.hint.nothing"))
             if (!confirmed) {
                 (val entityTypes, val blocks) = when (val read = desk.undoPreview(caller, chosen)) {
                     is Res.Ok -> read.value
-                    is Res.Err -> return@launch answers.refuse(caller, read.error, "undo")
+                    is Res.Err -> return@start answers.refuse(caller, read.error, "undo")
                 }
-                if (answers.asksToConfirm(caller, blocks) { entityTypes }) return@launch
+                if (answers.asksToConfirm(caller, blocks) { entityTypes }) return@start
             }
             val started = System.nanoTime()
             when (val done = desk.undo(caller, chosen)) {

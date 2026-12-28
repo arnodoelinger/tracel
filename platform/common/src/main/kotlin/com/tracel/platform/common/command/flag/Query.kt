@@ -38,21 +38,25 @@ public fun GameServer.lookup(caller: Caller, parsed: ParsedLookupArgs): Asked = 
     parsed = parsed,
     maxBlocks = ScopeLimits.MAX_BLOCK_RADIUS,
     changes = false,
+    worldgen = false,
 )
 
 /**
  * [parsed] as a query for what is to be taken back, by [caller],
- * at most [maxBlocks] around them.
+ * at most [maxBlocks] around them. Only who can take the world
+ * back to how it was made takes [worldgen].
  */
 public fun GameServer.changes(
     caller: Caller,
     parsed: ParsedLookupArgs,
     maxBlocks: Int = ScopeLimits.rollbackMaxBlocks ?: Int.MAX_VALUE,
+    worldgen: Boolean = false,
 ): Asked = ask(
     caller = caller,
     parsed = parsed,
     maxBlocks = maxBlocks,
     changes = true,
+    worldgen = worldgen,
 )
 
 /**
@@ -101,7 +105,13 @@ public fun ParsedLookupArgs.query(
     return narrow(query)
 }
 
-private fun GameServer.ask(caller: Caller, parsed: ParsedLookupArgs, maxBlocks: Int, changes: Boolean): Asked {
+private fun GameServer.ask(
+    caller: Caller,
+    parsed: ParsedLookupArgs,
+    maxBlocks: Int,
+    changes: Boolean,
+    worldgen: Boolean,
+): Asked {
     if (parsed.errors.isNotEmpty()) return Asked.Refused(parsed.errors)
     val reasons = ArrayList<Component>()
     fun known(names: Set<String>): List<UUID> = names.mapNotNull { name ->
@@ -130,6 +140,7 @@ private fun GameServer.ask(caller: Caller, parsed: ParsedLookupArgs, maxBlocks: 
         maxBlocks = maxBlocks,
     )?.let { reasons += it }
     reasons += missingBounds(parsed)
+    if (parsed.worldgen && !worldgen) reasons += tr("rollback.worldgen.only_rollback")
     if (changes && parsed.since != null && parsed.until != null && parsed.since > parsed.until) {
         reasons += tr("common.reason.no_window")
     }

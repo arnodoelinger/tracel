@@ -115,6 +115,7 @@ public object Telemetry {
         used("name", parsed.name != null)
         used("action", parsed.actions.isNotEmpty())
         used("time", parsed.since != null)
+        used("worldgen", parsed.worldgen)
         used("until", parsed.until != null)
         used("world", parsed.world != null)
         used("entity", parsed.entities.isNotEmpty())

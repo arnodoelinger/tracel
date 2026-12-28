@@ -25,14 +25,22 @@ internal class OriginPlanning(
     class Outcome(val tiles: List<PlannedTile>, val beyond: BeyondHistory?)
 
     /**
+     * Whether [filter] goes back past the first thing logged,
+     * and leaves nothing out.
+     */
+    suspend fun reaches(filter: LookupFilter): Boolean {
+        val since = filter.since
+        if (origin == null || since == null || !filter.copy(world = null, until = null).leavesNothingOut()) return false
+        return since < (worldLog.beganAt() ?: System.currentTimeMillis())
+    }
+
+    /**
      * [tiles] as they are when [filter] stays within history or leaves something out;
      * until when it goes is for the caller to look at.
      */
     suspend fun plan(filter: LookupFilter, tiles: List<PlannedTile>, hangingIn: Set<BlockPos>): Outcome {
-        val since = filter.since
-        if (origin == null || since == null || !filter.copy(world = null, until = null).leavesNothingOut()) return Outcome(tiles, null)
+        if (origin == null || !reaches(filter)) return Outcome(tiles, null)
         val began = worldLog.beganAt() ?: System.currentTimeMillis()
-        if (since >= began) return Outcome(tiles, null)
 
         val region = filter.region
         val made = origin.changesIn(filter.world, region)

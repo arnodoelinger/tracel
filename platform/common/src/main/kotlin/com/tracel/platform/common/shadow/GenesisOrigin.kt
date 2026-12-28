@@ -3,6 +3,7 @@ package com.tracel.platform.common.shadow
 import com.tracel.annotations.Unstable
 import com.tracel.engine.model.world.LookupRegion
 import com.tracel.engine.model.world.WorldId
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.origin.Origin
 import com.tracel.engine.rollback.origin.OriginTile
 import com.tracel.platform.common.config.LoggingSettings
@@ -24,7 +25,8 @@ internal class GenesisOrigin(
         val id = region?.world ?: world
         val worlds = if (id == null) server.worlds else listOfNotNull(server.world(id))
         val open = worlds.filter { world -> logging(world.id).let { it.blocks && it.predates } }
-        return waiting { search.changesIn(open, region) }
+        val tracker = RollbackTracker.here() ?: RollbackTracker()
+        return waiting { search.changesIn(open, region, tracker) }
     }
 }
 

@@ -28,6 +28,7 @@ final class FeatureOrder {
     private final Rehearsal rehearsal;
     private final Evidence evidence;
     private final Rehearsal.Stage stage;
+    private final Runnable step;
 
     // For a chunk that waits, the neighbors that were before it
     private final Map<Long, Set<Long>> before = new LinkedHashMap<>();
@@ -39,10 +40,11 @@ final class FeatureOrder {
     private final Map<Long, Map<Long, Parts>> alone = new HashMap<>();
     private final Map<Pair, Votes> answered = new HashMap<>();
 
-    FeatureOrder(Rehearsal rehearsal, Evidence evidence, Rehearsal.Stage stage) {
+    FeatureOrder(Rehearsal rehearsal, Evidence evidence, Rehearsal.Stage stage, Runnable step) {
         this.rehearsal = rehearsal;
         this.evidence = evidence;
         this.stage = stage;
+        this.step = step;
     }
 
     /**
@@ -50,7 +52,11 @@ final class FeatureOrder {
      */
     void run(List<Long> chunks) {
         for (long chunk : chunks) before.put(chunk, new HashSet<>());
-        interrogate(chunks);
+        alone.putAll(each(chunks, it -> {
+            Map<Long, Parts> parts = rehearsal.of(it);
+            step.run();
+            return parts;
+        }));
         for (long chunk : chunks) evidence.remember(alone.get(chunk));
         settleTheObvious(chunks);
         while (!before.isEmpty()) {
@@ -90,6 +96,7 @@ final class FeatureOrder {
     private void decorate(List<Long> chunks) {
         each(chunks, it -> {
             stage.decorate(it, Map.of());
+            step.run();
             return true;
         });
         chunks.forEach(this::done);

@@ -16,6 +16,7 @@ import com.tracel.engine.model.world.TILE_SHIFT
 import com.tracel.engine.model.world.WorldId
 import com.tracel.engine.model.world.block.BlockDataKey
 import com.tracel.engine.model.world.block.BlockShape
+import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.engine.rollback.structure.ChunkHold
 import com.tracel.engine.rollback.structure.StructureWorld
 import com.tracel.engine.rollback.structure.fluid.FluidFreeze
@@ -98,7 +99,15 @@ public class StructureRestorer(
         pass: StructurePass,
         deferred: SharedSink<StructureStep>,
     ): StructureReport? = inTurns(anchor, written) { throttle, world ->
-        StructureRun(this, throttle, world, groups.joined(), pass, deferred).run()
+        StructureRun(
+            restorer = this,
+            throttle = throttle,
+            world = world,
+            group = groups.joined(),
+            pass = pass,
+            deferred = deferred,
+            tracker = RollbackTracker.here(),
+        ).run()
     }
 
     override suspend fun rescue(applied: List<StructureStep>): Unit = rescue.after(applied)

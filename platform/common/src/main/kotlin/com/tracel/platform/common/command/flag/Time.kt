@@ -25,6 +25,8 @@ private val SPANS = listOf(
     MILLIS_PER_SECOND to "second",
 )
 
+internal const val WORLDGEN: String = "worldgen"
+
 /**
  * A stretch of time, in epoch milliseconds. An open end is `null`.
  */
@@ -50,7 +52,7 @@ internal fun parseWindow(value: String, now: Long): Window? {
     }
 
     return when {
-        value == "forever" -> Window(0, null)
+        value == "forever" || value == WORLDGEN -> Window(0, null)
         value == "today" -> Window(start(today), null)
         value == "yesterday" -> day(today.minusDays(1))
         DATE matches value -> date(value)?.let(::day)
