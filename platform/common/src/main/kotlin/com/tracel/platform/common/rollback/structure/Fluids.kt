@@ -45,9 +45,11 @@ internal suspend fun StructureRestorer.settleFluids(
  */
 internal suspend fun StructureRestorer.wakeCells(cells: List<BlockPos>): Unit = wakeByPlace(cells) { group ->
     val _ = inTurns(group.first()) { throttle, world ->
-        val at = group.first()
-        if (world.isLoaded(at.x shr TILE_SHIFT, at.z shr TILE_SHIFT)) for ((val x, val y, val z) in group) {
-            throttle.yieldIfSpent()
+        val cx = group.first().x shr TILE_SHIFT
+        val cz = group.first().z shr TILE_SHIFT
+        if (!world.owns(cx, cz) || !world.isLoaded(cx, cz)) return@inTurns
+        for ((val x, val y, val z) in group) {
+            throttle.yieldIfSpent { if (!world.owns(cx, cz)) return@inTurns }
             world.wakeFluid(x, y, z)
         }
     }

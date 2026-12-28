@@ -30,6 +30,7 @@ import com.tracel.platform.common.tick.TickGovernor
 import com.tracel.platform.paper.capture.at
 import com.tracel.platform.paper.server.block.leavesWithOthers
 import com.tracel.platform.paper.server.handle
+import com.tracel.platform.paper.server.serverIsStopping
 import kotlinx.coroutines.*
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
@@ -244,6 +245,7 @@ internal class UnseenChanges(
         scope.launch {
             while (isActive) {
                 delay(SWEEP_MILLIS.milliseconds)
+                if (serverIsStopping()) return@launch
                 val now = System.nanoTime()
                 for ([uid, byChunk] in shadows) {
                     val world = Bukkit.getWorld(uid) ?: continue
