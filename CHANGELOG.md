@@ -1,3 +1,63 @@
+# 1.0.0 Preview 5
+
+## Highlights
+
+- Release candidate
+- New command: `/tracel see`: look into the inventory or ender chest of a player, and see what they had in the past
+- Redstone is now credited to whoever set it off
+- Damage, kicks, renames, raids, totems, taming, name tags, mounts, food, enchanting, anvils and player positions are now logged
+- Rollbacks show their progress in a boss bar and can be canceled
+- Rollbacks are refused far less often, and errors are easier to understand
+- Bug fixes and improvements
+
+## Server
+
+### Features
+
+- Release candidate
+- Added `/tracel see` to look into the inventory or ender chest of a player. If the player is online, items can be taken out and put in
+- Added the `a:inventory` and `a:ender_chest` actions to see what a player had when they joined, left, died or respawned
+- Blocks, items and explosions set off by redstone are now credited to whoever started the signal
+- Damage taken by players is now logged, including falls, lava and mobs
+- Kicks are now logged, with who did it and the reason
+- Name changes, raids, used totems, taming, name tags, mounts, food, enchanting and anvils are now logged
+- Player positions are now logged, search them with `a:position`. Can be turned off in the config
+- Added a boss bar with the progress of rollbacks and undos
+- Added `/tracel rollback cancel` to stop a rollback that is still being planned
+- Added `t:worldgen` to return an area to the way the world was generated. It always needs `#confirm`
+- Added a button to repeat a rollback after it was undone
+- Added a setting to turn off logging of `WorldEdit`
+- API: added the new events and causes to the API
+
+### Improvements
+
+- Rollbacks now try again when items move while they are being planned, instead of being refused
+- Other times, such as `t:forever`, no longer go back past the day `Tracel` was installed, use `t:worldgen` for that
+- `#confirm` is now asked for as early as possible, and can no longer be saved in a preset
+- Results of rollbacks and undos are now shown as a list
+- Refused rollbacks now say why in plain words
+- Commands, flags and actions are now sorted by how often they are needed
+- `a:inventory` no longer finds item changes, use `a:item` instead
+- Turning back pages in lookup is now instant, and the inspector reacts faster to clicks
+- Lookup now says killed for mobs
+- `/tracel status` now shows the version of `Tracel`
+- Large explosions cause less lag
+- All log messages now look the same and prettier
+- Items lost in a rollback are now logged with what is missing, where, and who ran the rollback
+- Now you can't teleport outside the world border
+- Minor storage improvements
+- The server is now stopped at once when the history cannot be written, instead of waiting for the disk to recover
+- The server is now stopped when a history file goes missing or is changed by something else
+- The server is now stopped when less than 256 MB of disk space is left, with warnings below 4 GB and 2 GB
+
+### Fixes
+
+- Fixed chests left empty and loot doubled after an undo
+- Fixed the number of returned items in the result of a rollback
+- Fixed the world being changed when the server stops during a rollback
+- Fixed the block below showing up in the inspector after a refresh
+- Fixed migration from 1.0.0 Preview 1 version to newer versions
+
 # 1.0.0 Preview 4
 
 ## Highlights

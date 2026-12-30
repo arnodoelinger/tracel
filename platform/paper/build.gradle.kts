@@ -70,6 +70,7 @@ tasks {
             "-Xms128M",
             "-Xmx4G",
             "-XX:+UseG1GC",
+            // "-Dtracel.writeLog=true"
         )
     }
 }
