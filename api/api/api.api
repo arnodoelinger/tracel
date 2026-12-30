@@ -863,11 +863,14 @@ public final class com/tracel/api/history/BlockRecord : com/tracel/api/history/H
 }
 
 public final class com/tracel/api/history/CauseKind : java/lang/Enum {
+	public static final field ANVIL Lcom/tracel/api/history/CauseKind;
 	public static final field BLOCK_BREAK Lcom/tracel/api/history/CauseKind;
 	public static final field CRAFT Lcom/tracel/api/history/CauseKind;
 	public static final field Companion Lcom/tracel/api/history/CauseKind$Companion;
 	public static final field DISPENSER Lcom/tracel/api/history/CauseKind;
 	public static final field DROPPER Lcom/tracel/api/history/CauseKind;
+	public static final field EAT Lcom/tracel/api/history/CauseKind;
+	public static final field ENCHANT Lcom/tracel/api/history/CauseKind;
 	public static final field ENTITY_ACTION Lcom/tracel/api/history/CauseKind;
 	public static final field EXPLOSION Lcom/tracel/api/history/CauseKind;
 	public static final field FIRE Lcom/tracel/api/history/CauseKind;
@@ -884,6 +887,7 @@ public final class com/tracel/api/history/CauseKind : java/lang/Enum {
 	public static final field PREDATES Lcom/tracel/api/history/CauseKind;
 	public static final field PROJECTILE Lcom/tracel/api/history/CauseKind;
 	public static final field ROLLBACK Lcom/tracel/api/history/CauseKind;
+	public static final field TOTEM Lcom/tracel/api/history/CauseKind;
 	public static final field UNKNOWN Lcom/tracel/api/history/CauseKind;
 	public static final field UNSEEN Lcom/tracel/api/history/CauseKind;
 	public static final field WEAR Lcom/tracel/api/history/CauseKind;
@@ -955,13 +959,22 @@ public final class com/tracel/api/history/EventKind : java/lang/Enum {
 	public static final field CUSTOM Lcom/tracel/api/history/EventKind;
 	public static final field DEATH Lcom/tracel/api/history/EventKind;
 	public static final field HIT Lcom/tracel/api/history/EventKind;
+	public static final field HURT Lcom/tracel/api/history/EventKind;
 	public static final field JOIN Lcom/tracel/api/history/EventKind;
+	public static final field KICK Lcom/tracel/api/history/EventKind;
+	public static final field MOUNT Lcom/tracel/api/history/EventKind;
+	public static final field NAME Lcom/tracel/api/history/EventKind;
+	public static final field POSITION Lcom/tracel/api/history/EventKind;
 	public static final field PULL Lcom/tracel/api/history/EventKind;
 	public static final field PUSH Lcom/tracel/api/history/EventKind;
 	public static final field QUIT Lcom/tracel/api/history/EventKind;
+	public static final field RAID Lcom/tracel/api/history/EventKind;
+	public static final field RENAME Lcom/tracel/api/history/EventKind;
+	public static final field RESPAWN Lcom/tracel/api/history/EventKind;
 	public static final field SET Lcom/tracel/api/history/EventKind;
 	public static final field SHOOT Lcom/tracel/api/history/EventKind;
 	public static final field SLEEP Lcom/tracel/api/history/EventKind;
+	public static final field TAME Lcom/tracel/api/history/EventKind;
 	public static final field TELEPORT Lcom/tracel/api/history/EventKind;
 	public static final field TRADE Lcom/tracel/api/history/EventKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
