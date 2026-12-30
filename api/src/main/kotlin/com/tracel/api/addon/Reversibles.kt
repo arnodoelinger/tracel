@@ -1,6 +1,7 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
+
 
 /**
  * How to take back a custom event that changed something outside the world.
@@ -24,7 +25,7 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface Reversible<T : Any> {
     /**
      * Takes [value] back: a rollback reached it.
@@ -42,7 +43,7 @@ public interface Reversible<T : Any> {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public data class RollbackStep(
     /**
      * The same for a repeat of this call after a crash, but different for every other call.
@@ -62,7 +63,7 @@ public data class RollbackStep(
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface Reversibles {
     /**
      * Registers [type] as an event type, as [EventTypes.register] does, whose records

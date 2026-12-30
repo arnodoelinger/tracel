@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.EventRecord
 import com.tracel.api.result.Res
@@ -18,7 +18,7 @@ import net.kyori.adventure.text.Component
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface CustomEventType<T : Any> {
     /**
      * What it is called; its namespace is the addon's ID.
@@ -51,7 +51,7 @@ public interface CustomEventType<T : Any> {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface RegisteredEvent<T : Any> {
     /**
      * What was registered.
@@ -76,7 +76,7 @@ public interface RegisteredEvent<T : Any> {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface EventTypes {
     /**
      * Registers [type] until the addon is disabled. Its records stay after that, and lookups show them as

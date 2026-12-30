@@ -1,6 +1,5 @@
 package com.tracel.api.write
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.GameItem
 import com.tracel.api.result.Res
@@ -28,7 +27,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public interface Attribution {
     /**
      * Sets this block to [state], as `minecraft:lever[powered=true]`, and writes the change down.

@@ -1,6 +1,5 @@
 package com.tracel.api.access
 
-import com.tracel.api.Unstable
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.LoggingRules
@@ -26,7 +25,6 @@ import com.tracel.api.write.QuietWrites
  *
  * @since 1.0.x
  */
-@Unstable
 public interface TracelConnection : AutoCloseable {
     /**
      * The plugin's name, as lookups show it: `Arena (plugin)`.

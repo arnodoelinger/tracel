@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.internal.async
 import com.tracel.api.result.Res
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +13,6 @@ import java.util.concurrent.CompletableFuture
  *
  * @since 1.0.x
  */
-@Unstable
 public interface History {
     /**
      * What this history reads.
@@ -61,5 +59,4 @@ public interface History {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class HistoryPage(public val records: List<HistoryRecord>, public val next: HistoryCursor?)

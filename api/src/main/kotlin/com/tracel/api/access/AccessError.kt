@@ -1,13 +1,11 @@
 package com.tracel.api.access
 
-import com.tracel.api.Unstable
 
 /**
  * Why a plugin did not get a capability.
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface AccessError {
     /**
      * The admin narrowed this plugin's grants, and [grant] is not among them.

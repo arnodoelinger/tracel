@@ -1,7 +1,6 @@
 package com.tracel.api.history
 
 import com.tracel.api.TracelDsl
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemKind
 import java.util.*
@@ -21,7 +20,6 @@ import java.util.function.Consumer
  *
  * @since 1.0.x
  */
-@Unstable
 public data class What(
     public val kinds: Set<RecordKind> = DEFAULT_KINDS,
     public val events: Set<EventKind> = emptySet(),
@@ -217,5 +215,4 @@ public data class What(
  *
  * @since 1.0.x
  */
-@Unstable
 public fun what(build: What.Builder.() -> Unit): What = What().with(build)

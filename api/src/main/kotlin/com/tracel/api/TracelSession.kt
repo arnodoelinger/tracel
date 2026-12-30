@@ -13,7 +13,6 @@ package com.tracel.api
  *
  * @since 1.0.x
  */
-@Unstable
 public interface TracelSession : AutoCloseable {
     /**
      * Name shown in diagnostics.

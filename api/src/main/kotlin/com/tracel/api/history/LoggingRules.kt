@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import java.util.*
 
 /**
@@ -11,7 +10,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public interface LoggingRules {
     /**
      * Blocks kept out of history, as `minecraft:stone`.

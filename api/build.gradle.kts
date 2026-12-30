@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     compilerOptions {
-        optIn.addAll("com.tracel.api.Unstable", "com.tracel.api.Internal")
+        optIn.addAll("com.tracel.api.Experimental", "com.tracel.api.Internal")
     }
 
     @OptIn(ExperimentalAbiValidation::class)

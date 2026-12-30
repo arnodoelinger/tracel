@@ -1,6 +1,5 @@
 package com.tracel.api.item
 
-import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import java.util.*
@@ -10,7 +9,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface ItemHolder {
     /**
      * A container block: a chest, a furnace, a hopper.

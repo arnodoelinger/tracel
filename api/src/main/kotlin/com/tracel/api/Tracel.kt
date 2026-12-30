@@ -22,7 +22,6 @@ import com.tracel.api.result.Res
  *
  * @since 1.0.x
  */
-@Unstable
 public object Tracel {
     private val backend: ApiBackend
         get() = ApiHolder.current

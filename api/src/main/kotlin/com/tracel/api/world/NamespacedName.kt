@@ -1,6 +1,5 @@
 package com.tracel.api.world
 
-import com.tracel.api.Unstable
 
 /**
  * A namespaced name, e.g., `backpacks:backpack`. Addons name everything they add with one,
@@ -8,7 +7,6 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
 public data class NamespacedName(public val namespace: String, public val value: String) {
     init {
         require(NAMESPACE.matches(namespace)) { "Namespace \"$namespace\" must match ${NAMESPACE.pattern}." }

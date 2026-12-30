@@ -1,6 +1,7 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
+
 
 /**
  * Marks a class as a `Tracel` addon.
@@ -23,7 +24,7 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
 @MustBeDocumented

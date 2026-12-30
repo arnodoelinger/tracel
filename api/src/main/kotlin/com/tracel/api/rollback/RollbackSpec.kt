@@ -1,7 +1,6 @@
 package com.tracel.api.rollback
 
 import com.tracel.api.TracelDsl
-import com.tracel.api.Unstable
 import com.tracel.api.history.What
 import java.time.Instant
 import java.util.function.Consumer
@@ -11,7 +10,6 @@ import java.util.function.Consumer
  *
  * @since 1.0.x
  */
-@Unstable
 @TracelDsl
 public class RollbackSpec(what: What = What()) {
     /**
@@ -107,7 +105,6 @@ public class RollbackSpec(what: What = What()) {
  *
  * @since 1.0.x
  */
-@Unstable
 public enum class ConflictPolicy {
     /**
      * Leave it as it is now.

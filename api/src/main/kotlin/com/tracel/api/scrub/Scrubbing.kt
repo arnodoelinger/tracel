@@ -1,6 +1,5 @@
 package com.tracel.api.scrub
 
-import com.tracel.api.Unstable
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.Reading
 import com.tracel.api.history.What
@@ -28,7 +27,6 @@ import java.time.Duration as JavaDuration
  *
  * @since 1.0.x
  */
-@Unstable
 public interface Scrubbing {
     /**
      * Whether [player] is in the past right now.

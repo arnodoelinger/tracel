@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.internal.async
 import com.tracel.api.item.GameItem
@@ -31,7 +30,6 @@ import java.time.Duration as JavaDuration
  *
  * @since 1.0.x
  */
-@Unstable
 public interface HistoryReads {
     /**
      * What [query] reads, newest first.

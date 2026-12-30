@@ -1,6 +1,5 @@
 package com.tracel.api.write
 
-import com.tracel.api.Unstable
 import com.tracel.api.access.Grant
 import com.tracel.api.world.BlockPlace
 
@@ -9,7 +8,6 @@ import com.tracel.api.world.BlockPlace
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface WriteError {
     /**
      * The connection was closed or the plugin disabled.

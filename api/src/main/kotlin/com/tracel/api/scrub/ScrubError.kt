@@ -1,6 +1,5 @@
 package com.tracel.api.scrub
 
-import com.tracel.api.Unstable
 import com.tracel.api.history.HistoryReadError
 
 /**
@@ -8,7 +7,6 @@ import com.tracel.api.history.HistoryReadError
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface ScrubError {
     /**
      * The connection is closed.

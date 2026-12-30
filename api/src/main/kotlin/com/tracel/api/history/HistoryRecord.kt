@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.ItemKind
@@ -14,7 +13,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface HistoryRecord {
     /**
      * When it happened.
@@ -54,7 +52,6 @@ public sealed interface HistoryRecord {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class BlockRecord(
     override val at: Instant,
     override val actor: Actor?,
@@ -75,7 +72,6 @@ public data class BlockRecord(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class EntityRecord(
     override val at: Instant,
     override val actor: Actor?,
@@ -98,7 +94,6 @@ public data class EntityRecord(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class ItemFlow(
     override val at: Instant,
     override val actor: Actor?,
@@ -119,7 +114,6 @@ public data class ItemFlow(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class EventRecord(
     override val at: Instant,
     override val actor: Actor?,

@@ -1,6 +1,6 @@
 package com.tracel.platform.common.server.classes
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 
 /**
  * The heightmaps a chunk keeps, named as the server's own `Heightmap.Types` constants.

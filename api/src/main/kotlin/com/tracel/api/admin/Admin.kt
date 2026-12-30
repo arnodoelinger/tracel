@@ -1,6 +1,5 @@
 package com.tracel.api.admin
 
-import com.tracel.api.Unstable
 import com.tracel.api.result.Res
 import java.nio.file.Path
 
@@ -19,7 +18,6 @@ import java.nio.file.Path
  *
  * @since 1.0.x
  */
-@Unstable
 public interface Admin {
     /**
      * Where snapshots are written and read.

@@ -1,7 +1,6 @@
 package com.tracel.api.history
 
 import com.tracel.api.TracelDsl
-import com.tracel.api.Unstable
 import com.tracel.api.world.LookupArea
 import java.time.Instant
 import java.util.function.Consumer
@@ -14,7 +13,6 @@ import java.time.Duration as JavaDuration
  *
  * @since 1.0.x
  */
-@Unstable
 @TracelDsl
 public class Reading(
     public var since: Instant? = null,

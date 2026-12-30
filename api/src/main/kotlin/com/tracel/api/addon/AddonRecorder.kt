@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.BlockPlace
@@ -14,7 +14,7 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface AddonRecorder {
     /**
      * Runs [action] and writes down what it did to [holder]'s contents and, when one is
@@ -41,7 +41,7 @@ public interface AddonRecorder {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface BlockBatch : AutoCloseable {
     /**
      * [place] went from [before] to [after], both as `minecraft:lever[powered=true]`.

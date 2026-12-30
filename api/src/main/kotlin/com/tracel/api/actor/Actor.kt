@@ -1,6 +1,5 @@
 package com.tracel.api.actor
 
-import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import java.util.*
@@ -12,7 +11,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface Actor {
     /**
      * A player, online or not.

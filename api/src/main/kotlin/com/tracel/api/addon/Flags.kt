@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.result.Res
 import com.tracel.api.world.LookupArea
@@ -14,7 +14,7 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public data class FlagInput(public val value: String, public val world: UUID?, public val player: UUID?)
 
 /**
@@ -22,7 +22,7 @@ public data class FlagInput(public val value: String, public val world: UUID?, p
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public fun interface QueryPart {
     /**
      * Narrows what [query] reads. It only builds; nothing is read yet.
@@ -44,7 +44,7 @@ public fun interface QueryPart {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface QueryFlag {
     /**
      * What comes before the colon: lower case letters, digits, `_` and `-`.
@@ -74,7 +74,7 @@ public interface QueryFlag {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public class FlagBuilder internal constructor() {
     private var parser: (FlagInput) -> Res<QueryPart, String> = { Res.Err("this flag takes no value") }
     private var suggester: (FlagInput) -> List<String> = { emptyList() }
@@ -120,7 +120,7 @@ public class FlagBuilder internal constructor() {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public fun flag(name: String, build: FlagBuilder.() -> Unit): QueryFlag = FlagBuilder().apply(build).build(name)
 
 /**
@@ -128,7 +128,7 @@ public fun flag(name: String, build: FlagBuilder.() -> Unit): QueryFlag = FlagBu
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface Flags {
     /**
      * Registers [flag] until the addon is disabled.

@@ -1,6 +1,5 @@
 package com.tracel.api.admin
 
-import com.tracel.api.Unstable
 import com.tracel.api.result.Res
 import java.time.Instant
 
@@ -9,7 +8,6 @@ import java.time.Instant
  *
  * @since 1.0.x
  */
-@Unstable
 public interface MigrationSource {
     /**
      * Where it lives, as the admin should read it.
@@ -22,7 +20,6 @@ public interface MigrationSource {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class MigrationOutlook(
     /**
      * Rows still to read.
@@ -40,7 +37,6 @@ public data class MigrationOutlook(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class MigrationOutcome(
     public val stopped: Boolean,
     public val tookMillis: Long,
@@ -58,7 +54,6 @@ public data class MigrationOutcome(
  *
  * @since 1.0.x
  */
-@Unstable
 public interface Migration {
     /**
      * The `CoreProtect` database on this server, or [AdminError.NoSource].

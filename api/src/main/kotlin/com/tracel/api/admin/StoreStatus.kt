@@ -1,6 +1,5 @@
 package com.tracel.api.admin
 
-import com.tracel.api.Unstable
 import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
@@ -12,7 +11,6 @@ import java.time.Instant
  *
  * @since 1.0.x
  */
-@Unstable
 public data class AutoPurgeStatus(
     /**
      * Whether it runs at all.
@@ -40,7 +38,6 @@ public data class AutoPurgeStatus(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class StoreStatus(
     /**
      * When this was read.

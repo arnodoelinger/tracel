@@ -3,7 +3,6 @@
 
 package com.tracel.api.paper
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.addon.BlockBatch
 import com.tracel.api.history.History
@@ -36,7 +35,6 @@ import kotlin.time.Duration
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.read(
     block: Block,
     last: Duration? = null,
@@ -54,7 +52,6 @@ public fun HistoryReads.read(
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.read(
     world: World,
     last: Duration? = null,
@@ -72,7 +69,6 @@ public fun HistoryReads.read(
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun HistoryReads.lastTouched(block: Block): Res<Actor, HistoryReadError> = lastTouched(block.place)
 
 /**
@@ -80,7 +76,6 @@ public suspend fun HistoryReads.lastTouched(block: Block): Res<Actor, HistoryRea
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
 
 /**
@@ -88,7 +83,6 @@ public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun HistoryReads.origin(stack: ItemStack): Res<ItemFlow, HistoryReadError> = origin(kindOf(stack))
 
 /**
@@ -96,7 +90,6 @@ public suspend fun HistoryReads.origin(stack: ItemStack): Res<ItemFlow, HistoryR
  *
  * @since 1.0.x
  */
-@Unstable
 public fun What.Builder.by(player: Player): Unit = by(player.uniqueId)
 
 /**
@@ -104,7 +97,6 @@ public fun What.Builder.by(player: Player): Unit = by(player.uniqueId)
  *
  * @since 1.0.x
  */
-@Unstable
 public fun LoggingRules.logs(world: World, kind: RecordKind): Boolean = logs(world.uid, kind)
 
 /**
@@ -112,7 +104,6 @@ public fun LoggingRules.logs(world: World, kind: RecordKind): Boolean = logs(wor
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun <T> Rollbacks.borrow(world: World, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
     borrow(world.area, block)
 
@@ -121,7 +112,6 @@ public suspend fun <T> Rollbacks.borrow(world: World, block: suspend BorrowedAre
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Scrubbing.scrub(
     player: Player,
     where: LookupArea,
@@ -141,7 +131,6 @@ public suspend fun Scrubbing.scrub(
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Attribution.set(block: Block, data: BlockData, by: Actor? = null): Res<Unit, WriteError> =
     block.place.set(data.asString, by)
 
@@ -150,7 +139,6 @@ public suspend fun Attribution.set(block: Block, data: BlockData, by: Actor? = n
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Attribution.give(player: Player, stack: ItemStack, by: Actor? = null): Res<Int, WriteError> =
     give(player.uniqueId, stack.game, by)
 
@@ -159,6 +147,5 @@ public suspend fun Attribution.give(player: Player, stack: ItemStack, by: Actor?
  *
  * @since 1.0.x
  */
-@Unstable
 public fun BlockBatch.block(block: Block, before: BlockData, after: BlockData): Unit =
     block(block.place, before.asString, after.asString)

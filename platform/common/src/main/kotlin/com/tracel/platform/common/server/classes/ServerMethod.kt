@@ -1,6 +1,6 @@
 package com.tracel.platform.common.server.classes
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 
 /**
  * Server methods the section paste calls, by name.

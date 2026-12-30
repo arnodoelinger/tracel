@@ -1,6 +1,5 @@
 package com.tracel.api.admin
 
-import com.tracel.api.Unstable
 import java.nio.file.Path
 import java.time.Instant
 import java.util.*
@@ -12,7 +11,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public enum class PurgeCategory {
     /**
      * Block and entity changes in the world.
@@ -42,7 +40,6 @@ public enum class PurgeCategory {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class PurgeRequest(
     public val categories: Set<PurgeCategory> = PurgeCategory.entries.toSet(),
     public val before: Instant? = null,
@@ -63,7 +60,6 @@ public data class PurgeRequest(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class PurgeTally(
     public val total: Long,
     public val matched: Long,
@@ -76,7 +72,6 @@ public data class PurgeTally(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class PurgeReport(
     public val tallies: Map<PurgeCategory, PurgeTally>,
     public val oldest: Instant?,
@@ -103,7 +98,6 @@ public data class PurgeReport(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class PurgeSummary(
     public val rows: Long,
     public val bytes: Long,
@@ -116,7 +110,6 @@ public data class PurgeSummary(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class Snapshot(public val name: String, public val file: Path, public val bytes: Long)
 
 /**
@@ -124,7 +117,6 @@ public data class Snapshot(public val name: String, public val file: Path, publi
  *
  * @since 1.0.x
  */
-@Unstable
 public data class TransferSummary(
     public val rows: Long,
     public val bytes: Long,
@@ -138,7 +130,6 @@ public data class TransferSummary(
  *
  * @since 1.0.x
  */
-@Unstable
 public interface ImportControl {
     /**
      * Whether the admin asked to stop.

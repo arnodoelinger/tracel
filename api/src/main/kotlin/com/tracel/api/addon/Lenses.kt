@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.item.GameItem
 import com.tracel.api.world.NamespacedName
 
@@ -13,7 +13,7 @@ import com.tracel.api.world.NamespacedName
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface BlockLens {
     /**
      * The custom block [state], as `minecraft:note_block[note=3]`, stands for, or `null` for a plain one.
@@ -38,7 +38,7 @@ public interface BlockLens {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface ItemLens {
     /**
      * The custom item [item] is, or `null` for a plain one.
@@ -51,7 +51,7 @@ public interface ItemLens {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface Lenses {
     /**
      * Registers [lens] until the addon is disabled.

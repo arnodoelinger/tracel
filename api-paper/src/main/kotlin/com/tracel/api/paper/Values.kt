@@ -3,7 +3,6 @@
 
 package com.tracel.api.paper
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.actor.PlayerMode
 import com.tracel.api.item.GameItem
@@ -23,7 +22,6 @@ import org.bukkit.inventory.ItemStack
  *
  * @since 1.0.x
  */
-@Unstable
 public val Block.place: BlockPlace get() = BlockPlace(
     world = world.uid,
     x = x,
@@ -36,7 +34,6 @@ public val Block.place: BlockPlace get() = BlockPlace(
  *
  * @since 1.0.x
  */
-@Unstable
 public val Location.place: BlockPlace?
     get() = world?.let { world ->
         BlockPlace(
@@ -52,7 +49,6 @@ public val Location.place: BlockPlace?
  *
  * @since 1.0.x
  */
-@Unstable
 public val Block.area: LookupArea get() = LookupArea.of(place)
 
 /**
@@ -60,7 +56,6 @@ public val Block.area: LookupArea get() = LookupArea.of(place)
  *
  * @since 1.0.x
  */
-@Unstable
 public val World.area: LookupArea get() = LookupArea.World(uid)
 
 /**
@@ -68,7 +63,6 @@ public val World.area: LookupArea get() = LookupArea.World(uid)
  *
  * @since 1.0.x
  */
-@Unstable
 public val Server.area: LookupArea get() = LookupArea.Server
 
 /**
@@ -76,7 +70,6 @@ public val Server.area: LookupArea get() = LookupArea.Server
  *
  * @since 1.0.x
  */
-@Unstable
 public val Entity.actor: Actor get() = if (this is Player) Actor.Player(uniqueId) else Actor.Entity(uniqueId)
 
 /**
@@ -84,7 +77,6 @@ public val Entity.actor: Actor get() = if (this is Player) Actor.Player(uniqueId
  *
  * @since 1.0.x
  */
-@Unstable
 public val ItemStack.game: GameItem get() = GameItem(this)
 
 /**
@@ -92,7 +84,6 @@ public val ItemStack.game: GameItem get() = GameItem(this)
  *
  * @since 1.0.x
  */
-@Unstable
 public val GameItem.stack: ItemStack get() = native as ItemStack
 
 /**
@@ -100,7 +91,6 @@ public val GameItem.stack: ItemStack get() = native as ItemStack
  *
  * @since 1.0.x
  */
-@Unstable
 public val PlayerMode.game: GameMode get() = when (this) {
     PlayerMode.SURVIVAL -> GameMode.SURVIVAL
     PlayerMode.CREATIVE -> GameMode.CREATIVE

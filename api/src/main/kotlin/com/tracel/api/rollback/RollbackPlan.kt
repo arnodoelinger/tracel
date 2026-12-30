@@ -1,6 +1,5 @@
 package com.tracel.api.rollback
 
-import com.tracel.api.Unstable
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import java.time.Instant
@@ -10,7 +9,6 @@ import java.time.Instant
  *
  * @since 1.0.x
  */
-@Unstable
 public interface RollbackPlan {
     /**
      * Block and entity steps it takes.
@@ -90,7 +88,6 @@ public interface RollbackPlan {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class BeyondHistory(
     public val began: Instant,
     public val blocks: Int,
@@ -103,7 +100,6 @@ public data class BeyondHistory(
  *
  * @since 1.0.x
  */
-@Unstable
 public data class ItemBalance(public val taken: Int, public val unmade: Int, public val minted: Int)
 
 /**
@@ -114,5 +110,4 @@ public data class ItemBalance(public val taken: Int, public val unmade: Int, pub
  *
  * @since 1.0.x
  */
-@Unstable
 public data class PlannedBlock(public val place: BlockPlace, public val becomes: String, public val was: String)

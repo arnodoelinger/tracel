@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.history.RecordKind
 
 /**
@@ -11,7 +11,7 @@ import com.tracel.api.history.RecordKind
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented
@@ -27,7 +27,7 @@ public annotation class OnRecord(
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented
@@ -39,7 +39,7 @@ public annotation class OnRollbackStarted
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented
@@ -50,7 +50,7 @@ public annotation class OnRollbackFinished
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented
@@ -64,7 +64,7 @@ public annotation class OnUndo
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 @MustBeDocumented

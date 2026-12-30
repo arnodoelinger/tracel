@@ -1,6 +1,5 @@
 package com.tracel.api.rollback
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.NamespacedName
@@ -13,7 +12,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface RollbackError {
     /**
      * The connection was closed or the plugin disabled.

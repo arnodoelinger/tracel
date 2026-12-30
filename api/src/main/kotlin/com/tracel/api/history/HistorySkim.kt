@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.internal.async
 import com.tracel.api.result.Res
 import java.util.concurrent.CompletableFuture
@@ -13,7 +12,6 @@ import java.util.concurrent.CompletableFuture
  *
  * @since 1.0.x
  */
-@Unstable
 public interface HistorySkim {
     /**
      * The next rows down, or `null` after the last. After an error, start a new one.
@@ -35,7 +33,6 @@ public interface HistorySkim {
  *
  * @since 1.0.x
  */
-@Unstable
 public class SkimPage(
     public val size: Int,
     private val millis: LongArray,

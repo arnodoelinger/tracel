@@ -3,7 +3,6 @@
 
 package com.tracel.api.mod
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.actor.PlayerMode
 import com.tracel.api.item.GameItem
@@ -28,7 +27,6 @@ private val ids = ConcurrentHashMap<ResourceKey<Level>, UUID>()
  *
  * @since 1.0.x
  */
-@Unstable
 public val ServerLevel.id: UUID
     get() = ids.computeIfAbsent(dimension()) { UUID.nameUUIDFromBytes("${it.identifier()}".toByteArray()) }
 
@@ -37,7 +35,6 @@ public val ServerLevel.id: UUID
  *
  * @since 1.0.x
  */
-@Unstable
 public fun ServerLevel.place(at: BlockPos): BlockPlace = BlockPlace(
     world = id,
     x = at.x,
@@ -50,7 +47,6 @@ public fun ServerLevel.place(at: BlockPos): BlockPlace = BlockPlace(
  *
  * @since 1.0.x
  */
-@Unstable
 public val ServerLevel.area: LookupArea get() = LookupArea.World(id)
 
 /**
@@ -58,7 +54,6 @@ public val ServerLevel.area: LookupArea get() = LookupArea.World(id)
  *
  * @since 1.0.x
  */
-@Unstable
 public val MinecraftServer.area: LookupArea get() = LookupArea.Server
 
 /**
@@ -66,7 +61,6 @@ public val MinecraftServer.area: LookupArea get() = LookupArea.Server
  *
  * @since 1.0.x
  */
-@Unstable
 public val Entity.actor: Actor get() = if (this is ServerPlayer) Actor.Player(uuid) else Actor.Entity(uuid)
 
 /**
@@ -74,7 +68,6 @@ public val Entity.actor: Actor get() = if (this is ServerPlayer) Actor.Player(uu
  *
  * @since 1.0.x
  */
-@Unstable
 public val ItemStack.game: GameItem get() = GameItem(this)
 
 /**
@@ -82,7 +75,6 @@ public val ItemStack.game: GameItem get() = GameItem(this)
  *
  * @since 1.0.x
  */
-@Unstable
 public val GameItem.stack: ItemStack get() = native as ItemStack
 
 /**
@@ -90,7 +82,6 @@ public val GameItem.stack: ItemStack get() = native as ItemStack
  *
  * @since 1.0.x
  */
-@Unstable
 public val PlayerMode.game: GameType
     get() = when (this) {
         PlayerMode.SURVIVAL -> GameType.SURVIVAL

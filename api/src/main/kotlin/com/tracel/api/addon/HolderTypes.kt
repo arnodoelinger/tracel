@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.item.GameItem
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.world.BlockPlace
@@ -27,7 +27,7 @@ import com.tracel.api.world.NamespacedName
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface ItemHolderType<I : Any> {
     /**
      * What it is called; its namespace is the addon's ID.
@@ -66,7 +66,7 @@ public interface ItemHolderType<I : Any> {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface RegisteredHolder<I : Any> {
     /**
      * What was registered.
@@ -89,7 +89,7 @@ public interface RegisteredHolder<I : Any> {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface HolderTypes {
     /**
      * Registers [type] until the addon is disabled.

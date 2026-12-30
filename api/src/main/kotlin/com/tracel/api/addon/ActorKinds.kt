@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.actor.Actor
 import com.tracel.api.world.NamespacedName
 
@@ -9,7 +9,7 @@ import com.tracel.api.world.NamespacedName
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface ActorKind {
     /**
      * What it is called; its namespace is the addon's ID.
@@ -27,7 +27,7 @@ public interface ActorKind {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface RegisteredActorKind {
     /**
      * What was registered.
@@ -45,7 +45,7 @@ public interface RegisteredActorKind {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface ActorKinds {
     /**
      * Registers [kind] until the addon is disabled.

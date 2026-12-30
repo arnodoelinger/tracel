@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 
 /**
  * Optional lifecycle hooks of an [Addon].
@@ -9,7 +9,7 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface TracelAddon {
     /**
      * The addon was enabled.

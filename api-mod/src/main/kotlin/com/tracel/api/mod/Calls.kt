@@ -3,7 +3,6 @@
 
 package com.tracel.api.mod
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.addon.BlockBatch
 import com.tracel.api.history.History
@@ -37,7 +36,6 @@ import kotlin.time.Duration
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.read(
     world: ServerLevel,
     at: BlockPos,
@@ -56,7 +54,6 @@ public fun HistoryReads.read(
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.read(
     world: ServerLevel,
     last: Duration? = null,
@@ -74,7 +71,6 @@ public fun HistoryReads.read(
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun HistoryReads.lastTouched(world: ServerLevel, at: BlockPos): Res<Actor, HistoryReadError> =
     lastTouched(world.place(at))
 
@@ -83,7 +79,6 @@ public suspend fun HistoryReads.lastTouched(world: ServerLevel, at: BlockPos): R
  *
  * @since 1.0.x
  */
-@Unstable
 public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
 
 /**
@@ -91,7 +86,6 @@ public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun HistoryReads.origin(stack: ItemStack): Res<ItemFlow, HistoryReadError> = origin(kindOf(stack))
 
 /**
@@ -99,7 +93,6 @@ public suspend fun HistoryReads.origin(stack: ItemStack): Res<ItemFlow, HistoryR
  *
  * @since 1.0.x
  */
-@Unstable
 public fun What.Builder.by(player: ServerPlayer): Unit = by(player.uuid)
 
 /**
@@ -107,7 +100,6 @@ public fun What.Builder.by(player: ServerPlayer): Unit = by(player.uuid)
  *
  * @since 1.0.x
  */
-@Unstable
 public fun LoggingRules.logs(world: ServerLevel, kind: RecordKind): Boolean = logs(world.id, kind)
 
 /**
@@ -115,7 +107,6 @@ public fun LoggingRules.logs(world: ServerLevel, kind: RecordKind): Boolean = lo
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun <T> Rollbacks.borrow(world: ServerLevel, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> =
     borrow(world.area, block)
 
@@ -124,7 +115,6 @@ public suspend fun <T> Rollbacks.borrow(world: ServerLevel, block: suspend Borro
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Scrubbing.scrub(
     player: ServerPlayer,
     where: LookupArea,
@@ -144,7 +134,6 @@ public suspend fun Scrubbing.scrub(
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Attribution.set(
     world: ServerLevel,
     at: BlockPos,
@@ -157,7 +146,6 @@ public suspend fun Attribution.set(
  *
  * @since 1.0.x
  */
-@Unstable
 public suspend fun Attribution.give(player: ServerPlayer, stack: ItemStack, by: Actor? = null): Res<Int, WriteError> =
     give(player.uuid, stack.game, by)
 
@@ -166,7 +154,6 @@ public suspend fun Attribution.give(player: ServerPlayer, stack: ItemStack, by: 
  *
  * @since 1.0.x
  */
-@Unstable
 public fun BlockBatch.block(
     world: ServerLevel,
     at: BlockPos,

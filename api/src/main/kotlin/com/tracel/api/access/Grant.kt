@@ -1,6 +1,5 @@
 package com.tracel.api.access
 
-import com.tracel.api.Unstable
 
 /**
  * What a plugin may do beyond reading. Every plugin holds every grant until
@@ -17,7 +16,6 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
 public enum class Grant(public val configName: String) {
     /**
      * Roll back, preview and undo, and borrow an area while doing it.

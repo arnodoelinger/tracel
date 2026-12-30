@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.access.AccessError
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.result.Res
@@ -13,7 +13,7 @@ import com.tracel.api.result.Res
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface AddonContext {
     /**
      * Addon ID.

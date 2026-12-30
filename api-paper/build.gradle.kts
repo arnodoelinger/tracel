@@ -3,12 +3,6 @@ plugins {
     `maven-publish`
 }
 
-kotlin {
-    compilerOptions {
-        optIn.add("com.tracel.api.Unstable")
-    }
-}
-
 java {
     withSourcesJar()
 }

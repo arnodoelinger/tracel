@@ -1,6 +1,5 @@
 package com.tracel.api.world
 
-import com.tracel.api.Unstable
 import java.util.*
 
 /**
@@ -13,7 +12,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public data class BlockPlace(public val world: UUID, public val x: Int, public val y: Int, public val z: Int) {
     /**
      * The box of blocks within [radius] of this place.

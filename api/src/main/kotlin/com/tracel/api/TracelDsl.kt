@@ -5,7 +5,6 @@ package com.tracel.api
  *
  * @since 1.0.x
  */
-@Unstable
 @DslMarker
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS)

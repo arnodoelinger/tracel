@@ -1,6 +1,6 @@
 package com.tracel.platform.common.server.classes
 
-import com.tracel.api.Unstable
+import com.tracel.annotations.Unstable
 
 /**
  * Server fields the section paste reads, by name.

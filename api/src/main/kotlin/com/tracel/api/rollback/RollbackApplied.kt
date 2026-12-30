@@ -1,13 +1,11 @@
 package com.tracel.api.rollback
 
-import com.tracel.api.Unstable
 
 /**
  * A rollback that ran. [Rollbacks.undo] with its [job] takes it back.
  *
  * @since 1.0.x
  */
-@Unstable
 public interface RollbackApplied {
     /**
      * The job, for [Rollbacks.undo], good after a restart too.
@@ -65,7 +63,6 @@ public interface RollbackApplied {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class RollbackUndone(
     public val job: RollbackJobId,
     public val changed: Int,

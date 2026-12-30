@@ -1,6 +1,6 @@
 package com.tracel.api.addon
 
-import com.tracel.api.Unstable
+import com.tracel.api.Experimental
 import com.tracel.api.actor.Actor
 import com.tracel.api.rollback.RollbackJobId
 import net.kyori.adventure.text.Component
@@ -11,7 +11,7 @@ import net.kyori.adventure.text.Component
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public data class RollbackJob(
     /**
      * Counts rollbacks since `Tracel` started. Tells two apart, nothing more;
@@ -35,7 +35,7 @@ public data class RollbackJob(
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public sealed interface RollbackOutcome {
     /**
      * It ran as rollback [job], for `Rollbacks.undo`.
@@ -64,7 +64,7 @@ public sealed interface RollbackOutcome {
  *
  * @since 1.0.x
  */
-@Unstable
+@Experimental
 public interface InspectLines {
     /**
      * Adds [line] at the end.

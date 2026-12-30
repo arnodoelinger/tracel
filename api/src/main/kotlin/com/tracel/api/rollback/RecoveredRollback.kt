@@ -1,6 +1,5 @@
 package com.tracel.api.rollback
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.ItemHolder
 
@@ -10,7 +9,6 @@ import com.tracel.api.item.ItemHolder
  *
  * @since 1.0.x
  */
-@Unstable
 public data class RecoveredRollback(
     /**
      * The rollback or undo that was cut short.

@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.world.LookupArea
 import java.time.Instant
 import java.util.function.Consumer
@@ -10,7 +9,6 @@ import java.util.function.Consumer
  *
  * @since 1.0.x
  */
-@Unstable
 public data class HistoryQuery(
     public val area: LookupArea = LookupArea.Server,
     public val since: Instant? = null,

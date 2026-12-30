@@ -1,6 +1,5 @@
 package com.tracel.api.write
 
-import com.tracel.api.Unstable
 import com.tracel.api.result.Res
 
 /**
@@ -8,7 +7,6 @@ import com.tracel.api.result.Res
  *
  * @since 1.0.x
  */
-@Unstable
 public interface QuietWrites {
     /**
      * Runs [action] on this thread with logging off for what it does to the world.

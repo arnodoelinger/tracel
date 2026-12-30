@@ -1,6 +1,5 @@
 package com.tracel.api.item
 
-import com.tracel.api.Unstable
 
 /**
  * What makes two stacks the same item.
@@ -14,7 +13,6 @@ import com.tracel.api.Unstable
  *
  * @since 1.0.x
  */
-@Unstable
 public data class ItemKind(public val material: String, public val variant: String? = null) {
     override fun toString(): String = if (variant == null) material else "$material#$variant"
 

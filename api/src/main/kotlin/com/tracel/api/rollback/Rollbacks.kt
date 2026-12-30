@@ -1,6 +1,5 @@
 package com.tracel.api.rollback
 
-import com.tracel.api.Unstable
 import com.tracel.api.history.What
 import com.tracel.api.history.ago
 import com.tracel.api.internal.async
@@ -29,7 +28,6 @@ import java.time.Duration as JavaDuration
  *
  * @since 1.0.x
  */
-@Unstable
 public interface Rollbacks {
     /**
      * Runs [block] with [area] borrowed: until it ends no other rollback or undo runs, not even one a
@@ -114,7 +112,6 @@ public interface Rollbacks {
  *
  * @since 1.0.x
  */
-@Unstable
 public interface BorrowedArea {
     /**
      * What is borrowed.
@@ -146,7 +143,6 @@ public interface BorrowedArea {
  *
  * @since 1.0.x
  */
-@Unstable
 public data class UndoPreview(
     public val job: RollbackJobId,
     public val entityTypes: Map<NamespacedName, Int>,

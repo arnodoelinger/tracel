@@ -1,6 +1,5 @@
 package com.tracel.api.world
 
-import com.tracel.api.Unstable
 import java.util.*
 
 /**
@@ -10,7 +9,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface LookupArea {
     /**
      * The world it lies in, or `null` for [Server].

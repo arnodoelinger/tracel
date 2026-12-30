@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-import com.tracel.api.Unstable
 import com.tracel.api.actor.PlayerMode
 import com.tracel.api.world.NamespacedName
 import java.time.Instant
@@ -13,7 +12,6 @@ import java.util.*
  *
  * @since 1.0.x
  */
-@Unstable
 public interface ActorFacts {
     /**
      * Reads what is not known yet about the players and mobs among the actors

@@ -1,6 +1,5 @@
 package com.tracel.api.admin
 
-import com.tracel.api.Unstable
 import java.nio.file.Path
 
 /**
@@ -8,7 +7,6 @@ import java.nio.file.Path
  *
  * @since 1.0.x
  */
-@Unstable
 public sealed interface AdminError {
     /**
      * A purge, import or migration is running already, or a rollback holds what it needs.
