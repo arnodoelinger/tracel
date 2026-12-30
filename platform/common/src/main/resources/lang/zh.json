@@ -818,10 +818,12 @@
   "tp": {
     "failed": "<red>✘ 传送失败！</red>",
     "reason": {
-      "no_world": "该世界未加载"
+      "no_world": "该世界未加载",
+      "outside_border": "该位置在世界边界之外"
     },
     "hint": {
-      "no_world": "先加载该世界，再点一次"
+      "no_world": "先加载该世界，再点一次",
+      "outside_border": "扩大世界边界后再点击一次"
     }
   },
   "change": {

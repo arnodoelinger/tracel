@@ -18,6 +18,7 @@ import com.tracel.platform.common.command.preset.PresetStore
 import com.tracel.platform.common.command.rollback.RollbackDesk
 import com.tracel.platform.common.command.scrub.ScrubDesk
 import com.tracel.platform.common.command.statusCommand
+import com.tracel.platform.common.command.Teleported
 import com.tracel.platform.common.command.tpCommand
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.GameServer
@@ -142,7 +143,7 @@ class TracelMod(private val loader: Loader) {
                 seeing.branch,
                 seeing.peek,
                 inspectCommand { caller -> runtime?.inspecting?.inspector?.toggle(caller) == true },
-                tpCommand { caller, place -> runtime?.gameServer?.teleport(caller, place) == true },
+                tpCommand { caller, place -> runtime?.gameServer?.teleport(caller, place) ?: Teleported.NO_WORLD },
                 RollbackCommand(
                     scope = scope,
                     desk = late<RollbackDesk> { runtime?.rollbackDesk },

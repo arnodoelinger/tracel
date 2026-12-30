@@ -818,10 +818,12 @@
   "tp": {
     "failed": "<red>✘ Teleport failed!</red>",
     "reason": {
-      "no_world": "that world is not loaded"
+      "no_world": "that world is not loaded",
+      "outside_border": "that place is outside the world border"
     },
     "hint": {
-      "no_world": "loading that world, then clicking again"
+      "no_world": "loading that world, then clicking again",
+      "outside_border": "moving the border out, then clicking again"
     }
   },
   "change": {
