@@ -6,6 +6,8 @@ import com.tracel.engine.common.io.logOf
 import com.tracel.engine.common.io.reason
 import com.tracel.engine.common.io.report
 import com.tracel.engine.common.io.Trouble
+import com.tracel.engine.common.io.attempt
+import com.tracel.engine.common.io.failed
 import com.tracel.engine.capture.world.EntityCaptureQueue
 import com.tracel.engine.store.admin.StoreAdmin
 import com.tracel.engine.store.admin.WritesStop
@@ -93,7 +95,11 @@ public object StorageGuard {
         while (isActive) {
             delay(GUARD_CHECK_MILLIS.milliseconds)
             val stop = store.writesStopped
-            val damage = if (stop != null || checks++ % FILES_CHECK_EVERY == 0) withContext(Dispatchers.IO) { store.damage() } else null
+            val damage = if (stop != null || checks++ % FILES_CHECK_EVERY == 0) {
+                attempt { withContext(Dispatchers.IO) { store.damage() } }
+                    .onFailure { logOf<StorageGuard>().failed("Could not look at the database files", it) }
+                    .getOrNull()
+            } else null
             if (damage != null) logOf<StorageGuard>().report(damage)
             else logOf<StorageGuard>().report(
                 Trouble.TRACEL_DIED,
