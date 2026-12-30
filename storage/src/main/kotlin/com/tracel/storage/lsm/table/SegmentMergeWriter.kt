@@ -87,7 +87,12 @@ internal class SegmentMergeWriter(
      * One memtable, sealed as it stands: a segment for the state in it, and one for each kind of history, filed under
      * the window that is open right now. Flush, recovery and shutdown all mean exactly this.
      */
-    fun seal(table: MemTable, nextId: () -> Long, horizon: Long): List<SegmentFileReader> {
+    fun seal(
+        table: MemTable,
+        nextId: () -> Long,
+        horizon: Long,
+        window: Long = config.windowOf(config.clock()),
+    ): List<SegmentFileReader> {
         val counts = Int2IntOpenHashMap()
         val census = MemTableRun(table)
         census.seek(EMPTY)
@@ -97,7 +102,6 @@ internal class SegmentMergeWriter(
         }
         if (counts.isEmpty()) return emptyList()
 
-        val window = config.windowOf(config.clock())
         return counts.keys.toIntArray().sorted().map { category ->
             val entries = counts.get(category)
             write(

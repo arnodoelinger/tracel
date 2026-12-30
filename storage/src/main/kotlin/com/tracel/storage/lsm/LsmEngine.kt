@@ -332,19 +332,25 @@ class LsmEngine(
                 logs.restartAt(fresh.walId)
                 var last = previous
                 if (keep != null && !keep.isEmpty()) {
-                    val seq = sequence.incrementAndGet()
-                    logs.append(seq, keep)
-                    keep.forEach { key, value ->
-                        check(
-                            fresh.put(
-                                key,
-                                value,
-                                seq
-                            )
-                        ) { "The memtable made for a wipe cannot hold what the wipe keeps." }
+                    val frame = MutationBatch()
+                    var bytes = 0L
+                    fun file() {
+                        val seq = sequence.incrementAndGet()
+                        logs.append(seq, frame)
+                        frame.forEach { key, value ->
+                            check(fresh.put(key, value, seq)) { "The memtable made for a wipe cannot hold what the wipe keeps." }
+                        }
+                        frame.clear()
+                        bytes = 0L
+                        last = seq
                     }
+                    keep.forEach { key, value ->
+                        if (value == null) frame.delete(key) else frame.put(key, value)
+                        bytes += key.size + (value?.size ?: 0)
+                        if (bytes >= WIPE_FRAME_BYTES) file()
+                    }
+                    if (!frame.isEmpty()) file()
                     logs.sync()
-                    last = seq
                 }
                 wipeHook?.invoke()
 
@@ -425,6 +431,12 @@ class LsmEngine(
         }
     }
 
+    private fun sealWindow(): Long {
+        val now = config.windowOf(config.clock())
+        val newest = version.segments.filter { it.meta.isHistory }.maxOfOrNull { it.meta.window } ?: return now
+        return if (newest - now in 1..CLOCK_SLIP_WINDOWS) newest else now
+    }
+
     private fun sealOnShutdown() {
         val pending = buildList {
             if (version.active.entries > 0) add(version.active)
@@ -438,7 +450,7 @@ class LsmEngine(
         }
         // Oldest first: a later segment has to carry the higher ID so it shadows the earlier one
         val written = pending.sortedBy { it.minSequence }
-            .flatMap { segmentWriter.seal(it, { nextFileId++ }, horizon = Long.MAX_VALUE) }
+            .flatMap { segmentWriter.seal(it, { nextFileId++ }, horizon = Long.MAX_VALUE, window = sealWindow()) }
         open += written
         logs.clear()
         install(
@@ -496,7 +508,7 @@ class LsmEngine(
             val ids = LongArrayList()
             try {
                 val readers =
-                    segmentWriter.seal(frozen, { reserveSegmentId().also { ids.add(it) } }, retirement.horizon())
+                    segmentWriter.seal(frozen, { reserveSegmentId().also { ids.add(it) } }, retirement.horizon(), sealWindow())
 
                 lock.withLock {
                     if (closed) {
@@ -909,6 +921,8 @@ class LsmEngine(
 
         private const val FLUSH_WAIT_MILLIS = 2000L
         private const val FLUSH_POLL_MILLIS = 25
+        private const val WIPE_FRAME_BYTES = 4L shl 20
+        private const val CLOCK_SLIP_WINDOWS = 2L
         private const val VERIFY_AFTER_MINUTES = 15L
         private val FULL = listOf("No space left", "not enough space", "quota exceeded")
         private const val MISSING = "the file is missing"
