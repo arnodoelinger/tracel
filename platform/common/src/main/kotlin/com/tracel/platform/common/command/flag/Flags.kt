@@ -65,7 +65,9 @@ internal val FLAGS: List<Flag> = listOf(
         group = FlagGroup.USERS,
         profiles = EVERY,
         offer = { name, typed, lists -> offerList(name, typed, lists.onlinePlayers) { tr("suggest.player", "name" to it) } },
-        read = { list { wanted, not -> copy(users = users + wanted, notUsers = notUsers + not) } },
+        read = {
+            list { wanted, not -> copy(users = users + wanted, notUsers = notUsers + not) }.takeIf { namesSomething() }
+        },
     ),
     Flag(
         names = listOf("a:", "action:"),
@@ -372,6 +374,11 @@ internal class Flag(
 }
 
 internal class Said(val args: ParsedLookupArgs, val name: String, val value: String, val now: Long) {
+    /**
+     * Whether the list holds a name at all, `,` and a lone `!` being none.
+     */
+    fun namesSomething(): Boolean = value.split(',').any { it.removePrefix(NOT).isNotBlank() }
+
     /**
      * `a,b,!c`: what is wanted, and what is not.
      */

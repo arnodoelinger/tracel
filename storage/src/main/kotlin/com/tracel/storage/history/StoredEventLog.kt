@@ -51,10 +51,12 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
         val kindIds = kinds.map { it.ordinal }
         val reader = chrono.reader(this)
 
+        var actors = if (excluded.isEmpty()) IdTest.any else IdTest.none(excluded)
+        if (holderIds.isNotEmpty()) actors = actors and IdTest.of(holderIds)
         val sieve = Sieve(
             since = filter.since ?: Long.MIN_VALUE,
             until = filter.until ?: Long.MAX_VALUE,
-            actors = if (excluded.isEmpty()) IdTest.any else IdTest.none(excluded),
+            actors = actors,
             kinds = IdTest.of(kindIds),
         )
         val found = ArrayList<Found>()
@@ -76,12 +78,6 @@ class StoredEventLog(storage: TracelStorage, chrono: Chrono = Chrono.of(storage)
 
             holderIds.isNotEmpty() && filter.holders.all { it is HolderId.Player } ->
                 for (id in holderIds) found += reader.selectAnywhere(id, sieve.onlyBy(id), Lane.EVENTS)
-
-            holderIds.isNotEmpty() -> found += reader.selectAnywhere(
-                null,
-                Sieve(sieve.since, sieve.until, sieve.actors and IdTest.of(holderIds), sieve.kinds),
-                Lane.EVENTS
-            )
 
             else -> found += reader.selectAnywhere(null, sieve, Lane.EVENTS) {
                 entity == null || it !is EntityCapsule || it.mentions(entity)
