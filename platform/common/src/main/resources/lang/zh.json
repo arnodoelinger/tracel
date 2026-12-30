@@ -341,7 +341,7 @@
       "craft": "合成",
       "block_break": "方块破坏",
       "rollback": "回滚",
-      "involution": "撤销回滚",
+      "undo": "撤销回滚",
       "entity_action": "实体",
       "natural": "自然",
       "plugin": "插件",

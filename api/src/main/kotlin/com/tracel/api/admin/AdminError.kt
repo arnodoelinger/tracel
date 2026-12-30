@@ -25,6 +25,8 @@ public sealed interface AdminError {
 
     /**
      * The file system said no to [folder].
+     *
+     * @property folder the folder that cannot be written or read.
      */
     public data class Denied(public val folder: Path) : AdminError
 
@@ -35,16 +37,20 @@ public sealed interface AdminError {
 
     /**
      * There is no snapshot of that name, and [name] is what was asked for.
+     *
+     * @property name the file name asked for.
      */
     public data class NoSuchFile(public val name: String) : AdminError
 
     /**
      * [name] is not the name of a snapshot in the export directory.
+     *
+     * @property name the name asked for.
      */
     public data class BadName(public val name: String) : AdminError
 
     /**
-     * There is no `CoreProtect` database to move over.
+     * There is no [`CoreProtect`](https://github.com/PlayPro/CoreProtect) database to move over.
      */
     public data object NoSource : AdminError
 
@@ -56,6 +62,8 @@ public sealed interface AdminError {
 
     /**
      * It broke, and [message] says how.
+     *
+     * @property message what the failure says.
      */
     public data class Failed(public val message: String) : AdminError
 }

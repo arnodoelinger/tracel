@@ -35,6 +35,8 @@ public sealed interface ScrubError {
 
     /**
      * History could not be read, and [error] says why.
+     *
+     * @property error why the read failed.
      */
     public data class Unreadable(public val error: HistoryReadError) : ScrubError
 }

@@ -1,7 +1,7 @@
 package com.tracel.platform.common.lookup
 
 import com.tracel.api.history.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.lookup.line.LineStack
 import com.tracel.platform.common.lookup.line.LoggedLine
@@ -51,8 +51,8 @@ internal class LookupPass(
         var ended = false
         while (units.size < batch) {
             when (val got = feed.next()) {
-                is Res.Err -> return got.error
-                is Res.Ok -> {
+                is Result.Error -> return got.error
+                is Result.Ok -> {
                     val unit = got.value
                     if (unit == null) {
                         ended = true

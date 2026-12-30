@@ -2,7 +2,7 @@ package com.tracel.platform.common.api.addon
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.addon.AddonRecorder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
@@ -31,5 +31,5 @@ public interface AddonWrites {
         text: String,
         by: Actor?,
         at: BlockPlace?,
-    ): Res<Unit, WriteError>
+    ): Result<Unit, WriteError>
 }

@@ -6,7 +6,7 @@ public abstract interface annotation class com/tracel/api/Internal : java/lang/a
 
 public final class com/tracel/api/Tracel {
 	public static final field INSTANCE Lcom/tracel/api/Tracel;
-	public static final fun connect (Ljava/lang/Object;)Lcom/tracel/api/result/Res;
+	public static final fun connect (Ljava/lang/Object;)Lcom/tracel/api/result/Result;
 	public static final fun getReads ()Lcom/tracel/api/history/HistoryReads;
 	public static final fun isAvailable ()Z
 	public static final fun onReady (Ljava/lang/Runnable;)V
@@ -94,14 +94,14 @@ public final class com/tracel/api/access/Grant$Companion {
 
 public abstract interface class com/tracel/api/access/TracelConnection : java/lang/AutoCloseable {
 	public abstract fun close ()V
-	public abstract fun getAdmin ()Lcom/tracel/api/result/Res;
-	public abstract fun getAttribution ()Lcom/tracel/api/result/Res;
+	public abstract fun getAdmin ()Lcom/tracel/api/result/Result;
+	public abstract fun getAttribution ()Lcom/tracel/api/result/Result;
 	public abstract fun getGrants ()Ljava/util/Set;
 	public abstract fun getLogging ()Lcom/tracel/api/history/LoggingRules;
 	public abstract fun getPlugin ()Ljava/lang/String;
-	public abstract fun getQuiet ()Lcom/tracel/api/result/Res;
+	public abstract fun getQuiet ()Lcom/tracel/api/result/Result;
 	public abstract fun getReads ()Lcom/tracel/api/history/HistoryReads;
-	public abstract fun getRollbacks ()Lcom/tracel/api/result/Res;
+	public abstract fun getRollbacks ()Lcom/tracel/api/result/Result;
 	public abstract fun getScrubbing ()Lcom/tracel/api/scrub/Scrubbing;
 	public abstract fun isOpen ()Z
 }
@@ -208,8 +208,8 @@ public abstract interface class com/tracel/api/addon/AddonContext {
 	public abstract fun getHolders ()Lcom/tracel/api/addon/HolderTypes;
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getLenses ()Lcom/tracel/api/addon/Lenses;
-	public abstract fun getRecorder ()Lcom/tracel/api/result/Res;
-	public abstract fun getReversibles ()Lcom/tracel/api/result/Res;
+	public abstract fun getRecorder ()Lcom/tracel/api/result/Result;
+	public abstract fun getReversibles ()Lcom/tracel/api/result/Result;
 	public abstract fun own (Ljava/lang/AutoCloseable;)Ljava/lang/AutoCloseable;
 }
 
@@ -330,7 +330,7 @@ public abstract interface annotation class com/tracel/api/addon/OnUndo : java/la
 public abstract interface class com/tracel/api/addon/QueryFlag {
 	public abstract fun getDescription ()Ljava/lang/String;
 	public abstract fun getName ()Ljava/lang/String;
-	public abstract fun parse (Lcom/tracel/api/addon/FlagInput;)Lcom/tracel/api/result/Res;
+	public abstract fun parse (Lcom/tracel/api/addon/FlagInput;)Lcom/tracel/api/result/Result;
 	public abstract fun suggest (Lcom/tracel/api/addon/FlagInput;)Ljava/util/List;
 }
 
@@ -593,7 +593,7 @@ public abstract interface class com/tracel/api/admin/ImportControl {
 }
 
 public abstract interface class com/tracel/api/admin/Migration {
-	public abstract fun locate ()Lcom/tracel/api/result/Res;
+	public abstract fun locate ()Lcom/tracel/api/result/Result;
 	public abstract fun outlook (Lcom/tracel/api/admin/MigrationSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun run (Lcom/tracel/api/admin/MigrationSource;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun run$default (Lcom/tracel/api/admin/Migration;Lcom/tracel/api/admin/MigrationSource;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -877,7 +877,6 @@ public final class com/tracel/api/history/CauseKind : java/lang/Enum {
 	public static final field FLUID Lcom/tracel/api/history/CauseKind;
 	public static final field GROWTH Lcom/tracel/api/history/CauseKind;
 	public static final field HOPPER Lcom/tracel/api/history/CauseKind;
-	public static final field INVOLUTION Lcom/tracel/api/history/CauseKind;
 	public static final field LIGHTNING Lcom/tracel/api/history/CauseKind;
 	public static final field MACHINE Lcom/tracel/api/history/CauseKind;
 	public static final field NATURAL Lcom/tracel/api/history/CauseKind;
@@ -888,6 +887,7 @@ public final class com/tracel/api/history/CauseKind : java/lang/Enum {
 	public static final field PROJECTILE Lcom/tracel/api/history/CauseKind;
 	public static final field ROLLBACK Lcom/tracel/api/history/CauseKind;
 	public static final field TOTEM Lcom/tracel/api/history/CauseKind;
+	public static final field UNDO Lcom/tracel/api/history/CauseKind;
 	public static final field UNKNOWN Lcom/tracel/api/history/CauseKind;
 	public static final field UNSEEN Lcom/tracel/api/history/CauseKind;
 	public static final field WEAR Lcom/tracel/api/history/CauseKind;
@@ -1031,8 +1031,8 @@ public abstract interface class com/tracel/api/history/History {
 	public abstract fun page (Lcom/tracel/api/history/HistoryCursor;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun page$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun pageAsync (Lcom/tracel/api/history/HistoryCursor;I)Ljava/util/concurrent/CompletableFuture;
-	public abstract fun skim (Lcom/tracel/api/history/HistoryCursor;)Lcom/tracel/api/history/HistorySkim;
-	public static synthetic fun skim$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILjava/lang/Object;)Lcom/tracel/api/history/HistorySkim;
+	public abstract fun scan (Lcom/tracel/api/history/HistoryCursor;)Lcom/tracel/api/history/HistoryScan;
+	public static synthetic fun scan$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILjava/lang/Object;)Lcom/tracel/api/history/HistoryScan;
 }
 
 public final class com/tracel/api/history/History$Companion {
@@ -1042,7 +1042,7 @@ public final class com/tracel/api/history/History$Companion {
 public final class com/tracel/api/history/History$DefaultImpls {
 	public static synthetic fun page$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun pageAsync (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;I)Ljava/util/concurrent/CompletableFuture;
-	public static synthetic fun skim$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILjava/lang/Object;)Lcom/tracel/api/history/HistorySkim;
+	public static synthetic fun scan$default (Lcom/tracel/api/history/History;Lcom/tracel/api/history/HistoryCursor;ILjava/lang/Object;)Lcom/tracel/api/history/HistoryScan;
 }
 
 public final class com/tracel/api/history/HistoryCursor : java/lang/Comparable {
@@ -1075,19 +1075,19 @@ public final class com/tracel/api/history/HistoryPage {
 
 public final class com/tracel/api/history/HistoryQuery {
 	public fun <init> ()V
-	public fun <init> (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/What;)V
-	public synthetic fun <init> (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/What;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;)V
+	public synthetic fun <init> (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/tracel/api/world/LookupArea;
 	public final fun component2 ()Ljava/time/Instant;
 	public final fun component3 ()Ljava/time/Instant;
-	public final fun component4 ()Lcom/tracel/api/history/What;
-	public final fun copy (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/What;)Lcom/tracel/api/history/HistoryQuery;
-	public static synthetic fun copy$default (Lcom/tracel/api/history/HistoryQuery;Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/What;ILjava/lang/Object;)Lcom/tracel/api/history/HistoryQuery;
+	public final fun component4 ()Lcom/tracel/api/history/RecordFilter;
+	public final fun copy (Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;)Lcom/tracel/api/history/HistoryQuery;
+	public static synthetic fun copy$default (Lcom/tracel/api/history/HistoryQuery;Lcom/tracel/api/world/LookupArea;Ljava/time/Instant;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;ILjava/lang/Object;)Lcom/tracel/api/history/HistoryQuery;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArea ()Lcom/tracel/api/world/LookupArea;
 	public final fun getSince ()Ljava/time/Instant;
 	public final fun getUntil ()Ljava/time/Instant;
-	public final fun getWhat ()Lcom/tracel/api/history/What;
+	public final fun getWhat ()Lcom/tracel/api/history/RecordFilter;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public final fun with (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/HistoryQuery;
@@ -1147,12 +1147,12 @@ public abstract interface class com/tracel/api/history/HistoryReads {
 	public abstract fun read (Lcom/tracel/api/history/HistoryQuery;)Lcom/tracel/api/history/History;
 	public fun read (Lcom/tracel/api/world/LookupArea;Ljava/time/Duration;Ljava/util/function/Consumer;)Lcom/tracel/api/history/History;
 	public fun read (Lcom/tracel/api/world/LookupArea;Ljava/util/function/Consumer;)Lcom/tracel/api/history/History;
-	public fun read-hhJSO8g (Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/History;
-	public static synthetic fun read-hhJSO8g$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/tracel/api/history/History;
+	public fun read-hhJSO8g (Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/History;
+	public static synthetic fun read-hhJSO8g$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/tracel/api/history/History;
 	public abstract fun settle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun watch (Lcom/tracel/api/history/HistoryQuery;)Lkotlinx/coroutines/flow/Flow;
-	public fun watch (Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun watch$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public fun watch (Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun watch$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public abstract fun whoTook-BZiP2OM (Lcom/tracel/api/world/BlockPlace;Lcom/tracel/api/item/ItemKind;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun whoTook-BZiP2OM$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/BlockPlace;Lcom/tracel/api/item/ItemKind;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun whoTookAsync (Lcom/tracel/api/world/BlockPlace;Lcom/tracel/api/item/ItemKind;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
@@ -1163,10 +1163,10 @@ public final class com/tracel/api/history/HistoryReads$DefaultImpls {
 	public static fun originAsync (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/item/ItemKind;)Ljava/util/concurrent/CompletableFuture;
 	public static fun read (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Ljava/time/Duration;Ljava/util/function/Consumer;)Lcom/tracel/api/history/History;
 	public static fun read (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Ljava/util/function/Consumer;)Lcom/tracel/api/history/History;
-	public static fun read-hhJSO8g (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/History;
-	public static synthetic fun read-hhJSO8g$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/tracel/api/history/History;
-	public static fun watch (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun watch$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public static fun read-hhJSO8g (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/History;
+	public static synthetic fun read-hhJSO8g$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/tracel/api/history/History;
+	public static fun watch (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun watch$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/LookupArea;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun whoTook-BZiP2OM$default (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/BlockPlace;Lcom/tracel/api/item/ItemKind;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun whoTookAsync (Lcom/tracel/api/history/HistoryReads;Lcom/tracel/api/world/BlockPlace;Lcom/tracel/api/item/ItemKind;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
 }
@@ -1180,13 +1180,13 @@ public abstract interface class com/tracel/api/history/HistoryRecord {
 	public abstract fun getRolledBack ()Ljava/time/Instant;
 }
 
-public abstract interface class com/tracel/api/history/HistorySkim {
+public abstract interface class com/tracel/api/history/HistoryScan {
 	public abstract fun next (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun nextAsync ()Ljava/util/concurrent/CompletableFuture;
 }
 
-public final class com/tracel/api/history/HistorySkim$DefaultImpls {
-	public static fun nextAsync (Lcom/tracel/api/history/HistorySkim;)Ljava/util/concurrent/CompletableFuture;
+public final class com/tracel/api/history/HistoryScan$DefaultImpls {
+	public static fun nextAsync (Lcom/tracel/api/history/HistoryScan;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class com/tracel/api/history/ItemFlow : com/tracel/api/history/HistoryRecord {
@@ -1228,40 +1228,21 @@ public abstract interface class com/tracel/api/history/LoggingRules {
 	public abstract fun logs (Ljava/util/UUID;Lcom/tracel/api/history/RecordKind;)Z
 }
 
-public final class com/tracel/api/history/Reading {
+public final class com/tracel/api/history/ReadSpec {
 	public fun <init> ()V
-	public fun <init> (Ljava/time/Instant;Lcom/tracel/api/history/What;)V
-	public synthetic fun <init> (Ljava/time/Instant;Lcom/tracel/api/history/What;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;)V
+	public synthetic fun <init> (Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getSince ()Ljava/time/Instant;
 	public final fun getUntil ()Ljava/time/Instant;
-	public final fun getWhat ()Lcom/tracel/api/history/What;
+	public final fun getWhat ()Lcom/tracel/api/history/RecordFilter;
 	public final fun setSince (Ljava/time/Instant;)V
 	public final fun setUntil (Ljava/time/Instant;)V
 	public final fun what (Ljava/util/function/Consumer;)V
 	public final synthetic fun what (Lkotlin/jvm/functions/Function1;)V
 }
 
-public final class com/tracel/api/history/RecordKind : java/lang/Enum {
-	public static final field BLOCK Lcom/tracel/api/history/RecordKind;
-	public static final field ENTITY Lcom/tracel/api/history/RecordKind;
-	public static final field EVENT Lcom/tracel/api/history/RecordKind;
-	public static final field ITEM Lcom/tracel/api/history/RecordKind;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/tracel/api/history/RecordKind;
-	public static fun values ()[Lcom/tracel/api/history/RecordKind;
-}
-
-public final class com/tracel/api/history/SkimPage {
-	public fun <init> (I[J[J[ILjava/util/List;)V
-	public final fun getSamples ()Ljava/util/List;
-	public final fun getSize ()I
-	public final fun millis (I)J
-	public final fun sample (I)I
-	public final fun seq (I)J
-}
-
-public final class com/tracel/api/history/What {
-	public static final field Companion Lcom/tracel/api/history/What$Companion;
+public final class com/tracel/api/history/RecordFilter {
+	public static final field Companion Lcom/tracel/api/history/RecordFilter$Companion;
 	public static final field DEFAULT_KINDS Ljava/util/Set;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lcom/tracel/api/item/ItemKind;ZZLjava/util/UUID;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;)V
@@ -1285,8 +1266,8 @@ public final class com/tracel/api/history/What {
 	public final fun component7 ()Ljava/util/Set;
 	public final fun component8 ()Ljava/util/Set;
 	public final fun component9 ()Lcom/tracel/api/item/ItemKind;
-	public final fun copy (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lcom/tracel/api/item/ItemKind;ZZLjava/util/UUID;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;)Lcom/tracel/api/history/What;
-	public static synthetic fun copy$default (Lcom/tracel/api/history/What;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lcom/tracel/api/item/ItemKind;ZZLjava/util/UUID;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/tracel/api/history/What;
+	public final fun copy (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lcom/tracel/api/item/ItemKind;ZZLjava/util/UUID;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;)Lcom/tracel/api/history/RecordFilter;
+	public static synthetic fun copy$default (Lcom/tracel/api/history/RecordFilter;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lcom/tracel/api/item/ItemKind;ZZLjava/util/UUID;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/tracel/api/history/RecordFilter;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActions ()Ljava/util/Set;
 	public final fun getBlockCauses ()Ljava/util/Set;
@@ -1308,15 +1289,15 @@ public final class com/tracel/api/history/What {
 	public final fun getNotMaterials ()Ljava/util/Set;
 	public final fun getText ()Ljava/lang/String;
 	public fun hashCode ()I
-	public static final fun of (Ljava/util/function/Consumer;)Lcom/tracel/api/history/What;
+	public static final fun of (Ljava/util/function/Consumer;)Lcom/tracel/api/history/RecordFilter;
 	public fun toString ()Ljava/lang/String;
-	public final fun with (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/What;
+	public final fun with (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/RecordFilter;
 }
 
-public final class com/tracel/api/history/What$Builder {
+public final class com/tracel/api/history/RecordFilter$Builder {
 	public fun <init> ()V
-	public fun <init> (Lcom/tracel/api/history/What;)V
-	public synthetic fun <init> (Lcom/tracel/api/history/What;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/tracel/api/history/RecordFilter;)V
+	public synthetic fun <init> (Lcom/tracel/api/history/RecordFilter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun actions ([Lcom/tracel/api/history/ActionKind;)V
 	public final fun blockCauses ([Lcom/tracel/api/history/CauseKind;)V
 	public final fun by (Ljava/util/UUID;)V
@@ -1330,7 +1311,7 @@ public final class com/tracel/api/history/What$Builder {
 	public final fun exceptEntityTypes ([Ljava/lang/String;)V
 	public final fun exceptMaterials ([Ljava/lang/String;)V
 	public final fun exceptNatural ()V
-	public final fun getWhat ()Lcom/tracel/api/history/What;
+	public final fun getWhat ()Lcom/tracel/api/history/RecordFilter;
 	public final fun item (Lcom/tracel/api/item/ItemKind;)V
 	public final fun material (Ljava/lang/String;)V
 	public final fun materials ([Ljava/lang/String;)V
@@ -1340,16 +1321,35 @@ public final class com/tracel/api/history/What$Builder {
 	public final fun text (Ljava/lang/String;)V
 }
 
-public final class com/tracel/api/history/What$Companion {
-	public final fun of (Ljava/util/function/Consumer;)Lcom/tracel/api/history/What;
+public final class com/tracel/api/history/RecordFilter$Companion {
+	public final fun of (Ljava/util/function/Consumer;)Lcom/tracel/api/history/RecordFilter;
 }
 
-public final class com/tracel/api/history/WhatKt {
-	public static final fun what (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/What;
+public final class com/tracel/api/history/RecordFilterKt {
+	public static final fun what (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/history/RecordFilter;
+}
+
+public final class com/tracel/api/history/RecordKind : java/lang/Enum {
+	public static final field BLOCK Lcom/tracel/api/history/RecordKind;
+	public static final field ENTITY Lcom/tracel/api/history/RecordKind;
+	public static final field EVENT Lcom/tracel/api/history/RecordKind;
+	public static final field ITEM Lcom/tracel/api/history/RecordKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tracel/api/history/RecordKind;
+	public static fun values ()[Lcom/tracel/api/history/RecordKind;
+}
+
+public final class com/tracel/api/history/ScanPage {
+	public fun <init> (I[J[J[ILjava/util/List;)V
+	public final fun getSamples ()Ljava/util/List;
+	public final fun getSize ()I
+	public final fun millis (I)J
+	public final fun sample (I)I
+	public final fun seq (I)J
 }
 
 public abstract interface class com/tracel/api/internal/ApiBackend {
-	public abstract fun connect (Ljava/lang/Object;Ljava/lang/Class;)Lcom/tracel/api/result/Res;
+	public abstract fun connect (Ljava/lang/Object;Ljava/lang/Class;)Lcom/tracel/api/result/Result;
 	public abstract fun getReads ()Lcom/tracel/api/history/HistoryReads;
 	public abstract fun registerAddon (Ljava/lang/Object;)V
 	public abstract fun session (Ljava/lang/String;)Lcom/tracel/api/TracelSession;
@@ -1538,68 +1538,68 @@ public final class com/tracel/api/item/SourceKind : java/lang/Enum {
 	public static fun values ()[Lcom/tracel/api/item/SourceKind;
 }
 
-public abstract interface class com/tracel/api/result/Res {
-	public fun ifErr (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
-	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
+public abstract interface class com/tracel/api/result/Result {
+	public fun ifError (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
+	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
 }
 
-public final class com/tracel/api/result/Res$DefaultImpls {
-	public static fun ifErr (Lcom/tracel/api/result/Res;Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
-	public static fun ifOk (Lcom/tracel/api/result/Res;Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
+public final class com/tracel/api/result/Result$DefaultImpls {
+	public static fun ifError (Lcom/tracel/api/result/Result;Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
+	public static fun ifOk (Lcom/tracel/api/result/Result;Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
 }
 
-public final class com/tracel/api/result/Res$Err : com/tracel/api/result/Res {
+public final class com/tracel/api/result/Result$Error : com/tracel/api/result/Result {
 	public fun <init> (Ljava/lang/Object;)V
 	public final fun component1 ()Ljava/lang/Object;
-	public final fun copy (Ljava/lang/Object;)Lcom/tracel/api/result/Res$Err;
-	public static synthetic fun copy$default (Lcom/tracel/api/result/Res$Err;Ljava/lang/Object;ILjava/lang/Object;)Lcom/tracel/api/result/Res$Err;
+	public final fun copy (Ljava/lang/Object;)Lcom/tracel/api/result/Result$Error;
+	public static synthetic fun copy$default (Lcom/tracel/api/result/Result$Error;Ljava/lang/Object;ILjava/lang/Object;)Lcom/tracel/api/result/Result$Error;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getError ()Ljava/lang/Object;
 	public fun hashCode ()I
-	public fun ifErr (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
-	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
+	public fun ifError (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
+	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/tracel/api/result/Res$Ok : com/tracel/api/result/Res {
+public final class com/tracel/api/result/Result$Ok : com/tracel/api/result/Result {
 	public fun <init> (Ljava/lang/Object;)V
 	public final fun component1 ()Ljava/lang/Object;
-	public final fun copy (Ljava/lang/Object;)Lcom/tracel/api/result/Res$Ok;
-	public static synthetic fun copy$default (Lcom/tracel/api/result/Res$Ok;Ljava/lang/Object;ILjava/lang/Object;)Lcom/tracel/api/result/Res$Ok;
+	public final fun copy (Ljava/lang/Object;)Lcom/tracel/api/result/Result$Ok;
+	public static synthetic fun copy$default (Lcom/tracel/api/result/Result$Ok;Ljava/lang/Object;ILjava/lang/Object;)Lcom/tracel/api/result/Result$Ok;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ljava/lang/Object;
 	public fun hashCode ()I
-	public fun ifErr (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
-	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Res;
+	public fun ifError (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
+	public fun ifOk (Ljava/util/function/Consumer;)Lcom/tracel/api/result/Result;
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/tracel/api/result/ResKt {
-	public static final fun andThen (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
-	public static final fun errorOrNull (Lcom/tracel/api/result/Res;)Ljava/lang/Object;
-	public static final fun getOrElse (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun getOrNull (Lcom/tracel/api/result/Res;)Ljava/lang/Object;
-	public static final fun isOk (Lcom/tracel/api/result/Res;)Z
-	public static final fun map (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
-	public static final fun mapErr (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
-	public static final fun onErr (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
-	public static final fun onOk (Lcom/tracel/api/result/Res;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
-	public static final fun orThrow (Lcom/tracel/api/result/Res;)Ljava/lang/Object;
-	public static final fun res (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Res;
+public final class com/tracel/api/result/ResultKt {
+	public static final fun andThen (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
+	public static final fun errorOrNull (Lcom/tracel/api/result/Result;)Ljava/lang/Object;
+	public static final fun getOrElse (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun getOrNull (Lcom/tracel/api/result/Result;)Ljava/lang/Object;
+	public static final fun isOk (Lcom/tracel/api/result/Result;)Z
+	public static final fun map (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
+	public static final fun mapError (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
+	public static final fun onError (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
+	public static final fun onOk (Lcom/tracel/api/result/Result;Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
+	public static final fun orThrow (Lcom/tracel/api/result/Result;)Ljava/lang/Object;
+	public static final fun result (Lkotlin/jvm/functions/Function1;)Lcom/tracel/api/result/Result;
 }
 
-public final class com/tracel/api/result/ResScope {
+public final class com/tracel/api/result/ResultScope {
 	public fun <init> ()V
-	public final fun bind (Lcom/tracel/api/result/Res;)Ljava/lang/Object;
+	public final fun bind (Lcom/tracel/api/result/Result;)Ljava/lang/Object;
 	public final fun fail (Ljava/lang/Object;)Ljava/lang/Void;
 	public final fun getEnded ()Z
 	public final fun setEnded (Z)V
 }
 
 public final class com/tracel/api/result/ShortCircuit : java/lang/RuntimeException {
-	public fun <init> (Lcom/tracel/api/result/ResScope;Ljava/lang/Object;)V
+	public fun <init> (Lcom/tracel/api/result/ResultScope;Ljava/lang/Object;)V
 	public final fun getError ()Ljava/lang/Object;
-	public final fun getScope ()Lcom/tracel/api/result/ResScope;
+	public final fun getScope ()Lcom/tracel/api/result/ResultScope;
 }
 
 public final class com/tracel/api/result/TracelException : java/lang/RuntimeException {
@@ -1624,16 +1624,16 @@ public final class com/tracel/api/rollback/BeyondHistory {
 
 public abstract interface class com/tracel/api/rollback/BorrowedArea {
 	public abstract fun getArea ()Lcom/tracel/api/world/LookupArea;
-	public abstract fun rollback (Ljava/time/Instant;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rollback$default (Lcom/tracel/api/rollback/BorrowedArea;Ljava/time/Instant;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun rollback-rnQQ1Ag (JLcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rollback-rnQQ1Ag$default (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun rollback (Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rollback$default (Lcom/tracel/api/rollback/BorrowedArea;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun rollback-rnQQ1Ag (JLcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rollback-rnQQ1Ag$default (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/tracel/api/rollback/BorrowedArea$DefaultImpls {
-	public static synthetic fun rollback$default (Lcom/tracel/api/rollback/BorrowedArea;Ljava/time/Instant;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static fun rollback-rnQQ1Ag (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun rollback-rnQQ1Ag$default (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun rollback$default (Lcom/tracel/api/rollback/BorrowedArea;Ljava/time/Instant;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun rollback-rnQQ1Ag (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rollback-rnQQ1Ag$default (Lcom/tracel/api/rollback/BorrowedArea;JLcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/tracel/api/rollback/ConflictPolicy : java/lang/Enum {
@@ -1922,12 +1922,12 @@ public abstract interface class com/tracel/api/rollback/RollbackPlan {
 
 public final class com/tracel/api/rollback/RollbackSpec {
 	public fun <init> ()V
-	public fun <init> (Lcom/tracel/api/history/What;)V
-	public synthetic fun <init> (Lcom/tracel/api/history/What;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/tracel/api/history/RecordFilter;)V
+	public synthetic fun <init> (Lcom/tracel/api/history/RecordFilter;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getHow ()Lcom/tracel/api/rollback/RollbackSpec$How;
 	public final fun getLook ()Lkotlin/jvm/functions/Function1;
 	public final fun getUntil ()Ljava/time/Instant;
-	public final fun getWhat ()Lcom/tracel/api/history/What;
+	public final fun getWhat ()Lcom/tracel/api/history/RecordFilter;
 	public final fun how (Ljava/util/function/Consumer;)V
 	public final synthetic fun how (Lkotlin/jvm/functions/Function1;)V
 	public final fun preview (Lkotlin/jvm/functions/Function1;)V
@@ -2058,15 +2058,15 @@ public abstract interface class com/tracel/api/scrub/Scrubbing {
 	public abstract fun isScrubbing (Ljava/util/UUID;)Z
 	public abstract fun scrub (Ljava/util/UUID;Lcom/tracel/api/history/HistoryQuery;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun scrub$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/history/HistoryQuery;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public fun scrub-fUqyM7Y (Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun scrub-fUqyM7Y$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun scrub-fUqyM7Y (Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun scrub-fUqyM7Y$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun scrubAsync (Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Ljava/time/Duration;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
 }
 
 public final class com/tracel/api/scrub/Scrubbing$DefaultImpls {
 	public static synthetic fun scrub$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/history/HistoryQuery;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static fun scrub-fUqyM7Y (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun scrub-fUqyM7Y$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/What;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun scrub-fUqyM7Y (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun scrub-fUqyM7Y$default (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Lkotlin/time/Duration;Lcom/tracel/api/history/RecordFilter;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun scrubAsync (Lcom/tracel/api/scrub/Scrubbing;Ljava/util/UUID;Lcom/tracel/api/world/LookupArea;Ljava/time/Duration;Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;
 }
 
@@ -2206,7 +2206,7 @@ public final class com/tracel/api/write/Attribution$DefaultImpls {
 }
 
 public abstract interface class com/tracel/api/write/QuietWrites {
-	public abstract fun quietly (Lkotlin/jvm/functions/Function0;)Lcom/tracel/api/result/Res;
+	public abstract fun quietly (Lkotlin/jvm/functions/Function0;)Lcom/tracel/api/result/Result;
 }
 
 public abstract interface class com/tracel/api/write/WriteError {

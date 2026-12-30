@@ -18,6 +18,10 @@ public interface ActorKind {
 
     /**
      * How lookups name actor [id], or `null` to show [id] itself.
+     *
+     * @param id the actor, as the addon spelled it.
+     *
+     * @return a name to show.
      */
     public fun display(id: String): String?
 }
@@ -36,6 +40,8 @@ public interface RegisteredActorKind {
 
     /**
      * Actor [id] of this kind, for `by = ...`.
+     *
+     * @param id the actor, however the addon spells it; keep the spelling, history does.
      */
     public operator fun get(id: String): Actor.Addon
 }
@@ -53,6 +59,12 @@ public interface ActorKinds {
      * What its actors did stays after that, shown as `unknown <name>`.
      *
      * A name outside the addon's namespace, or one taken, throws.
+     *
+     * @param kind the kind to register.
+     *
+     * @return a handle to name its actors with.
+     *
+     * @throws IllegalArgumentException when the name is taken or outside the addon's namespace.
      */
     public fun register(kind: ActorKind): RegisteredActorKind
 }

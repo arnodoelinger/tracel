@@ -2,7 +2,7 @@ package com.tracel.platform.common.api
 
 import com.tracel.api.actor.Actor
 import com.tracel.api.item.GameItem
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
@@ -64,11 +64,11 @@ public class TracelAttribution(
     private val signer: String,
     private val alive: () -> Boolean,
 ) : Attribution {
-    override suspend fun BlockPlace.set(state: String, by: Actor?): Res<Unit, WriteError> {
-        if (!alive()) return Res.Err(WriteError.Revoked)
-        val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
-        val world = server.world(WorldId(world)) ?: return Res.Err(WriteError.Unloaded(this))
-        if (world.stateOf(state) == null) return Res.Err(WriteError.Unsupported("There is no block $state."))
+    override suspend fun BlockPlace.set(state: String, by: Actor?): Result<Unit, WriteError> {
+        if (!alive()) return Result.Error(WriteError.Revoked)
+        val causedBy = holderOf(by).getOrElse { return Result.Error(it) }
+        val world = server.world(WorldId(world)) ?: return Result.Error(WriteError.Unloaded(this))
+        if (world.stateOf(state) == null) return Result.Error(WriteError.Unsupported("There is no block $state."))
         val at = ApiConversions.pos(this)
         return guarded {
             withContext(schedulers.region(HolderId.Block(at))) {
@@ -77,20 +77,20 @@ public class TracelAttribution(
                 selfManagedWorld.whileRestoring { block.put(state, physics = true) }
                 val edit = BlockEdit(at, before, block.shape)
                 blocks(EditBuffer.actionOf(edit), CauseKind.PLUGIN, causedBy, at.world, listOf(edit), System.currentTimeMillis())
-                Res.Ok(Unit)
+                Result.Ok(Unit)
             }
         }
     }
 
-    override suspend fun give(player: UUID, item: GameItem, by: Actor?): Res<Int, WriteError> {
-        if (!alive()) return Res.Err(WriteError.Revoked)
-        if (server.player(player) == null) return Res.Err(WriteError.Offline)
-        val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
+    override suspend fun give(player: UUID, item: GameItem, by: Actor?): Result<Int, WriteError> {
+        if (!alive()) return Result.Error(WriteError.Revoked)
+        if (server.player(player) == null) return Result.Error(WriteError.Offline)
+        val causedBy = holderOf(by).getOrElse { return Result.Error(it) }
         val given = server.stack(item)
-        if (given.count <= 0) return Res.Ok(0)
+        if (given.count <= 0) return Result.Ok(0)
         return guarded {
             withContext(schedulers.entity(player)) {
-                val receiver = server.player(player) ?: return@withContext Res.Err(WriteError.Offline)
+                val receiver = server.player(player) ?: return@withContext Result.Error(WriteError.Offline)
                 val left = Pockets(checkNotNull(receiver.slots)).give(given, given.count.toLong()).toInt()
                 if (left < given.count) {
                     val holder = HolderId.Player(player)
@@ -100,7 +100,7 @@ public class TracelAttribution(
                     }
                     material.book(Deed(CauseKind.PLUGIN, causedBy, receiver.place.block), flows)
                 }
-                Res.Ok(left)
+                Result.Ok(left)
             }
         }
     }
@@ -110,9 +110,9 @@ public class TracelAttribution(
         by: Actor?,
         at: BlockPlace?,
         text: String?,
-    ): Res<Unit, WriteError> {
-        if (!alive()) return Res.Err(WriteError.Revoked)
-        val causedBy = holderOf(by).getOrElse { return Res.Err(it) }
+    ): Result<Unit, WriteError> {
+        if (!alive()) return Result.Error(WriteError.Revoked)
+        val causedBy = holderOf(by).getOrElse { return Result.Error(it) }
         val millis = System.currentTimeMillis()
         return guarded {
             pending.owe().run {
@@ -122,15 +122,15 @@ public class TracelAttribution(
                         ApiConversions.customText(name, text),
                     ),
                 )
-                Res.Ok(Unit)
+                Result.Ok(Unit)
             }
         }
     }
 
-    private fun holderOf(by: Actor?): Res<HolderId, WriteError> = ActorHolders.writer(by, signer)
+    private fun holderOf(by: Actor?): Result<HolderId, WriteError> = ActorHolders.writer(by, signer)
 
-    private suspend fun <T> guarded(work: suspend () -> Res<T, WriteError>): Res<T, WriteError> =
-        rescue({ failure -> Res.Err(WriteError.Failed(failure.messageOrName())) }) { work() }
+    private suspend fun <T> guarded(work: suspend () -> Result<T, WriteError>): Result<T, WriteError> =
+        rescue({ failure -> Result.Error(WriteError.Failed(failure.messageOrName())) }) { work() }
 
     // Nobody asked to be dressed
     private class Pockets(slots: Slots) : Slots by slots {
@@ -147,10 +147,10 @@ public class TracelQuiet(
     private val alive: () -> Boolean,
     private val done: () -> Unit = {},
 ) : QuietWrites {
-    override fun <T> quietly(action: () -> T): Res<T, WriteError> {
-        if (!alive()) return Res.Err(WriteError.Revoked)
+    override fun <T> quietly(action: () -> T): Result<T, WriteError> {
+        if (!alive()) return Result.Error(WriteError.Revoked)
         val result = selfManagedWorld.whileRestoring(action)
         done()
-        return Res.Ok(result)
+        return Result.Ok(result)
     }
 }

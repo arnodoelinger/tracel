@@ -2,7 +2,7 @@ package com.tracel.platform.common.command
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.ConflictPolicy
 import com.tracel.api.rollback.RollbackApplied
 import com.tracel.api.rollback.RollbackError
@@ -141,7 +141,7 @@ public class RollbackCommand(
             }
         }
         when (done) {
-            is Res.Ok -> {
+            is Result.Ok -> {
                 val took = approved?.let(::millisSince) ?: 0
                 Telemetry.rollbackDone(done.value, took)
                 val same = if (parsed.worldgen) query else query.copy(until = query.until ?: now)
@@ -149,7 +149,7 @@ public class RollbackCommand(
                 report(caller, done.value, took)
             }
 
-            is Res.Err -> when (val error = done.error) {
+            is Result.Error -> when (val error = done.error) {
                 is RollbackError.Declined -> when {
                     parsed.worldgen && error.plan.beyondHistory == null ->
                         caller.failed("rollback.failed", tr("rollback.worldgen.unknown"), tr("rollback.worldgen.hint"))

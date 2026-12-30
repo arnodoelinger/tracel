@@ -1,7 +1,7 @@
 package com.tracel.platform.common.api.addon
 
 import com.tracel.api.addon.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.platform.common.command.flag.FlagProfile
@@ -36,7 +36,7 @@ class AddonFlagsTest {
                 flag("region") {
                     description = "A region"
                     parse { input ->
-                        if (input.value == "spawn") Res.Ok(QueryPart.within(area)) else Res.Err("no region of that name")
+                        if (input.value == "spawn") Result.Ok(QueryPart.within(area)) else Result.Error("no region of that name")
                     }
                     suggest { listOf("spawn", "arena", "market") }
                 },

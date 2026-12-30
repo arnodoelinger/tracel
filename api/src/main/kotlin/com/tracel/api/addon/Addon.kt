@@ -2,7 +2,6 @@ package com.tracel.api.addon
 
 import com.tracel.api.Experimental
 
-
 /**
  * Marks a class as a `Tracel` addon.
  *
@@ -21,6 +20,9 @@ import com.tracel.api.Experimental
  *     override fun onEnable(context: AddonContext) { ... }
  * }
  * ```
+ *
+ * An addon that keeps `Tracel` waiting over a second, or hangs for five, is disabled until the next
+ * restart, unless the admin excuses it.
  *
  * @since 1.0.x
  */
@@ -42,7 +44,7 @@ public annotation class Addon(
     val name: String = "",
 
     /**
-     * Version text, shown in `/tracel status`.
+     * Version text, shown in [`/tracel status`](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#26-status).
      */
     val version: String = "",
 

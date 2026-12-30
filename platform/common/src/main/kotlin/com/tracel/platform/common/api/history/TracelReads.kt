@@ -5,7 +5,7 @@ import com.tracel.api.history.*
 import com.tracel.api.item.GameItem
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.ItemKind
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.TracelException
 import com.tracel.api.result.andThen
 import com.tracel.api.result.getOrElse
@@ -60,7 +60,7 @@ public class TracelReads(
             val page = PAGE_AHEAD.async { made(from, size) }
         }
 
-        override suspend fun page(from: HistoryCursor?, size: Int): Res<HistoryPage, HistoryReadError> {
+        override suspend fun page(from: HistoryCursor?, size: Int): Result<HistoryPage, HistoryReadError> {
             val waiting = ahead
             ahead = null
             val page = if (waiting != null && waiting.from == from && waiting.size <= size) {
@@ -68,24 +68,24 @@ public class TracelReads(
             } else {
                 made(from, size)
             }
-            val next = (page as? Res.Ok)?.value?.next
+            val next = (page as? Result.Ok)?.value?.next
             if (next != null && size >= AHEAD_FROM) ahead = Ahead(next, size)
             return page
         }
 
-        override fun skim(from: HistoryCursor?): HistorySkim = LogSkim(
+        override fun scan(from: HistoryCursor?): HistoryScan = LogScan(
             rows = rows,
             query = query,
             start = from,
             learn = ::learnItemNames,
         )
 
-        private suspend fun made(from: HistoryCursor?, size: Int): Res<HistoryPage, HistoryReadError> {
-            val page = rows.page(query, from, size, walking).getOrElse { return Res.Err(it) }
+        private suspend fun made(from: HistoryCursor?, size: Int): Result<HistoryPage, HistoryReadError> {
+            val page = rows.page(query, from, size, walking).getOrElse { return Result.Error(it) }
             learnItemNames(page.rows)
             val items = page.filter.materials
             val records = page.rows.flatMap { ApiConversions.records(it, query, items, page.rolled) }
-            return Res.Ok(HistoryPage(records, page.next))
+            return Result.Ok(HistoryPage(records, page.next))
         }
     }
 
@@ -93,31 +93,31 @@ public class TracelReads(
 
     override fun actorFacts(): ActorFacts = Actors(actors)
 
-    override suspend fun lastTouched(place: BlockPlace): Res<Actor, HistoryReadError> {
+    override suspend fun lastTouched(place: BlockPlace): Result<Actor, HistoryReadError> {
         val changes = read(LookupArea.of(place)) { what { only(RecordKind.BLOCK); exceptNatural() } }
         return first(changes) { it.actor != null }
-            .andThen { found -> found?.actor?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
+            .andThen { found -> found?.actor?.let { Result.Ok(it) } ?: Result.Error(HistoryReadError.NotFound) }
     }
 
     override fun kindOf(item: GameItem): ItemKind = ApiConversions.item(game.keyOf(item))
 
-    override suspend fun origin(kind: ItemKind): Res<ItemFlow, HistoryReadError> {
+    override suspend fun origin(kind: ItemKind): Result<ItemFlow, HistoryReadError> {
         val moves = read(LookupArea.Server) { what { only(RecordKind.ITEM); item(kind); exceptNatural() } }
         return first(moves) { it is ItemFlow && it.from is ItemHolder.Appeared }
-            .andThen { found -> (found as? ItemFlow)?.let { Res.Ok(it) } ?: Res.Err(HistoryReadError.NotFound) }
+            .andThen { found -> (found as? ItemFlow)?.let { Result.Ok(it) } ?: Result.Error(HistoryReadError.NotFound) }
     }
 
     override suspend fun whoTook(
         chest: BlockPlace,
         kind: ItemKind,
         last: Duration?,
-        build: Reading.() -> Unit,
-    ): Res<List<ContainerTaker>, HistoryReadError> {
+        build: ReadSpec.() -> Unit,
+    ): Result<List<ContainerTaker>, HistoryReadError> {
         val holder = ItemHolder.Container(chest)
         val history = read(
             where = LookupArea.of(chest),
             last = last,
-            what = What(
+            what = RecordFilter(
                 kinds = setOf(RecordKind.ITEM),
                 item = kind,
                 exactItem = kind.variant != null,
@@ -126,13 +126,13 @@ public class TracelReads(
             build = build,
         )
         val took = LinkedHashMap<Actor?, ContainerTaker>()
-        for (flow in history.page(null, Int.MAX_VALUE).getOrElse { return Res.Err(it) }.records) {
+        for (flow in history.page(null, Int.MAX_VALUE).getOrElse { return Result.Error(it) }.records) {
             if (flow !is ItemFlow || flow.from != holder || flow.to == holder) continue
             val was = took[flow.actor]
             val amount = (was?.amount ?: 0L) + flow.amount
             took[flow.actor] = ContainerTaker(flow.actor, amount, maxOf(was?.last ?: flow.at, flow.at))
         }
-        return Res.Ok(took.values.sortedByDescending { it.amount })
+        return Result.Ok(took.values.sortedByDescending { it.amount })
     }
 
     override suspend fun settle(): Boolean = captures.flush()
@@ -156,16 +156,16 @@ public class TracelReads(
     private suspend fun first(
         history: History,
         wanted: (HistoryRecord) -> Boolean,
-    ): Res<HistoryRecord?, HistoryReadError> {
+    ): Result<HistoryRecord?, HistoryReadError> {
         var from: HistoryCursor? = null
         var size = History.DEFAULT_PAGE
         do {
-            (val records, val next) = history.page(from, size).getOrElse { return Res.Err(it) }
-            records.firstOrNull(wanted)?.let { return Res.Ok(it) }
+            (val records, val next) = history.page(from, size).getOrElse { return Result.Error(it) }
+            records.firstOrNull(wanted)?.let { return Result.Ok(it) }
             from = next
             size = grown(size)
         } while (from != null)
-        return Res.Ok(null)
+        return Result.Ok(null)
     }
 
     private suspend fun learnItemNames(rows: List<Row>) {

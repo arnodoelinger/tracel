@@ -4,7 +4,7 @@ import com.tracel.api.actor.Actor
 import com.tracel.api.addon.AddonRecorder
 import com.tracel.api.addon.BlockBatch
 import com.tracel.api.item.ItemHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
@@ -79,7 +79,7 @@ public class TracelWrites(
         text: String,
         by: Actor?,
         at: BlockPlace?,
-    ): Res<Unit, WriteError> = with(capabilities.attribution(addon, running)) { record(name, by, at, text) }
+    ): Result<Unit, WriteError> = with(capabilities.attribution(addon, running)) { record(name, by, at, text) }
 
     private fun BoundHolder.inside(): Map<ItemKey, Long>? = read()?.mapNotNull { it?.let(server::stack) }?.totals()
 

@@ -2,7 +2,7 @@ package com.tracel.platform.common.rollback
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.item.ItemHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.*
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.platform.common.api.ActorHolders
@@ -25,15 +25,15 @@ public class PlayerRollbacks(
         caller: Caller,
         query: HistoryQuery,
         build: RollbackSpec.() -> Unit,
-    ): Res<RollbackApplied, RollbackError> = of(caller).borrow(query.area) {
+    ): Result<RollbackApplied, RollbackError> = of(caller).borrow(query.area) {
         rollback(query.since ?: Instant.EPOCH, query.what, build)
     }
 
     override suspend fun latest(caller: Caller): RollbackJobId? = of(caller).latest()
 
-    override suspend fun undoPreview(caller: Caller, job: RollbackJobId): Res<UndoPreview, RollbackError> = of(caller).undoPreview(job)
+    override suspend fun undoPreview(caller: Caller, job: RollbackJobId): Result<UndoPreview, RollbackError> = of(caller).undoPreview(job)
 
-    override suspend fun undo(caller: Caller, job: RollbackJobId): Res<RollbackUndone, RollbackError> = of(caller).undo(job)
+    override suspend fun undo(caller: Caller, job: RollbackJobId): Result<RollbackUndone, RollbackError> = of(caller).undo(job)
 
     override fun show(caller: Caller, changes: List<PlannedBlock>, seconds: Int): Int =
         caller.uuid?.let { ghosts.show(it, changes, seconds) } ?: 0

@@ -7,7 +7,7 @@ import com.tracel.api.history.EventKind
 import com.tracel.api.history.EventRecord
 import com.tracel.api.history.HistoryCursor
 import com.tracel.api.item.GameItem
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.NamespacedName
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.item.ItemKey
@@ -173,6 +173,6 @@ class AddonRegistriesTest {
     fun `an addon actor is written down as a custom holder`() {
         val kind = NamespacedName("backpacks", "courier")
         val written = ActorHolders.writer(Actor.Addon(kind, "7"), signer = null)
-        assertEquals(HolderId.Custom("backpacks:courier", "7"), (written as Res.Ok).value)
+        assertEquals(HolderId.Custom("backpacks:courier", "7"), (written as Result.Ok).value)
     }
 }

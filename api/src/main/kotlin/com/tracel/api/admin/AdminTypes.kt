@@ -38,6 +38,14 @@ public enum class PurgeCategory {
  *
  * A record that misses any of it stays.
  *
+ * @property categories the kinds of history to take, all of them by default; never empty.
+ * @property before only what is older than this, or `null` for any age.
+ * @property world only what happened in the world of this ID, or `null` for every world.
+ * @property player only what this player did, or `null` for everybody.
+ *
+ * @throws IllegalArgumentException when [categories] is empty, or has [PurgeCategory.CONTAINERS]
+ * while [player] is set.
+ *
  * @since 1.0.x
  */
 public data class PurgeRequest(
@@ -58,6 +66,11 @@ public data class PurgeRequest(
  * One category's share of a purge: [matched] of its [total] records,
  * in [rows] rows that took [bytes] of disk.
  *
+ * @property total how many records the category holds.
+ * @property matched how many of them the request names.
+ * @property rows how many rows those are in the store, indexes included.
+ * @property bytes how much disk they take.
+ *
  * @since 1.0.x
  */
 public data class PurgeTally(
@@ -69,6 +82,10 @@ public data class PurgeTally(
 
 /**
  * What a partial purge took, or would take.
+ *
+ * @property tallies the share of each category.
+ * @property oldest when the oldest matched record is from, or `null` when nothing matched.
+ * @property newest when the newest matched record is from, or `null` when nothing matched.
  *
  * @since 1.0.x
  */
@@ -96,6 +113,11 @@ public data class PurgeReport(
 /**
  * What a purge of everything threw away.
  *
+ * @property rows how many rows were thrown away.
+ * @property bytes how much disk they took.
+ * @property oldest when the oldest record was from, or `null` for an empty history.
+ * @property newest when the newest record was from, or `null` for an empty history.
+ *
  * @since 1.0.x
  */
 public data class PurgeSummary(
@@ -108,12 +130,22 @@ public data class PurgeSummary(
 /**
  * A snapshot file in the export directory.
  *
+ * @property name the file name, for [Admin.importSnapshot].
+ * @property file where it is.
+ * @property bytes its size.
+ *
  * @since 1.0.x
  */
 public data class Snapshot(public val name: String, public val file: Path, public val bytes: Long)
 
 /**
  * What an export wrote, or an import read.
+ *
+ * @property rows how many rows went over.
+ * @property bytes how many bytes they took.
+ * @property file the snapshot.
+ * @property oldest when the oldest record is from, or `null` for an empty history.
+ * @property newest when the newest record is from, or `null` for an empty history.
  *
  * @since 1.0.x
  */
@@ -135,12 +167,16 @@ public interface ImportControl {
      * Whether the admin asked to stop.
      *
      * Asked while the file is still being checked.
+     *
+     * @return `true` to stop; nothing has changed by then.
      */
     public fun stopRequested(): Boolean
 
     /**
      * Called just before the old history is replaced. `false` means it is too late for
      * the import to go on, or it was stopped in the meantime.
+     *
+     * @return `true` to go on.
      */
     public fun commit(): Boolean
 }

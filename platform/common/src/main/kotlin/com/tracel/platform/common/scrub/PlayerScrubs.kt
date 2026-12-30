@@ -1,7 +1,7 @@
 package com.tracel.platform.common.scrub
 
 import com.tracel.api.history.HistoryQuery
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.scrub.ScrubError
 import com.tracel.api.scrub.Scrubbing
 import com.tracel.platform.common.command.scrub.ScrubDesk
@@ -12,8 +12,8 @@ import kotlinx.coroutines.Job
  * [ScrubDesk] over the wheels of the players on this server.
  */
 public class PlayerScrubs(private val scrubs: Scrubs, private val scrubbing: Scrubbing) : ScrubDesk {
-    override suspend fun scrub(caller: Caller, query: HistoryQuery, progress: (Long) -> Unit): Res<Int, ScrubError> {
-        val player = caller.uuid ?: return Res.Err(ScrubError.Offline)
+    override suspend fun scrub(caller: Caller, query: HistoryQuery, progress: (Long) -> Unit): Result<Int, ScrubError> {
+        val player = caller.uuid ?: return Result.Error(ScrubError.Offline)
         return scrubbing.scrub(player, query, progress)
     }
 

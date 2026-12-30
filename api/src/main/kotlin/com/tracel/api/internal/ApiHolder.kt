@@ -5,7 +5,7 @@ import com.tracel.api.TracelSession
 import com.tracel.api.access.AccessError
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.history.HistoryReads
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 
 /**
  * What `Tracel` plugs in behind the API.
@@ -32,7 +32,7 @@ public interface ApiBackend {
     /**
      * A connection for [plugin], if [caller] is its own code.
      */
-    public fun connect(plugin: Any, caller: Class<*>?): Res<TracelConnection, AccessError>
+    public fun connect(plugin: Any, caller: Class<*>?): Result<TracelConnection, AccessError>
 }
 
 /**

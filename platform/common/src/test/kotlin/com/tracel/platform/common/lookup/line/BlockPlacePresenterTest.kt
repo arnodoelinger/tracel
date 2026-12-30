@@ -2,8 +2,8 @@ package com.tracel.platform.common.lookup.line
 
 import com.tracel.api.history.BlockRecord
 import com.tracel.api.history.HistoryQuery
+import com.tracel.api.history.RecordFilter
 import com.tracel.api.history.RecordKind
-import com.tracel.api.history.What
 import com.tracel.engine.model.cause.CauseKind
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.log.Seq
@@ -31,7 +31,7 @@ class BlockPlacePresenterTest {
     private val farmland = BlockShape(BlockDataKey("minecraft:farmland[moisture=0]"))
 
     private fun record(change: WorldChange): BlockRecord =
-        ApiConversions.record(change, HistoryQuery(what = What(kinds = RecordKind.entries.toSet())), null) as BlockRecord
+        ApiConversions.record(change, HistoryQuery(what = RecordFilter(kinds = RecordKind.entries.toSet())), null) as BlockRecord
 
     @Test
     fun `placing workbench on snow is presented as placed even if action is BLOCK_CHANGE`() {

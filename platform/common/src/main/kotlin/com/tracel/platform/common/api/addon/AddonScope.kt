@@ -8,7 +8,7 @@ import com.tracel.api.addon.*
 import com.tracel.api.history.EventKind
 import com.tracel.api.history.EventRecord
 import com.tracel.api.item.ItemHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
@@ -44,9 +44,9 @@ internal class AddonScope(
         }
     }
 
-    override val recorder: Res<AddonRecorder, AccessError> get() = granted(Grant.ATTRIBUTE) { recording }
+    override val recorder: Result<AddonRecorder, AccessError> get() = granted(Grant.ATTRIBUTE) { recording }
 
-    override val reversibles: Res<Reversibles, AccessError> get() = granted(Grant.ROLLBACK) { reversing }
+    override val reversibles: Result<Reversibles, AccessError> get() = granted(Grant.ROLLBACK) { reversing }
 
     override val holders: HolderTypes = object : HolderTypes {
         override fun <I : Any> register(type: ItemHolderType<I>): RegisteredHolder<I> {
@@ -103,9 +103,9 @@ internal class AddonScope(
         val name: NamespacedName,
         private val reversible: Boolean,
     ) : RegisteredEvent<T> {
-        override suspend fun record(value: T, by: Actor?, at: BlockPlace?): Res<Unit, WriteError> {
-            if (!connection.isOpen) return Res.Err(WriteError.Revoked)
-            if (Grant.ATTRIBUTE !in connection.grants) return Res.Err(WriteError.NotGranted(Grant.ATTRIBUTE))
+        override suspend fun record(value: T, by: Actor?, at: BlockPlace?): Result<Unit, WriteError> {
+            if (!connection.isOpen) return Result.Error(WriteError.Revoked)
+            if (Grant.ATTRIBUTE !in connection.grants) return Result.Error(WriteError.NotGranted(Grant.ATTRIBUTE))
             return writes.record(id, name, EventText.join(type.version, type.encode(value), reversible), by, at)
         }
 
@@ -129,10 +129,10 @@ internal class AddonScope(
         val _ = owned.own(put(name.toString(), value))
     }
 
-    private inline fun <T> granted(grant: Grant, capability: () -> T): Res<T, AccessError> = when {
-        !connection.isOpen -> Res.Err(AccessError.Revoked)
-        grant !in connection.grants -> Res.Err(AccessError.NotGranted(grant))
-        else -> Res.Ok(capability())
+    private inline fun <T> granted(grant: Grant, capability: () -> T): Result<T, AccessError> = when {
+        !connection.isOpen -> Result.Error(AccessError.Revoked)
+        grant !in connection.grants -> Result.Error(AccessError.NotGranted(grant))
+        else -> Result.Ok(capability())
     }
 
     private fun ours(name: NamespacedName, what: String): NamespacedName {

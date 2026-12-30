@@ -1,7 +1,7 @@
 package com.tracel.platform.common.api
 
 import com.tracel.api.admin.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.engine.capture.material.SnapshotDiffer
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
@@ -70,27 +70,27 @@ public class TracelAdmin(
 
     override val migration: Migration = migration(::claim, ::release)
 
-    override suspend fun status(): Res<StoreStatus, AdminError> = guarded { Res.Ok(read()) }
+    override suspend fun status(): Result<StoreStatus, AdminError> = guarded { Result.Ok(read()) }
 
-    override suspend fun previewPurge(request: PurgeRequest): Res<PurgeReport, AdminError> = guarded {
+    override suspend fun previewPurge(request: PurgeRequest): Result<PurgeReport, AdminError> = guarded {
         val _ = captures.flush()
-        Res.Ok(shown(store.previewPurge(specOf(request))))
+        Result.Ok(shown(store.previewPurge(specOf(request))))
     }
 
     override suspend fun purge(
         request: PurgeRequest,
         onStart: () -> Unit,
         onWait: () -> Unit,
-    ): Res<PurgeReport, AdminError> = exclusive {
+    ): Result<PurgeReport, AdminError> = exclusive {
         onStart()
         platform.logger.info("$signer purges ${request.categories.joinToString { it.name.lowercase() }}.")
         purgeGate.awaitIdle(onWait)
         val _ = captures.flush()
         val report = store.purgeSome(specOf(request)) { slice -> purgeGate.slice(slice = slice) }
-        Res.Ok(shown(report))
+        Result.Ok(shown(report))
     }
 
-    override suspend fun purgeEverything(onWait: () -> Unit): Res<PurgeSummary, AdminError> = exclusive {
+    override suspend fun purgeEverything(onWait: () -> Unit): Result<PurgeSummary, AdminError> = exclusive {
         platform.logger.info("$signer purges all history.")
         var told = false
         while (!slot.claim()) {
@@ -102,40 +102,40 @@ public class TracelAdmin(
             (val rows, val bytes, val oldest, val newest) = store.purgeAll()
             differ.forgetAll()
             captures.forgetAll()
-            Res.Ok(PurgeSummary(rows, bytes, instant(oldest), instant(newest)))
+            Result.Ok(PurgeSummary(rows, bytes, instant(oldest), instant(newest)))
         } finally {
             slot.release()
         }
     }
 
-    override suspend fun export(stopped: () -> Boolean): Res<TransferSummary, AdminError> = guarded {
+    override suspend fun export(stopped: () -> Boolean): Result<TransferSummary, AdminError> = guarded {
         val name = "database-%s.tracel".format(LocalDateTime.now().format(STAMP))
         transfer { store.exportTo(exportDirectory.resolve(name), stopped) }
     }
 
     @Suppress("BlockingMethodInNonBlockingContext")
-    override suspend fun snapshot(name: String): Res<Snapshot, AdminError> = guarded {
-        val file = snapshotFile(name) ?: return@guarded Res.Err(AdminError.BadName(name))
-        Res.Ok(Snapshot(name, file, runCatching { Files.size(file) }.getOrDefault(0L)))
+    override suspend fun snapshot(name: String): Result<Snapshot, AdminError> = guarded {
+        val file = snapshotFile(name) ?: return@guarded Result.Error(AdminError.BadName(name))
+        Result.Ok(Snapshot(name, file, runCatching { Files.size(file) }.getOrDefault(0L)))
     }
 
     override suspend fun importSnapshot(
         name: String,
         control: ImportControl,
         onStart: () -> Unit,
-    ): Res<TransferSummary, AdminError> {
-        if (!alive()) return Res.Err(AdminError.Revoked)
-        val file = snapshotFile(name) ?: return Res.Err(AdminError.BadName(name))
-        if (!claim()) return Res.Err(AdminError.Busy)
+    ): Result<TransferSummary, AdminError> {
+        if (!alive()) return Result.Error(AdminError.Revoked)
+        val file = snapshotFile(name) ?: return Result.Error(AdminError.BadName(name))
+        if (!claim()) return Result.Error(AdminError.Busy)
         if (!slot.claim()) {
             release()
-            return Res.Err(AdminError.Busy)
+            return Result.Error(AdminError.Busy)
         }
         try {
             onStart()
             platform.logger.info("$signer replaces the history with $name.")
             val done = transfer { store.importFrom(file, control::stopRequested, control::commit) }
-            if (done is Res.Ok) differ.forgetAll()
+            if (done is Result.Ok) differ.forgetAll()
             return done
         } finally {
             slot.release()
@@ -147,9 +147,9 @@ public class TracelAdmin(
 
     private fun release() = purging.set(false)
 
-    private suspend fun <T> exclusive(work: suspend () -> Res<T, AdminError>): Res<T, AdminError> {
-        if (!alive()) return Res.Err(AdminError.Revoked)
-        if (!claim()) return Res.Err(AdminError.Busy)
+    private suspend fun <T> exclusive(work: suspend () -> Result<T, AdminError>): Result<T, AdminError> {
+        if (!alive()) return Result.Error(AdminError.Revoked)
+        if (!claim()) return Result.Error(AdminError.Busy)
         return try {
             fail(work)
         } finally {
@@ -157,16 +157,16 @@ public class TracelAdmin(
         }
     }
 
-    private suspend fun <T> guarded(work: suspend () -> Res<T, AdminError>): Res<T, AdminError> =
-        if (alive()) fail(work) else Res.Err(AdminError.Revoked)
+    private suspend fun <T> guarded(work: suspend () -> Result<T, AdminError>): Result<T, AdminError> =
+        if (alive()) fail(work) else Result.Error(AdminError.Revoked)
 
-    private suspend fun <T> fail(work: suspend () -> Res<T, AdminError>): Res<T, AdminError> =
-        rescue({ failure -> Res.Err(errorOf(failure)) }) { work() }
+    private suspend fun <T> fail(work: suspend () -> Result<T, AdminError>): Result<T, AdminError> =
+        rescue({ failure -> Result.Error(errorOf(failure)) }) { work() }
 
-    private suspend fun transfer(work: suspend () -> StoredExport): Res<TransferSummary, AdminError> =
-        rescue({ failure -> Res.Err(errorOf(failure)) }) {
+    private suspend fun transfer(work: suspend () -> StoredExport): Result<TransferSummary, AdminError> =
+        rescue({ failure -> Result.Error(errorOf(failure)) }) {
             (val rows, val bytes, val file, val oldest, val newest) = work()
-            Res.Ok(TransferSummary(rows, bytes, file, instant(oldest), instant(newest)))
+            Result.Ok(TransferSummary(rows, bytes, file, instant(oldest), instant(newest)))
         }
 
     private fun errorOf(failure: Exception): AdminError = when (failure) {
@@ -259,9 +259,9 @@ public class TracelAdmin(
 }
 
 private object NoMigration : Migration {
-    override fun locate(): Res<MigrationSource, AdminError> = Res.Err(AdminError.NoSource)
+    override fun locate(): Result<MigrationSource, AdminError> = Result.Error(AdminError.NoSource)
 
-    override suspend fun outlook(source: MigrationSource): Res<MigrationOutlook, AdminError> = Res.Err(AdminError.NoSource)
+    override suspend fun outlook(source: MigrationSource): Result<MigrationOutlook, AdminError> = Result.Error(AdminError.NoSource)
 
     override suspend fun run(
         source: MigrationSource,
@@ -269,5 +269,5 @@ private object NoMigration : Migration {
         onStart: () -> Unit,
         onWait: () -> Unit,
         progress: (done: Long, of: Long) -> Unit,
-    ): Res<MigrationOutcome, AdminError> = Res.Err(AdminError.NoSource)
+    ): Result<MigrationOutcome, AdminError> = Result.Error(AdminError.NoSource)
 }

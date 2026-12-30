@@ -2,8 +2,8 @@ package com.tracel.platform.common.lookup
 
 import com.tracel.api.history.EventKind
 import com.tracel.api.history.HistoryQuery
+import com.tracel.api.history.RecordFilter
 import com.tracel.api.history.RecordKind
-import com.tracel.api.history.What
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.platform.common.api.addon.Extensions
@@ -63,7 +63,7 @@ public class Inspector(
         )
         val events = HistoryQuery(
             area = if (entity == null) area else LookupArea.World(place.world),
-            what = What(
+            what = RecordFilter(
                 kinds = setOf(RecordKind.EVENT),
                 events = INSPECTED,
                 entity = entity,

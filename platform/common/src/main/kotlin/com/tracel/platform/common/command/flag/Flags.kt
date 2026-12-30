@@ -3,7 +3,7 @@ package com.tracel.platform.common.command.flag
 import com.tracel.api.addon.FlagInput
 import com.tracel.api.addon.QueryPart
 import com.tracel.api.history.HistoryQuery
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.common.io.messageOrName
@@ -302,11 +302,11 @@ private fun ParsedLookupArgs.withAddon(token: String, addons: Collection<AddonFl
         flag.parse(FlagInput(token.substringAfter(':'), caller?.place?.world, caller?.uuid))
     } catch (failure: Exception) {
         Telemetry.error(failure)
-        Res.Err(said(failure.messageOrName()))
+        Result.Error(said(failure.messageOrName()))
     }
     return when (parsed) {
-        is Res.Ok -> copy(parts = parts + parsed.value)
-        is Res.Err -> copy(errors = errors + tr("common.invalid_value", "token" to token, "reason" to parsed.error))
+        is Result.Ok -> copy(parts = parts + parsed.value)
+        is Result.Error -> copy(errors = errors + tr("common.invalid_value", "token" to token, "reason" to parsed.error))
     }
 }
 

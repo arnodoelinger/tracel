@@ -1,7 +1,7 @@
 package com.tracel.platform.paper.integration.coreprotect
 
 import com.tracel.api.admin.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.engine.common.io.failed
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
@@ -39,18 +39,18 @@ internal class CoreProtectMigration(
         override fun toString(): String = location.toString()
     }
 
-    override fun locate(): Res<MigrationSource, AdminError> {
-        if (!alive()) return Res.Err(AdminError.Revoked)
+    override fun locate(): Result<MigrationSource, AdminError> {
+        if (!alive()) return Result.Error(AdminError.Revoked)
         val plugins = plugin.dataFolder.toPath().toAbsolutePath().parent
-        return CoreProtectLocator.find(plugins)?.let { Res.Ok(Source(it)) } ?: Res.Err(AdminError.NoSource)
+        return CoreProtectLocator.find(plugins)?.let { Result.Ok(Source(it)) } ?: Result.Error(AdminError.NoSource)
     }
 
-    override suspend fun outlook(source: MigrationSource): Res<MigrationOutlook, AdminError> {
-        if (!alive()) return Res.Err(AdminError.Revoked)
+    override suspend fun outlook(source: MigrationSource): Result<MigrationOutlook, AdminError> {
+        if (!alive()) return Result.Error(AdminError.Revoked)
         val location = (source as Source).location
-        return rescue({ failure -> Res.Err(errorOf(failure)) }) {
+        return rescue({ failure -> Result.Error(errorOf(failure)) }) {
             val outlook = withContext(Dispatchers.IO) { CoreProtectDatabase.open(location).use { importer.outlook(it) } }
-            Res.Ok(
+            Result.Ok(
                 MigrationOutlook(
                     outlook.left.sum(),
                     outlook.span?.let { [oldest, newest] ->
@@ -67,12 +67,12 @@ internal class CoreProtectMigration(
         onStart: () -> Unit,
         onWait: () -> Unit,
         progress: (done: Long, of: Long) -> Unit,
-    ): Res<MigrationOutcome, AdminError> {
-        if (!alive()) return Res.Err(AdminError.Revoked)
+    ): Result<MigrationOutcome, AdminError> {
+        if (!alive()) return Result.Error(AdminError.Revoked)
         val location = (source as Source).location
-        if (!claim()) return Res.Err(AdminError.Busy)
+        if (!claim()) return Result.Error(AdminError.Busy)
         try {
-            return rescue({ failure -> Res.Err(errorOf(failure)) }) {
+            return rescue({ failure -> Result.Error(errorOf(failure)) }) {
                 onStart()
                 plugin.logger.info("CoreProtect import from $location started by $signer.")
                 purgeGate.awaitIdle(onWait)
@@ -85,7 +85,7 @@ internal class CoreProtectMigration(
                     "CoreProtect import ${if (outcome.stopped) "paused" else "finished"}: " +
                             "$taken records from ${tally.rows} rows in ${outcome.tookMillis / MILLIS_PER_SECOND} s.",
                 )
-                Res.Ok(
+                Result.Ok(
                     MigrationOutcome(
                         stopped = outcome.stopped,
                         tookMillis = outcome.tookMillis,

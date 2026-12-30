@@ -1,7 +1,7 @@
 package com.tracel.platform.common.lookup
 
 import com.tracel.api.history.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.lookup.line.LineKey
@@ -81,8 +81,8 @@ internal class LookupKeys(
     }
 
     private inner class Lane(query: HistoryQuery, start: HistoryCursor?) {
-        private val skim = reads.read(query).skim(start)
-        private var page: SkimPage? = null
+        private val scan = reads.read(query).scan(start)
+        private var page: ScanPage? = null
         private var known: Array<List<LineKey>?> = emptyArray()
         private var i = 0
         private var headMillis = 0L
@@ -103,7 +103,7 @@ internal class LookupKeys(
             if (ended) return null
             var page = page
             if (page == null || i >= page.size) {
-                page = skim.next().getOrElse { return it }
+                page = scan.next().getOrElse { return it }
                 this.page = page
                 if (page == null) {
                     ended = true
@@ -141,20 +141,20 @@ internal class LookupKeys(
     /**
      * Keys of at least [units] more rows into [out]; `false` once the walk is over.
      */
-    suspend fun next(units: Int, out: Keys): Res<Boolean, HistoryReadError> {
+    suspend fun next(units: Int, out: Keys): Result<Boolean, HistoryReadError> {
         var taken = 0
         while (taken < units) {
             var best: Lane? = null
             for (lane in lanes) {
-                lane.ready()?.let { return Res.Err(it) }
+                lane.ready()?.let { return Result.Error(it) }
                 if (lane.ended) continue
                 if (best == null || lane.newer(best)) best = lane
             }
-            best ?: return Res.Ok(false)
+            best ?: return Result.Ok(false)
             best.take(out)
             taken++
         }
-        return Res.Ok(true)
+        return Result.Ok(true)
     }
 
     companion {

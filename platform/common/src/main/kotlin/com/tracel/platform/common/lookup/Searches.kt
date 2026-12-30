@@ -2,7 +2,7 @@ package com.tracel.platform.common.lookup
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReads
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.engine.common.io.attempt
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
 import com.tracel.platform.common.command.lookup.LookupDesk
@@ -57,8 +57,8 @@ public class Searches(
         scope.launch {
             attempt {
                 val taken = when (val read = search.export(MAX_LINES, caller.locale)) {
-                    is Res.Ok -> read.value
-                    is Res.Err -> error(read.error.describe())
+                    is Result.Ok -> read.value
+                    is Result.Error -> error(read.error.describe())
                 }
                 if (taken.lines.isEmpty()) return@launch caller.send("lookup.no_matches")
                 val text = ChangeLinePresenter.document(
@@ -108,8 +108,8 @@ public class Searches(
 
     private suspend fun show(caller: Caller, search: LookupSearch, page: Int) {
         when (val read = search.page(page)) {
-            is Res.Ok -> caller.page(read.value, search)
-            is Res.Err -> caller.failed("lookup.failed", Component.text(read.error.describe()), tr("lookup.hint.again"))
+            is Result.Ok -> caller.page(read.value, search)
+            is Result.Error -> caller.failed("lookup.failed", Component.text(read.error.describe()), tr("lookup.hint.again"))
         }
     }
 

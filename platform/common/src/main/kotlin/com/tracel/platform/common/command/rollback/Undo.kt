@@ -1,6 +1,6 @@
 package com.tracel.platform.common.command.rollback
 
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.RollbackJobId
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
@@ -40,15 +40,15 @@ internal class Undo(
                 ?: return@start caller.failed("undo.failed", tr("undo.reason.nothing"), tr("undo.hint.nothing"))
             if (!confirmed) {
                 (val entityTypes, val blocks) = when (val read = desk.undoPreview(caller, chosen)) {
-                    is Res.Ok -> read.value
-                    is Res.Err -> return@start answers.refuse(caller, read.error, "undo")
+                    is Result.Ok -> read.value
+                    is Result.Error -> return@start answers.refuse(caller, read.error, "undo")
                 }
                 if (answers.asksToConfirm(caller, blocks) { entityTypes }) return@start
             }
             val started = System.nanoTime()
             when (val done = desk.undo(caller, chosen)) {
-                is Res.Err -> answers.refuse(caller, done.error, "undo")
-                is Res.Ok -> {
+                is Result.Error -> answers.refuse(caller, done.error, "undo")
+                is Result.Ok -> {
                     Telemetry.undo(Telemetry.finish(done.value.skipped, done.value.itemsRestored))
                     val taken = listOf(Share("undo.done.taken", done.value.changed))
                     caller.card(

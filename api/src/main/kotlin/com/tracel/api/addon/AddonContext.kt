@@ -3,7 +3,7 @@ package com.tracel.api.addon
 import com.tracel.api.Experimental
 import com.tracel.api.access.AccessError
 import com.tracel.api.access.TracelConnection
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 
 /**
  * What an addon gets when it is enabled, and the owner of whatever it starts.
@@ -52,14 +52,14 @@ public interface AddonContext {
      *
      * Needs the `attribute` grant of the plugin that loaded the addon.
      */
-    public val recorder: Res<AddonRecorder, AccessError>
+    public val recorder: Result<AddonRecorder, AccessError>
 
     /**
      * Events a rollback takes back through the addon.
      *
      * Needs the `rollback` grant.
      */
-    public val reversibles: Res<Reversibles, AccessError>
+    public val reversibles: Result<Reversibles, AccessError>
 
     /**
      * The connection of the plugin that loaded the addon: its reads,
@@ -71,6 +71,8 @@ public interface AddonContext {
 
     /**
      * Makes [resource] close together with the addon, and returns it.
+     *
+     * @param resource what to close with the addon.
      *
      * @return [resource]
      */

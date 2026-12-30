@@ -8,7 +8,7 @@ import com.tracel.api.history.HistoryRecord
 import com.tracel.api.history.RecordKind
 import com.tracel.api.internal.ApiBackend
 import com.tracel.api.internal.ApiHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.LookupArea
 import com.tracel.engine.common.io.Then
 import com.tracel.engine.common.io.failed
@@ -78,11 +78,11 @@ public class TracelBackend(
         addons.stop()
     }
 
-    override fun connect(plugin: Any, caller: Class<*>?): Res<TracelConnection, AccessError> {
+    override fun connect(plugin: Any, caller: Class<*>?): Result<TracelConnection, AccessError> {
         val user = requireNotNull(host.user(plugin)) { "Only a plugin or a mod can connect, not $plugin." }
-        if (caller == null || !user.owns(caller)) return Res.Err(AccessError.NotYourPlugin(user.name))
-        if (!user.isEnabled) return Res.Err(AccessError.NotEnabled(user.name))
-        return Res.Ok(connection(user))
+        if (caller == null || !user.owns(caller)) return Result.Error(AccessError.NotYourPlugin(user.name))
+        if (!user.isEnabled) return Result.Error(AccessError.NotEnabled(user.name))
+        return Result.Ok(connection(user))
     }
 
     override fun registerAddon(addon: Any): Unit = addons.register(addon)

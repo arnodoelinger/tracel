@@ -61,6 +61,11 @@ public interface RollbackApplied {
 /**
  * A rollback that was taken back.
  *
+ * @property job the rollback that was taken back.
+ * @property changed blocks and entities the undo changed.
+ * @property skipped blocks and entities it left alone.
+ * @property itemsRestored whether every item went where it had to.
+ *
  * @since 1.0.x
  */
 public data class RollbackUndone(

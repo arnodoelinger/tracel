@@ -8,7 +8,7 @@ import com.tracel.api.addon.AddonRecorder
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.LoggingRules
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.world.BlockPlace
@@ -30,10 +30,10 @@ internal class DetachedConnection(
     override val reads: HistoryReads get() = error("A detached connection reads nothing.")
     override val logging: LoggingRules get() = error("A detached connection logs nothing.")
     override val scrubbing: Scrubbing get() = error("A detached connection has no players.")
-    override val rollbacks: Res<Rollbacks, AccessError> get() = Res.Err(AccessError.Revoked)
-    override val admin: Res<Admin, AccessError> get() = Res.Err(AccessError.Revoked)
-    override val attribution: Res<Attribution, AccessError> get() = Res.Err(AccessError.Revoked)
-    override val quiet: Res<QuietWrites, AccessError> get() = Res.Err(AccessError.Revoked)
+    override val rollbacks: Result<Rollbacks, AccessError> get() = Result.Error(AccessError.Revoked)
+    override val admin: Result<Admin, AccessError> get() = Result.Error(AccessError.Revoked)
+    override val attribution: Result<Attribution, AccessError> get() = Result.Error(AccessError.Revoked)
+    override val quiet: Result<QuietWrites, AccessError> get() = Result.Error(AccessError.Revoked)
 
     override fun close() {
         ended = true
@@ -51,7 +51,7 @@ private object NoWrites : AddonWrites {
         text: String,
         by: Actor?,
         at: BlockPlace?,
-    ): Res<Unit, WriteError> = Res.Err(WriteError.Unsupported("Nothing is written here."))
+    ): Result<Unit, WriteError> = Result.Error(WriteError.Unsupported("Nothing is written here."))
 }
 
 internal fun addonManager(

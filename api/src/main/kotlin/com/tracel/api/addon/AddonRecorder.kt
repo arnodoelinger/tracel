@@ -23,13 +23,25 @@ public interface AddonRecorder {
      * Call it on the region thread that owns [player], or the holder's place without one:
      * both are read before and after [action], right there.
      *
-     * @return what [action] returned
+     * @param holder the addon's container, from [RegisteredHolder.get]
+     * @param player whose inventory takes part, or `null` when only the container changes.
+     * @param action what moves the items.
+     *
+     * @return what [action] returned.
+     *
+     * @throws IllegalStateException when nobody registered [holder], or [player] is not online.
      */
     public fun <T> watching(holder: ItemHolder.Custom, player: UUID? = null, action: () -> T): T
 
     /**
      * A batch of block changes nobody will report, written down as [by]'s doing.
      * It also flushes on its own when the addon is disabled.
+     *
+     * @param by who did it; [Actor.Natural] cannot be named.
+     *
+     * @return an open batch, yours to close.
+     *
+     * @throws IllegalStateException when [by] cannot be named.
      */
     public fun batch(by: Actor): BlockBatch
 }
@@ -47,6 +59,10 @@ public interface BlockBatch : AutoCloseable {
      * [place] went from [before] to [after], both as `minecraft:lever[powered=true]`.
      *
      * A place noted twice is one change: the first before, the last after.
+     *
+     * @param place where the block is.
+     * @param before what it was.
+     * @param after what it became.
      */
     public fun block(place: BlockPlace, before: String, after: String)
 

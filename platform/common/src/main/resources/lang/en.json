@@ -232,7 +232,7 @@
       "craft": "Craft",
       "block_break": "Block Break",
       "rollback": "Rollback",
-      "involution": "Involution",
+      "undo": "Undo",
       "entity_action": "Entity Action",
       "natural": "Natural",
       "plugin": "Plugin",

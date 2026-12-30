@@ -1,7 +1,7 @@
 package com.tracel.platform.common.command
 
 import com.tracel.api.history.HistoryQuery
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.TracelException
 import com.tracel.api.scrub.ScrubError
 import com.tracel.engine.common.io.attempt
@@ -74,7 +74,7 @@ public class ScrubCommand(
     private suspend fun scrub(caller: Caller, query: HistoryQuery) {
         attempt {
             when (val done = desk.scrub(caller, query, progressTo(caller))) {
-                is Res.Ok -> caller.card(
+                is Result.Ok -> caller.card(
                     tr("scrub.started"),
                     tr("scrub.controls.scroll"),
                     tr("scrub.controls.shift"),
@@ -82,7 +82,7 @@ public class ScrubCommand(
                     tr("scrub.controls.leave"),
                 )
 
-                is Res.Err -> refuse(caller, done.error)
+                is Result.Error -> refuse(caller, done.error)
             }
         }.onFailure {
             broken(caller, it)

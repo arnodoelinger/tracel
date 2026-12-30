@@ -4,9 +4,9 @@ import com.tracel.engine.common.io.Trouble
 import com.tracel.engine.rollback.job.RollbackTracker
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.RecordKind
-import com.tracel.api.history.What
+import com.tracel.api.history.RecordFilter
 import com.tracel.api.item.ItemHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.errorOrNull
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
@@ -39,6 +39,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.util.logging.Logger
+import kotlin.Result as Caught
 import com.tracel.engine.model.cause.CauseKind as ModelCause
 import com.tracel.engine.model.rollback.RollbackJobId as ModelJob
 import com.tracel.engine.model.rollback.RollbackPlan as MaterialPlan
@@ -79,14 +80,14 @@ public class TracelRollbacks(
         /**
          * Runs [block]. What it throws is its own, and is handed on once nothing is held any more.
          */
-        suspend fun <T> lend(block: suspend BorrowedArea.() -> T): Res<Result<T>, RollbackError> {
+        suspend fun <T> lend(block: suspend BorrowedArea.() -> T): Result<Caught<T>, RollbackError> {
             val got = runCatching { block() }
             over = true
             val ended = got.exceptionOrNull() as? Ended
-            return if (ended?.area === this) Res.Err(ended.error) else Res.Ok(got)
+            return if (ended?.area === this) Result.Error(ended.error) else Result.Ok(got)
         }
 
-        override suspend fun rollback(since: Instant, what: What, build: RollbackSpec.() -> Unit): RollbackApplied {
+        override suspend fun rollback(since: Instant, what: RecordFilter, build: RollbackSpec.() -> Unit): RollbackApplied {
             check(!over) { "This borrow { } block has already ended; its area does not outlive it." }
             val spec = RollbackSpec(what).apply(build)
             val query = HistoryQuery(
@@ -98,22 +99,22 @@ public class TracelRollbacks(
             return turn.withLock { run(query, spec) }.getOrElse { throw Ended(this, it) }
         }
 
-        private suspend fun run(query: HistoryQuery, spec: RollbackSpec): Res<RollbackApplied, RollbackError> {
+        private suspend fun run(query: HistoryQuery, spec: RollbackSpec): Result<RollbackApplied, RollbackError> {
             val filter = ApiConversions.filter(query, materials)
-                .getOrElse { return Res.Err(RollbackError.Unsupported(it.toString())) }
+                .getOrElse { return Result.Error(RollbackError.Unsupported(it.toString())) }
             val upToNow = spec.until?.isBefore(Instant.now().minusMillis(NOW_SLACK_MILLIS)) != true
             repeat(ATTEMPTS) {
-                refusal()?.let { return Res.Err(it) }
-                val plan = safely { Res.Ok(Plan(plan(query.what, filter, spec.how.beyondHistory && upToNow))) }.getOrElse { return Res.Err(it) }
-                if (spec.look?.invoke(plan) == false) return Res.Err(RollbackError.Declined(plan))
-                plan.refusal(spec.how)?.let { return Res.Err(it) }
+                refusal()?.let { return Result.Error(it) }
+                val plan = safely { Result.Ok(Plan(plan(query.what, filter, spec.how.beyondHistory && upToNow))) }.getOrElse { return Result.Error(it) }
+                if (spec.look?.invoke(plan) == false) return Result.Error(RollbackError.Declined(plan))
+                plan.refusal(spec.how)?.let { return Result.Error(it) }
                 val got = safely { plan.apply(spec.how) }
                 if (got.errorOrNull() !is RollbackError.Stale) return got
             }
-            return Res.Err(RollbackError.Stale(ATTEMPTS))
+            return Result.Error(RollbackError.Stale(ATTEMPTS))
         }
 
-        private suspend fun plan(what: What, filter: LookupFilter, beyondHistory: Boolean): Planned = rollbacks.plan(
+        private suspend fun plan(what: RecordFilter, filter: LookupFilter, beyondHistory: Boolean): Planned = rollbacks.plan(
             filter = filter,
             structure = RecordKind.BLOCK in what.kinds || RecordKind.ENTITY in what.kinds,
             material = RecordKind.ITEM in what.kinds,
@@ -161,7 +162,7 @@ public class TracelRollbacks(
             else -> null
         }
 
-        suspend fun apply(how: RollbackSpec.How): Res<RollbackApplied, RollbackError> {
+        suspend fun apply(how: RollbackSpec.How): Result<RollbackApplied, RollbackError> {
             val strict = how.conflicts == ConflictPolicy.SKIP
             return when (val outcome = rollbacks.apply(planned.copy(by = by), strict)) {
                 is RollbackResult.Done -> {
@@ -170,12 +171,12 @@ public class TracelRollbacks(
                         unit.atomically { jobs.markUndone(outcome.job) }
                         rolledRecords.restore(outcome.job.raw)
                     }
-                    Res.Ok(Applied(outcome))
+                    Result.Ok(Applied(outcome))
                 }
-                RollbackResult.Stale -> Res.Err(RollbackError.Stale(1))
-                is Unreachable -> Res.Err(unreachable(outcome))
-                is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
-                is Blocked -> Res.Err(blocked(outcome))
+                RollbackResult.Stale -> Result.Error(RollbackError.Stale(1))
+                is Unreachable -> Result.Error(unreachable(outcome))
+                is WorldMissing -> Result.Error(RollbackError.WorldNotLoaded(outcome.world.uuid))
+                is Blocked -> Result.Error(blocked(outcome))
             }
         }
     }
@@ -197,33 +198,33 @@ public class TracelRollbacks(
         override val itemsRestored: Boolean = done.material.fullyRestored
     }
 
-    override suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Res<T, RollbackError> {
-        (refusal() ?: tooWide(area))?.let { return Res.Err(it) }
+    override suspend fun <T> borrow(area: LookupArea, block: suspend BorrowedArea.() -> T): Result<T, RollbackError> {
+        (refusal() ?: tooWide(area))?.let { return Result.Error(it) }
         return gated {
             rollbacks.holdingStill(ApiConversions.region(area)) { Borrowed(area).lend(block) }
         }.map { it.getOrThrow() }
     }
 
-    override suspend fun undo(job: RollbackJobId): Res<RollbackUndone, RollbackError> {
-        refusal()?.let { return Res.Err(it) }
+    override suspend fun undo(job: RollbackJobId): Result<RollbackUndone, RollbackError> {
+        refusal()?.let { return Result.Error(it) }
         return gated { undoGated(ModelJob(job.raw)) }
     }
 
-    override suspend fun undoPreview(job: RollbackJobId): Res<UndoPreview, RollbackError> {
-        refusal()?.let { return Res.Err(it) }
-        if (!jobs.isUndoableBy(by, ModelJob(job.raw))) return Res.Err(RollbackError.NotUndoable)
+    override suspend fun undoPreview(job: RollbackJobId): Result<UndoPreview, RollbackError> {
+        refusal()?.let { return Result.Error(it) }
+        if (!jobs.isUndoableBy(by, ModelJob(job.raw))) return Result.Error(RollbackError.NotUndoable)
         (val create, val destroy) = unit.atomically { jobs.find(ModelJob(job.raw)) }
-            ?: return Res.Err(RollbackError.NotUndoable)
-        return Res.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() }), create.size + destroy.size))
+            ?: return Result.Error(RollbackError.NotUndoable)
+        return Result.Ok(UndoPreview(job, entityTypes((create + destroy).map { it.inverse() }), create.size + destroy.size))
     }
 
     override suspend fun latest(): RollbackJobId? =
         jobs.latestBy(by)?.let { RollbackJobId(it.raw) }
 
-    override suspend fun recovered(): Res<List<RecoveredRollback>, RollbackError> {
-        refusal()?.let { return Res.Err(it) }
-        return rescue({ failure -> Res.Err(RollbackError.Failed(failure.messageOrName())) }) {
-            Res.Ok(recovered.await().map(::shown))
+    override suspend fun recovered(): Result<List<RecoveredRollback>, RollbackError> {
+        refusal()?.let { return Result.Error(it) }
+        return rescue({ failure -> Result.Error(RollbackError.Failed(failure.messageOrName())) }) {
+            Result.Ok(recovered.await().map(::shown))
         }
     }
 
@@ -247,8 +248,8 @@ public class TracelRollbacks(
         return if (radius > max) RollbackError.OverBudget("radius", max.toLong(), radius.toLong()) else null
     }
 
-    private suspend fun <T> gated(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> {
-        if (!rollbacks.slot.claim()) return Res.Err(RollbackError.Busy)
+    private suspend fun <T> gated(work: suspend () -> Result<T, RollbackError>): Result<T, RollbackError> {
+        if (!rollbacks.slot.claim()) return Result.Error(RollbackError.Busy)
         return try {
             safely {
                 purgeGate.awaitSlice()
@@ -259,7 +260,7 @@ public class TracelRollbacks(
         }
     }
 
-    private suspend fun <T> safely(work: suspend () -> Res<T, RollbackError>): Res<T, RollbackError> =
+    private suspend fun <T> safely(work: suspend () -> Result<T, RollbackError>): Result<T, RollbackError> =
         rescue({ failure ->
             Telemetry.error(failure)
             val tracker = RollbackTracker.here()
@@ -271,13 +272,13 @@ public class TracelRollbacks(
                 "Run by" to tracker?.by,
                 failure = failure,
             )
-            Res.Err(RollbackError.Failed(failure.messageOrName()))
+            Result.Error(RollbackError.Failed(failure.messageOrName()))
         }) { work() }
 
-    private suspend fun undoGated(job: ModelJob): Res<RollbackUndone, RollbackError> {
-        if (!jobs.isUndoableBy(by, job)) return Res.Err(RollbackError.NotUndoable)
+    private suspend fun undoGated(job: ModelJob): Result<RollbackUndone, RollbackError> {
+        if (!jobs.isUndoableBy(by, job)) return Result.Error(RollbackError.NotUndoable)
         return when (val outcome = rollbacks.undo(job)) {
-            is UndoResult.Done -> Res.Ok(
+            is UndoResult.Done -> Result.Ok(
                 RollbackUndone(
                     RollbackJobId(job.raw),
                     outcome.structure.count,
@@ -285,12 +286,12 @@ public class TracelRollbacks(
                     outcome.material.fullyRestored,
                 ),
             )
-            UndoResult.NotFound, UndoResult.AlreadyUndone -> Res.Err(RollbackError.NotUndoable)
-            is UndoResult.OutOfOrder -> Res.Err(RollbackError.OutOfOrder(outcome.newer.map { RollbackJobId(it.raw) }))
-            is UndoResult.Failed -> Res.Err(RollbackError.Failed(outcome.reason))
-            is Unreachable -> Res.Err(unreachable(outcome))
-            is WorldMissing -> Res.Err(RollbackError.WorldNotLoaded(outcome.world.uuid))
-            is Blocked -> Res.Err(blocked(outcome))
+            UndoResult.NotFound, UndoResult.AlreadyUndone -> Result.Error(RollbackError.NotUndoable)
+            is UndoResult.OutOfOrder -> Result.Error(RollbackError.OutOfOrder(outcome.newer.map { RollbackJobId(it.raw) }))
+            is UndoResult.Failed -> Result.Error(RollbackError.Failed(outcome.reason))
+            is Unreachable -> Result.Error(unreachable(outcome))
+            is WorldMissing -> Result.Error(RollbackError.WorldNotLoaded(outcome.world.uuid))
+            is Blocked -> Result.Error(blocked(outcome))
         }
     }
 

@@ -4,7 +4,7 @@ import com.tracel.api.admin.Admin
 import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.MigrationOutcome
 import com.tracel.api.admin.MigrationSource
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.command
@@ -72,9 +72,9 @@ internal class Migrate(private val scope: CoroutineScope, private val admin: Adm
                 if (ours) migrating.end()
             }
             when (done) {
-                is Res.Ok -> migrated(caller, done.value)
-                is Res.Err if done.error == AdminError.Busy -> caller.send("common.busy")
-                is Res.Err -> unmigrated(caller, done.error)
+                is Result.Ok -> migrated(caller, done.value)
+                is Result.Error if done.error == AdminError.Busy -> caller.send("common.busy")
+                is Result.Error -> unmigrated(caller, done.error)
             }
         }
     }
@@ -83,8 +83,8 @@ internal class Migrate(private val scope: CoroutineScope, private val admin: Adm
         val source = locate(caller) ?: return
         scope.launch {
             (val rowsLeft, val span) = when (val got = admin.migration.outlook(source)) {
-                is Res.Ok -> got.value
-                is Res.Err -> return@launch unmigrated(caller, got.error)
+                is Result.Ok -> got.value
+                is Result.Error -> return@launch unmigrated(caller, got.error)
             }
             val next = if (rowsLeft <= 0) arrayOf(tr("import.coreprotect.nothing_left")) else arrayOf(
                 info(tr("import.coreprotect.scope")),
@@ -103,8 +103,8 @@ internal class Migrate(private val scope: CoroutineScope, private val admin: Adm
     }
 
     private fun locate(caller: Caller): MigrationSource? = when (val found = admin.migration.locate()) {
-        is Res.Ok -> found.value
-        is Res.Err -> {
+        is Result.Ok -> found.value
+        is Result.Error -> {
             caller.failed(
                 "import.failed", tr("import.coreprotect.reason.not_found"), tr("import.coreprotect.hint.not_found"),
             )

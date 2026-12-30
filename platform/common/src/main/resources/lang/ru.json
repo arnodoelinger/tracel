@@ -232,7 +232,7 @@
       "craft": "Крафт",
       "block_break": "Разрушение блока",
       "rollback": "Откат",
-      "involution": "Отмена отката",
+      "undo": "Отмена отката",
       "entity_action": "Сущность",
       "natural": "Природа",
       "plugin": "Плагин",

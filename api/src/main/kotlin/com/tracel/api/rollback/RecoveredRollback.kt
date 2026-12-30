@@ -7,6 +7,8 @@ import com.tracel.api.item.ItemHolder
  * A rollback or an undo the last shutdown cut short, and what became of it
  * on this start.
  *
+ * @see Rollbacks.recovered
+ *
  * @since 1.0.x
  */
 public data class RecoveredRollback(

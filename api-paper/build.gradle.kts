@@ -4,6 +4,12 @@ plugins {
     `maven-publish`
 }
 
+kotlin {
+    compilerOptions {
+        optIn.add("com.tracel.api.Experimental")
+    }
+}
+
 java {
     withSourcesJar()
 }

@@ -4,7 +4,7 @@ import com.tracel.api.access.AccessError
 import com.tracel.api.access.Grant
 import com.tracel.api.access.TracelConnection
 import com.tracel.api.addon.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrNull
 import com.tracel.api.world.NamespacedName
 import com.tracel.api.write.WriteError
@@ -52,18 +52,18 @@ class AddonGrantsTest {
     @Test
     fun `an addon only gets what the admin granted its plugin`() {
         val [eco] = enabled(setOf(Grant.ROLLBACK))
-        assertEquals(Res.Err(AccessError.NotGranted(Grant.ATTRIBUTE)), eco.context.recorder)
-        assertTrue(eco.context.reversibles is Res.Ok)
+        assertEquals(Result.Error(AccessError.NotGranted(Grant.ATTRIBUTE)), eco.context.recorder)
+        assertTrue(eco.context.reversibles is Result.Ok)
 
         val [bare] = enabled(emptySet())
-        assertEquals(Res.Err(AccessError.NotGranted(Grant.ROLLBACK)), bare.context.reversibles)
+        assertEquals(Result.Error(AccessError.NotGranted(Grant.ROLLBACK)), bare.context.reversibles)
     }
 
     @Test
     fun `an event recorded without the attribute grant is refused, not written`() = runTest {
         val [eco] = enabled(setOf(Grant.ROLLBACK))
         val paid = eco.context.reversibles.getOrNull()!!.register(Paid, Refunds)
-        assertEquals(Res.Err(WriteError.NotGranted(Grant.ATTRIBUTE)), paid.record("alice bob 100"))
+        assertEquals(Result.Error(WriteError.NotGranted(Grant.ATTRIBUTE)), paid.record("alice bob 100"))
     }
 
     @Test
@@ -71,7 +71,7 @@ class AddonGrantsTest {
         val [eco, connection] = enabled(Grant.entries.toSet())
         connection.close()
         assertFalse(connection.isOpen)
-        assertEquals(Res.Err(AccessError.Revoked), eco.context.reversibles)
-        assertEquals(Res.Err(AccessError.Revoked), eco.context.recorder)
+        assertEquals(Result.Error(AccessError.Revoked), eco.context.reversibles)
+        assertEquals(Result.Error(AccessError.Revoked), eco.context.recorder)
     }
 }

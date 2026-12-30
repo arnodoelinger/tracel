@@ -3,8 +3,8 @@ package com.tracel.platform.common.command.flag
 import com.tracel.api.actor.Actor
 import com.tracel.api.history.EventKind
 import com.tracel.api.history.HistoryQuery
+import com.tracel.api.history.RecordFilter
 import com.tracel.api.history.RecordKind
-import com.tracel.api.history.What
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.platform.common.command.tree.Caller
@@ -78,7 +78,7 @@ public fun ParsedLookupArgs.query(
         if (actions.material && !structureOnly && entities.isEmpty() && text == null) add(RecordKind.ITEM)
         if (events.isNotEmpty() && entities.isEmpty() && name == null) add(RecordKind.EVENT)
     }
-    val what = What(
+    val what = RecordFilter(
         kinds = kinds,
         events = if (RecordKind.EVENT in kinds) events else emptySet(),
         by = users.mapTo(HashSet()) { Actor.Player(it) },

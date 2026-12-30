@@ -4,7 +4,7 @@ import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.AutoPurgeStatus
 import com.tracel.api.admin.PurgeCategory
 import com.tracel.api.admin.StoreStatus
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.Permission
@@ -33,14 +33,14 @@ import kotlinx.coroutines.launch
  */
 public fun statusCommand(
     scope: CoroutineScope,
-    read: suspend () -> Res<StoreStatus, AdminError>,
+    read: suspend () -> Result<StoreStatus, AdminError>,
     version: String,
 ): Branch = command("status", Permission.STATUS) {
     run { call ->
         scope.launch {
             when (val status = read()) {
-                is Res.Ok -> call.caller.tell(status.value, version)
-                is Res.Err ->
+                is Result.Ok -> call.caller.tell(status.value, version)
+                is Result.Error ->
                     call.caller.failed("status.failed", Component.text(status.error.describe()), tr("common.hint.unknown"))
             }
         }

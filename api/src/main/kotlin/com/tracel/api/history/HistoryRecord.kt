@@ -50,6 +50,12 @@ public sealed interface HistoryRecord {
  * A block changing. [before] and [after] are block data as
  * `Bukkit.createBlockData` reads it, `minecraft:oak_stairs[facing=east,...]`.
  *
+ * @property action what was done to the block.
+ * @property before what the block was.
+ * @property after what it became.
+ * @property beforeText what a sign said before, or `null` when this is not a [ActionKind.SIGN_EDIT].
+ * @property afterText what a sign said after, or `null` when this is not a [ActionKind.SIGN_EDIT].
+ *
  * @since 1.0.x
  */
 public data class BlockRecord(
@@ -69,6 +75,14 @@ public data class BlockRecord(
 /**
  * An entity appearing, going away or changing in place. [place] is the block
  * it was in.
+ *
+ * @property action what happened to the entity.
+ * @property entity ID of the entity.
+ * @property type its type, as e.g., `minecraft:zombie`.
+ * @property existedBefore whether it was there before.
+ * @property existsAfter whether it is there after.
+ * @property leashedBefore whether it was on a leash before.
+ * @property leashedAfter whether it is on a leash after.
  *
  * @since 1.0.x
  */
@@ -92,6 +106,12 @@ public data class EntityRecord(
  * Items moving from one [ItemHolder] to another. One transaction that moved
  * several stacks reads as several flows with the same [cursor].
  *
+ * @property item what moved.
+ * @property amount how many items.
+ * @property from where they were; [ItemHolder.Appeared] when they came out of nowhere.
+ * @property to where they went; [ItemHolder.Gone] when they left for good.
+ * @property kind what sort of move it was.
+ *
  * @since 1.0.x
  */
 public data class ItemFlow(
@@ -111,6 +131,11 @@ public data class ItemFlow(
 /**
  * Something said, typed or done that moved nothing: a chat line, a join, a death.
  * Never rolled back, so [rolledBack] will be always `null`.
+ *
+ * @property kind what was done.
+ * @property text what was said, typed or noted, or `null` when there is nothing to say.
+ * @property entity ID of the entity it was done to, or `null` when there is none.
+ * @property name what a [EventKind.CUSTOM] event is called, or `null` for any other.
  *
  * @since 1.0.x
  */

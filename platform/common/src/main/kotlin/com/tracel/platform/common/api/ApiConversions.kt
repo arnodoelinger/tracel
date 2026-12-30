@@ -5,7 +5,7 @@ import com.tracel.api.history.*
 import com.tracel.api.item.ItemKind
 import com.tracel.api.item.SinkKind
 import com.tracel.api.item.SourceKind
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.world.BlockPlace
 import com.tracel.api.world.LookupArea
 import com.tracel.api.world.NamespacedName
@@ -45,9 +45,11 @@ public typealias MaterialResolver = (String) -> Pair<String, Set<String>>
 public object ApiConversions {
     private val ANY_HEIGHT = Int.MIN_VALUE to Int.MAX_VALUE
 
-    public fun cause(kind: ModelCause): CauseKind = CauseKind.valueOf(kind.name)
+    public fun cause(kind: ModelCause): CauseKind =
+        if (kind == ModelCause.INVOLUTION) CauseKind.UNDO else CauseKind.valueOf(kind.name)
 
-    public fun cause(kind: CauseKind): ModelCause = ModelCause.valueOf(kind.name)
+    public fun cause(kind: CauseKind): ModelCause =
+        if (kind == CauseKind.UNDO) ModelCause.INVOLUTION else ModelCause.valueOf(kind.name)
 
     public fun action(kind: ModelAction): ActionKind = ActionKind.valueOf(kind.name)
 
@@ -96,23 +98,23 @@ public object ApiConversions {
         is LookupArea.World, LookupArea.Server -> null
     }
 
-    public fun filter(query: HistoryQuery, materials: MaterialResolver): Res<LookupFilter, HistoryReadError> {
+    public fun filter(query: HistoryQuery, materials: MaterialResolver): Result<LookupFilter, HistoryReadError> {
         val natural = Actor.Natural in query.what.by
         if (natural && query.what.by.size > 1) {
-            return Res.Err(HistoryReadError.Unsupported("by(Natural) cannot be mixed with other actors."))
+            return Result.Error(HistoryReadError.Unsupported("by(Natural) cannot be mixed with other actors."))
         }
         val holders = HashSet<HolderId>()
         for (actor in query.what.by - Actor.Natural) {
             when (val got = ActorHolders.holders(actor)) {
-                is Res.Ok -> holders += got.value
-                is Res.Err -> return got
+                is Result.Ok -> holders += got.value
+                is Result.Error -> return got
             }
         }
         val excluded = HashSet<HolderId>()
         for (actor in query.what.notBy - Actor.Natural) {
             when (val got = ActorHolders.holders(actor)) {
-                is Res.Ok -> excluded += got.value
-                is Res.Err -> return got
+                is Result.Ok -> excluded += got.value
+                is Result.Error -> return got
             }
         }
         val causes = query.what.causes.mapTo(HashSet(), ::cause).let { named ->
@@ -121,7 +123,7 @@ public object ApiConversions {
         val hidden = if (query.what.natural || natural) emptySet() else ModelCause.naturalCauses - causes
         val wanted = (listOfNotNull(query.what.item?.material) + query.what.materials).map(materials)
         val without = query.what.notMaterials.map(materials)
-        return Res.Ok(
+        return Result.Ok(
             LookupFilter(
                 holders = holders,
                 excludedHolders = excluded,

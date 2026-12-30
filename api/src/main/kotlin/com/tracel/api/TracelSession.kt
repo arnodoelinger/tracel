@@ -28,6 +28,10 @@ public interface TracelSession : AutoCloseable {
      * Makes [resource] close together with this session, last in first out,
      * and returns it.
      *
+     * Once the session is closed, [resource] is closed at once.
+     *
+     * @param resource what to close with the session.
+     *
      * @return [resource]
      */
     public fun <T : AutoCloseable> own(resource: T): T

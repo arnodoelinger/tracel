@@ -23,17 +23,25 @@ import com.tracel.api.Experimental
  *
  * Throwing leaves the step for later.
  *
+ * @param T the addon's own class for the event.
+ *
  * @since 1.0.x
  */
 @Experimental
 public interface Reversible<T : Any> {
     /**
      * Takes [value] back: a rollback reached it.
+     *
+     * @param step which call this is, to tell a repeat by.
+     * @param value the event, as [CustomEventType.decode] read it.
      */
     public fun undo(step: RollbackStep, value: T)
 
     /**
      * Does [value] again: the rollback that took it back was undone.
+     *
+     * @param step which call this is, to tell a repeat by.
+     * @param value the event, as [CustomEventType.decode] read it.
      */
     public fun redo(step: RollbackStep, value: T)
 }
@@ -73,6 +81,14 @@ public interface Reversibles {
      *
      * Its records stay after the addon is gone; a rollback that reaches one then refuses,
      * it does not half-apply.
+     *
+     * @param type the event type to register.
+     * @param how takes its events back and does them again.
+     *
+     * @return a handle to write and read its events with.
+     *
+     * @throws IllegalArgumentException when the name is taken or outside the addon's namespace, or
+     * the version is under 1.
      */
     public fun <T : Any> register(type: CustomEventType<T>, how: Reversible<T>): RegisteredEvent<T>
 }

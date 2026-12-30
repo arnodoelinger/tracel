@@ -52,7 +52,7 @@ public interface RollbackPlan {
     public val complete: Boolean
 
     /**
-     * Records it takes back that came from a `CoreProtect` import.
+     * Records it takes back that came from a [`CoreProtect`](https://github.com/PlayPro/CoreProtect) import.
      */
     public val imported: Int
 
@@ -86,6 +86,10 @@ public interface RollbackPlan {
  *
  * [kept] containers stay, because `Tracel` never saw how their items got there.
  *
+ * @property began when history begins.
+ * @property blocks how many blocks go back to what the world was generated with.
+ * @property kept how many containers are left alone.
+ *
  * @since 1.0.x
  */
 public data class BeyondHistory(
@@ -98,6 +102,10 @@ public data class BeyondHistory(
  * Items a rollback moves: [taken] items go back, [unmade] crafts come apart,
  * [minted] items are made anew.
  *
+ * @property taken how many items go back where they were.
+ * @property unmade how many crafts come apart.
+ * @property minted how many items are made out of nothing.
+ *
  * @since 1.0.x
  */
 public data class ItemBalance(public val taken: Int, public val unmade: Int, public val minted: Int)
@@ -107,6 +115,10 @@ public data class ItemBalance(public val taken: Int, public val unmade: Int, pub
  * expected to be now.
  *
  * Both as block data.
+ *
+ * @property place where the block is.
+ * @property becomes what it will be, as e.g., `minecraft:lever[powered=true]`.
+ * @property was what it should be now, in the same form.
  *
  * @since 1.0.x
  */

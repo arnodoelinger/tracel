@@ -3,7 +3,7 @@ package com.tracel.platform.common.command.data
 import com.tracel.api.admin.Admin
 import com.tracel.api.admin.PurgeCategory
 import com.tracel.api.admin.PurgeRequest
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.flag.lists
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
@@ -97,8 +97,8 @@ internal class Purge(
         caller.send("purge.counting")
         scope.launch {
             val report = when (val got = admin.previewPurge(request)) {
-                is Res.Ok -> got.value
-                is Res.Err -> return@launch caller.failed("purge.failed", got.error)
+                is Result.Ok -> got.value
+                is Result.Error -> return@launch caller.failed("purge.failed", got.error)
             }
             if (report.matched == 0L) return@launch caller.say(tr("purge.preview.nothing"))
             val tallies = report.tallies.map { [category, tally] ->
@@ -133,8 +133,8 @@ internal class Purge(
                 onWait = { caller.send("purge.waiting") },
             )
             val report = when (done) {
-                is Res.Ok -> done.value
-                is Res.Err -> return@launch caller.failed("purge.failed", done.error)
+                is Result.Ok -> done.value
+                is Result.Error -> return@launch caller.failed("purge.failed", done.error)
             }
             val tallies = report.tallies.map { [category, tally] ->
                 tr(
@@ -157,8 +157,8 @@ internal class Purge(
     private fun purgeEverything(caller: Caller) {
         scope.launch {
             when (val done = admin.purgeEverything { caller.send("purge.waiting") }) {
-                is Res.Err -> caller.failed("purge.failed", done.error)
-                is Res.Ok -> caller.card(
+                is Result.Error -> caller.failed("purge.failed", done.error)
+                is Result.Ok -> caller.card(
                     "purge.done",
                     sizeLine(caller.locale, done.value.bytes),
                     recordsLine(caller.locale, done.value.oldest, done.value.newest),

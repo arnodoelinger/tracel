@@ -2,7 +2,7 @@ package com.tracel.platform.common.command.rollback
 
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.item.ItemHolder
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.PlannedBlock
 import com.tracel.api.rollback.RollbackApplied
 import com.tracel.api.rollback.RollbackError
@@ -24,7 +24,7 @@ public interface RollbackDesk {
         caller: Caller,
         query: HistoryQuery,
         build: RollbackSpec.() -> Unit,
-    ): Res<RollbackApplied, RollbackError>
+    ): Result<RollbackApplied, RollbackError>
 
     /**
      * The last rollback of [caller] that can be undone.
@@ -34,12 +34,12 @@ public interface RollbackDesk {
     /**
      * What undoing [job] would change.
      */
-    public suspend fun undoPreview(caller: Caller, job: RollbackJobId): Res<UndoPreview, RollbackError>
+    public suspend fun undoPreview(caller: Caller, job: RollbackJobId): Result<UndoPreview, RollbackError>
 
     /**
      * Takes [job] back.
      */
-    public suspend fun undo(caller: Caller, job: RollbackJobId): Res<RollbackUndone, RollbackError>
+    public suspend fun undo(caller: Caller, job: RollbackJobId): Result<RollbackUndone, RollbackError>
 
     /**
      * Shows [caller] what [changes] would look like, for [seconds].

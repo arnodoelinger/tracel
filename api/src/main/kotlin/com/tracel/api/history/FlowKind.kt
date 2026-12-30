@@ -1,6 +1,5 @@
 package com.tracel.api.history
 
-
 /**
  * What an [ItemFlow] is.
  *

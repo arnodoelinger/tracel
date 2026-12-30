@@ -1,6 +1,6 @@
 package com.tracel.api.write
 
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 
 /**
  * Changing the world without history, for a plugin granted `quiet`.
@@ -16,6 +16,13 @@ public interface QuietWrites {
      *
      * History gets a hole there. A later rollback will not undo what was done,
      * nor know it was.
+     *
+     * Fails with [WriteError.Revoked] when the connection is closed; [action] is not run then.
+     * What [action] throws is thrown on.
+     *
+     * @param action the changes to keep out of history.
+     *
+     * @return what [action] returned.
      */
-    public fun <T> quietly(action: () -> T): Res<T, WriteError>
+    public fun <T> quietly(action: () -> T): Result<T, WriteError>
 }

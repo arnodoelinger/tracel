@@ -3,7 +3,7 @@ package com.tracel.platform.common.command.data
 import com.tracel.api.admin.Admin
 import com.tracel.api.admin.AdminError
 import com.tracel.api.admin.ImportControl
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.Suggestion
@@ -51,8 +51,8 @@ internal class Import(private val scope: CoroutineScope, private val admin: Admi
     private fun preview(caller: Caller, file: String) {
         scope.launch {
             when (val found = admin.snapshot(file)) {
-                is Res.Err -> caller.failed("import.failed", AdminError.BadName(file))
-                is Res.Ok -> caller.card(
+                is Result.Error -> caller.failed("import.failed", AdminError.BadName(file))
+                is Result.Ok -> caller.card(
                     "import.preview.title",
                     tr("common.label.database", "file" to file),
                     sizeLine(caller.locale, found.value.bytes),
@@ -81,15 +81,15 @@ internal class Import(private val scope: CoroutineScope, private val admin: Admi
                 if (ours) importing.set(Stage.IDLE)
             }
             when (done) {
-                is Res.Ok -> caller.card(
+                is Result.Ok -> caller.card(
                     "import.done",
                     tr("common.label.database", "file" to done.value.file.fileName),
                     sizeLine(caller.locale, done.value.bytes),
                     rowsLine(caller.locale, done.value.rows),
                 )
 
-                is Res.Err if done.error == AdminError.Stopped -> caller.send("import.stopped")
-                is Res.Err -> caller.failed("import.failed", done.error)
+                is Result.Error if done.error == AdminError.Stopped -> caller.send("import.stopped")
+                is Result.Error -> caller.failed("import.failed", done.error)
             }
         }
     }

@@ -1,7 +1,7 @@
 package com.tracel.platform.common.command.scrub
 
 import com.tracel.api.history.HistoryQuery
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.scrub.ScrubError
 import com.tracel.platform.common.command.tree.Caller
 import kotlinx.coroutines.Job
@@ -13,7 +13,7 @@ public interface ScrubDesk {
     /**
      * Reads what [query] finds and hands the wheel over to [caller].
      */
-    public suspend fun scrub(caller: Caller, query: HistoryQuery, progress: (Long) -> Unit): Res<Int, ScrubError>
+    public suspend fun scrub(caller: Caller, query: HistoryQuery, progress: (Long) -> Unit): Result<Int, ScrubError>
 
     /**
      * Keeps [job], which reads for [caller], until it is over: [stop] cancels it.

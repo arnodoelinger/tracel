@@ -4,7 +4,7 @@ import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.RecordKind
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.api.result.map
 import com.tracel.engine.common.io.messageOrName
@@ -89,14 +89,14 @@ public class HistoryRows(
         from: HistoryCursor?,
         size: Int,
         walking: Walking = Walking(),
-    ): Res<RowPage, HistoryReadError> {
-        if (size <= 0) return Res.Err(HistoryReadError.Unsupported("A page holds at least one record, not $size."))
+    ): Result<RowPage, HistoryReadError> {
+        if (size <= 0) return Result.Error(HistoryReadError.Unsupported("A page holds at least one record, not $size."))
         val filters = ArrayList<LookupFilter>(queries.size)
-        for (query in queries) filters += filterOf(query).getOrElse { return Res.Err(it) }
+        for (query in queries) filters += filterOf(query).getOrElse { return Result.Error(it) }
         return rescue({ failure ->
             Telemetry.error(failure)
             walking.walk = null
-            Res.Err(HistoryReadError.Failed(failure.messageOrName()))
+            Result.Error(HistoryReadError.Failed(failure.messageOrName()))
         }) {
             walking.lock.withLock { read(queries, filters, from, size, walking) }
         }
@@ -110,19 +110,19 @@ public class HistoryRows(
         from: HistoryCursor?,
         size: Int,
         walking: Walking = Walking(),
-    ): Res<RowPage, HistoryReadError> = page(listOf(query), from, size, walking)
+    ): Result<RowPage, HistoryReadError> = page(listOf(query), from, size, walking)
 
     /**
      * Every row [queries] find, newest first, in one walk.
      */
-    internal suspend fun all(queries: List<HistoryQuery>): Res<List<Row>, HistoryReadError> =
+    internal suspend fun all(queries: List<HistoryQuery>): Result<List<Row>, HistoryReadError> =
         page(queries, null, Int.MAX_VALUE).map { it.rows }
 
     /**
      * What [query] finds below [from], the world as ids.
      */
-    internal suspend fun lean(query: HistoryQuery, from: HistoryCursor?): Res<Lean, HistoryReadError> {
-        val filter = filterOf(query).getOrElse { return Res.Err(it) }
+    internal suspend fun lean(query: HistoryQuery, from: HistoryCursor?): Result<Lean, HistoryReadError> {
+        val filter = filterOf(query).getOrElse { return Result.Error(it) }
         val millis = from?.millis ?: Long.MAX_VALUE
         val seq = from?.seq ?: Long.MAX_VALUE
         val world = if (RecordKind.BLOCK in query.what.kinds || RecordKind.ENTITY in query.what.kinds) {
@@ -131,11 +131,11 @@ public class HistoryRows(
             null
         }
         val rest = RowWalk(others(query, filter, millis, seq))
-        return Res.Ok(Lean(world, rest, filter.materials, rolledRecords))
+        return Result.Ok(Lean(world, rest, filter.materials, rolledRecords))
     }
 
-    private suspend fun filterOf(query: HistoryQuery): Res<LookupFilter, HistoryReadError> =
-        Res.Ok(itemNames.narrow(ApiConversions.filter(query, materials).getOrElse { return Res.Err(it) }))
+    private suspend fun filterOf(query: HistoryQuery): Result<LookupFilter, HistoryReadError> =
+        Result.Ok(itemNames.narrow(ApiConversions.filter(query, materials).getOrElse { return Result.Error(it) }))
 
     private suspend fun walks(query: HistoryQuery, filter: LookupFilter, from: HistoryCursor?): List<HistoryWalk<Row>> {
         val millis = from?.millis ?: Long.MAX_VALUE
@@ -155,7 +155,7 @@ public class HistoryRows(
         from: HistoryCursor?,
         size: Int,
         walking: Walking,
-    ): Res<RowPage, HistoryReadError> {
+    ): Result<RowPage, HistoryReadError> {
         val walk = walking.walk.takeIf { it != null && walking.at == from }
             ?: RowWalk(queries.indices.flatMap { walks(queries[it], filters[it], from) })
         val rows = walk.next(size)
@@ -163,7 +163,7 @@ public class HistoryRows(
         walking.walk = if (next == null) null else walk
         walking.at = next
         val rolled = rolledRecords.of(rows.mapNotNull(Row::rollable))
-        return Res.Ok(RowPage(rows, next, rolled, filters.firstOrNull() ?: LookupFilter()))
+        return Result.Ok(RowPage(rows, next, rolled, filters.firstOrNull() ?: LookupFilter()))
     }
 
     private suspend fun others(query: HistoryQuery, filter: LookupFilter, millis: Long, seq: Long): List<HistoryWalk<Row>> {

@@ -4,7 +4,7 @@ import com.tracel.api.actor.Actor
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.item.ItemHolder
 import com.tracel.api.item.SourceKind
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.write.WriteError
 import com.tracel.engine.model.holder.HolderId
 import com.tracel.engine.model.rollback.RollbackJobId
@@ -40,17 +40,17 @@ public object ActorHolders {
     /**
      * The holders a lookup for [actor] reads, or why it cannot.
      */
-    public fun holders(actor: Actor): Res<Set<HolderId>, HistoryReadError> = when (actor) {
-        is Actor.Player -> Res.Ok(setOf(HolderId.Player(actor.uuid)))
-        is Actor.Entity -> Res.Ok(
+    public fun holders(actor: Actor): Result<Set<HolderId>, HistoryReadError> = when (actor) {
+        is Actor.Player -> Result.Ok(setOf(HolderId.Player(actor.uuid)))
+        is Actor.Entity -> Result.Ok(
             setOf(HolderId.Entity(actor.uuid), HolderId.PlacedEntity(actor.uuid), HolderId.ItemEntity(actor.uuid)),
         )
-        is Actor.Block -> ApiConversions.pos(actor.place).let { Res.Ok(setOf(HolderId.Block(it), HolderId.PlacedBlock(it))) }
-        Actor.Natural -> Res.Err(
+        is Actor.Block -> ApiConversions.pos(actor.place).let { Result.Ok(setOf(HolderId.Block(it), HolderId.PlacedBlock(it))) }
+        Actor.Natural -> Result.Error(
             HistoryReadError.Unsupported("Natural is nobody; ask for its causes instead."),
         )
-        is Actor.Plugin -> Res.Ok(setOf(HolderId.Plugin(actor.name)))
-        is Actor.Addon -> Res.Ok(setOf(HolderId.Custom(actor.kind.toString(), actor.id)))
+        is Actor.Plugin -> Result.Ok(setOf(HolderId.Plugin(actor.name)))
+        is Actor.Addon -> Result.Ok(setOf(HolderId.Custom(actor.kind.toString(), actor.id)))
     }
 
     /**
@@ -90,17 +90,17 @@ public object ActorHolders {
     /**
      * Whose doing a write is: [by], or [signer] itself when [by] is `null`.
      */
-    public fun writer(by: Actor?, signer: String?): Res<HolderId, WriteError> = when (by) {
+    public fun writer(by: Actor?, signer: String?): Result<HolderId, WriteError> = when (by) {
         null ->
-            if (signer != null) Res.Ok(HolderId.Plugin(signer))
-            else Res.Err(WriteError.Unsupported("Somebody has to have done it."))
+            if (signer != null) Result.Ok(HolderId.Plugin(signer))
+            else Result.Error(WriteError.Unsupported("Somebody has to have done it."))
         is Actor.Plugin ->
-            if (signer == null || by.name == signer) Res.Ok(HolderId.Plugin(by.name))
-            else Res.Err(WriteError.Unsupported("A plugin writes in its own name, not as ${by.name}."))
-        is Actor.Player -> Res.Ok(HolderId.Player(by.uuid))
-        is Actor.Entity -> Res.Ok(HolderId.Entity(by.uuid))
-        is Actor.Block -> Res.Ok(HolderId.Block(ApiConversions.pos(by.place)))
-        Actor.Natural -> Res.Err(WriteError.Unsupported("Natural is nobody; a plugin's change is the plugin's."))
-        is Actor.Addon -> Res.Ok(HolderId.Custom(by.kind.toString(), by.id))
+            if (signer == null || by.name == signer) Result.Ok(HolderId.Plugin(by.name))
+            else Result.Error(WriteError.Unsupported("A plugin writes in its own name, not as ${by.name}."))
+        is Actor.Player -> Result.Ok(HolderId.Player(by.uuid))
+        is Actor.Entity -> Result.Ok(HolderId.Entity(by.uuid))
+        is Actor.Block -> Result.Ok(HolderId.Block(ApiConversions.pos(by.place)))
+        Actor.Natural -> Result.Error(WriteError.Unsupported("Natural is nobody; a plugin's change is the plugin's."))
+        is Actor.Addon -> Result.Ok(HolderId.Custom(by.kind.toString(), by.id))
     }
 }

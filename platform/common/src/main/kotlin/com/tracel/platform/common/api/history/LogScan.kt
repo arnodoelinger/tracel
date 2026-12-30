@@ -4,9 +4,9 @@ import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryRecord
-import com.tracel.api.history.HistorySkim
-import com.tracel.api.history.SkimPage
-import com.tracel.api.result.Res
+import com.tracel.api.history.HistoryScan
+import com.tracel.api.history.ScanPage
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
@@ -21,14 +21,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
 /**
- * [HistorySkim] over the logs: the world as ids, a record only for the first row of its kin.
+ * [HistoryScan] over the logs: the world as ids, a record only for the first row of its kin.
  */
-internal class LogSkim(
+internal class LogScan(
     private val rows: HistoryRows,
     private val query: HistoryQuery,
     private val start: HistoryCursor?,
     private val learn: suspend (List<Row>) -> Unit,
-) : HistorySkim {
+) : HistoryScan {
     private var lean: Lean? = null
     private var world: WorldRows? = null
     private var rolled: RolledAt = RolledAt { RolledAt.NOT }
@@ -62,7 +62,7 @@ internal class LogSkim(
             shown[size++] = sample
         }
 
-        fun done(): SkimPage? = if (size == 0) null else SkimPage(
+        fun done(): ScanPage? = if (size == 0) null else ScanPage(
             size = size,
             millis = millis,
             seqs = seqs,
@@ -134,14 +134,14 @@ internal class LogSkim(
         }
     }
 
-    override suspend fun next(): Res<SkimPage?, HistoryReadError> = rescue({ failure ->
+    override suspend fun next(): Result<ScanPage?, HistoryReadError> = rescue({ failure ->
         Telemetry.error(failure)
-        Res.Err(HistoryReadError.Failed(failure.messageOrName()))
+        Result.Error(HistoryReadError.Failed(failure.messageOrName()))
     }) {
-        val lean = lean ?: rows.lean(query, start).getOrElse { return@rescue Res.Err(it) }.also { lean = it }
-        var page: SkimPage? = null
+        val lean = lean ?: rows.lean(query, start).getOrElse { return@rescue Result.Error(it) }.also { lean = it }
+        var page: ScanPage? = null
         while (page == null && refill(lean)) page = take()
-        Res.Ok(page)
+        Result.Ok(page)
     }
 
     private suspend fun refill(lean: Lean): Boolean {
@@ -165,7 +165,7 @@ internal class LogSkim(
     }
 
     // Ends early where one of the logs has to be read again: only then is it known which row comes next
-    private fun take(): SkimPage? {
+    private fun take(): ScanPage? {
         val out = Page()
         val world = world
         while (out.size < PAGE) {
@@ -233,7 +233,7 @@ internal class LogSkim(
         private const val WORLD_ASK = 16_384
         private const val REST_ASK = 4096
 
-        // One thread reads the world ahead for every skim: the server needs the rest
+        // One thread reads the world ahead for every scan: the server needs the rest
         private val AHEAD = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     }
 }

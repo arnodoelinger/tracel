@@ -9,6 +9,8 @@ import com.tracel.api.history.RecordKind
  * Fed from the same place as `watch`, so it arrives a second or two late,
  * off the main thread.
  *
+ * The world's own doings are left out.
+ *
  * @since 1.0.x
  */
 @Experimental
@@ -17,7 +19,7 @@ import com.tracel.api.history.RecordKind
 @MustBeDocumented
 public annotation class OnRecord(
     /**
-     * Kinds of record to hear about; every kind when left empty.
+     * Kinds of record to hear about; every kind but events when left empty.
      */
     val only: Array<RecordKind> = [],
 )
@@ -57,10 +59,13 @@ public annotation class OnRollbackFinished
 public annotation class OnUndo
 
 /**
- * Someone clicked a block with the inspector. The method takes `(BlockPlace, InspectLines)`;
- * what it adds to the lines is shown under the block's history.
+ * Someone clicked a block with the [inspector](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#222-inspect).
+ * The method takes `(BlockPlace, InspectLines)`; what it adds to the lines is shown under the block's history.
  *
  * Runs on the region thread that owns the block, so the block may be read right there.
+ *
+ * The click waits for it, so keep it quick: over a second, and the addon is just disabled
+ * because it's too slow.
  *
  * @since 1.0.x
  */

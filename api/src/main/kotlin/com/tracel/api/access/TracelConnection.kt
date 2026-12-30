@@ -3,7 +3,7 @@ package com.tracel.api.access
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.LoggingRules
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
@@ -33,6 +33,8 @@ public interface TracelConnection : AutoCloseable {
 
     /**
      * What it may do: every grant, unless the admin narrowed it.
+     *
+     * Read once, when the connection is made.
      */
     public val grants: Set<Grant>
 
@@ -60,28 +62,28 @@ public interface TracelConnection : AutoCloseable {
     /**
      * Rolling back, with [Grant.ROLLBACK].
      */
-    public val rollbacks: Res<Rollbacks, AccessError>
+    public val rollbacks: Result<Rollbacks, AccessError>
 
     /**
      * Writing to the world and to history in someone's name,
      * with [Grant.ATTRIBUTE].
      */
-    public val attribution: Res<Attribution, AccessError>
+    public val attribution: Result<Attribution, AccessError>
 
     /**
      * Writing to the world past history, with [Grant.QUIET].
      */
-    public val quiet: Res<QuietWrites, AccessError>
+    public val quiet: Result<QuietWrites, AccessError>
 
     /**
      * Purging, exporting and importing history.
      *
-     * Be aware that it's not a grant: it is there for every plugin or for none,
-     * as the admin sets `allow-destructive` in `config.toml`, and it is off unless set.
+     * Needs [Grant.ADMIN], and the admin must set `allow-destructive` in `config.toml`
+     * as well, which is off unless set.
      *
      * Otherwise [AccessError.DestructiveNotAllowed].
      */
-    public val admin: Res<Admin, AccessError>
+    public val admin: Result<Admin, AccessError>
 
     /**
      * Ends the connection. Handles taken from it answer [AccessError.Revoked]

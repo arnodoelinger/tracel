@@ -1,7 +1,7 @@
 package com.tracel.platform.common.lookup
 
 import com.tracel.api.history.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 
 /**
  * The records of some histories merged newest first, each read a chunk at a time
@@ -35,24 +35,24 @@ internal class LookupFeed(
      * The next record, or the flows of one transaction together;
      * `null` at the end.
      */
-    suspend fun next(): Res<List<HistoryRecord>?, HistoryReadError> {
+    suspend fun next(): Result<List<HistoryRecord>?, HistoryReadError> {
         for (lane in lanes) {
-            while (lane.buffer.isEmpty() && !lane.done) refill(lane)?.let { return Res.Err(it) }
+            while (lane.buffer.isEmpty() && !lane.done) refill(lane)?.let { return Result.Error(it) }
         }
         var lane: Lane? = null
         for (candidate in lanes) {
             val head = candidate.buffer.firstOrNull() ?: continue
             if (lane == null || head.cursor > lane.buffer.first().cursor) lane = candidate
         }
-        if (lane == null) return Res.Ok(null)
+        if (lane == null) return Result.Ok(null)
         val first = lane.buffer.removeFirst()
         lane.last = first.cursor
-        if (first !is ItemFlow) return Res.Ok(listOf(first))
+        if (first !is ItemFlow) return Result.Ok(listOf(first))
         val flows = arrayListOf<HistoryRecord>(first)
         while (lane.buffer.firstOrNull().let { it is ItemFlow && it.cursor == first.cursor }) {
             flows += lane.buffer.removeFirst()
         }
-        return Res.Ok(flows)
+        return Result.Ok(flows)
     }
 
     /**
@@ -68,8 +68,8 @@ internal class LookupFeed(
 
     private suspend fun refill(lane: Lane): HistoryReadError? {
         (val records, val next) = when (val got = lane.history.page(lane.next, lane.chunk)) {
-            is Res.Ok -> got.value
-            is Res.Err -> return got.error
+            is Result.Ok -> got.value
+            is Result.Error -> return got.error
         }
         facts.learn(records)
         lane.buffer += records

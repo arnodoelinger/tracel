@@ -5,7 +5,7 @@ import com.tracel.api.history.HistoryCursor
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryReads
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.engine.common.io.messageOrName
 import com.tracel.engine.common.io.rescue
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
@@ -38,12 +38,12 @@ internal class LookupCheck(
     /**
      * Walks to the end of history.
      */
-    suspend fun run(): Res<Long, HistoryReadError> = rescue({ failure ->
+    suspend fun run(): Result<Long, HistoryReadError> = rescue({ failure ->
         Telemetry.error(failure)
-        Res.Err(HistoryReadError.Failed(failure.messageOrName()))
+        Result.Error(HistoryReadError.Failed(failure.messageOrName()))
     }) { walk() }
 
-    private suspend fun walk(): Res<Long, HistoryReadError> = coroutineScope {
+    private suspend fun walk(): Result<Long, HistoryReadError> = coroutineScope {
         val batches = Channel<Batch>(AHEAD)
         val reading = async(reader) {
             try {
@@ -52,8 +52,8 @@ internal class LookupCheck(
                     val cursors = keys.cursors()
                     val out = LookupKeys.Keys(BATCH)
                     ended = when (val got = keys.next(BATCH, out)) {
-                        is Res.Err -> return@async got.error
-                        is Res.Ok -> !got.value
+                        is Result.Error -> return@async got.error
+                        is Result.Ok -> !got.value
                     }
                     batches.send(Batch(cursors, out, ended))
                 }
@@ -71,7 +71,7 @@ internal class LookupCheck(
                 trail.settle(if (batch.ended || got.last == Long.MIN_VALUE) null else got.last)
             }
         }
-        reading.await()?.let { Res.Err(it) } ?: Res.Ok(trail.handed)
+        reading.await()?.let { Result.Error(it) } ?: Result.Ok(trail.handed)
     }
 
     companion {

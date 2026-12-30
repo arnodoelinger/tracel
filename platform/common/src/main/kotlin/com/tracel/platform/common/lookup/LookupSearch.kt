@@ -3,7 +3,7 @@ package com.tracel.platform.common.lookup
 import com.tracel.api.history.HistoryQuery
 import com.tracel.api.history.HistoryReadError
 import com.tracel.api.history.HistoryReads
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.platform.common.command.flag.LAST_PAGE
 import com.tracel.platform.common.command.flag.ParsedLookupArgs
@@ -38,7 +38,7 @@ internal class LookupSearch(
     private var reopen = false
     private var distrust = false
     private var check = LookupCheck(reads, reads.actorFacts(), queries, parsed, CHECK_PAGES.toLong() * PAGE)
-    private var counted: Deferred<Res<Long, HistoryReadError>>
+    private var counted: Deferred<Result<Long, HistoryReadError>>
 
     @Volatile
     private var touched = System.currentTimeMillis()
@@ -77,34 +77,34 @@ internal class LookupSearch(
      *
      * Never before the count: every page says how many there are.
      */
-    suspend fun page(asked: Int): Res<View, HistoryReadError> {
+    suspend fun page(asked: Int): Result<View, HistoryReadError> {
         touch()
         val start = (asked - 1L) * PAGE
         held?.let { if (start in it.shown - HELD..it.shown + HELD && !it.covers(start.toInt())) holding?.join() }
         val view = lock.withLock {
-            known()?.let { return Res.Err(it) }
+            known()?.let { return Result.Error(it) }
             if (asked == LAST_PAGE || asked >= pagesOf(stacks)) {
                 settleLate()
-                known()?.let { return Res.Err(it) }
+                known()?.let { return Result.Error(it) }
             }
             val page = if (asked == LAST_PAGE) pagesOf(stacks) else if (asked > pagesOf(stacks)) 1 else asked
-            shown(page).getOrElse { return Res.Err(it) }
+            shown(page).getOrElse { return Result.Error(it) }
         }
         readAhead()
-        return Res.Ok(view)
+        return Result.Ok(view)
     }
 
     /**
      * What an export of the whole search holds in the language of [locale], [cap] lines at most,
      * read on its own: nothing of it is kept.
      */
-    suspend fun export(cap: Int, locale: Locale): Res<Export, HistoryReadError> {
+    suspend fun export(cap: Int, locale: Locale): Result<Export, HistoryReadError> {
         touch()
         late?.let { pending -> if (!pending.isCompleted) withTimeoutOrNull(EXPORT_WAIT) { pending.join() } }
         val lines = ArrayList<String>()
         val walk = LookupPass(reads, queries, parsed, 0, cap) { lines += ChangeLinePresenter.plain(it, locale) }
-        while (!walk.finished) walk.step()?.let { return Res.Err(it) }
-        return Res.Ok(Export(lines, walk.truncated))
+        while (!walk.finished) walk.step()?.let { return Result.Error(it) }
+        return Result.Ok(Export(lines, walk.truncated))
     }
 
     /**
@@ -118,8 +118,8 @@ internal class LookupSearch(
         scope.launch { lock.withLock { release() } }
     }
 
-    private fun count(walk: LookupCheck): Deferred<Res<Long, HistoryReadError>> = scope.async {
-        walk.run().also { got -> if (got is Res.Ok && stacks < 0 && walk === check) stacks = got.value }
+    private fun count(walk: LookupCheck): Deferred<Result<Long, HistoryReadError>> = scope.async {
+        walk.run().also { got -> if (got is Result.Ok && stacks < 0 && walk === check) stacks = got.value }
     }
 
     // Under the lock: a walk that reaches the end cancels the count with the answer in hand, a late flush starts anew
@@ -129,10 +129,10 @@ internal class LookupSearch(
         return if (stacks >= 0) null else HistoryReadError.Failed("the search could not be counted")
     }
 
-    private suspend fun shown(page: Int): Res<View, HistoryReadError> {
-        (val first, val second) = rowsOf(page).getOrElse { return Res.Err(it) }
+    private suspend fun shown(page: Int): Result<View, HistoryReadError> {
+        (val first, val second) = rowsOf(page).getOrElse { return Result.Error(it) }
         if (first.isEmpty()) return rescued(page)
-        return Res.Ok(View(page, first, pagesOf(stacks), stacks, second))
+        return Result.Ok(View(page, first, pagesOf(stacks), stacks, second))
     }
 
     private fun touch() {
@@ -158,17 +158,17 @@ internal class LookupSearch(
         held = null
     }
 
-    private suspend fun rescued(page: Int): Res<View, HistoryReadError> {
+    private suspend fun rescued(page: Int): Result<View, HistoryReadError> {
         distrust = true
         held = null
         var at = page
         while (true) {
             val rows = ArrayList<LineStack>(PAGE + 1)
             val walk = LookupPass(reads, queries, parsed, (at - 1) * PAGE, PAGE + 1) { rows += it }
-            while (!walk.finished) walk.step()?.let { return Res.Err(it) }
+            while (!walk.finished) walk.step()?.let { return Result.Error(it) }
             if (rows.isNotEmpty() || at == 1) {
                 if (!walk.truncated) stacks = walk.stacked
-                return Res.Ok(View(at, rows.take(PAGE), pagesOf(stacks), stacks, rows.size > PAGE))
+                return Result.Ok(View(at, rows.take(PAGE), pagesOf(stacks), stacks, rows.size > PAGE))
             }
             // It ended before the page: what it made is all there is
             stacks = walk.stacked
@@ -177,36 +177,36 @@ internal class LookupSearch(
     }
 
     // From what is kept when it is there or a step away; anything further is aimed at from the count's checkpoints
-    private suspend fun rowsOf(page: Int): Res<Pair<List<LineStack>, Boolean>, HistoryReadError> {
+    private suspend fun rowsOf(page: Int): Result<Pair<List<LineStack>, Boolean>, HistoryReadError> {
         val start = (page - 1) * PAGE
         val need = start + PAGE + 1
         val kept = ready.size >= need || pass?.finished == true || need - ready.size <= NEAR_STACKS
         if (need > MAX_STACKS || !kept) return far(start)
-        fill(need)?.let { return Res.Err(it) }
+        fill(need)?.let { return Result.Error(it) }
         val rows = ready.subList(minOf(ready.size, start), minOf(ready.size, start + PAGE)).toList()
-        return Res.Ok(rows to (ready.size > start + PAGE))
+        return Result.Ok(rows to (ready.size > start + PAGE))
     }
 
-    private suspend fun far(start: Int): Res<Pair<List<LineStack>, Boolean>, HistoryReadError> {
+    private suspend fun far(start: Int): Result<Pair<List<LineStack>, Boolean>, HistoryReadError> {
         val got = held?.takeIf { it.covers(start) }?.at(start)
-            ?: read(start, PAGE + 1).getOrElse { return Res.Err(it) }
+            ?: read(start, PAGE + 1).getOrElse { return Result.Error(it) }
         held = got
-        return Res.Ok(got.page(start))
+        return Result.Ok(got.page(start))
     }
 
-    private suspend fun read(start: Int, count: Int): Res<Held, HistoryReadError> {
+    private suspend fun read(start: Int, count: Int): Result<Held, HistoryReadError> {
         var from = if (distrust) null else check.points.lastOrNull { it.emitted <= start }
         if (!distrust) {
             val aim = LookupAim(reads, reads.actorFacts(), queries, parsed, from, start.toLong())
             when (val got = aim.find()) {
-                is Res.Err -> return got
-                is Res.Ok -> got.value?.let { from = it }
+                is Result.Error -> return got
+                is Result.Ok -> got.value?.let { from = it }
             }
         }
         val found = ArrayList<LineStack>(count)
         val walk = LookupPass(reads, queries, parsed, (start - (from?.base ?: 0L)).toInt(), count, from) { found += it }
-        while (!walk.finished) walk.step()?.let { return Res.Err(it) }
-        return Res.Ok(Held(start, found, !walk.truncated, start))
+        while (!walk.finished) walk.step()?.let { return Result.Error(it) }
+        return Result.Ok(Held(start, found, !walk.truncated, start))
     }
 
     private suspend fun holdMore() {

@@ -6,7 +6,7 @@ import com.tracel.api.access.TracelConnection
 import com.tracel.api.admin.Admin
 import com.tracel.api.history.HistoryReads
 import com.tracel.api.history.LoggingRules
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.rollback.Rollbacks
 import com.tracel.api.scrub.Scrubbing
 import com.tracel.api.write.Attribution
@@ -55,15 +55,15 @@ internal class PluginConnection(
     override val scrubbing: Scrubbing by lazy { capabilities.scrubbing(reads, alive) }
     override val grants: Set<Grant> = access.grantsOf(owner.name)
     override val isOpen: Boolean get() = !ended && owner.isEnabled && running()
-    override val rollbacks: Res<Rollbacks, AccessError> get() = granted(Grant.ROLLBACK) { rollbacking }
-    override val attribution: Res<Attribution, AccessError> get() = granted(Grant.ATTRIBUTE) { attributing }
-    override val admin: Res<Admin, AccessError> get() = when {
-        !isOpen -> Res.Err(AccessError.Revoked)
-        !access.allowDestructive -> Res.Err(AccessError.DestructiveNotAllowed)
-        Grant.ADMIN !in grants -> Res.Err(AccessError.NotGranted(Grant.ADMIN))
-        else -> Res.Ok(administering)
+    override val rollbacks: Result<Rollbacks, AccessError> get() = granted(Grant.ROLLBACK) { rollbacking }
+    override val attribution: Result<Attribution, AccessError> get() = granted(Grant.ATTRIBUTE) { attributing }
+    override val admin: Result<Admin, AccessError> get() = when {
+        !isOpen -> Result.Error(AccessError.Revoked)
+        !access.allowDestructive -> Result.Error(AccessError.DestructiveNotAllowed)
+        Grant.ADMIN !in grants -> Result.Error(AccessError.NotGranted(Grant.ADMIN))
+        else -> Result.Ok(administering)
     }
-    override val quiet: Res<QuietWrites, AccessError> get() = granted(Grant.QUIET) { quieting }
+    override val quiet: Result<QuietWrites, AccessError> get() = granted(Grant.QUIET) { quieting }
 
     override fun close() {
         if (ended) return
@@ -71,9 +71,9 @@ internal class PluginConnection(
         closed(this)
     }
 
-    private inline fun <T> granted(grant: Grant, capability: () -> T): Res<T, AccessError> = when {
-        !isOpen -> Res.Err(AccessError.Revoked)
-        grant !in grants -> Res.Err(AccessError.NotGranted(grant))
-        else -> Res.Ok(capability())
+    private inline fun <T> granted(grant: Grant, capability: () -> T): Result<T, AccessError> = when {
+        !isOpen -> Result.Error(AccessError.Revoked)
+        grant !in grants -> Result.Error(AccessError.NotGranted(grant))
+        else -> Result.Ok(capability())
     }
 }

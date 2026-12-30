@@ -1,7 +1,7 @@
 package com.tracel.platform.common.api
 
 import com.tracel.api.history.*
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.api.result.getOrElse
 import com.tracel.api.scrub.ScrubError
 import com.tracel.api.scrub.Scrubbing
@@ -23,18 +23,18 @@ public class PlayerScrubbing(
 ) : Scrubbing {
     override fun isScrubbing(player: UUID): Boolean = scrubs.of(player) != null
 
-    override suspend fun scrub(player: UUID, query: HistoryQuery, progress: (Long) -> Unit): Res<Int, ScrubError> {
-        if (!alive()) return Res.Err(ScrubError.Revoked)
-        val viewer = viewers[player] ?: return Res.Err(ScrubError.Offline)
-        val world = query.area.world ?: return Res.Err(ScrubError.NoArea)
-        if (world != viewer.world.uuid) return Res.Err(ScrubError.OtherWorld)
+    override suspend fun scrub(player: UUID, query: HistoryQuery, progress: (Long) -> Unit): Result<Int, ScrubError> {
+        if (!alive()) return Result.Error(ScrubError.Revoked)
+        val viewer = viewers[player] ?: return Result.Error(ScrubError.Offline)
+        val world = query.area.world ?: return Result.Error(ScrubError.NoArea)
+        if (world != viewer.world.uuid) return Result.Error(ScrubError.OtherWorld)
         val _ = reads.settle()
 
         return ScrubTimelineBuilder(world).use { builder ->
             val history = reads.read(query.copy(what = query.what.copy(kinds = setOf(RecordKind.BLOCK))))
             var from: HistoryCursor? = null
             do {
-                (val records, val next) = history.page(from, PAGE).getOrElse { return Res.Err(ScrubError.Unreadable(it)) }
+                (val records, val next) = history.page(from, PAGE).getOrElse { return Result.Error(ScrubError.Unreadable(it)) }
                 for (record in records) {
                     if (record is BlockRecord) builder.add(record)
                     progress(builder.records)
@@ -51,10 +51,10 @@ public class PlayerScrubbing(
             }
             if (refused != null) {
                 timeline.close()
-                return Res.Err(refused)
+                return Result.Error(refused)
             }
             val steps = timeline.size
-            if (scrubs.begin(player, timeline)) Res.Ok(steps) else Res.Err(ScrubError.Offline)
+            if (scrubs.begin(player, timeline)) Result.Ok(steps) else Result.Error(ScrubError.Offline)
         }
     }
 

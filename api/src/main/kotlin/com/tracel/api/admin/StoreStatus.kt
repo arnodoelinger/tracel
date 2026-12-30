@@ -9,6 +9,9 @@ import java.time.Instant
  *
  * Off unless asked, and how long each category is kept; `null` is for ever.
  *
+ * The admin sets it in [`[purge]`](https://github.com/arnodoelinger/tracel/wiki/%C2%A73.-Configuration#313-purge)
+ * of the config.
+ *
  * @since 1.0.x
  */
 public data class AutoPurgeStatus(
@@ -35,6 +38,9 @@ public data class AutoPurgeStatus(
 
 /**
  * How the store is doing right now.
+ *
+ * See [`/tracel status`](https://github.com/arnodoelinger/tracel/wiki/%C2%A72.-Features#26-status),
+ * which shows the same.
  *
  * @since 1.0.x
  */
@@ -142,11 +148,15 @@ public data class StoreStatus(
 
     /**
      * Whether history is encrypted on disk.
+     *
+     * Set by `encryption` in `config.toml`.
      */
     public val encrypted: Boolean = false,
 
     /**
      * Where the second copy of history is kept, or `null` without one.
+     *
+     * Set by `mirror` in `config.toml`.
      */
     public val mirror: Path? = null,
 )

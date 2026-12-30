@@ -2,7 +2,7 @@ package com.tracel.platform.common.command.data
 
 import com.tracel.api.admin.Admin
 import com.tracel.api.admin.AdminError
-import com.tracel.api.result.Res
+import com.tracel.api.result.Result
 import com.tracel.platform.common.command.tree.Branch
 import com.tracel.platform.common.command.tree.Caller
 import com.tracel.platform.common.command.tree.command
@@ -62,9 +62,9 @@ internal class Export(private val scope: CoroutineScope, private val admin: Admi
                 exporting.end()
             }
             (val rows, val bytes, val file1 = file, val oldest, val newest) = when (done) {
-                is Res.Ok -> done.value
-                is Res.Err if done.error == AdminError.Stopped -> return@launch caller.send("export.stopped")
-                is Res.Err -> return@launch caller.failed("export.failed", done.error)
+                is Result.Ok -> done.value
+                is Result.Error if done.error == AdminError.Stopped -> return@launch caller.send("export.stopped")
+                is Result.Error -> return@launch caller.failed("export.failed", done.error)
             }
             val file = file1.fileName.toString()
             val path = file1.toAbsolutePath().toString()
