@@ -62,10 +62,10 @@ public interface Admin {
     /**
      * Takes what [request] names, a slice at a time between rollbacks.
      *
+     * Warning: there is no undoing it.
+     *
      * [onStart] is called once the purge holds its place, and [onWait] if it must wait
      * for a rollback to end.
-     *
-     * There is no undoing it.
      *
      * Fails with [AdminError.Busy] when another purge, import or migration is running.
      *
@@ -87,7 +87,7 @@ public interface Admin {
      * Takes all of it, once no rollback or undo is running. [onWait] is called
      * once if one is.
      *
-     * There is no undoing it.
+     * Warning: there is no undoing it.
      *
      * Fails with [AdminError.Busy] when another purge, import or migration is running.
      *
@@ -126,11 +126,11 @@ public interface Admin {
      * Replaces the history with snapshot [name], and forgets what caches remember
      * of the old one.
      *
+     * Warning: there is no undoing it; [export] first if the current history matters.
+     *
      * [onStart] is called once the import holds its place.
      *
      * Nothing else may purge, import or roll back meanwhile.
-     *
-     * There is no undoing it; [export] first if the current history matters.
      *
      * Fails with:
      * - [AdminError.BadName] when there is no such snapshot;

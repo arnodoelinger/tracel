@@ -73,8 +73,10 @@ public class RollbackSpec(what: RecordFilter = RecordFilter()) {
      * Shows [look] the plan before anything changes; `false` leaves the world as it is, and
      * [RollbackError.Declined] carries the plan.
      *
-     * It is called again with a new plan if history moves on meanwhile. Every other rollback waits
-     * for it, so never ask a player here: decline, ask, and roll back on their yes.
+     * Warning: no other rollback runs until it answers, so never ask a player here: decline, ask,
+     * and roll back on their yes.
+     *
+     * It is called again with a new plan if history moves on meanwhile.
      *
      * @param look answers `true` to go ahead.
      */
@@ -117,7 +119,7 @@ public class RollbackSpec(what: RecordFilter = RecordFilter()) {
          * Whether a rollback of everything in an area, to a time before `Tracel` was here,
          * also takes the blocks there back to what the world was generated with.
          *
-         * Whatever was built before `Tracel` goes too, so look at [RollbackPlan.beyondHistory] first.
+         * Warning: whatever was built before `Tracel` goes too, so look at [RollbackPlan.beyondHistory] first.
          *
          * Off by default.
          */

@@ -36,6 +36,8 @@ public enum class PurgeCategory {
 /**
  * What to purge: [categories], narrowed by whatever of [before], [world] and [player] is set.
  *
+ * Warning: with nothing set, it names the whole history: every category, world, player and age.
+ *
  * A record that misses any of it stays.
  *
  * @property categories the kinds of history to take, all of them by default; never empty.

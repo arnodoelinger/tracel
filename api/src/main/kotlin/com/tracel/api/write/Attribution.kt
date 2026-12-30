@@ -49,7 +49,8 @@ public interface Attribution {
      * Puts [item] into the inventory of [player] and writes down that it came
      * from the plugin.
      *
-     * What did not fit is not given; the answer is how many that were.
+     * Warning: [Result.Ok] does not mean all of it was given. What did not fit is not given;
+     * the answer is how many that were.
      *
      * Only the main inventory is filled, never the armor slots or the other hand.
      *

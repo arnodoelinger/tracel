@@ -35,6 +35,9 @@ public interface CustomEventType<T : Any> {
     /**
      * [value] as text.
      *
+     * Warning: raise [version] whenever this format changes, or old records
+     * will be read wrong.
+     *
      * @param value the event to write.
      */
     public fun encode(value: T): String

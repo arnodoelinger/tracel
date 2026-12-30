@@ -17,9 +17,11 @@ import com.tracel.api.Experimental
  * ```
  *
  * Called off the main thread, one call at a time per addon. In order; hop to the server thread
- * yourself when what you touch needs it. A call is made at least once, for example, after a crash,
- * the one that may not have finished is made again with the same [RollbackStep.id], so keep the IDs
- * you have done and skip a repeat.
+ * yourself when what you touch needs it.
+ *
+ * Warning: a call is made at least once, for example, after a crash, the one that may not have
+ * finished is made again with the same [RollbackStep.id], so keep the IDs you have done and skip
+ * a repeat.
  *
  * Throwing leaves the step for later.
  *

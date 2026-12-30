@@ -39,6 +39,9 @@ public interface ItemHolderType<I : Any> {
     /**
      * [id] as text, for history.
      *
+     * Warning: never change this spelling, or history written before will
+     * no longer find its containers.
+     *
      * @param id the container to name.
      */
     public fun encode(id: I): String

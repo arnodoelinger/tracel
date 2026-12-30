@@ -30,8 +30,10 @@ import java.time.Duration as JavaDuration
  */
 public interface Rollbacks {
     /**
-     * Runs [block] with [area] borrowed: until it ends no other rollback or undo runs, not even one a
-     * player types, and the fluids of the area stand still. Keep it short.
+     * Runs [block] with [area] borrowed.
+     *
+     * Warning: until it ends no other rollback or undo runs, not even one a player types, and the
+     * fluids of the area stand still. Keep it short, and never wait for a player here.
      *
      * A rollback inside that does not happen ends the block, and its error is the answer here;
      * what the block rolled back before that stays rolled back.
