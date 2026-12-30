@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     id("tracel.pure-kotlin")
+    id("tracel.api-docs")
     `maven-publish`
 }
 

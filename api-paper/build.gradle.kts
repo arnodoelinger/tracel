@@ -1,5 +1,6 @@
 plugins {
     id("tracel.pure-kotlin")
+    id("tracel.api-docs")
     `maven-publish`
 }
 

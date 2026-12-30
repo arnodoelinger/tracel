@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.5.0-RC2"
 kotlinpoet = "2.4.0"
+dokka = "2.3.1"
 ksp = "2.3.14"
 coroutines = "1.11.0"
 collections-immutable = "0.5.2"
@@ -27,6 +28,7 @@ adventure = "4.26.1"
 gson = "2.13.2"
 
 [libraries]
+build-dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
 build-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinpoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinpoet" }
 kotlinpoet-ksp = { module = "com.squareup:kotlinpoet-ksp", version.ref = "kotlinpoet" }

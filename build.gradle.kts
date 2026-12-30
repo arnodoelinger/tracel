@@ -1,6 +1,7 @@
 plugins {
     id("tracel.kotlin-conventions") apply false
     kotlin("jvm") version "2.5.0"
+    id("tracel.api-docs")
 }
 
 subprojects {
@@ -9,6 +10,13 @@ subprojects {
 }
 dependencies {
     testImplementation(kotlin("test"))
+    dokka(project(":api"))
+    dokka(project(":api-paper"))
+    findProject(":api-mod")?.let { dokka(it) }
+}
+
+dokka {
+    moduleName.set("Tracel API")
 }
 kotlin {
     jvmToolchain(8)

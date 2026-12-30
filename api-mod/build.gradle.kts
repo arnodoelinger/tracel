@@ -2,6 +2,7 @@ plugins {
     id("tracel.pure-kotlin")
     id("tracel.mod-conventions")
     id("net.fabricmc.fabric-loom")
+    id("tracel.api-docs")
     `maven-publish`
 }
 
