@@ -136,8 +136,16 @@ class LsmEngine(
         recovered.damaged?.let { [path, damage] ->
             logger.report(
                 Trouble.HISTORY_LOST,
-                "write-ahead log ${path.fileName} is damaged at byte ${damage.at} of ${damage.size}. " +
+                "WAL ${path.fileName} is damaged at byte ${damage.at} of ${damage.size}. " +
                         "Everything before that is safe, the last ${damage.size - damage.at} bytes are gone for good. Check the disk."
+            )
+        }
+
+        recovered.missing?.let { path ->
+            logger.report(
+                Trouble.HISTORY_LOST,
+                "WAL ${path.fileName} is listed but missing, so whatever it held is gone. " +
+                        "If the server did not lose power just as it started, check the disk and who else touches the folder."
             )
         }
 
@@ -389,7 +397,7 @@ class LsmEngine(
             } catch (e: Throwable) {
                 logger.log(
                     Level.WARNING,
-                    "Write-ahead log failed to sync on shutdown (${e.reason()}). Sealing still saves what is in memory.",
+                    "WAL failed to sync on shutdown (${e.reason()}). Sealing still saves what is in memory.",
                     e
                 )
             }
@@ -404,7 +412,7 @@ class LsmEngine(
                 sealOnShutdown()
             } catch (e: Throwable) {
                 val what =
-                    if (logs.broken) "It is gone for good, the write-ahead log is broken too." else "It is replayed from the write-ahead log on the next start."
+                    if (logs.broken) "It is gone for good, the WAL is broken too." else "It is replayed from the WAL on the next start."
                 logger.report(
                     if (logs.broken) Trouble.HISTORY_LOST else Trouble.STORAGE_FAILURE,
                     "what was in memory could not be saved on shutdown (${e.reason()}). $what",
@@ -517,7 +525,7 @@ class LsmEngine(
             if (flushFailure == null) {
                 logger.report(
                     Trouble.STORAGE_FAILURE,
-                    "a flush failed (${e.reason()}). History is safe in the write-ahead log. Retrying.",
+                    "a flush failed (${e.reason()}). History is safe in the WAL. Retrying.",
                     failure = e,
                 )
             } else {

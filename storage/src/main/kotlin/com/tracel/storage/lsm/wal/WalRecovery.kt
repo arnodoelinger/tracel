@@ -18,6 +18,7 @@ internal class RecoveryResult(
     val lastSequence: Long,
     val nextFileId: Long,
     val damaged: Pair<Path, WalDamage>? = null,
+    val missing: Path? = null,
 )
 
 /**
@@ -53,6 +54,7 @@ internal fun replayWals(
     // would put their writes on top of a gap. The newest stops wherever it stops: what follows its damage cannot be
     // applied either way, so refusing to start saves nothing and leaves the server down.
     var damaged: Pair<Path, WalDamage>? = null
+    var gone: Path? = null
     for ([index, id] in manifest.walIds.withIndex()) {
         val path = Manifest.walPath(directory, id)
         val newest = index == manifest.walIds.lastIndex
@@ -68,6 +70,7 @@ internal fun replayWals(
         if (replayed.highest > recovered) recovered = replayed.highest
 
         if (newest) {
+            if (!disk.exists(path) && disk.exists(directory.resolve(Manifest.NAME))) gone = path
             replayed.damage?.takeUnless { it.tear }?.let { damaged = path to it }
             continue
         }
@@ -87,7 +90,7 @@ internal fun replayWals(
         active = MemTable(config.memtableBytes)
     }
 
-    return RecoveryResult(active, sealed, recovered, nextFileId, damaged)
+    return RecoveryResult(active, sealed, recovered, nextFileId, damaged, gone)
 }
 
 internal fun entryBytes(key: ByteArray, value: ByteArray?): Long =
