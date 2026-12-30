@@ -190,7 +190,7 @@ class TracelStorage private constructor(
         val result = try {
             work().also {
                 open.prepareCommit()
-                WriteLog.dump(open.batch)
+                WriteLog.dump(open, interning)
                 engine.write(open.batch, durable = true)
             }
         } catch (failure: Throwable) {
@@ -251,6 +251,7 @@ class TracelStorage private constructor(
                 executeExistingDelayedTasksAfterShutdownPolicy = false
             }
             val interning = Interning()
+            WriteLog.directory = path.resolveSibling("debug")
             StorageUnit.open(engine).use(interning::restore)
 
             // These threads only ever decode records already in memory or in a

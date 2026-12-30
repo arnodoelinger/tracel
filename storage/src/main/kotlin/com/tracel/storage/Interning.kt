@@ -26,6 +26,11 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
+ * Where the counters of the ID namespaces start, past every other counter.
+ */
+internal const val COUNTER_BASE: Int = 0x7000_0000
+
+/**
  * Turns holders, item keys, worlds, block states and entity types into 4-byte ids, and does it
  * fast enough to sit on a region thread.
  *
@@ -472,7 +477,5 @@ private class Interned<T : Any>(
     companion {
         private fun <K : Any, V : Any> bounded(size: Long): Cache<K, V> =
             Caffeine.newBuilder().maximumSize(size).executor(Runnable::run).build()
-
-        private const val COUNTER_BASE = 0x7000_0000
     }
 }

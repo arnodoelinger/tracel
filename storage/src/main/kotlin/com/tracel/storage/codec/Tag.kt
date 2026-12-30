@@ -103,6 +103,20 @@ enum class Tag(val byte: Byte, private vararg val fields: Field) {
     val prefix: ByteArray get() = byteArrayOf(byte)
 
     /**
+     * Every field a whole [key] holds, in byte order, inverted and ordered ones turned back.
+     * For whoever reads keys without knowing which family they are of.
+     */
+    fun values(key: ByteArray): List<Any> = fields.indices.map { i ->
+        when (fields[i]) {
+            U8 -> u8(key, i)
+            U32, ORD32 -> int(key, i)
+            U64, INV64 -> long(key, i)
+            UUID -> UUID(KeyReader.u64(key, offsets[i]), KeyReader.u64(key, offsets[i] + 8))
+            RAW -> raw(key, i).joinToString("") { "%02x".format(it) }
+        }
+    }
+
+    /**
      * The key of [parts], or the prefix of one when they stop short of the last field.
      */
     operator fun get(vararg parts: Any): ByteArray {
