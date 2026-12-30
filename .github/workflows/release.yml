@@ -325,3 +325,109 @@ jobs:
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
           HANGAR_CHANNEL: ${{ needs.build.outputs.is_preview == 'true' && 'Preview' || 'Release' }}
           CHANGELOG_FILE: ${{ github.workspace }}/changelog.md
+  discord:
+    name: Announce on Discord
+    runs-on: ubuntu-latest
+    needs: [ build, github, mods, modrinth, curseforge, hangar ]
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+      - name: Send Discord announcement
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_ROLE_ID: ${{ vars.DISCORD_ROLE_ID }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PRETTY_VERSION: ${{ needs.build.outputs.pretty_version }}
+          IS_PREVIEW: ${{ needs.build.outputs.is_preview }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          webhook = os.environ.get("DISCORD_WEBHOOK", "").strip()
+          if not webhook:
+              sys.exit("DISCORD_WEBHOOK secret is not set.")
+
+          version = os.environ["VERSION"]
+          pretty_version = os.environ["PRETTY_VERSION"]
+          is_preview = os.environ["IS_PREVIEW"] == "true"
+          repository = os.environ.get("GITHUB_REPOSITORY", "arnodoelinger/tracel")
+
+          with open("CHANGELOG.md") as f:
+              content = f.read()
+
+          match = re.search(rf"^# {re.escape(pretty_version)}\s*\n(.*?)(?=\n# \S|\Z)", content, re.DOTALL | re.MULTILINE)
+          if not match:
+              sys.exit(f"Version {version} not found in CHANGELOG.md.")
+
+          highlights = []
+          section = re.search(r"^## Highlights\s*\n(.*?)(?=\n## |\Z)", match.group(1), re.DOTALL | re.MULTILINE)
+          if section:
+              highlights = [line.strip() for line in section.group(1).splitlines() if line.strip().startswith("- ")]
+
+          if is_preview:
+              intro = "**This is an experimental preview and may be unstable.**\n"
+          else:
+              intro = "A new version of Tracel is now available!\n"
+
+          description = (
+              f"## Tracel {pretty_version}\n"
+              f"{intro}"
+              "### Highlights\n"
+              + ("\n".join(highlights) or "- See the full changelog for all changes.")
+          )
+
+          role = os.environ.get("DISCORD_ROLE_ID", "").strip()
+          payload = {
+              "content": f"<@&{role}>" if role else "",
+              "embeds": [
+                  {
+                      "description": description,
+                      "color": 4088314,
+                      "footer": {"text": "@arnodoelinger"},
+                      "thumbnail": {"url": "https://i.imgur.com/EtOFwvW.png"},
+                  }
+              ],
+              "components": [
+                  {
+                      "type": 1,
+                      "components": [
+                          {
+                              "type": 2,
+                              "style": 5,
+                              "label": "Download from Modrinth",
+                              "emoji": {"id": "1520861544680783872", "name": "modrinth", "animated": False},
+                              "url": "https://modrinth.com/plugin/tracel/versions",
+                          },
+                          {
+                              "type": 2,
+                              "style": 5,
+                              "label": "Read full changelog",
+                              "emoji": {"name": "\U0001F4DC"},
+                              "url": f"https://github.com/{repository}/releases/tag/v{version}",
+                          },
+                      ],
+                  }
+              ],
+          }
+
+          url = webhook + ("&" if "?" in webhook else "?") + "with_components=true&wait=true"
+          headers = {
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (compatible; TracelReleaseBot/1.0; +https://github.com/arnodoelinger/tracel)",
+          }
+          request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers)
+
+          try:
+              with urllib.request.urlopen(request) as response:
+                  print(f"Discord responded with {response.status}")
+          except urllib.error.HTTPError as e:
+              sys.exit(f"Discord webhook failed: {e.code} {e.reason}\n{e.read().decode('utf-8', 'replace')}")
+          EOF
