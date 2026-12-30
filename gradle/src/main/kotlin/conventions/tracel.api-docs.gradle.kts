@@ -16,16 +16,3 @@ dokka {
         }
     }
 }
-
-val javadocJar = tasks.register<Jar>("javadocJar") {
-    from(tasks.named("dokkaGeneratePublicationHtml"))
-    archiveClassifier.set("javadoc")
-}
-
-pluginManager.withPlugin("maven-publish") {
-    extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().configureEach {
-            artifact(javadocJar)
-        }
-    }
-}
