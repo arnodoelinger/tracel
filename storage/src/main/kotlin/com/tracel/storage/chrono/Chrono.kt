@@ -105,7 +105,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         while (true) {
             val due = diagenesis.due(settings.clock(), all = true, limit = settings.diagenesis.tilesPerPass)
             if (due.isEmpty()) return
-            mergeLock.withLock { storage.write { for ([tile, lane] in due) diagenesis.silt(this, tile, lane) } }
+            silt(due)
         }
     }
 
@@ -119,7 +119,7 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
         mergeAll()
         val window = settings.windowMillis
         val closed = (Math.floorDiv(settings.clock(), window) + 1) * window
-        while (diagenesis.sweeping(closed)) mergeLock.withLock { storage.write { diagenesis.sweep(this, closed, pressAll = true) } }
+        while (diagenesis.sweeping(closed)) press(closed, pressAll = true)
         mergeAll()
     }
 
@@ -277,10 +277,17 @@ class Chrono private constructor(private val storage: TracelStorage, val setting
     internal suspend fun pass() {
         val now = settings.clock()
         val due = diagenesis.due(now, all = false, limit = settings.diagenesis.tilesPerPass)
-        if (due.isNotEmpty()) mergeLock.withLock {
-            storage.write { for ([tile, lane] in due) diagenesis.silt(this, tile, lane) }
-        }
-        if (diagenesis.sweeping(now)) mergeLock.withLock { storage.write { diagenesis.sweep(this, now) } }
+        if (due.isNotEmpty()) silt(due)
+        if (diagenesis.sweeping(now)) press(now)
+    }
+
+    private suspend fun silt(due: List<Pair<Tile, Lane>>) = mergeLock.withLock {
+        for ([tile, lane] in due) storage.write { diagenesis.silt(this, tile, lane) }
+    }
+
+    private suspend fun press(now: Long, pressAll: Boolean = false) = mergeLock.withLock {
+        val ripe = storage.write { diagenesis.sweep(this, now, pressAll) }
+        for (tile in ripe) storage.write { diagenesis.press(this, tile, now, pressAll) }
     }
 
     private fun start() {

@@ -8,6 +8,11 @@ import com.tracel.storage.chrono.Tile
 import com.tracel.storage.codec.Tag
 
 /**
+ * A tile whose capsules on [lane] are due for pressing, [retired] if its world is.
+ */
+internal data class Ripe(val tile: Tile, val lane: Lane, val retired: Boolean)
+
+/**
  * Chrono's garbage collector (minus the garbage).
  *
  * New rows land as fragments, one per commit and tile. The collector weighs each waiting tile
@@ -122,11 +127,12 @@ internal class Diagenesis(
     fun sweeping(now: Long): Boolean = wake || !sweepDone || Math.floorDiv(now, windowMillis) != sweepWindow
 
     /**
-     * Looks over the next [DiagenesisSettings.sweepGroups] tiles of the shelf and presses what is ripe.
+     * Looks over the next [DiagenesisSettings.sweepGroups] tiles of the shelf and says what is ripe, for [press].
+     * Each tile is pressed in a write of its own, so that the others waiting to write get in between.
      *
      * Starts over when a window closes or a world retires. [pressAll] presses young history, too.
      */
-    fun sweep(unit: StorageUnit, now: Long, pressAll: Boolean = false): Long {
+    fun sweep(unit: StorageUnit, now: Long, pressAll: Boolean = false): List<Ripe> {
         val current = Math.floorDiv(now, windowMillis)
         if (wake || current != sweepWindow) {
             wake = false
@@ -135,7 +141,7 @@ internal class Diagenesis(
             sweepDone = false
             sealing = retired.toSet()
         }
-        if (sweepDone) return 0L
+        if (sweepDone) return emptyList()
         val groups = LinkedHashSet<Pair<Tile, Lane>>()
         var last: Pair<Tile, Lane>? = null
         var counted = 0
@@ -169,6 +175,7 @@ internal class Diagenesis(
                 }
             }
         }
+        val ripe = groups.map { [tile, lane] -> Ripe(tile, lane, tile.world in sealing) }
         val resume = last
         if (exhausted) {
             sweepDone = true
@@ -177,8 +184,12 @@ internal class Diagenesis(
         } else if (resume != null) {
             sweepFrom = Tag.CHRONO_CAPSULE[resume.first.world, resume.first.x, resume.first.z, resume.second.id + 1]
         }
-        var written = 0L
-        for ([tile, lane] in groups) written += lithify.run(unit, tile, lane, now, tile.world in sealing, pressAll)
-        return written
+        return ripe
     }
+
+    /**
+     * Presses what [sweep] found ripe. Says the bytes written.
+     */
+    fun press(unit: StorageUnit, ripe: Ripe, now: Long, pressAll: Boolean = false): Long =
+        lithify.run(unit, ripe.tile, ripe.lane, now, ripe.retired, pressAll)
 }
