@@ -1,5 +1,7 @@
 package com.tracel.storage.lsm.io
 
+import com.tracel.storage.util.MAC
+import com.tracel.storage.util.WINDOWS
 import java.io.FileOutputStream
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
@@ -11,8 +13,6 @@ import java.nio.file.*
  * Local disk implementation of [Disk], using the filesystem and memory-mapped files.
  */
 object LocalDisk : Disk {
-    private val WINDOWS = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
-
     // Warning: only FileOutputStream here
     override fun write(path: Path, fresh: Boolean): Disk.Sink = Appender(FileOutputStream(path.toFile(), !fresh))
 
@@ -59,7 +59,10 @@ object LocalDisk : Disk {
     private class Appender(private val out: FileOutputStream) : Disk.Sink {
         override fun write(bytes: ByteArray, offset: Int, length: Int) = out.write(bytes, offset, length)
 
-        override fun sync() = out.fd.sync()
+        // Warning: on macOS a plain fsync stops at the drive's cache, which a power cut empties.
+        // The channel asks for F_FULLFSYNC. Elsewhere, it stays with the descriptor,
+        // which an interrupt cannot close.
+        override fun sync() = if (MAC) out.channel.force(false) else out.fd.sync()
 
         override fun close() = out.close()
     }
