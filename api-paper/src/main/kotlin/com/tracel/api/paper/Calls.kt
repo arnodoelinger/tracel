@@ -33,12 +33,15 @@ import kotlin.time.Duration
 /**
  * What happened to [block], newest first.
  *
- * @param block the block to ask about
- * @param last how far back to go, or `null` for the very beginning
- * @param what which records to read
- * @param build narrows it further
- * @return a lazy view of what was found
- * @throws IllegalArgumentException when [last] is not positive
+ * @param block the block to ask about.
+ * @param last how far back to go, or `null` for the very beginning.
+ * @param what which records to read.
+ * @param build narrows it further.
+ *
+ * @return a lazy view of what was found.
+ *
+ * @throws IllegalArgumentException when [last] is not positive.
+ *
  * @since 1.0.x
  */
 public fun HistoryReads.read(
@@ -56,12 +59,15 @@ public fun HistoryReads.read(
 /**
  * What happened in all of [world], newest first.
  *
- * @param world the world to read
- * @param last how far back to go, or `null` for the very beginning
- * @param what which records to read
- * @param build narrows it further
- * @return a lazy view of what was found
- * @throws IllegalArgumentException when [last] is not positive
+ * @param world the world to read.
+ * @param last how far back to go, or `null` for the very beginning.
+ * @param what which records to read.
+ * @param build narrows it further.
+ *
+ * @return a lazy view of what was found.
+ *
+ * @throws IllegalArgumentException when [last] is not positive.
+ *
  * @since 1.0.x
  */
 public fun HistoryReads.read(
@@ -79,11 +85,13 @@ public fun HistoryReads.read(
 /**
  * Whoever last changed [block], the world's own doings left out.
  *
- * Fails with [HistoryReadError.NotFound] when nobody has, and [HistoryReadError.Failed] when the
- * read broke.
+ * Fails with [HistoryReadError.NotFound] when nobody has, and [HistoryReadError.Failed]
+ * when the read broke.
  *
- * @param block the block to ask about
- * @return who it was
+ * @param block the block to ask about.
+ *
+ * @return who it was.
+ *
  * @since 1.0.x
  */
 public suspend fun HistoryReads.lastTouched(block: Block): Result<Actor, HistoryReadError> = lastTouched(block.place)
@@ -91,8 +99,10 @@ public suspend fun HistoryReads.lastTouched(block: Block): Result<Actor, History
 /**
  * What kind of item [stack] is, as history names it.
  *
- * @param stack the stack to name; its count does not matter
- * @return its kind, the variant included
+ * @param stack the stack to name; its count does not matter.
+ *
+ * @return its kind, the variant included.
+ *
  * @since 1.0.x
  */
 public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
@@ -103,8 +113,10 @@ public fun HistoryReads.kindOf(stack: ItemStack): ItemKind = kindOf(stack.game)
  * Fails with [HistoryReadError.NotFound] when it never appeared, and [HistoryReadError.Failed] when
  * the read broke.
  *
- * @param stack the item to look for; its count does not matter
- * @return the move that brought it into being
+ * @param stack the item to look for; its count does not matter.
+ *
+ * @return the move that brought it into being.
+ *
  * @since 1.0.x
  */
 public suspend fun HistoryReads.origin(stack: ItemStack): Result<ItemFlow, HistoryReadError> = origin(kindOf(stack))
@@ -112,7 +124,8 @@ public suspend fun HistoryReads.origin(stack: ItemStack): Result<ItemFlow, Histo
 /**
  * Only what [player] did.
  *
- * @param player who did it
+ * @param player who did it.
+ *
  * @since 1.0.x
  */
 public fun RecordFilter.Builder.by(player: Player): Unit = by(player.uniqueId)
@@ -120,8 +133,9 @@ public fun RecordFilter.Builder.by(player: Player): Unit = by(player.uniqueId)
 /**
  * Whether records of [kind] are written in [world].
  *
- * @param world the world to ask about
- * @param kind the kind of record
+ * @param world the world to ask about.
+ * @param kind the kind of record.
+ *
  * @since 1.0.x
  */
 public fun LoggingRules.logs(world: World, kind: RecordKind): Boolean = logs(world.uid, kind)
@@ -131,9 +145,11 @@ public fun LoggingRules.logs(world: World, kind: RecordKind): Boolean = logs(wor
  *
  * Fails as [Rollbacks.borrow] does.
  *
- * @param world where the rollbacks inside may reach
- * @param block what to do while the world is borrowed
- * @return what [block] returned
+ * @param world where the rollbacks inside may reach.
+ * @param block what to do while the world is borrowed.
+ *
+ * @return what [block] returned.
+ *
  * @since 1.0.x
  */
 public suspend fun <T> Rollbacks.borrow(world: World, block: suspend BorrowedArea.() -> T): Result<T, RollbackError> =
@@ -144,13 +160,16 @@ public suspend fun <T> Rollbacks.borrow(world: World, block: suspend BorrowedAre
  *
  * Fails as [Scrubbing.scrub] does.
  *
- * @param player who gets to see it
- * @param where the area to show, in the player's world
- * @param last how far back to go, or `null` for all of history
- * @param what which changes to show
- * @param build narrows it further
- * @return how many steps there are to scroll
- * @throws IllegalArgumentException when [last] is not positive
+ * @param player who gets to see it.
+ * @param where the area to show, in the player's world.
+ * @param last how far back to go, or `null` for all of history.
+ * @param what which changes to show.
+ * @param build narrows it further.
+ *
+ * @return how many steps there are to scroll.
+ *
+ * @throws IllegalArgumentException when [last] is not positive.
+ *
  * @since 1.0.x
  */
 public suspend fun Scrubbing.scrub(
@@ -172,9 +191,10 @@ public suspend fun Scrubbing.scrub(
  *
  * Fails with a [WriteError] when the write did not happen.
  *
- * @param block the block to set
- * @param data what to make of it
- * @param by whose doing it is; the plugin's own when `null`
+ * @param block the block to set.
+ * @param data what to make of it.
+ * @param by whose doing it is; the plugin's own when `null`.
+ *
  * @since 1.0.x
  */
 public suspend fun Attribution.set(block: Block, data: BlockData, by: Actor? = null): Result<Unit, WriteError> =
@@ -185,10 +205,12 @@ public suspend fun Attribution.set(block: Block, data: BlockData, by: Actor? = n
  *
  * Fails with a [WriteError], [WriteError.Offline] when the player has left.
  *
- * @param player who gets it
- * @param stack the stack to give, its count included
- * @param by whose doing it is; the plugin's own when `null`
- * @return how many did not fit, `0` when all did
+ * @param player who gets it.
+ * @param stack the stack to give, its count included.
+ * @param by whose doing it is; the plugin's own when `null`.
+ *
+ * @return how many did not fit, `0` when all did.
+ *
  * @since 1.0.x
  */
 public suspend fun Attribution.give(player: Player, stack: ItemStack, by: Actor? = null): Result<Int, WriteError> =
@@ -197,9 +219,10 @@ public suspend fun Attribution.give(player: Player, stack: ItemStack, by: Actor?
 /**
  * [block] went from [before] to [after].
  *
- * @param block the block to ask about
- * @param before what it was
- * @param after what it became
+ * @param block the block to ask about.
+ * @param before what it was.
+ * @param after what it became.
+ *
  * @since 1.0.x
  */
 public fun BlockBatch.block(block: Block, before: BlockData, after: BlockData): Unit =
